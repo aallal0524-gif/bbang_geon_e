@@ -3889,6 +3889,13 @@ function renderStudentHome(stu) {
       </div>
     ` : ''}
 
+    <div class="card" style="padding:11px 14px; margin-bottom:12px; display:flex; align-items:center; justify-content:space-between; gap:8px;">
+      <div style="font-size:13px;">
+        <strong>내 정보</strong> · ${esc(normalizeStudentGrade(stu.grade))}${stu.school ? ` (${esc(stu.school)})` : ''}
+      </div>
+      <button class="btn btn-soft btn-sm" onclick="openStudentSelfProfileModal('${esc(stu.id)}')">학년·연락처 수정</button>
+    </div>
+
     <div class="card" style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
       <div>
         <div style="font-size:16px; font-weight:800;">💬 선생님께 질문하기</div>
@@ -4242,6 +4249,69 @@ function saveStudentContactGate(stuId) {
     }
   });
   showToast('연락처가 등록되었어요!');
+  renderAll();
+}
+
+function openStudentSelfProfileModal(stuId) {
+  const stu = JSON.parse(localStorage.getItem(`stu:${stuId}`) || 'null');
+  if (!stu) return;
+  openModal(`
+    <div class="modal-head">
+      <h3 class="modal-title">👤 내 정보 수정 (${esc(stu.name)})</h3>
+      <button class="btn btn-soft btn-sm" onclick="closeModal()">닫기</button>
+    </div>
+    <div class="field">
+      <label>학년</label>
+      <select id="selfStuGrade">
+        ${['중1', '중2', '중3', '고1', '고2', '고3'].map(g => `<option value="${g}" ${normalizeStudentGrade(stu.grade) === g ? 'selected' : ''}>${g}</option>`).join('')}
+      </select>
+    </div>
+    <div class="field">
+      <label>학교 (선택)</label>
+      <input type="text" class="input" id="selfStuSchool" value="${esc(stu.school || '')}" placeholder="예: OO중, OO고">
+    </div>
+    <div class="field">
+      <label>본인 연락처</label>
+      <input type="tel" class="input" id="selfStuPhone" value="${esc(stu.phone || '')}" placeholder="010-0000-0000">
+    </div>
+    <div class="field">
+      <label>학부모 연락처</label>
+      <input type="tel" class="input" id="selfStuParentPhone" value="${esc(stu.parentPhone || '')}" placeholder="010-0000-0000">
+    </div>
+    <button class="btn btn-primary btn-block" onclick="saveStudentSelfProfile('${esc(stu.id)}')">저장하기</button>
+  `);
+}
+
+function saveStudentSelfProfile(stuId) {
+  const stu = JSON.parse(localStorage.getItem(`stu:${stuId}`) || 'null');
+  if (!stu) return;
+  const grade = document.getElementById('selfStuGrade')?.value || normalizeStudentGrade(stu.grade);
+  const school = (document.getElementById('selfStuSchool')?.value || '').trim();
+  const phone = (document.getElementById('selfStuPhone')?.value || '').trim();
+  const parentPhone = (document.getElementById('selfStuParentPhone')?.value || '').trim();
+  if (!isValidPhoneInput(phone) || !isValidPhoneInput(parentPhone)) {
+    showToast('본인 연락처와 학부모 연락처를 정확히 입력해 주세요');
+    return;
+  }
+  const oldPhone = normalizePhone(stu.phone);
+  stu.grade = grade;
+  stu.school = school;
+  stu.phone = phone;
+  stu.parentPhone = parentPhone;
+  lsSet(`stu:${stu.id}`, stu);
+  if (oldPhone.length >= 9) {
+    getStudents().forEach(m => {
+      if (m.id !== stu.id && normalizePhone(m.phone) === oldPhone) {
+        m.grade = grade;
+        m.school = school;
+        m.phone = phone;
+        m.parentPhone = parentPhone;
+        lsSet(`stu:${m.id}`, m);
+      }
+    });
+  }
+  closeModal();
+  showToast('내 정보를 수정했어요!');
   renderAll();
 }
 
