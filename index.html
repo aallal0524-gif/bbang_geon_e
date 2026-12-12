@@ -3506,6 +3506,78 @@ function deleteStudentSelfScore(stuId, scoreId) {
   renderAll();
 }
 
+function openScoreEditModal(stuId, scoreId, isSelf = false) {
+  const stu = JSON.parse(localStorage.getItem(`stu:${stuId}`) || 'null');
+  const sc = getStudentScores(stuId).find(x => x.id === scoreId);
+  if (!stu || !sc) return;
+  const cls = getClasses().find(c => c.id === stu.classId);
+  const allSubjs = [...MATH_EXAM_SUBJECTS, ...SCIENCE_EXAM_SUBJECTS];
+  const isCustomSubj = Boolean(sc.subject && !allSubjs.includes(sc.subject));
+  const isMid = isMiddleExamTerm(sc.term);
+  openModal(`
+    <div class="modal-head">
+      <h3 class="modal-title">✏️ 시험 성적 수정</h3>
+      <button class="btn btn-soft btn-sm" onclick="${isSelf ? 'closeModal()' : `openStudentDetail('${esc(stuId)}')`}">닫기</button>
+    </div>
+    <div class="field">
+      <label>학기</label>
+      <select id="editScoreTerm" onchange="onScoreTermChange('editScoreTerm','editScoreSubjectWrap','editScoreSubject','editScoreCustomSubject')">
+        ${EXAM_TERMS.map(t => `<option value="${esc(t)}" ${sc.term === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}
+      </select>
+    </div>
+    <div class="field" id="editScoreSubjectWrap" style="${isMid ? 'display:none;' : ''}">
+      <label>과목</label>
+      <select id="editScoreSubject" onchange="document.getElementById('editScoreCustomSubject').style.display = this.value === '직접 입력' ? 'block' : 'none';">
+        ${buildExamSubjectOptionsHtml(cls)}
+      </select>
+    </div>
+    <div class="field" id="editScoreCustomWrap">
+      <input type="text" class="input" id="editScoreCustomSubject" value="${isCustomSubj ? esc(sc.subject) : ''}" placeholder="과목명 직접 입력" style="${isCustomSubj && !isMid ? 'display:block;' : 'display:none;'}">
+    </div>
+    <div class="field">
+      <label>점수</label>
+      <input type="number" step="0.1" min="0" max="100" class="input" id="editScoreVal" value="${esc(String(sc.score))}">
+    </div>
+    <div class="field">
+      <label>등급 / 메모</label>
+      <input type="text" class="input" id="editScoreMemo" value="${esc(sc.memo || '')}" placeholder="예: 1등급, 서술형 감점">
+    </div>
+    <div style="display:flex; gap:8px; margin-top:14px;">
+      <button class="btn btn-soft" onclick="${isSelf ? 'closeModal()' : `openStudentDetail('${esc(stuId)}')`}">취소</button>
+      <button class="btn btn-primary" style="flex:1;" onclick="saveEditedStudentScore('${esc(stuId)}','${esc(scoreId)}',${isSelf ? 'true' : 'false'})">수정 저장하기</button>
+    </div>
+  `);
+  const sel = document.getElementById('editScoreSubject');
+  if (sel && !isMid) {
+    sel.value = isCustomSubj ? '직접 입력' : (sc.subject || allSubjs[0]);
+  }
+}
+
+function saveEditedStudentScore(stuId, scoreId, isSelf = false) {
+  const term = document.getElementById('editScoreTerm').value;
+  let subject = isMiddleExamTerm(term) ? '' : document.getElementById('editScoreSubject').value;
+  if (subject === '직접 입력') {
+    subject = (document.getElementById('editScoreCustomSubject').value || '').trim();
+  }
+  const valRaw = document.getElementById('editScoreVal').value.trim();
+  const memo = document.getElementById('editScoreMemo').value.trim();
+  if ((!isMiddleExamTerm(term) && !subject) || !valRaw) {
+    showToast(isMiddleExamTerm(term) ? '점수를 입력해 주세요' : '과목과 점수를 입력해 주세요');
+    return;
+  }
+  const list = getStudentScores(stuId).map(x =>
+    x.id === scoreId ? { ...x, term, subject, score: Number(valRaw), memo, updatedAt: todayStr() } : x
+  );
+  saveStudentScores(stuId, list);
+  showToast('성적을 수정했어요!');
+  if (isSelf) {
+    closeModal();
+    renderAll();
+  } else {
+    openStudentDetail(stuId);
+  }
+}
+
 function openStudentDetail(id) {
   const stu = JSON.parse(localStorage.getItem(`stu:${id}`) || 'null');
   if (!stu) return;
@@ -3569,7 +3641,7 @@ function openStudentDetail(id) {
       </div>
     </div>
 
-    <h4 style="margin:12px 0 6px; font-size:14px;">📊 시험 성적 (중3 ~ 고3)</h4>
+    <h4 style="margin:12px 0 6px; font-size:14px;">📊 시험 성적 (중1 ~ 고3)</h4>
     <div class="list-row" style="margin-bottom:12px; background:#F8FAFC;">
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:6px;">
         <select id="scoreTerm" onchange="onScoreTermChange('scoreTerm','scoreSubjectWrap','scoreSubject','scoreCustomSubject')">
@@ -3603,7 +3675,10 @@ function openStudentDetail(id) {
                 <span style="font-weight:800; color:var(--primary); margin-left:4px;">${esc(String(sc.score))}점</span>
                 ${sc.memo ? `<span class="stu-meta" style="margin-left:4px;">(${esc(sc.memo)})</span>` : ''}
               </div>
-              <button class="btn btn-danger-soft btn-sm" style="padding:3px 8px; font-size:11px;" onclick="deleteStudentScore('${esc(id)}','${esc(sc.id)}')">삭제</button>
+              <div style="display:flex; gap:4px; flex-shrink:0;">
+                <button class="btn btn-soft btn-sm" style="padding:3px 8px; font-size:11px;" onclick="openScoreEditModal('${esc(id)}','${esc(sc.id)}',false)">수정</button>
+                <button class="btn btn-danger-soft btn-sm" style="padding:3px 8px; font-size:11px;" onclick="deleteStudentScore('${esc(id)}','${esc(sc.id)}')">삭제</button>
+              </div>
             </div>
           `).join('');
         })()}
@@ -4022,6 +4097,7 @@ function renderStudentHome(stu) {
                 </div>
                 <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
                   <span class="badge badge-primary">${esc(sc.score)}점</span>
+                  <button class="btn btn-soft btn-sm" style="padding:4px 8px; font-size:11px;" onclick="openScoreEditModal('${esc(stu.id)}','${esc(sc.id)}',true)">수정</button>
                   <button class="btn btn-danger-soft btn-sm" style="padding:4px 8px; font-size:11px;" onclick="deleteStudentSelfScore('${esc(stu.id)}','${esc(sc.id)}')">삭제</button>
                 </div>
               </div>
