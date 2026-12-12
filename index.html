@@ -1059,7 +1059,7 @@ function lsGetAll(prefix) {
 
 const SB_URL = "https://adhhvnlgolndcdpsahex.supabase.co/rest/v1/academy_kv";
 const SB_KEY = "sb_publishable_IkfcRUf4AEI0qYI5SgR8Eg_29CuTpxz";
-const SYNC_PREFIXES = ['cls:', 'stu:', 'att:', 'prog:', 'makeup:', 'hw:', 'hwsub:', 'stuNote:', 'q:', 'seeded:', 'teacherPin', 'rev:', 'customTextbooks'];
+const SYNC_PREFIXES = ['cls:', 'stu:', 'att:', 'prog:', 'makeup:', 'hw:', 'hwsub:', 'stuNote:', 'q:', 'seeded:', 'teacherPin', 'rev:', 'customTextbooks', 'vwatch:'];
 
 function isSyncKey(k) {
   return SYNC_PREFIXES.some(p => k === p || k.startsWith(p));
@@ -2159,6 +2159,147 @@ function renderMultiReviewBox(raw, compact = false) {
   `;
 }
 
+
+function getVideoWatch(videoKey, studentId) {
+  const raw = localStorage.getItem(`vwatch:${videoKey}:${studentId}`);
+  if (!raw) return null;
+  try { return JSON.parse(raw); } catch { return null; }
+}
+
+function setVideoWatch(videoKey, studentId, data) {
+  if (!data) lsDel(`vwatch:${videoKey}:${studentId}`);
+  else lsSet(`vwatch:${videoKey}:${studentId}`, data);
+}
+
+function openVideoWatchModal(videoKey, title) {
+  const auth = getAuthSession();
+  if (!auth || !auth.studentId) return;
+  const existing = getVideoWatch(videoKey, auth.studentId);
+  window._draftImages = Array.isArray(existing?.proofImages) ? [...existing.proofImages] : [];
+  openModal(`
+    <div class="modal-head">
+      <h3 class="modal-title">🎬 인강 시청 완료 체크</h3>
+      <button class="btn btn-soft btn-sm" onclick="closeModal()">닫기</button>
+    </div>
+    <div style="font-weight:700; font-size:14px; margin-bottom:10px;">${esc(title)}</div>
+    <div class="field">
+      <label>공부 인증 사진 (선택 · 최대 5장)</label>
+      <input type="file" accept="image/*" multiple class="input" style="padding:8px;" onchange="handleDraftImagePick(this, 'vwatchDraftThumbs')">
+      <div class="img-thumb-grid" id="vwatchDraftThumbs"></div>
+    </div>
+    <div class="field">
+      <label>메모 (선택)</label>
+      <input type="text" class="input" id="mVwatchMemo" value="${esc(existing?.memo || '')}" placeholder="예: 완강했어요 / 2배속으로 복습">
+    </div>
+    <div style="display:flex; gap:8px;">
+      ${existing?.watched ? `<button class="btn btn-danger-soft" onclick="clearMyVideoWatch('${esc(videoKey)}')">시청 취소</button>` : ''}
+      <button class="btn btn-primary" style="flex:1;" onclick="submitMyVideoWatch('${esc(videoKey)}')">✓ 시청 완료 저장</button>
+    </div>
+  `);
+  renderDraftThumbs('vwatchDraftThumbs');
+}
+
+function submitMyVideoWatch(videoKey) {
+  const auth = getAuthSession();
+  if (!auth || !auth.studentId) return;
+  const memo = (document.getElementById('mVwatchMemo')?.value || '').trim();
+  const proofImages = window._draftImages || [];
+  setVideoWatch(videoKey, auth.studentId, {
+    watched: true,
+    date: todayStr(),
+    memo,
+    proofImages,
+    confirmed: false
+  });
+  window._draftImages = [];
+  closeModal();
+  showToast('시청 완료로 체크했어요!');
+  renderAll();
+}
+
+function clearMyVideoWatch(videoKey) {
+  const auth = getAuthSession();
+  if (!auth || !auth.studentId) return;
+  setVideoWatch(videoKey, auth.studentId, null);
+  window._draftImages = [];
+  closeModal();
+  showToast('시청 체크를 취소했어요');
+  renderAll();
+}
+
+function getVideoWatchSummary(videoKey, classId) {
+  const students = getStudents().filter(s => !isStudentEnded(s) && (classId === 'all' || s.classId === classId));
+  let watchedCount = 0;
+  students.forEach(s => {
+    const w = getVideoWatch(videoKey, s.id);
+    if (w && w.watched) watchedCount++;
+  });
+  return { total: students.length, watched: watchedCount };
+}
+
+function openVideoWatchStatusModal(videoKey, classId, title) {
+  const classes = getClasses();
+  const clsMap = Object.fromEntries(classes.map(c => [c.id, c]));
+  const students = getStudents().filter(s => !isStudentEnded(s) && (classId === 'all' || s.classId === classId));
+  const notWatched = [];
+  const watched = [];
+  students.forEach(s => {
+    const w = getVideoWatch(videoKey, s.id);
+    if (w && w.watched) watched.push({ stu: s, w });
+    else notWatched.push(s);
+  });
+
+  openModal(`
+    <div class="modal-head">
+      <h3 class="modal-title">👀 학생별 시청 현황 (${watched.length}/${students.length})</h3>
+      <button class="btn btn-soft btn-sm" onclick="closeModal()">닫기</button>
+    </div>
+    <div style="font-weight:700; font-size:14px; margin-bottom:12px;">${esc(title)}</div>
+
+    <div style="margin-bottom:14px;">
+      <div style="font-size:13px; font-weight:800; color:var(--red); margin-bottom:6px;">⏳ 미시청 (${notWatched.length}명)</div>
+      ${notWatched.length ? notWatched.map(s => `
+        <div class="list-row" style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+          <div>
+            <strong>${esc(s.name)}</strong>
+            <span class="stu-meta"> · ${esc(clsMap[s.classId]?.name || '')}</span>
+          </div>
+          <button class="btn btn-soft btn-sm" onclick="teacherToggleVideoWatch('${esc(videoKey)}', '${esc(s.id)}', '${esc(classId)}', '${esc(title)}')">시청 처리</button>
+        </div>
+      `).join('') : '<div class="stu-meta">모든 학생이 시청을 완료했어요! 🎉</div>'}
+    </div>
+
+    <div>
+      <div style="font-size:13px; font-weight:800; color:var(--green); margin-bottom:6px;">✓ 시청 완료 (${watched.length}명)</div>
+      ${watched.length ? watched.map(({ stu, w }) => `
+        <div class="list-row">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+            <div>
+              <strong>${esc(stu.name)}</strong>
+              <span class="stu-meta"> · ${formatKorDate(w.date || '')}</span>
+            </div>
+            <button class="btn btn-danger-soft btn-sm" onclick="teacherToggleVideoWatch('${esc(videoKey)}', '${esc(stu.id)}', '${esc(classId)}', '${esc(title)}')">취소</button>
+          </div>
+          ${w.memo ? `<div class="stu-meta" style="margin-top:3px; color:var(--text);">메모: ${esc(w.memo)}</div>` : ''}
+          ${Array.isArray(w.proofImages) && w.proofImages.length ? `
+            <div class="img-thumb-grid" style="margin-top:6px;">
+              ${w.proofImages.map(src => `<div class="img-thumb-box"><img src="${src}" alt="시청 인증" onclick="openImageViewer(this.src)"></div>`).join('')}
+            </div>
+          ` : ''}
+        </div>
+      `).join('') : '<div class="stu-meta">아직 시청 완료한 학생이 없어요.</div>'}
+    </div>
+  `);
+}
+
+function teacherToggleVideoWatch(videoKey, studentId, classId, title) {
+  const cur = getVideoWatch(videoKey, studentId);
+  if (cur && cur.watched) setVideoWatch(videoKey, studentId, null);
+  else setVideoWatch(videoKey, studentId, { watched: true, date: todayStr(), memo: '선생님 확인 처리', proofImages: [], confirmed: true });
+  renderAll();
+  openVideoWatchStatusModal(videoKey, classId, title);
+}
+
 function getReviewLibraryList() {
   return lsGetAll('rev:')
     .map(x => x.val)
@@ -2262,6 +2403,15 @@ function renderProgressTab() {
             <div style="font-size:16px; font-weight:800; margin-top:7px;">${esc(p.unit)}${p.pages ? ` <span class="stu-meta" style="font-weight:600;">(${esc(p.pages)})</span>` : ''}</div>
             ${p.memo ? `<div style="font-size:14px; margin-top:6px; color:var(--text); white-space:pre-wrap;">${esc(p.memo)}</div>` : ''}
             ${renderMultiReviewBox(p.videoUrl || p.reviewVideoUrl)}
+            ${(p.videoUrl || p.reviewVideoUrl) ? (() => {
+              const ws = getVideoWatchSummary(`prog:${p.id}`, p.classId);
+              return `
+                <div style="margin-top:6px; display:flex; align-items:center; justify-content:space-between; gap:8px;">
+                  <span class="badge ${ws.watched === ws.total && ws.total > 0 ? 'badge-green' : 'badge-amber'}">👀 시청 ${ws.watched} / ${ws.total}명</span>
+                  <button class="btn btn-soft btn-sm" onclick="openVideoWatchStatusModal('prog:${esc(p.id)}', '${esc(p.classId)}', '${esc(p.unit)}')">시청 현황</button>
+                </div>
+              `;
+            })() : ''}
           </div>
           <div style="display:flex; flex-direction:column; gap:6px; flex-shrink:0;">
             <button class="btn btn-soft btn-sm" onclick="openProgressEditModal('${esc(p.id)}')">수정</button>
@@ -2428,6 +2578,7 @@ function renderReviewLibrary() {
                   </div>
                 </div>
                 <div style="display:flex; flex-direction:column; gap:5px; flex-shrink:0;">
+                  <button class="btn btn-soft btn-sm" onclick="openVideoWatchStatusModal('${esc(v.source)}:${esc(v.id)}', '${esc(v.classId)}', '${esc(v.title)}')">👀 ${(() => { const ws = getVideoWatchSummary(`${v.source}:${v.id}`, v.classId); return `${ws.watched}/${ws.total}`; })()}</button>
                   ${v.source === 'rev'
                     ? `<button class="btn btn-soft btn-sm" onclick="openReviewItemModal('${esc(v.id)}')">수정</button>
                        <button class="btn btn-danger-soft btn-sm" onclick="deleteReviewItem('${esc(v.id)}')">삭제</button>`
@@ -3555,8 +3706,8 @@ function renderStudentHome(stu) {
   const myMakeups = getMakeups().filter(m => m.studentId === stu.id && !m.done);
   const myHomeworks = getHomeworks().filter(h => h.classId === stu.classId);
   const myReviewProgs = [
-    ...getReviewLibraryList().filter(r => r.classId === 'all' || r.classId === stu.classId).map(r => ({ unit: r.title, date: r.date, pages: r.subject, reviewVideoUrl: r.url })),
-    ...getProgressList().filter(p => p.classId === stu.classId && (p.videoUrl || p.reviewVideoUrl)).map(p => ({ ...p, reviewVideoUrl: p.videoUrl || p.reviewVideoUrl }))
+    ...getReviewLibraryList().filter(r => r.classId === 'all' || r.classId === stu.classId).map(r => ({ vkey: `rev:${r.id}`, unit: r.title, date: r.date, subject: r.subject, pages: r.subject, reviewVideoUrl: r.url })),
+    ...getProgressList().filter(p => p.classId === stu.classId && (p.videoUrl || p.reviewVideoUrl)).map(p => ({ ...p, vkey: `prog:${p.id}`, reviewVideoUrl: p.videoUrl || p.reviewVideoUrl }))
   ].slice(0, 20);
 
   const el = document.getElementById('studentMain');
@@ -3664,7 +3815,13 @@ function renderStudentHome(stu) {
                   ${p.subject ? `<span class="badge" style="background:${st.bg}; color:${st.color};">${esc(p.subject)}</span>` : ''}
                   ${p.date ? `<span class="stu-meta">${formatKorDate(p.date)}</span>` : ''}
                 </div>
-                <div style="font-weight:700; font-size:14px;">${esc(p.unit)}${p.pages && p.pages !== p.subject ? ` <span class="stu-meta">(${esc(p.pages)})</span>` : ''}</div>
+                <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:8px;">
+                  <div style="font-weight:700; font-size:14px; min-width:0; flex:1;">${esc(p.unit)}${p.pages && p.pages !== p.subject ? ` <span class="stu-meta">(${esc(p.pages)})</span>` : ''}</div>
+                  ${(() => {
+                    const w = getVideoWatch(p.vkey, stu.id);
+                    return `<button class="btn btn-sm ${w?.watched ? 'btn-green' : 'btn-soft'}" style="flex-shrink:0;" onclick="openVideoWatchModal('${esc(p.vkey)}', '${esc(p.unit)}')">${w?.watched ? '✓ 시청 완료' : '시청 체크'}</button>`;
+                  })()}
+                </div>
                 ${renderMultiReviewBox(p.reviewVideoUrl, false)}
               </div>
             `;
