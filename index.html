@@ -1,0 +1,2995 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>수업 노트 · 학원 관리</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" href="icon.svg">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="수업노트">
+<meta name="theme-color" content="#1B5E7A">
+<style>
+  :root {
+    --bg: #F4F7F9;
+    --surface: #FFFFFF;
+    --surface-2: #EEF3F7;
+    --border: #DCE5EE;
+    --text: #142438;
+    --text-muted: #5A6B7D;
+    --primary: #1B5E7A;
+    --primary-soft: #E3F0F6;
+    --green: #237A5B;
+    --green-soft: #E2F4EC;
+    --amber: #C46D08;
+    --amber-soft: #FDF2DF;
+    --red: #C83E3E;
+    --red-soft: #FCEAEA;
+    --purple: #4A5D9E;
+    --purple-soft: #EAEEFA;
+    --shadow: 0 2px 10px rgba(20, 36, 56, 0.05);
+    --radius: 16px;
+    --radius-sm: 11px;
+    --tab-h: 64px;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0E1621;
+      --surface: #172231;
+      --surface-2: #1E2C3E;
+      --border: #2A3B52;
+      --text: #EEF3F8;
+      --text-muted: #93A4B8;
+      --primary: #4DA4C4;
+      --primary-soft: rgba(77, 164, 196, 0.16);
+      --green: #4BC095;
+      --green-soft: rgba(75, 192, 149, 0.16);
+      --amber: #F5A623;
+      --amber-soft: rgba(245, 166, 35, 0.16);
+      --red: #F27272;
+      --red-soft: rgba(242, 114, 114, 0.16);
+      --purple: #8D9FE0;
+      --purple-soft: rgba(141, 159, 224, 0.16);
+      --shadow: 0 2px 12px rgba(0, 0, 0, 0.25);
+    }
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
+    line-height: 1.45;
+    overscroll-behavior-y: contain;
+  }
+
+  .app-shell {
+    max-width: 960px;
+    margin: 0 auto;
+    min-height: 100dvh;
+    padding-bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 24px);
+  }
+
+  /* Header */
+  .top-header {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: var(--bg);
+    padding: calc(14px + env(safe-area-inset-top)) 16px 10px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    backdrop-filter: blur(10px);
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .brand-mark {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, var(--primary), var(--green));
+    color: #fff;
+    display: grid;
+    place-items: center;
+    font-weight: 800;
+    font-size: 16px;
+    flex-shrink: 0;
+  }
+
+  .brand-title {
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .brand-sub {
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .stage-pill {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 5px 10px;
+    border-radius: 999px;
+    background: var(--primary-soft);
+    color: var(--primary);
+    white-space: nowrap;
+  }
+
+  /* Main content */
+  .main {
+    padding: 16px;
+  }
+
+  .tab-panel {
+    display: none;
+  }
+
+  .tab-panel.active {
+    display: block;
+    animation: fadeIn 0.16s ease;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(3px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Cards & Layout */
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  @media (min-width: 720px) {
+    .grid-2 {
+      grid-template-columns: 1fr 1fr;
+      align-items: start;
+    }
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    box-shadow: var(--shadow);
+    margin-bottom: 14px;
+  }
+
+  .card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  .card-title {
+    font-size: 16px;
+    font-weight: 700;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-family: "JetBrains Mono", Pretendard, sans-serif;
+  }
+
+  .badge-red { background: var(--red-soft); color: var(--red); }
+  .badge-green { background: var(--green-soft); color: var(--green); }
+  .badge-primary { background: var(--primary-soft); color: var(--primary); }
+  .badge-amber { background: var(--amber-soft); color: var(--amber); }
+  .badge-muted { background: var(--surface-2); color: var(--text-muted); }
+
+  /* Summary stats row */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  @media (min-width: 600px) {
+    .stats-row {
+      grid-template-columns: repeat(4, 1fr);
+    }
+  }
+
+  .stat-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px;
+    box-shadow: var(--shadow);
+  }
+
+  .stat-label {
+    font-size: 12px;
+    color: var(--text-muted);
+    font-weight: 600;
+  }
+
+  .stat-val {
+    font-size: 24px;
+    font-weight: 800;
+    margin-top: 4px;
+    font-family: "JetBrains Mono", Pretendard, sans-serif;
+    letter-spacing: -0.02em;
+  }
+
+  /* Horizontal scroll chips */
+  .chip-strip-wrap {
+    min-width: 0;
+    margin-bottom: 14px;
+  }
+
+  .chip-strip {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    scrollbar-width: none;
+  }
+
+  .chip-strip::-webkit-scrollbar {
+    display: none;
+  }
+
+  .chip {
+    flex-shrink: 0;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    padding: 9px 14px;
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .chip.active {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #fff;
+  }
+
+  /* Buttons */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    border: none;
+    border-radius: var(--radius-sm);
+    padding: 12px 16px;
+    font-size: 14px;
+    font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+    min-height: 44px;
+    transition: transform 0.08s, opacity 0.15s;
+  }
+
+  .btn:active { transform: scale(0.98); }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-green { background: var(--green); color: #fff; }
+  .btn-soft { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+  .btn-danger-soft { background: var(--red-soft); color: var(--red); }
+  .btn-sm { min-height: 36px; padding: 7px 12px; font-size: 13px; border-radius: 9px; }
+  .btn-block { width: 100%; }
+
+  /* Date bar */
+  .date-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 8px 10px;
+    margin-bottom: 12px;
+  }
+
+  .date-bar input[type="date"] {
+    flex: 1;
+    border: none;
+    background: transparent;
+    color: var(--text);
+    font-family: "JetBrains Mono", Pretendard, sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    text-align: center;
+    min-height: 36px;
+  }
+
+  /* Attendance Row */
+  .att-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px;
+    margin-bottom: 10px;
+  }
+
+  .att-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+
+  .stu-name {
+    font-size: 16px;
+    font-weight: 700;
+  }
+
+  .stu-meta {
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .att-btns {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+  }
+
+  .att-btn {
+    min-height: 42px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text-muted);
+    font-size: 13px;
+    font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+    transition: all 0.12s;
+  }
+
+  .att-btn.sel-present { background: var(--green); border-color: var(--green); color: #fff; }
+  .att-btn.sel-absent { background: var(--red); border-color: var(--red); color: #fff; }
+  .att-btn.sel-late { background: var(--amber); border-color: var(--amber); color: #fff; }
+  .att-btn.sel-makeup { background: var(--purple); border-color: var(--purple); color: #fff; }
+
+  .att-memo-wrap {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px dashed var(--border);
+  }
+
+  /* Inputs */
+  .field {
+    margin-bottom: 12px;
+  }
+
+  .field label {
+    display: block;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-muted);
+    margin-bottom: 5px;
+  }
+
+  .input, select, textarea {
+    width: 100%;
+    min-height: 44px;
+    padding: 10px 12px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 15px;
+  }
+
+  textarea {
+    min-height: 82px;
+    resize: vertical;
+  }
+
+  .input:focus, select:focus, textarea:focus {
+    outline: 2px solid var(--primary);
+    border-color: transparent;
+  }
+
+  /* Makeup & Progress list items */
+  .list-row {
+    padding: 12px;
+    border-radius: 12px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    margin-bottom: 10px;
+  }
+
+  .list-row:last-child {
+    margin-bottom: 0;
+  }
+
+  .list-row-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .progress-timeline-item {
+    position: relative;
+    padding: 14px;
+    border-radius: 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--primary);
+    margin-bottom: 10px;
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 28px 16px;
+    color: var(--text-muted);
+    font-size: 14px;
+  }
+
+  /* Bottom Tab Bar */
+  .bottom-nav {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 30;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-around;
+    padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+  }
+
+  .nav-btn {
+    flex: 1;
+    max-width: 110px;
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    padding: 6px 2px;
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    position: relative;
+  }
+
+  .nav-btn.active {
+    color: var(--primary);
+    font-weight: 800;
+  }
+
+  .nav-icon {
+    font-size: 19px;
+    line-height: 1;
+  }
+
+  .nav-dot {
+    position: absolute;
+    top: 4px;
+    right: 22%;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--red);
+  }
+
+  /* Modal / Sheet */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(10, 18, 28, 0.55);
+    z-index: 50;
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+  }
+
+  .modal-backdrop.open {
+    display: flex;
+  }
+
+  @media (min-width: 640px) {
+    .modal-backdrop {
+      align-items: center;
+      padding: 20px;
+    }
+  }
+
+  .modal-sheet {
+    width: 100%;
+    max-width: 520px;
+    max-height: 88dvh;
+    overflow-y: auto;
+    background: var(--surface);
+    border-radius: 20px 20px 0 0;
+    padding: 20px 18px calc(24px + env(safe-area-inset-bottom));
+    box-shadow: 0 -6px 30px rgba(0,0,0,0.2);
+  }
+
+  @media (min-width: 640px) {
+    .modal-sheet {
+      border-radius: 20px;
+      padding-bottom: 20px;
+    }
+  }
+
+  .modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+
+  .modal-title {
+    font-size: 18px;
+    font-weight: 800;
+    margin: 0;
+  }
+
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 14px);
+    transform: translateX(-50%) translateY(16px);
+    background: var(--text);
+    color: var(--bg);
+    padding: 10px 16px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 700;
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.2s;
+    z-index: 60;
+    white-space: nowrap;
+  }
+
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  /* Stage 3: Questions & Student Mode */
+  .img-thumb-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 8px;
+  }
+
+  .img-thumb-box {
+    position: relative;
+    width: 76px;
+    height: 76px;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    flex-shrink: 0;
+  }
+
+  .img-thumb-box img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    cursor: pointer;
+  }
+
+  .img-thumb-del {
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    border: none;
+    background: rgba(15, 23, 42, 0.78);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+  }
+
+  .code-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 9px;
+    border-radius: 8px;
+    background: var(--primary-soft);
+    color: var(--primary);
+    font-family: "JetBrains Mono", Pretendard, sans-serif;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    user-select: text;
+    -webkit-user-select: text;
+  }
+
+  .student-alert-banner {
+    background: linear-gradient(135deg, var(--primary), var(--green));
+    color: #fff;
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    box-shadow: var(--shadow);
+  }
+
+  .q-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px;
+    margin-bottom: 10px;
+    box-shadow: var(--shadow);
+  }
+
+  .q-card.pending {
+    border-left: 4px solid var(--amber);
+  }
+
+  .q-card.answered {
+    border-left: 4px solid var(--green);
+  }
+
+  .answer-box {
+    margin-top: 10px;
+    padding: 12px;
+    border-radius: 12px;
+    background: var(--green-soft);
+    border: 1px solid rgba(35, 122, 91, 0.22);
+  }
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <header class="top-header">
+    <div class="brand">
+      <div class="brand-mark">수</div>
+      <div>
+        <div class="brand-title" id="headerBrandTitle">수업 노트 · 학원 관리</div>
+        <div class="brand-sub" id="headerDateSub">오늘 수업 및 보강 현황</div>
+      </div>
+    </div>
+    <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
+      <button class="btn btn-soft btn-sm" id="syncBtn" onclick="sbSyncAll(false)" title="서버 동기화" style="min-height:34px; padding:5px 9px; font-size:12px;">☁️</button>
+      <button class="btn btn-soft btn-sm" id="roleSwitchBtn" onclick="openRoleSwitchModal()" style="min-height:34px; padding:5px 11px; font-size:12px;">👨‍🎓 학생 모드</button>
+    </div>
+  </header>
+
+  <main class="main" id="teacherMain">
+    <!-- 1. 홈 -->
+    <section id="tab-home" class="tab-panel active">
+      <div class="stats-row" id="homeStats"></div>
+
+      <div class="grid-2">
+        <div>
+          <div class="card">
+            <div class="card-head">
+              <h2 class="card-title">🚨 미보강 학생 <span class="badge badge-red" id="homeMakeupCount">0</span></h2>
+              <button class="btn btn-soft btn-sm" onclick="toggleCompletedMakeup()">완료 내역</button>
+            </div>
+            <div id="homeMakeupList"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h2 class="card-title">💬 미답변 질문 <span class="badge badge-amber" id="homeQuestionCount">0</span></h2>
+              <button class="btn btn-soft btn-sm" onclick="switchTab('questions')">질문함</button>
+            </div>
+            <div id="homeQuestionList"></div>
+          </div>
+        </div>
+
+        <div>
+          <div class="card">
+            <div class="card-head">
+              <h2 class="card-title">📅 오늘 수업 반</h2>
+              <button class="btn btn-primary btn-sm" onclick="switchTab('attendance')">출결 바로가기</button>
+            </div>
+            <div id="homeTodayClasses"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h2 class="card-title">🔑 반 코드 · 학생 입장</h2>
+              <button class="btn btn-soft btn-sm" onclick="openTeacherPinModal()">PIN 설정</button>
+            </div>
+            <div id="homeClassCodes"></div>
+            <div class="stu-meta" style="margin-top:8px;">학생에게 위 반 코드를 알려주면 학생 모드로 로그인해 과제·놓친 수업·질문을 이용할 수 있어요.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. 출결 -->
+    <section id="tab-attendance" class="tab-panel">
+      <div class="date-bar">
+        <button class="btn btn-soft btn-sm" onclick="shiftAttDate(-1)">◀</button>
+        <input type="date" id="attDateInput" onchange="onAttDateChange()">
+        <button class="btn btn-soft btn-sm" onclick="shiftAttDate(1)">▶</button>
+        <button class="btn btn-soft btn-sm" onclick="setAttToday()">오늘</button>
+      </div>
+
+      <div class="chip-strip-wrap">
+        <div class="chip-strip" id="attClassChips"></div>
+      </div>
+
+      <div class="card" style="padding:12px 14px; display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+        <div id="attSummaryText" style="font-size:13px; font-weight:700;"></div>
+        <button class="btn btn-green btn-sm" onclick="markAllPresent()">전체 출석 처리</button>
+      </div>
+
+      <div id="attStudentList"></div>
+    </section>
+
+    <!-- 3. 진도 -->
+    <section id="tab-progress" class="tab-panel">
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">✍️ 오늘 진도 기록</h2>
+        </div>
+        <div class="field">
+          <label>수업 날짜</label>
+          <input type="date" class="input" id="progDate">
+        </div>
+        <div class="field">
+          <label>반 선택</label>
+          <select id="progClass"></select>
+        </div>
+        <div class="grid-2" style="gap:10px;">
+          <div class="field">
+            <label>과목</label>
+            <input type="text" class="input" id="progSubject" placeholder="예: 통합과학 / 미적분">
+          </div>
+          <div class="field">
+            <label>교재 페이지</label>
+            <input type="text" class="input" id="progPages" placeholder="예: p.42 ~ 49">
+          </div>
+        </div>
+        <div class="field">
+          <label>단원명</label>
+          <input type="text" class="input" id="progUnit" placeholder="예: Ⅱ. 물질과 규칙성 - 화학 결합">
+        </div>
+        <div class="field">
+          <label>수업 내용 메모</label>
+          <textarea id="progMemo" placeholder="핵심 개념, 학생들 반응, 다음 시간 이어갈 부분 등"></textarea>
+        </div>
+        <div class="grid-2" style="gap:10px;">
+          <div class="field">
+            <label>🎬 보강 영상 링크 (결석생용 · 선택)</label>
+            <input type="url" class="input" id="progVideoUrl" placeholder="https://vimeo.com/...">
+          </div>
+          <div class="field">
+            <label>🔁 복습 영상 링크 (수업 복습용 · 선택)</label>
+            <input type="url" class="input" id="progReviewVideoUrl" placeholder="https://vimeo.com/...">
+          </div>
+        </div>
+        <button class="btn btn-primary btn-block" onclick="saveProgress()">진도 저장하기</button>
+      </div>
+
+      <div class="chip-strip-wrap">
+        <div class="chip-strip" id="progFilterChips"></div>
+      </div>
+
+      <div id="progTimeline"></div>
+    </section>
+
+    <!-- 4. 과제 (2단계) -->
+    <section id="tab-homework" class="tab-panel">
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">📝 새 과제 등록</h2>
+        </div>
+        <div class="grid-2" style="gap:10px;">
+          <div class="field">
+            <label>반 선택</label>
+            <select id="hwClass"></select>
+          </div>
+          <div class="field">
+            <label>마감일</label>
+            <input type="date" class="input" id="hwDueDate">
+          </div>
+        </div>
+        <div class="field">
+          <label>과제 내용</label>
+          <input type="text" class="input" id="hwTitle" placeholder="예: 개념완성 워크북 p.34 ~ 38">
+        </div>
+        <div class="field">
+          <label>비고 (선택)</label>
+          <input type="text" class="input" id="hwMemo" placeholder="예: 오답 노트까지 작성해 오기">
+        </div>
+        <button class="btn btn-primary btn-block" onclick="saveHomework()">과제 등록하기</button>
+      </div>
+
+      <div class="chip-strip-wrap">
+        <div class="chip-strip" id="hwFilterChips"></div>
+      </div>
+
+      <div id="hwListArea"></div>
+    </section>
+
+    <!-- 5. 질문 (3단계) -->
+    <section id="tab-questions" class="tab-panel">
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">📊 단원별 질문 수</h2>
+          <span class="stu-meta" id="qTotalSummary">대기 0 · 완료 0</span>
+        </div>
+        <div id="qUnitStatsArea"></div>
+      </div>
+
+      <div class="chip-strip-wrap">
+        <div class="chip-strip" id="qFilterChips"></div>
+      </div>
+
+      <div id="qListArea"></div>
+    </section>
+
+    <!-- 6. 학생 -->
+    <section id="tab-students" class="tab-panel">
+      <div class="card" style="display:flex; gap:8px; flex-wrap:wrap; padding:12px;">
+        <button class="btn btn-primary btn-sm" style="flex:1;" onclick="openStudentModal()">+ 학생 등록</button>
+        <button class="btn btn-soft btn-sm" style="flex:1;" onclick="openClassModal()">+ 반 추가</button>
+      </div>
+
+      <div class="chip-strip-wrap">
+        <div class="chip-strip" id="stuFilterChips"></div>
+      </div>
+
+      <div class="field">
+        <input type="search" class="input" id="stuSearch" placeholder="학생 이름 또는 학부모 연락처 검색" oninput="renderStudents()">
+      </div>
+
+      <div id="stuList"></div>
+    </section>
+  </main>
+
+  <!-- 학생 홈 (학생 계정 로그인 시 표시) -->
+  <main class="main" id="studentMain" style="display:none;"></main>
+
+  <nav class="bottom-nav" id="teacherBottomNav" aria-label="주요 메뉴">
+    <button class="nav-btn active" data-tab="home" onclick="switchTab('home')">
+      <span class="nav-icon">🏠</span>
+      <span>홈</span>
+      <span class="nav-dot" id="navMakeupDot" style="display:none;"></span>
+    </button>
+    <button class="nav-btn" data-tab="attendance" onclick="switchTab('attendance')">
+      <span class="nav-icon">✅</span>
+      <span>출결</span>
+    </button>
+    <button class="nav-btn" data-tab="progress" onclick="switchTab('progress')">
+      <span class="nav-icon">📖</span>
+      <span>진도</span>
+    </button>
+    <button class="nav-btn" data-tab="homework" onclick="switchTab('homework')">
+      <span class="nav-icon">📝</span>
+      <span>과제</span>
+    </button>
+    <button class="nav-btn" data-tab="questions" onclick="switchTab('questions')">
+      <span class="nav-icon">💬</span>
+      <span>질문</span>
+      <span class="nav-dot" id="navQuestionDot" style="display:none;"></span>
+    </button>
+    <button class="nav-btn" data-tab="students" onclick="switchTab('students')">
+      <span class="nav-icon">👥</span>
+      <span>학생</span>
+    </button>
+  </nav>
+</div>
+
+<!-- Modal -->
+<div class="modal-backdrop" id="modalBackdrop" onclick="closeModalOnBackdrop(event)">
+  <div class="modal-sheet" id="modalSheet"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ---------- Helpers ----------
+function todayStr() {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function formatKorDate(dateStr) {
+  if (!dateStr) return '';
+  const [y, m, d] = dateStr.split('-').map(Number);
+  const dt = new Date(y, m - 1, d);
+  const days = ['일', '월', '화', '수', '목', '금', '토'];
+  return `${m}월 ${d}일 (${days[dt.getDay()]})`;
+}
+
+function uid(prefix) {
+  return prefix + '_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6);
+}
+
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => el.classList.remove('show'), 2000);
+}
+
+function esc(str) {
+  return String(str ?? '').replace(/[&<>"']/g, s => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[s]));
+}
+
+// ---------- Key-by-key localStorage ----------
+function lsGetAll(prefix) {
+  const out = [];
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i);
+    if (k && k.startsWith(prefix)) {
+      try {
+        out.push({ key: k, val: JSON.parse(localStorage.getItem(k)) });
+      } catch (e) {}
+    }
+  }
+  return out;
+}
+
+const SB_URL = "https://adhhvnlgolndcdpsahex.supabase.co/rest/v1/academy_kv";
+const SB_KEY = "sb_publishable_IkfcRUf4AEI0qYI5SgR8Eg_29CuTpxz";
+const SYNC_PREFIXES = ['cls:', 'stu:', 'att:', 'prog:', 'makeup:', 'hw:', 'hwsub:', 'stuNote:', 'q:', 'seeded:', 'teacherPin'];
+
+function isSyncKey(k) {
+  return SYNC_PREFIXES.some(p => k === p || k.startsWith(p));
+}
+
+function setSyncBadge(txt) {
+  const b = document.getElementById('syncBtn');
+  if (b) b.textContent = txt;
+}
+
+async function sbUpsertRaw(key, rawVal) {
+  try {
+    setSyncBadge('🔄');
+    const res = await fetch(SB_URL, {
+      method: 'POST',
+      headers: {
+        'apikey': SB_KEY,
+        'Content-Type': 'application/json',
+        'Prefer': 'resolution=merge-duplicates,return=minimal'
+      },
+      body: JSON.stringify([{ k: key, v: rawVal }])
+    });
+    setSyncBadge(res.ok ? '☁️' : '⚠️');
+  } catch (e) {
+    setSyncBadge('⚠️');
+  }
+}
+
+async function sbDeleteKey(key) {
+  try {
+    setSyncBadge('🔄');
+    const res = await fetch(`${SB_URL}?k=eq.${encodeURIComponent(key)}`, {
+      method: 'DELETE',
+      headers: { 'apikey': SB_KEY }
+    });
+    setSyncBadge(res.ok ? '☁️' : '⚠️');
+  } catch (e) {
+    setSyncBadge('⚠️');
+  }
+}
+
+let _syncInFlight = false;
+async function sbSyncAll(silent = true) {
+  if (_syncInFlight) return false;
+  _syncInFlight = true;
+  if (!silent) setSyncBadge('🔄');
+  try {
+    const res = await fetch(`${SB_URL}?select=k,v&limit=5000`, {
+      headers: { 'apikey': SB_KEY }
+    });
+    if (!res.ok) {
+      setSyncBadge('⚠️');
+      _syncInFlight = false;
+      return false;
+    }
+    const rows = await res.json();
+    if (Array.isArray(rows) && rows.length > 0) {
+      const serverMap = new Map(rows.map(r => [r.k, r.v]));
+      const toRemove = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && isSyncKey(k) && !serverMap.has(k)) toRemove.push(k);
+      }
+      toRemove.forEach(k => localStorage.removeItem(k));
+      rows.forEach(r => localStorage.setItem(r.k, r.v));
+    }
+    setSyncBadge('☁️');
+    const modalOpen = document.getElementById('modalBackdrop')?.classList.contains('open');
+    if (!modalOpen) renderAll();
+    if (!silent) showToast('서버와 동기화했어요');
+    _syncInFlight = false;
+    return true;
+  } catch (e) {
+    setSyncBadge('⚠️');
+    _syncInFlight = false;
+    return false;
+  }
+}
+
+function lsSet(key, val) {
+  const raw = JSON.stringify(val);
+  localStorage.setItem(key, raw);
+  sbUpsertRaw(key, raw);
+}
+
+function lsDel(key) {
+  localStorage.removeItem(key);
+  sbDeleteKey(key);
+}
+
+// ---------- Initial Seed (runs once) ----------
+function seedIfNeeded() {
+  if (localStorage.getItem('seeded:v3')) return;
+
+  const classes = [
+    { id: 'c1', name: '예비고1 통합과학반', subject: '통합과학', schedule: '시간 미정' },
+    { id: 'c2', name: '예비고2 물화생(일반)반', subject: '물화생(일반)', schedule: '시간 미정' },
+    { id: 'c3', name: '예비고3 물화생(진로)반', subject: '물화생(진로)', schedule: '시간 미정' }
+  ];
+  classes.forEach(c => lsSet(`cls:${c.id}`, c));
+
+  const students = [
+    { id: 's1', name: '권연우', grade: '예비고1', classId: 'c1', phone: '', parentPhone: '' },
+    { id: 's2', name: '김도현', grade: '예비고1', classId: 'c1', phone: '', parentPhone: '' },
+    { id: 's3', name: '김수현', grade: '예비고1', classId: 'c1', phone: '', parentPhone: '' },
+    { id: 's4', name: '김정현', grade: '예비고1', classId: 'c1', phone: '', parentPhone: '' },
+    { id: 's5', name: '도시현', grade: '예비고1', classId: 'c1', phone: '', parentPhone: '' },
+    { id: 's6', name: '백승호', grade: '예비고1', classId: 'c1', phone: '', parentPhone: '' },
+    { id: 's7', name: '윤시후', grade: '예비고1', classId: 'c1', phone: '', parentPhone: '' },
+    { id: 's8', name: '윤지후', grade: '예비고1', classId: 'c1', phone: '', parentPhone: '' },
+    { id: 's9', name: '이예인', grade: '예비고1', classId: 'c1', phone: '', parentPhone: '' },
+    { id: 's10', name: '정다인', grade: '예비고1', classId: 'c1', phone: '', parentPhone: '' },
+    { id: 's11', name: '최지향', grade: '예비고1', classId: 'c1', phone: '', parentPhone: '' },
+    { id: 's12', name: '함가온', grade: '예비고1', classId: 'c1', phone: '', parentPhone: '' },
+
+    { id: 's13', name: '이록호', grade: '예비고2', classId: 'c2', phone: '', parentPhone: '' },
+    { id: 's14', name: '최승호', grade: '예비고2', classId: 'c2', phone: '', parentPhone: '' },
+    { id: 's15', name: '최지성', grade: '예비고2', classId: 'c2', phone: '', parentPhone: '' },
+    { id: 's16', name: '이소의', grade: '예비고2', classId: 'c2', phone: '', parentPhone: '' },
+
+    { id: 's17', name: '문준원', grade: '예비고3', classId: 'c3', phone: '', parentPhone: '' },
+    { id: 's18', name: '이지효', grade: '예비고3', classId: 'c3', phone: '', parentPhone: '' },
+    { id: 's19', name: '장아린', grade: '예비고3', classId: 'c3', phone: '', parentPhone: '' }
+  ];
+  students.forEach(s => lsSet(`stu:${s.id}`, s));
+
+  localStorage.setItem('seeded:v3', '1');
+}
+
+function seedStage2IfNeeded() {
+  // Real roster has no fake homework samples
+}
+
+// ---------- State ----------
+let state = {
+  attDate: todayStr(),
+  attClassId: 'c1',
+  progFilterClassId: 'all',
+  progReviewOnly: false,
+  hwFilterClassId: 'all',
+  hwViewMode: 'list',
+  qFilterStatus: 'pending',
+  qFilterClassId: 'all',
+  qFilterUnit: 'all',
+  stuFilterClassId: 'all',
+  reportPeriod: 'all',
+  showCompletedMakeup: false
+};
+
+function getAuthSession() {
+  try {
+    const raw = sessionStorage.getItem('authSession');
+    if (raw) return JSON.parse(raw);
+  } catch (e) {}
+  return { role: 'teacher', studentId: '' };
+}
+
+function setAuthSession(sess) {
+  sessionStorage.setItem('authSession', JSON.stringify(sess));
+}
+
+function getClassCode(cls) {
+  if (cls && cls.code) return String(cls.code).toUpperCase();
+  if (!cls) return 'CLASS1';
+  if (cls.id === 'c1') return 'SCI101';
+  if (cls.id === 'c2') return 'PHY201';
+  if (cls.id === 'c3') return 'BIO301';
+  return String(cls.id).replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 6).padEnd(4, '0');
+}
+
+function getQuestions() {
+  return lsGetAll('q:').map(x => x.val).filter(Boolean);
+}
+
+function getTodayStudentQuestions(studentId) {
+  const t = todayStr();
+  return getQuestions().filter(q => q.studentId === studentId && q.date === t);
+}
+
+function formatDateTimeShort(ts) {
+  if (!ts) return '';
+  const d = new Date(ts);
+  const m = d.getMonth() + 1;
+  const day = d.getDate();
+  const hh = String(d.getHours()).padStart(2, '0');
+  const mm = String(d.getMinutes()).padStart(2, '0');
+  return `${m}/${day} ${hh}:${mm}`;
+}
+
+function getClasses() {
+  return lsGetAll('cls:').map(x => x.val).sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+}
+
+function getStudents() {
+  return lsGetAll('stu:').map(x => x.val).sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+}
+
+function getProgressList() {
+  return lsGetAll('prog:').map(x => x.val).sort((a, b) => (b.date + b.id).localeCompare(a.date + a.id));
+}
+
+function getMakeups() {
+  return lsGetAll('makeup:').map(x => x.val).sort((a, b) => b.date.localeCompare(a.date));
+}
+
+function getHomeworks() {
+  return lsGetAll('hw:').map(x => x.val).sort((a, b) => (b.date + b.id).localeCompare(a.date + a.id));
+}
+
+function getHwSub(hwId, studentId) {
+  const raw = localStorage.getItem(`hwsub:${hwId}:${studentId}`);
+  if (!raw) return { hwId, studentId, status: 'pending', updatedAt: '' };
+  try { return JSON.parse(raw); } catch { return { hwId, studentId, status: 'pending', updatedAt: '' }; }
+}
+
+function findHomeworkFor(date, classId) {
+  return getHomeworks().filter(h => h.date === date && h.classId === classId);
+}
+
+function getStudentAttendances(studentId) {
+  return lsGetAll('att:')
+    .map(x => x.val)
+    .filter(a => a && a.studentId === studentId)
+    .sort((a, b) => b.date.localeCompare(a.date));
+}
+
+function getAttendance(date, classId, studentId) {
+  const raw = localStorage.getItem(`att:${date}:${classId}:${studentId}`);
+  if (!raw) return { date, classId, studentId, status: 'present', memo: '' };
+  try { return JSON.parse(raw); } catch { return { date, classId, studentId, status: 'present', memo: '' }; }
+}
+
+function findProgressFor(date, classId) {
+  return getProgressList().filter(p => p.date === date && p.classId === classId);
+}
+
+// ---------- Navigation ----------
+function switchTab(tab) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.getElementById(`tab-${tab}`).classList.add('active');
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  sessionStorage.setItem('activeTab', tab);
+  renderAll();
+}
+
+// ---------- Render All ----------
+function renderAll() {
+  const auth = getAuthSession();
+  const teacherMain = document.getElementById('teacherMain');
+  const studentMain = document.getElementById('studentMain');
+  const bottomNav = document.getElementById('teacherBottomNav');
+  const roleBtn = document.getElementById('roleSwitchBtn');
+  const brandTitle = document.getElementById('headerBrandTitle');
+
+  if (auth.role === 'student' && auth.studentId) {
+    const stu = JSON.parse(localStorage.getItem(`stu:${auth.studentId}`) || 'null');
+    if (stu) {
+      teacherMain.style.display = 'none';
+      bottomNav.style.display = 'none';
+      studentMain.style.display = 'block';
+      const cls = getClasses().find(c => c.id === stu.classId);
+      brandTitle.textContent = `${stu.name} · 학생 홈`;
+      document.getElementById('headerDateSub').textContent = `${formatKorDate(todayStr())} · ${cls?.name || '반 미배정'}`;
+      roleBtn.textContent = '👩‍🏫 강사 전환';
+      renderStudentHome(stu);
+      return;
+    }
+    setAuthSession({ role: 'teacher', studentId: '' });
+  }
+
+  teacherMain.style.display = 'block';
+  bottomNav.style.display = 'flex';
+  studentMain.style.display = 'none';
+  brandTitle.textContent = '수업 노트 · 학원 관리';
+  document.getElementById('headerDateSub').textContent = `${formatKorDate(todayStr())} · 수업 · 보강 · 과제 · 질문`;
+  roleBtn.textContent = '👨‍🎓 학생 모드';
+
+  renderHome();
+  renderAttendance();
+  renderProgressTab();
+  renderHomeworkTab();
+  renderQuestionsTab();
+  renderStudents();
+}
+
+// ---------- Home ----------
+function renderHome() {
+  const classes = getClasses();
+  const students = getStudents();
+  const makeups = getMakeups();
+  const pending = makeups.filter(m => !m.done);
+  const completed = makeups.filter(m => m.done);
+  const questions = getQuestions();
+  const pendingQs = questions.filter(q => q.status !== 'answered').sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+  const t = todayStr();
+  const todayProgs = getProgressList().filter(p => p.date === t);
+
+  document.getElementById('navMakeupDot').style.display = pending.length ? 'block' : 'none';
+  document.getElementById('navQuestionDot').style.display = pendingQs.length ? 'block' : 'none';
+  document.getElementById('homeMakeupCount').textContent = pending.length;
+  document.getElementById('homeQuestionCount').textContent = pendingQs.length;
+
+  document.getElementById('homeStats').innerHTML = `
+    <div class="stat-box">
+      <div class="stat-label">전체 학생</div>
+      <div class="stat-val">${students.length}<span style="font-size:14px; font-weight:600; color:var(--text-muted)">명</span></div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">미보강 학생</div>
+      <div class="stat-val" style="color:${pending.length ? 'var(--red)' : 'var(--green)'}">${pending.length}<span style="font-size:14px; font-weight:600; color:var(--text-muted)">건</span></div>
+    </div>
+    <div class="stat-box" style="cursor:pointer;" onclick="switchTab('questions')">
+      <div class="stat-label">미답변 질문</div>
+      <div class="stat-val" style="color:${pendingQs.length ? 'var(--amber)' : 'var(--green)'}">${pendingQs.length}<span style="font-size:14px; font-weight:600; color:var(--text-muted)">건</span></div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">오늘 기록된 진도</div>
+      <div class="stat-val">${todayProgs.length}<span style="font-size:14px; font-weight:600; color:var(--text-muted)">건</span></div>
+    </div>
+  `;
+
+  const listToRender = state.showCompletedMakeup ? completed : pending;
+  const makeupEl = document.getElementById('homeMakeupList');
+
+  if (!listToRender.length) {
+    makeupEl.innerHTML = `<div class="empty-state">${state.showCompletedMakeup ? '완료된 보강 내역이 아직 없어요.' : '미보강 학생이 없어요. 모두 잘 따라오고 있어요!'}</div>`;
+  } else {
+    const stuMap = Object.fromEntries(students.map(s => [s.id, s]));
+    const clsMap = Object.fromEntries(classes.map(c => [c.id, c]));
+    makeupEl.innerHTML = listToRender.map(m => {
+      const stu = stuMap[m.studentId] || { name: '삭제된 학생', grade: '' };
+      const cls = clsMap[m.classId] || { name: '반 미정' };
+      const progs = findProgressFor(m.date, m.classId);
+      const progText = progs.length
+        ? progs.map(p => `${esc(p.unit)} (${esc(p.pages || '페이지 미기입')})`).join(' · ')
+        : '해당 날짜 진도 미기록 (진도 탭에서 기록하면 자동 연동)';
+      const hws = findHomeworkFor(m.date, m.classId);
+      const hwText = hws.length
+        ? hws.map(h => esc(h.title)).join(' · ')
+        : '';
+      const videoLinks = [];
+      if (m.videoUrl) videoLinks.push(m.videoUrl);
+      progs.forEach(p => {
+        if (p.videoUrl && !videoLinks.includes(p.videoUrl)) videoLinks.push(p.videoUrl);
+      });
+      const videoHtml = videoLinks.length
+        ? videoLinks.map(url => `
+          <div style="margin-top:8px; padding:8px 10px; border-radius:10px; background:var(--primary-soft);">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:4px;">
+              <div style="font-size:12px; font-weight:700; color:var(--primary);">🎬 보강 영상 (길게 눌러 복사)</div>
+              <button class="btn btn-sm ${m.videoWatched ? 'btn-green' : 'btn-soft'}" onclick="toggleMakeupVideoWatched('${esc(m.id)}')">
+                ${m.videoWatched ? '✓ 시청 완료' : '영상 봤어요'}
+              </button>
+            </div>
+            <div style="font-size:12px; color:var(--text); word-break:break-all; user-select:text; -webkit-user-select:text;">${esc(url)}</div>
+            ${m.videoWatched ? `<div style="font-size:11px; color:var(--green); font-weight:600; margin-top:4px;">시청 체크됨 (${formatKorDate(m.videoWatchedDate)})</div>` : ''}
+          </div>
+        `).join('')
+        : (m.videoWatched ? `<div style="margin-top:6px; font-size:12px; color:var(--green); font-weight:600;">🎬 영상 시청 완료 (${formatKorDate(m.videoWatchedDate)})</div>` : '');
+      return `
+        <div class="list-row">
+          <div class="list-row-top">
+            <div style="min-width:0; flex:1;">
+              <div style="font-weight:800; font-size:15px;">${esc(stu.name)} <span class="badge badge-primary" style="margin-left:4px;">${esc(cls.name)}</span></div>
+              <div class="stu-meta" style="margin-top:4px;">결석일: ${formatKorDate(m.date)}${m.reason ? ` · 사유: ${esc(m.reason)}` : ''}</div>
+              <div style="font-size:13px; margin-top:6px; color:var(--text);"><strong>놓친 진도:</strong> ${progText}</div>
+              ${hwText ? `<div style="font-size:13px; margin-top:4px; color:var(--text);"><strong>놓친 과제:</strong> ${hwText}</div>` : ''}
+              ${m.done ? `<div class="stu-meta" style="margin-top:4px; color:var(--green);">보강 완료 (${formatKorDate(m.doneDate)})</div>` : ''}
+            </div>
+            <div style="display:flex; flex-direction:column; gap:6px; align-items:flex-end; flex-shrink:0;">
+              <button class="btn btn-sm ${m.done ? 'btn-soft' : 'btn-green'}" onclick="toggleMakeupDone('${esc(m.id)}')">
+                ${m.done ? '되돌리기' : '보강 완료'}
+              </button>
+              <button class="btn btn-sm btn-soft" onclick="openMakeupVideoModal('${esc(m.id)}')">
+                ${m.videoUrl ? '영상 수정' : '+ 영상 링크'}
+              </button>
+            </div>
+          </div>
+          ${videoHtml}
+        </div>
+      `;
+    }).join('');
+  }
+
+  const todayClsEl = document.getElementById('homeTodayClasses');
+  todayClsEl.innerHTML = classes.map(c => {
+    const cnt = students.filter(s => s.classId === c.id).length;
+    const hasProg = todayProgs.some(p => p.classId === c.id);
+    return `
+      <div class="list-row" style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+        <div>
+          <div style="font-weight:700;">${esc(c.name)}</div>
+          <div class="stu-meta">${esc(c.schedule)} · ${cnt}명</div>
+        </div>
+        <div style="display:flex; gap:6px; align-items:center;">
+          ${hasProg ? '<span class="badge badge-green">진도 완료</span>' : '<span class="badge badge-muted">진도 전</span>'}
+          <button class="btn btn-soft btn-sm" onclick="goClassAttendance('${esc(c.id)}')">출결</button>
+        </div>
+      </div>
+    `;
+  }).join('') || '<div class="empty-state">등록된 반이 없어요.</div>';
+
+  const stuMapForQ = Object.fromEntries(students.map(s => [s.id, s]));
+  const clsMapForQ = Object.fromEntries(classes.map(c => [c.id, c]));
+  const homeQEl = document.getElementById('homeQuestionList');
+  if (homeQEl) {
+    if (!pendingQs.length) {
+      homeQEl.innerHTML = '<div class="empty-state" style="padding:18px;">대기 중인 질문이 없어요!</div>';
+    } else {
+      homeQEl.innerHTML = pendingQs.slice(0, 5).map(q => {
+        const s = stuMapForQ[q.studentId] || { name: '학생' };
+        const c = clsMapForQ[q.classId] || { name: '' };
+        return `
+          <div class="list-row">
+            <div class="list-row-top">
+              <div style="min-width:0; flex:1;">
+                <div style="font-weight:800; font-size:14px;">${esc(s.name)} <span class="badge badge-primary">${esc(c.name)}</span></div>
+                <div class="stu-meta" style="margin-top:3px;">${esc(q.subject || '')}${q.unit ? ` · ${esc(q.unit)}` : ''} · ${formatDateTimeShort(q.createdAt)}</div>
+                <div style="font-size:13px; margin-top:4px; color:var(--text);">${esc((q.content || '').slice(0, 60))}${(q.content || '').length > 60 ? '...' : ''}</div>
+              </div>
+              <button class="btn btn-primary btn-sm" onclick="openAnswerModal('${esc(q.id)}')">답변</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+  }
+
+  const codeEl = document.getElementById('homeClassCodes');
+  if (codeEl) {
+    codeEl.innerHTML = classes.map(c => `
+      <div class="list-row" style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:10px 12px;">
+        <div style="font-weight:700; font-size:14px;">${esc(c.name)}</div>
+        <div style="display:flex; align-items:center; gap:6px;">
+          <span class="code-pill">${esc(getClassCode(c))}</span>
+          <button class="btn btn-soft btn-sm" style="min-height:30px; padding:4px 8px; font-size:11px;" onclick="openClassModal('${esc(c.id)}')">수정</button>
+        </div>
+      </div>
+    `).join('');
+  }
+}
+
+function toggleCompletedMakeup() {
+  state.showCompletedMakeup = !state.showCompletedMakeup;
+  renderHome();
+}
+
+function toggleMakeupDone(id) {
+  const key = `makeup:${id}`;
+  const raw = localStorage.getItem(key);
+  if (!raw) return;
+  const item = JSON.parse(raw);
+  item.done = !item.done;
+  item.doneDate = item.done ? todayStr() : '';
+  lsSet(key, item);
+  showToast(item.done ? '보강 완료로 표시했어요' : '미보강 상태로 되돌렸어요');
+  renderAll();
+}
+
+function toggleMakeupVideoWatched(id) {
+  const key = `makeup:${id}`;
+  const raw = localStorage.getItem(key);
+  if (!raw) return;
+  const item = JSON.parse(raw);
+  item.videoWatched = !item.videoWatched;
+  item.videoWatchedDate = item.videoWatched ? todayStr() : '';
+  lsSet(key, item);
+  showToast(item.videoWatched ? '영상 시청 완료로 체크했어요' : '영상 시청 체크를 해제했어요');
+  renderAll();
+}
+
+function goClassAttendance(classId) {
+  state.attClassId = classId;
+  state.attDate = todayStr();
+  switchTab('attendance');
+}
+
+// ---------- Attendance ----------
+function renderAttendance() {
+  const classes = getClasses();
+  if (!classes.some(c => c.id === state.attClassId) && classes.length) {
+    state.attClassId = classes[0].id;
+  }
+
+  document.getElementById('attDateInput').value = state.attDate;
+  document.getElementById('attClassChips').innerHTML = classes.map(c => `
+    <button class="chip ${c.id === state.attClassId ? 'active' : ''}" onclick="selectAttClass('${esc(c.id)}')">${esc(c.name)}</button>
+  `).join('');
+
+  const students = getStudents().filter(s => s.classId === state.attClassId);
+  let counts = { present: 0, absent: 0, late: 0, makeup: 0 };
+
+  const listEl = document.getElementById('attStudentList');
+  if (!students.length) {
+    listEl.innerHTML = '<div class="card"><div class="empty-state">이 반에 등록된 학생이 없어요.</div></div>';
+    document.getElementById('attSummaryText').textContent = '학생 0명';
+    return;
+  }
+
+  listEl.innerHTML = students.map(s => {
+    const rec = getAttendance(state.attDate, state.attClassId, s.id);
+    counts[rec.status] = (counts[rec.status] || 0) + 1;
+    const isAbsent = rec.status === 'absent';
+    return `
+      <div class="att-item">
+        <div class="att-top">
+          <div>
+            <div class="stu-name">${esc(s.name)} <span class="stu-meta">${esc(s.grade)}</span></div>
+            <div class="stu-meta">${s.parentPhone ? `학부모 ${esc(s.parentPhone)}` : (s.phone ? `학생 ${esc(s.phone)}` : '연락처 미입력')}</div>
+          </div>
+          ${isAbsent ? '<span class="badge badge-red">놓친 수업 연동됨</span>' : ''}
+        </div>
+        <div class="att-btns">
+          <button class="att-btn ${rec.status === 'present' ? 'sel-present' : ''}" onclick="setAttendance('${esc(s.id)}','present')">출석</button>
+          <button class="att-btn ${rec.status === 'absent' ? 'sel-absent' : ''}" onclick="setAttendance('${esc(s.id)}','absent')">결석</button>
+          <button class="att-btn ${rec.status === 'late' ? 'sel-late' : ''}" onclick="setAttendance('${esc(s.id)}','late')">지각</button>
+          <button class="att-btn ${rec.status === 'makeup' ? 'sel-makeup' : ''}" onclick="setAttendance('${esc(s.id)}','makeup')">보강</button>
+        </div>
+        ${isAbsent ? `
+          <div class="att-memo-wrap">
+            <input type="text" class="input" placeholder="결석 사유 메모 (예: 감기, 학교 행사)" value="${esc(rec.memo || '')}"
+              onchange="updateAbsentMemo('${esc(s.id)}', this.value)">
+          </div>
+        ` : ''}
+      </div>
+    `;
+  }).join('');
+
+  document.getElementById('attSummaryText').innerHTML =
+    `총 ${students.length}명 · <span style="color:var(--green)">출석 ${counts.present}</span> · <span style="color:var(--red)">결석 ${counts.absent}</span> · <span style="color:var(--amber)">지각 ${counts.late}</span> · <span style="color:var(--purple)">보강 ${counts.makeup}</span>`;
+}
+
+function selectAttClass(id) {
+  state.attClassId = id;
+  renderAttendance();
+}
+
+function onAttDateChange() {
+  state.attDate = document.getElementById('attDateInput').value || todayStr();
+  renderAttendance();
+}
+
+function shiftAttDate(delta) {
+  const [y, m, d] = state.attDate.split('-').map(Number);
+  const dt = new Date(y, m - 1, d + delta);
+  state.attDate = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+  renderAttendance();
+}
+
+function setAttToday() {
+  state.attDate = todayStr();
+  renderAttendance();
+}
+
+function setAttendance(studentId, status) {
+  const prev = getAttendance(state.attDate, state.attClassId, studentId);
+  const next = {
+    date: state.attDate,
+    classId: state.attClassId,
+    studentId,
+    status,
+    memo: status === 'absent' ? (prev.memo || '') : ''
+  };
+  lsSet(`att:${state.attDate}:${state.attClassId}:${studentId}`, next);
+
+  const mkKey = `makeup:${state.attDate}:${state.attClassId}:${studentId}`;
+  if (status === 'absent') {
+    const existing = localStorage.getItem(mkKey);
+    if (!existing) {
+      lsSet(mkKey, {
+        id: `${state.attDate}:${state.attClassId}:${studentId}`,
+        date: state.attDate,
+        classId: state.attClassId,
+        studentId,
+        reason: next.memo || '',
+        done: false,
+        doneDate: ''
+      });
+    }
+    showToast('결석 처리 · 놓친 수업에 자동 추가됐어요');
+  } else {
+    const existing = localStorage.getItem(mkKey);
+    if (existing) {
+      const parsed = JSON.parse(existing);
+      if (!parsed.done) lsDel(mkKey);
+    }
+  }
+  renderHome();
+  renderAttendance();
+}
+
+function updateAbsentMemo(studentId, memo) {
+  const rec = getAttendance(state.attDate, state.attClassId, studentId);
+  rec.memo = memo.trim();
+  lsSet(`att:${state.attDate}:${state.attClassId}:${studentId}`, rec);
+
+  const mkKey = `makeup:${state.attDate}:${state.attClassId}:${studentId}`;
+  const raw = localStorage.getItem(mkKey);
+  if (raw) {
+    const mk = JSON.parse(raw);
+    mk.reason = rec.memo;
+    lsSet(mkKey, mk);
+  }
+  showToast('결석 사유를 저장했어요');
+  renderHome();
+}
+
+function markAllPresent() {
+  const students = getStudents().filter(s => s.classId === state.attClassId);
+  students.forEach(s => {
+    lsSet(`att:${state.attDate}:${state.attClassId}:${s.id}`, {
+      date: state.attDate, classId: state.attClassId, studentId: s.id, status: 'present', memo: ''
+    });
+    const mkKey = `makeup:${state.attDate}:${state.attClassId}:${s.id}`;
+    const raw = localStorage.getItem(mkKey);
+    if (raw && !JSON.parse(raw).done) lsDel(mkKey);
+  });
+  showToast('전원 출석으로 체크했어요');
+  renderAll();
+}
+
+// ---------- Progress ----------
+function renderProgressTab() {
+  const classes = getClasses();
+  const progDateEl = document.getElementById('progDate');
+  if (!progDateEl.value) progDateEl.value = todayStr();
+
+  const progClassEl = document.getElementById('progClass');
+  const prevVal = progClassEl.value;
+  progClassEl.innerHTML = classes.map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
+  if (prevVal && classes.some(c => c.id === prevVal)) progClassEl.value = prevVal;
+
+  const subInput = document.getElementById('progSubject');
+  if (!subInput.value && classes.length) {
+    const sel = classes.find(c => c.id === progClassEl.value) || classes[0];
+    subInput.value = sel.subject || '';
+  }
+
+  document.getElementById('progFilterChips').innerHTML = [
+    `<button class="chip ${state.progFilterClassId === 'all' ? 'active' : ''}" onclick="setProgFilter('all')">전체 반</button>`,
+    ...classes.map(c => `<button class="chip ${state.progFilterClassId === c.id ? 'active' : ''}" onclick="setProgFilter('${esc(c.id)}')">${esc(c.name)}</button>`),
+    `<button class="chip ${state.progReviewOnly ? 'active' : ''}" onclick="toggleProgReviewOnly()">🔁 복습 영상만</button>`
+  ].join('');
+
+  const clsMap = Object.fromEntries(classes.map(c => [c.id, c]));
+  let list = getProgressList();
+  if (state.progFilterClassId !== 'all') {
+    list = list.filter(p => p.classId === state.progFilterClassId);
+  }
+  if (state.progReviewOnly) {
+    list = list.filter(p => p.reviewVideoUrl);
+  }
+
+  const timelineEl = document.getElementById('progTimeline');
+  if (!list.length) {
+    timelineEl.innerHTML = `<div class="card"><div class="empty-state">${state.progReviewOnly ? '등록된 복습 영상이 아직 없어요.' : '아직 기록된 진도가 없어요.'}</div></div>`;
+    return;
+  }
+
+  timelineEl.innerHTML = list.map(p => {
+    const cls = clsMap[p.classId] || { name: '반 미정' };
+    const hasAnyVideo = p.videoUrl || p.reviewVideoUrl;
+    return `
+      <div class="progress-timeline-item">
+        <div class="list-row-top">
+          <div style="min-width:0; flex:1;">
+            <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+              <span class="badge badge-primary">${esc(cls.name)}</span>
+              <span class="stu-meta" style="font-family:'JetBrains Mono',sans-serif;">${formatKorDate(p.date)}</span>
+            </div>
+            <div style="font-size:16px; font-weight:800; margin-top:6px;">${esc(p.unit)}</div>
+            <div class="stu-meta" style="margin-top:3px;">${esc(p.subject)}${p.pages ? ` · ${esc(p.pages)}` : ''}</div>
+            ${p.memo ? `<div style="font-size:14px; margin-top:8px; color:var(--text); white-space:pre-wrap;">${esc(p.memo)}</div>` : ''}
+            ${p.videoUrl ? `
+              <div style="margin-top:8px; padding:8px 10px; border-radius:10px; background:var(--primary-soft);">
+                <div style="font-size:12px; font-weight:700; color:var(--primary); margin-bottom:2px;">🎬 보강 영상 (길게 눌러 복사)</div>
+                <div style="font-size:12px; color:var(--text); word-break:break-all; user-select:text; -webkit-user-select:text;">${esc(p.videoUrl)}</div>
+              </div>
+            ` : ''}
+            ${p.reviewVideoUrl ? `
+              <div style="margin-top:8px; padding:8px 10px; border-radius:10px; background:var(--green-soft);">
+                <div style="font-size:12px; font-weight:700; color:var(--green); margin-bottom:2px;">🔁 복습 영상 (길게 눌러 복사)</div>
+                <div style="font-size:12px; color:var(--text); word-break:break-all; user-select:text; -webkit-user-select:text;">${esc(p.reviewVideoUrl)}</div>
+              </div>
+            ` : ''}
+          </div>
+          <div style="display:flex; flex-direction:column; gap:6px; flex-shrink:0;">
+            <button class="btn btn-soft btn-sm" onclick="openProgressVideoModal('${esc(p.id)}')">${hasAnyVideo ? '영상 수정' : '+ 영상'}</button>
+            <button class="btn btn-danger-soft btn-sm" onclick="deleteProgress('${esc(p.id)}')">삭제</button>
+          </div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function setProgFilter(id) {
+  state.progFilterClassId = id;
+  renderProgressTab();
+}
+
+function toggleProgReviewOnly() {
+  state.progReviewOnly = !state.progReviewOnly;
+  renderProgressTab();
+}
+
+function saveProgress() {
+  const date = document.getElementById('progDate').value || todayStr();
+  const classId = document.getElementById('progClass').value;
+  const subject = document.getElementById('progSubject').value.trim();
+  const pages = document.getElementById('progPages').value.trim();
+  const unit = document.getElementById('progUnit').value.trim();
+  const memo = document.getElementById('progMemo').value.trim();
+  const videoUrl = document.getElementById('progVideoUrl').value.trim();
+  const reviewVideoUrl = document.getElementById('progReviewVideoUrl').value.trim();
+
+  if (!classId || !unit) {
+    showToast('반과 단원명을 입력해 주세요');
+    return;
+  }
+
+  const id = uid('p');
+  lsSet(`prog:${id}`, { id, date, classId, subject: subject || '수업', pages, unit, memo, videoUrl, reviewVideoUrl });
+
+  document.getElementById('progUnit').value = '';
+  document.getElementById('progPages').value = '';
+  document.getElementById('progMemo').value = '';
+  document.getElementById('progVideoUrl').value = '';
+  document.getElementById('progReviewVideoUrl').value = '';
+  showToast('진도를 저장했어요');
+  renderAll();
+}
+
+function openProgressVideoModal(id) {
+  const raw = localStorage.getItem(`prog:${id}`);
+  if (!raw) return;
+  const p = JSON.parse(raw);
+  openModal(`
+    <div class="modal-head">
+      <h3 class="modal-title">보강 · 복습 영상 링크</h3>
+      <button class="btn btn-soft btn-sm" onclick="closeModal()">닫기</button>
+    </div>
+    <div class="stu-meta" style="margin-bottom:10px;">${esc(p.unit)}</div>
+    <div class="field">
+      <label>🎬 보강 영상 URL (결석생용)</label>
+      <input type="url" class="input" id="mProgVideoUrl" value="${esc(p.videoUrl || '')}" placeholder="https://vimeo.com/...">
+    </div>
+    <div class="field">
+      <label>🔁 복습 영상 URL (수업 복습용)</label>
+      <input type="url" class="input" id="mProgReviewVideoUrl" value="${esc(p.reviewVideoUrl || '')}" placeholder="https://vimeo.com/...">
+    </div>
+    <div style="display:flex; gap:8px; margin-top:12px;">
+      ${(p.videoUrl || p.reviewVideoUrl) ? `<button class="btn btn-danger-soft" onclick="saveProgressVideo('${esc(id)}', true)">전체 삭제</button>` : ''}
+      <button class="btn btn-primary" style="flex:1;" onclick="saveProgressVideo('${esc(id)}', false)">저장하기</button>
+    </div>
+  `);
+}
+
+function saveProgressVideo(id, clear) {
+  const raw = localStorage.getItem(`prog:${id}`);
+  if (!raw) return;
+  const p = JSON.parse(raw);
+  p.videoUrl = clear ? '' : document.getElementById('mProgVideoUrl').value.trim();
+  p.reviewVideoUrl = clear ? '' : document.getElementById('mProgReviewVideoUrl').value.trim();
+  lsSet(`prog:${id}`, p);
+  closeModal();
+  showToast(clear ? '영상 링크를 지웠어요' : '영상 링크를 저장했어요');
+  renderAll();
+}
+
+function openMakeupVideoModal(id) {
+  const raw = localStorage.getItem(`makeup:${id}`);
+  if (!raw) return;
+  const m = JSON.parse(raw);
+  openModal(`
+    <div class="modal-head">
+      <h3 class="modal-title">보강 영상 링크</h3>
+      <button class="btn btn-soft btn-sm" onclick="closeModal()">닫기</button>
+    </div>
+    <div class="stu-meta" style="margin-bottom:10px;">결석일: ${formatKorDate(m.date)} · 해당 날짜 진도에 연결된 영상과 별도로 이 학생용 링크를 지정할 수 있어요.</div>
+    <div class="field">
+      <label>영상 URL (비메오 등)</label>
+      <input type="url" class="input" id="mMakeupVideoUrl" value="${esc(m.videoUrl || '')}" placeholder="https://vimeo.com/...">
+    </div>
+    <div style="display:flex; gap:8px; margin-top:12px;">
+      ${m.videoUrl ? `<button class="btn btn-danger-soft" onclick="saveMakeupVideo('${esc(id)}', true)">삭제</button>` : ''}
+      <button class="btn btn-primary" style="flex:1;" onclick="saveMakeupVideo('${esc(id)}', false)">저장하기</button>
+    </div>
+  `);
+}
+
+function saveMakeupVideo(id, clear) {
+  const raw = localStorage.getItem(`makeup:${id}`);
+  if (!raw) return;
+  const m = JSON.parse(raw);
+  m.videoUrl = clear ? '' : document.getElementById('mMakeupVideoUrl').value.trim();
+  lsSet(`makeup:${id}`, m);
+  closeModal();
+  showToast(clear ? '영상 링크를 지웠어요' : '보강 영상 링크를 저장했어요');
+  renderAll();
+}
+
+function deleteProgress(id) {
+  lsDel(`prog:${id}`);
+  showToast('진도 기록을 삭제했어요');
+  renderAll();
+}
+
+// ---------- Homework (Stage 2) ----------
+function renderHomeworkTab() {
+  const classes = getClasses();
+  const hwClassEl = document.getElementById('hwClass');
+  const prevCls = hwClassEl.value;
+  hwClassEl.innerHTML = classes.map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
+  if (prevCls && classes.some(c => c.id === prevCls)) hwClassEl.value = prevCls;
+
+  const hwDueEl = document.getElementById('hwDueDate');
+  if (!hwDueEl.value) {
+    const d = new Date();
+    d.setDate(d.getDate() + 2);
+    hwDueEl.value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+
+  document.getElementById('hwFilterChips').innerHTML = [
+    `<button class="chip ${state.hwViewMode === 'list' ? 'active' : ''}" onclick="setHwViewMode('list')">과제별</button>`,
+    `<button class="chip ${state.hwViewMode === 'missing' ? 'active' : ''}" onclick="setHwViewMode('missing')">🚨 미제출 모아보기</button>`,
+    `<span style="width:1px; background:var(--border); margin:4px 2px;"></span>`,
+    `<button class="chip ${state.hwFilterClassId === 'all' ? 'active' : ''}" onclick="setHwFilter('all')">전체 반</button>`,
+    ...classes.map(c => `<button class="chip ${state.hwFilterClassId === c.id ? 'active' : ''}" onclick="setHwFilter('${esc(c.id)}')">${esc(c.name)}</button>`)
+  ].join('');
+
+  const clsMap = Object.fromEntries(classes.map(c => [c.id, c]));
+  const students = getStudents();
+  let homeworks = getHomeworks();
+  if (state.hwFilterClassId !== 'all') {
+    homeworks = homeworks.filter(h => h.classId === state.hwFilterClassId);
+  }
+
+  const area = document.getElementById('hwListArea');
+  if (!homeworks.length) {
+    area.innerHTML = '<div class="card"><div class="empty-state">등록된 과제가 없어요.</div></div>';
+    return;
+  }
+
+  if (state.hwViewMode === 'missing') {
+    const missingItems = [];
+    homeworks.forEach(hw => {
+      const clsStudents = students.filter(s => s.classId === hw.classId);
+      clsStudents.forEach(stu => {
+        const sub = getHwSub(hw.id, stu.id);
+        if (sub.status !== 'done') {
+          missingItems.push({ hw, stu, sub, cls: clsMap[hw.classId] || { name: '반 미정' } });
+        }
+      });
+    });
+
+    if (!missingItems.length) {
+      area.innerHTML = '<div class="card"><div class="empty-state">모든 학생이 과제를 완료했어요!</div></div>';
+      return;
+    }
+
+    area.innerHTML = `
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">🚨 미제출 · 미흡 목록 <span class="badge badge-red">${missingItems.length}건</span></h2>
+        </div>
+        ${missingItems.map(({ hw, stu, sub, cls }) => `
+          <div class="list-row">
+            <div class="list-row-top">
+              <div style="min-width:0; flex:1;">
+                <div style="font-weight:800; font-size:15px;">
+                  ${esc(stu.name)}
+                  <span class="badge badge-primary" style="margin-left:4px;">${esc(cls.name)}</span>
+                  ${sub.status === 'incomplete' ? '<span class="badge badge-amber" style="margin-left:4px;">미흡</span>' : '<span class="badge badge-red" style="margin-left:4px;">미제출</span>'}
+                </div>
+                <div style="font-size:13px; margin-top:4px;">${esc(hw.title)}</div>
+                <div class="stu-meta" style="margin-top:2px;">마감: ${formatKorDate(hw.dueDate)}</div>
+              </div>
+              <button class="btn btn-green btn-sm" onclick="setHwSubStatus('${esc(hw.id)}','${esc(stu.id)}','done')">완료 처리</button>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    `;
+    return;
+  }
+
+  area.innerHTML = homeworks.map(hw => {
+    const cls = clsMap[hw.classId] || { name: '반 미정' };
+    const clsStudents = students.filter(s => s.classId === hw.classId);
+    let doneCnt = 0, incCnt = 0, pendCnt = 0;
+    clsStudents.forEach(s => {
+      const st = getHwSub(hw.id, s.id).status;
+      if (st === 'done') doneCnt++;
+      else if (st === 'incomplete') incCnt++;
+      else pendCnt++;
+    });
+    const total = clsStudents.length;
+    const pct = total ? Math.round((doneCnt / total) * 100) : 0;
+
+    return `
+      <div class="card" style="padding:14px; margin-bottom:10px;">
+        <div class="list-row-top">
+          <div style="min-width:0; flex:1;">
+            <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+              <span class="badge badge-primary">${esc(cls.name)}</span>
+              <span class="stu-meta">마감 ${formatKorDate(hw.dueDate)}</span>
+            </div>
+            <div style="font-size:16px; font-weight:800; margin-top:6px;">${esc(hw.title)}</div>
+            ${hw.memo ? `<div class="stu-meta" style="margin-top:4px;">${esc(hw.memo)}</div>` : ''}
+            <div style="font-size:13px; font-weight:700; margin-top:8px;">
+              완료률 ${pct}% · <span style="color:var(--green)">완료 ${doneCnt}</span> · <span style="color:var(--amber)">미흡 ${incCnt}</span> · <span style="color:var(--red)">미제출 ${pendCnt}</span>
+            </div>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:6px; flex-shrink:0;">
+            <button class="btn btn-primary btn-sm" onclick="openHwCheckModal('${esc(hw.id)}')">제출 체크</button>
+            <button class="btn btn-danger-soft btn-sm" onclick="deleteHomework('${esc(hw.id)}')">삭제</button>
+          </div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function setHwFilter(id) {
+  state.hwFilterClassId = id;
+  renderHomeworkTab();
+}
+
+function setHwViewMode(mode) {
+  state.hwViewMode = mode;
+  renderHomeworkTab();
+}
+
+function saveHomework() {
+  const classId = document.getElementById('hwClass').value;
+  const dueDate = document.getElementById('hwDueDate').value || todayStr();
+  const title = document.getElementById('hwTitle').value.trim();
+  const memo = document.getElementById('hwMemo').value.trim();
+
+  if (!classId || !title) {
+    showToast('반과 과제 내용을 입력해 주세요');
+    return;
+  }
+
+  const id = uid('hw');
+  lsSet(`hw:${id}`, { id, date: todayStr(), dueDate, classId, title, memo });
+  document.getElementById('hwTitle').value = '';
+  document.getElementById('hwMemo').value = '';
+  showToast('과제를 등록했어요');
+  renderAll();
+}
+
+function deleteHomework(id) {
+  lsDel(`hw:${id}`);
+  showToast('과제를 삭제했어요');
+  renderAll();
+}
+
+function setHwSubStatus(hwId, studentId, status) {
+  lsSet(`hwsub:${hwId}:${studentId}`, { hwId, studentId, status, updatedAt: todayStr() });
+  renderAll();
+}
+
+function markAllHwDone(hwId) {
+  const raw = localStorage.getItem(`hw:${hwId}`);
+  if (!raw) return;
+  const hw = JSON.parse(raw);
+  const students = getStudents().filter(s => s.classId === hw.classId);
+  students.forEach(s => {
+    lsSet(`hwsub:${hwId}:${s.id}`, { hwId, studentId: s.id, status: 'done', updatedAt: todayStr() });
+  });
+  showToast('전원 과제 완료로 체크했어요');
+  openHwCheckModal(hwId);
+  renderAll();
+}
+
+function openHwCheckModal(hwId) {
+  const raw = localStorage.getItem(`hw:${hwId}`);
+  if (!raw) return;
+  const hw = JSON.parse(raw);
+  const cls = getClasses().find(c => c.id === hw.classId);
+  const students = getStudents().filter(s => s.classId === hw.classId);
+
+  openModal(`
+    <div class="modal-head">
+      <h3 class="modal-title">과제 제출 체크</h3>
+      <button class="btn btn-soft btn-sm" onclick="closeModal()">닫기</button>
+    </div>
+    <div style="margin-bottom:10px;">
+      <span class="badge badge-primary">${esc(cls?.name || '')}</span>
+      <div style="font-weight:800; font-size:15px; margin-top:6px;">${esc(hw.title)}</div>
+      <div class="stu-meta">마감: ${formatKorDate(hw.dueDate)}</div>
+    </div>
+    <button class="btn btn-green btn-sm btn-block" style="margin-bottom:12px;" onclick="markAllHwDone('${esc(hwId)}')">전원 완료 처리</button>
+    ${students.length ? students.map(s => {
+      const sub = getHwSub(hwId, s.id);
+      return `
+        <div class="list-row">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px;">
+            <span style="font-weight:700;">${esc(s.name)} <span class="stu-meta">${esc(s.grade)}</span></span>
+          </div>
+          <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:6px;">
+            <button class="att-btn ${sub.status === 'done' ? 'sel-present' : ''}" onclick="setHwSubStatus('${esc(hwId)}','${esc(s.id)}','done'); openHwCheckModal('${esc(hwId)}');">완료</button>
+            <button class="att-btn ${sub.status === 'incomplete' ? 'sel-late' : ''}" onclick="setHwSubStatus('${esc(hwId)}','${esc(s.id)}','incomplete'); openHwCheckModal('${esc(hwId)}');">미흡</button>
+            <button class="att-btn ${sub.status === 'pending' ? 'sel-absent' : ''}" onclick="setHwSubStatus('${esc(hwId)}','${esc(s.id)}','pending'); openHwCheckModal('${esc(hwId)}');">미제출</button>
+          </div>
+        </div>
+      `;
+    }).join('') : '<div class="empty-state">이 반에 등록된 학생이 없어요.</div>'}
+  `);
+}
+
+// ---------- Students & Classes ----------
+function computeStudentStats(stu, periodDays) {
+  const cutoff = periodDays === 'all' ? '' : (() => {
+    const d = new Date();
+    d.setDate(d.getDate() - Number(periodDays));
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  })();
+
+  const atts = getStudentAttendances(stu.id).filter(a => !cutoff || a.date >= cutoff);
+  let attCounts = { present: 0, late: 0, absent: 0, makeup: 0 };
+  atts.forEach(a => { attCounts[a.status] = (attCounts[a.status] || 0) + 1; });
+  const attTotal = atts.length;
+  const attOk = attCounts.present + attCounts.late + attCounts.makeup;
+  const attRate = attTotal ? Math.round((attOk / attTotal) * 100) : 100;
+
+  const hws = getHomeworks().filter(h => h.classId === stu.classId && (!cutoff || h.date >= cutoff));
+  let hwCounts = { done: 0, incomplete: 0, pending: 0 };
+  hws.forEach(h => {
+    const st = getHwSub(h.id, stu.id).status;
+    hwCounts[st] = (hwCounts[st] || 0) + 1;
+  });
+  const hwTotal = hws.length;
+  const hwRate = hwTotal ? Math.round((hwCounts.done / hwTotal) * 100) : 100;
+
+  const makeups = getMakeups().filter(m => m.studentId === stu.id && (!cutoff || m.date >= cutoff));
+  const pendingMakeups = makeups.filter(m => !m.done).length;
+
+  return { attCounts, attTotal, attRate, hws, hwCounts, hwTotal, hwRate, makeups, pendingMakeups };
+}
+
+function renderStudents() {
+  const classes = getClasses();
+  const clsMap = Object.fromEntries(classes.map(c => [c.id, c]));
+
+  document.getElementById('stuFilterChips').innerHTML = [
+    `<button class="chip ${state.stuFilterClassId === 'all' ? 'active' : ''}" onclick="setStuFilter('all')">전체</button>`,
+    ...classes.map(c => `<button class="chip ${state.stuFilterClassId === c.id ? 'active' : ''}" onclick="setStuFilter('${esc(c.id)}')">${esc(c.name)}</button>`)
+  ].join('');
+
+  const q = (document.getElementById('stuSearch').value || '').trim().toLowerCase();
+  let list = getStudents();
+  if (state.stuFilterClassId !== 'all') {
+    list = list.filter(s => s.classId === state.stuFilterClassId);
+  }
+  if (q) {
+    list = list.filter(s => s.name.toLowerCase().includes(q) || (s.parentPhone || '').includes(q));
+  }
+
+  const el = document.getElementById('stuList');
+  if (!list.length) {
+    el.innerHTML = '<div class="card"><div class="empty-state">조건에 맞는 학생이 없어요.</div></div>';
+    return;
+  }
+
+  el.innerHTML = list.map(s => {
+    const cls = clsMap[s.classId] || { name: '반 미배정' };
+    const st = computeStudentStats(s, 'all');
+    return `
+      <div class="card" style="padding:14px; margin-bottom:10px; cursor:pointer;" onclick="openStudentDetail('${esc(s.id)}')">
+        <div class="list-row-top">
+          <div>
+            <div style="font-size:16px; font-weight:800;">${esc(s.name)} <span class="stu-meta" style="font-weight:600;">${esc(s.grade)}</span></div>
+            <div class="stu-meta" style="margin-top:3px;">${esc(cls.name)}${s.parentPhone ? ` · 학부모 ${esc(s.parentPhone)}` : (s.phone ? ` · 학생 ${esc(s.phone)}` : ' · 연락처 직접 입력')}</div>
+          </div>
+          <div style="display:flex; gap:5px; align-items:center; flex-wrap:wrap; justify-content:flex-end;">
+            <span class="badge badge-primary">과제 ${st.hwTotal ? st.hwRate + '%' : '-'}</span>
+            ${st.pendingMakeups ? `<span class="badge badge-red">미보강 ${st.pendingMakeups}</span>` : '<span class="badge badge-green">보강 없음</span>'}
+          </div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function setStuFilter(id) {
+  state.stuFilterClassId = id;
+  renderStudents();
+}
+
+// ---------- Modals ----------
+function openModal(html) {
+  document.getElementById('modalSheet').innerHTML = html;
+  document.getElementById('modalBackdrop').classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('modalBackdrop').classList.remove('open');
+}
+
+function closeModalOnBackdrop(e) {
+  if (e.target.id === 'modalBackdrop') closeModal();
+}
+
+function openStudentModal(editId) {
+  const classes = getClasses();
+  const existing = editId ? JSON.parse(localStorage.getItem(`stu:${editId}`) || 'null') : null;
+  openModal(`
+    <div class="modal-head">
+      <h3 class="modal-title">${existing ? '학생 정보 수정' : '새 학생 등록'}</h3>
+      <button class="btn btn-soft btn-sm" onclick="closeModal()">닫기</button>
+    </div>
+    <div class="field">
+      <label>이름</label>
+      <input type="text" class="input" id="mStuName" value="${esc(existing?.name || '')}" placeholder="예: 김민준">
+    </div>
+    <div class="field">
+      <label>학년</label>
+      <select id="mStuGrade">
+        ${['예비고1', '예비고2', '예비고3', '고1', '고2', '고3', '중3'].map(g => `<option value="${g}" ${existing?.grade === g ? 'selected' : ''}>${g}</option>`).join('')}
+      </select>
+    </div>
+    <div class="field">
+      <label>소속 반</label>
+      <select id="mStuClass">
+        ${classes.map(c => `<option value="${esc(c.id)}" ${existing?.classId === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}
+      </select>
+    </div>
+    <div class="field">
+      <label>학생 전화번호 (직접 입력 · 선택)</label>
+      <input type="tel" class="input" id="mStuStudentPhone" value="${esc(existing?.phone || '')}" placeholder="010-0000-0000">
+    </div>
+    <div class="field">
+      <label>학부모 연락처 (직접 입력 · 선택)</label>
+      <input type="tel" class="input" id="mStuPhone" value="${esc(existing?.parentPhone || '')}" placeholder="010-0000-0000">
+    </div>
+    <div style="display:flex; gap:8px; margin-top:14px;">
+      ${existing ? `<button class="btn btn-danger-soft" onclick="deleteStudent('${esc(existing.id)}')">삭제</button>` : ''}
+      <button class="btn btn-primary" style="flex:1;" onclick="saveStudent('${esc(existing?.id || '')}')">저장하기</button>
+    </div>
+  `);
+}
+
+function saveStudent(editId) {
+  const name = document.getElementById('mStuName').value.trim();
+  const grade = document.getElementById('mStuGrade').value;
+  const classId = document.getElementById('mStuClass').value;
+  const phone = document.getElementById('mStuStudentPhone').value.trim();
+  const parentPhone = document.getElementById('mStuPhone').value.trim();
+  if (!name) {
+    showToast('학생 이름을 입력해 주세요');
+    return;
+  }
+  const id = editId || uid('s');
+  lsSet(`stu:${id}`, { id, name, grade, classId, phone, parentPhone });
+  closeModal();
+  showToast(editId ? '학생 정보를 수정했어요' : '학생을 등록했어요');
+  renderAll();
+}
+
+function deleteStudent(id) {
+  lsDel(`stu:${id}`);
+  closeModal();
+  showToast('학생을 삭제했어요');
+  renderAll();
+}
+
+function openClassModal(editId) {
+  const existing = editId ? JSON.parse(localStorage.getItem(`cls:${editId}`) || 'null') : null;
+  const defaultCode = existing ? getClassCode(existing) : Math.random().toString(36).slice(2, 8).toUpperCase();
+  openModal(`
+    <div class="modal-head">
+      <h3 class="modal-title">${existing ? '반 정보 · 코드 수정' : '새 반 추가'}</h3>
+      <button class="btn btn-soft btn-sm" onclick="closeModal()">닫기</button>
+    </div>
+    <div class="field">
+      <label>반 이름</label>
+      <input type="text" class="input" id="mClsName" value="${esc(existing?.name || '')}" placeholder="예: 고1 통합과학 C반">
+    </div>
+    <div class="field">
+      <label>과목</label>
+      <input type="text" class="input" id="mClsSubject" value="${esc(existing?.subject || '')}" placeholder="예: 통합과학">
+    </div>
+    <div class="field">
+      <label>수업 요일·시간</label>
+      <input type="text" class="input" id="mClsSchedule" value="${esc(existing?.schedule || '')}" placeholder="예: 화·목 18:00">
+    </div>
+    <div class="field">
+      <label>학생 입장 반 코드 (영문/숫자)</label>
+      <input type="text" class="input" id="mClsCode" value="${esc(defaultCode)}" style="text-transform:uppercase; font-family:'JetBrains Mono',sans-serif; font-weight:700;">
+    </div>
+    <button class="btn btn-primary btn-block" onclick="saveClass('${esc(existing?.id || '')}')">${existing ? '수정 저장하기' : '반 추가하기'}</button>
+  `);
+}
+
+function saveClass(editId) {
+  const name = document.getElementById('mClsName').value.trim();
+  const subject = document.getElementById('mClsSubject').value.trim();
+  const schedule = document.getElementById('mClsSchedule').value.trim();
+  const codeRaw = document.getElementById('mClsCode').value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (!name) {
+    showToast('반 이름을 입력해 주세요');
+    return;
+  }
+  const id = editId || uid('c');
+  const code = codeRaw || getClassCode({ id });
+  lsSet(`cls:${id}`, { id, name, subject: subject || '수업', schedule: schedule || '시간 미정', code });
+  closeModal();
+  showToast(editId ? '반 정보를 수정했어요' : '새 반을 추가했어요');
+  renderAll();
+}
+
+function setReportPeriod(stuId, p) {
+  state.reportPeriod = p;
+  openStudentDetail(stuId);
+}
+
+function saveStudentNote(stuId) {
+  const note = document.getElementById('stuReportNote').value.trim();
+  lsSet(`stuNote:${stuId}`, { note, updatedAt: todayStr() });
+  showToast('상담 메모를 저장했어요');
+  openStudentDetail(stuId);
+}
+
+function openStudentDetail(id) {
+  const stu = JSON.parse(localStorage.getItem(`stu:${id}`) || 'null');
+  if (!stu) return;
+  const clsMap = Object.fromEntries(getClasses().map(c => [c.id, c]));
+  const clsName = clsMap[stu.classId]?.name || '미배정';
+  const st = computeStudentStats(stu, state.reportPeriod);
+  const noteObj = JSON.parse(localStorage.getItem(`stuNote:${id}`) || 'null');
+  const noteText = noteObj?.note || '';
+  const periodLabel = state.reportPeriod === 'all' ? '전체 기간' : `최근 ${state.reportPeriod}일`;
+
+  const parentSummary = `[${stu.name} 학생 학습 리포트 · ${periodLabel}]
+- 반: ${clsName}
+- 출결: 출결률 ${st.attTotal ? st.attRate + '%' : '기록 전'} (출석 ${st.attCounts.present} · 지각 ${st.attCounts.late} · 결석 ${st.attCounts.absent} · 보강 ${st.attCounts.makeup})
+- 과제: 완료율 ${st.hwTotal ? st.hwRate + '%' : '과제 없음'} (완료 ${st.hwCounts.done} / 전체 ${st.hwTotal})
+- 보강: ${st.pendingMakeups ? `미보강 ${st.pendingMakeups}건 있음` : '미보강 없음'}${noteText ? `\n- 강사 코멘트: ${noteText}` : ''}`;
+
+  openModal(`
+    <div class="modal-head">
+      <h3 class="modal-title">${esc(stu.name)} <span class="stu-meta" style="font-size:14px;">${esc(stu.grade)} · 리포트</span></h3>
+      <button class="btn btn-soft btn-sm" onclick="closeModal()">닫기</button>
+    </div>
+
+    <div class="list-row" style="margin-bottom:10px;">
+      <div><strong>소속 반:</strong> ${esc(clsName)}</div>
+      <div style="margin-top:4px;"><strong>학생 연락처:</strong> ${stu.phone ? `<a href="tel:${esc(stu.phone)}" style="color:var(--primary); font-weight:700;">${esc(stu.phone)}</a>` : '<span class="stu-meta">미입력 (아래 수정에서 입력)</span>'}</div>
+      <div style="margin-top:4px;"><strong>학부모 연락처:</strong> ${stu.parentPhone ? `<a href="tel:${esc(stu.parentPhone)}" style="color:var(--primary); font-weight:700;">${esc(stu.parentPhone)}</a>` : '<span class="stu-meta">미입력 (아래 수정에서 입력)</span>'}</div>
+    </div>
+
+    <div style="display:flex; gap:6px; margin-bottom:10px;">
+      ${[['all','전체'], ['30','최근 30일'], ['7','최근 7일']].map(([k, lbl]) => `
+        <button class="chip ${state.reportPeriod === k ? 'active' : ''}" onclick="setReportPeriod('${esc(id)}','${k}')">${lbl}</button>
+      `).join('')}
+    </div>
+
+    <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:12px;">
+      <div class="stat-box" style="padding:10px;">
+        <div class="stat-label">출결률</div>
+        <div class="stat-val" style="font-size:20px; color:var(--primary);">${st.attTotal ? st.attRate + '%' : '-'}</div>
+        <div class="stu-meta">결석 ${st.attCounts.absent}</div>
+      </div>
+      <div class="stat-box" style="padding:10px;">
+        <div class="stat-label">과제 완료율</div>
+        <div class="stat-val" style="font-size:20px; color:var(--green);">${st.hwTotal ? st.hwRate + '%' : '-'}</div>
+        <div class="stu-meta">${st.hwCounts.done}/${st.hwTotal}</div>
+      </div>
+      <div class="stat-box" style="padding:10px;">
+        <div class="stat-label">미보강</div>
+        <div class="stat-val" style="font-size:20px; color:${st.pendingMakeups ? 'var(--red)' : 'var(--green)'};">${st.pendingMakeups}건</div>
+      </div>
+    </div>
+
+    <h4 style="margin:12px 0 6px; font-size:14px;">📝 강사 상담 메모</h4>
+    <div style="display:flex; gap:6px; margin-bottom:12px;">
+      <textarea id="stuReportNote" style="min-height:64px;" placeholder="수업 태도, 약점 단원, 학부모 상담 메모">${esc(noteText)}</textarea>
+    </div>
+    <button class="btn btn-soft btn-sm btn-block" style="margin-bottom:12px;" onclick="saveStudentNote('${esc(id)}')">메모 저장</button>
+
+    <h4 style="margin:12px 0 6px; font-size:14px;">📤 학부모 상담용 요약 (길게 눌러 복사)</h4>
+    <div style="padding:10px 12px; border-radius:10px; background:var(--primary-soft); font-size:12px; line-height:1.5; white-space:pre-wrap; user-select:text; -webkit-user-select:text; margin-bottom:12px;">${esc(parentSummary)}</div>
+
+    <h4 style="margin:12px 0 6px; font-size:14px;">📚 과제 제출 내역</h4>
+    ${st.hws.length ? st.hws.map(h => {
+      const sub = getHwSub(h.id, id);
+      const badge = sub.status === 'done'
+        ? '<span class="badge badge-green">완료</span>'
+        : (sub.status === 'incomplete' ? '<span class="badge badge-amber">미흡</span>' : '<span class="badge badge-red">미제출</span>');
+      return `
+        <div class="list-row">
+          <div class="list-row-top">
+            <div style="min-width:0; flex:1;">
+              <div style="font-weight:700; font-size:13px;">${esc(h.title)} ${badge}</div>
+              <div class="stu-meta">마감: ${formatKorDate(h.dueDate)}</div>
+            </div>
+            <button class="btn btn-sm ${sub.status === 'done' ? 'btn-soft' : 'btn-green'}" onclick="setHwSubStatus('${esc(h.id)}','${esc(id)}','${sub.status === 'done' ? 'pending' : 'done'}'); openStudentDetail('${esc(id)}');">
+              ${sub.status === 'done' ? '되돌리기' : '완료'}
+            </button>
+          </div>
+        </div>
+      `;
+    }).join('') : '<div class="empty-state" style="padding:10px;">해당 기간 과제가 없어요.</div>'}
+
+    <h4 style="margin:12px 0 8px; font-size:14px;">🚨 놓친 수업 (보강 내역)</h4>
+    ${st.makeups.length ? st.makeups.map(m => {
+      const progs = findProgressFor(m.date, m.classId);
+      const pTxt = progs.length ? progs.map(p => `${esc(p.unit)} (${esc(p.pages || '-')})`).join(' · ') : '진도 기록 없음';
+      const hws = findHomeworkFor(m.date, m.classId);
+      const hTxt = hws.length ? hws.map(h => esc(h.title)).join(' · ') : '';
+      const vLinks = [];
+      if (m.videoUrl) vLinks.push(m.videoUrl);
+      progs.forEach(p => { if (p.videoUrl && !vLinks.includes(p.videoUrl)) vLinks.push(p.videoUrl); });
+      return `
+        <div class="list-row">
+          <div class="list-row-top">
+            <div style="min-width:0; flex:1;">
+              <div style="font-weight:700;">${formatKorDate(m.date)} ${m.done ? '<span class="badge badge-green">완료</span>' : '<span class="badge badge-red">미보강</span>'}</div>
+              <div class="stu-meta" style="margin-top:3px;">진도: ${pTxt}</div>
+              ${hTxt ? `<div class="stu-meta" style="margin-top:2px;">과제: ${hTxt}</div>` : ''}
+              ${vLinks.map(u => `
+                <div style="margin-top:6px; padding:6px 8px; border-radius:8px; background:var(--primary-soft);">
+                  <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; margin-bottom:2px;">
+                    <span style="font-size:11px; font-weight:700; color:var(--primary);">🎬 보강 영상</span>
+                    <button class="btn btn-sm ${m.videoWatched ? 'btn-green' : 'btn-soft'}" style="padding:3px 8px; font-size:11px;" onclick="toggleMakeupVideoWatched('${esc(m.id)}'); openStudentDetail('${esc(id)}');">
+                      ${m.videoWatched ? '✓ 시청 완료' : '영상 봤어요'}
+                    </button>
+                  </div>
+                  <div style="font-size:12px; color:var(--text); word-break:break-all; user-select:text; -webkit-user-select:text;">${esc(u)}</div>
+                </div>
+              `).join('')}
+            </div>
+            <button class="btn btn-sm ${m.done ? 'btn-soft' : 'btn-green'}" onclick="toggleMakeupDone('${esc(m.id)}'); openStudentDetail('${esc(id)}');">
+              ${m.done ? '되돌리기' : '보강 완료'}
+            </button>
+          </div>
+        </div>
+      `;
+    }).join('') : '<div class="empty-state" style="padding:14px;">놓친 수업이 없어요.</div>'}
+    <div style="display:flex; gap:8px; margin-top:14px;">
+      <button class="btn btn-soft btn-block" onclick="openStudentModal('${esc(id)}')">학생 정보 수정</button>
+    </div>
+  `);
+}
+
+// ---------- Stage 3: Questions & Student Mode ----------
+function renderQuestionsTab() {
+  const classes = getClasses();
+  const students = getStudents();
+  const clsMap = Object.fromEntries(classes.map(c => [c.id, c]));
+  const stuMap = Object.fromEntries(students.map(s => [s.id, s]));
+  const allQs = getQuestions();
+
+  const pendingCnt = allQs.filter(q => q.status !== 'answered').length;
+  const answeredCnt = allQs.filter(q => q.status === 'answered').length;
+  const summaryEl = document.getElementById('qTotalSummary');
+  if (summaryEl) summaryEl.textContent = `대기 ${pendingCnt} · 완료 ${answeredCnt}`;
+
+  // Unit stats
+  const unitCounts = {};
+  allQs.forEach(q => {
+    const unitName = (q.unit || '').trim() || '단원 미지정';
+    unitCounts[unitName] = (unitCounts[unitName] || 0) + 1;
+  });
+  const unitEntries = Object.entries(unitCounts).sort((a, b) => b[1] - a[1]);
+  const unitArea = document.getElementById('qUnitStatsArea');
+  if (unitArea) {
+    if (!unitEntries.length) {
+      unitArea.innerHTML = '<div class="stu-meta">아직 등록된 질문이 없어요. 학생이 질문을 올리면 단원별로 자동 집계돼요.</div>';
+    } else {
+      unitArea.innerHTML = `
+        <div style="display:flex; flex-wrap:wrap; gap:6px;">
+          <button class="chip ${state.qFilterUnit === 'all' ? 'active' : ''}" style="padding:6px 12px; font-size:12px;" onclick="setQUnitFilter('all')">전체 단원 (${allQs.length})</button>
+          ${unitEntries.map(([u, cnt]) => `
+            <button class="chip ${state.qFilterUnit === u ? 'active' : ''}" style="padding:6px 12px; font-size:12px;" onclick="setQUnitFilter('${esc(u)}')">${esc(u)} <strong>${cnt}</strong></button>
+          `).join('')}
+        </div>
+      `;
+    }
+  }
+
+  const chipsEl = document.getElementById('qFilterChips');
+  if (chipsEl) {
+    chipsEl.innerHTML = [
+      `<button class="chip ${state.qFilterStatus === 'pending' ? 'active' : ''}" onclick="setQStatusFilter('pending')">대기 중 (${pendingCnt})</button>`,
+      `<button class="chip ${state.qFilterStatus === 'answered' ? 'active' : ''}" onclick="setQStatusFilter('answered')">답변 완료 (${answeredCnt})</button>`,
+      `<button class="chip ${state.qFilterStatus === 'all' ? 'active' : ''}" onclick="setQStatusFilter('all')">전체 (${allQs.length})</button>`,
+      `<span style="width:1px; background:var(--border); margin:4px 2px;"></span>`,
+      `<button class="chip ${state.qFilterClassId === 'all' ? 'active' : ''}" onclick="setQClassFilter('all')">전체 반</button>`,
+      ...classes.map(c => `<button class="chip ${state.qFilterClassId === c.id ? 'active' : ''}" onclick="setQClassFilter('${esc(c.id)}')">${esc(c.name)}</button>`)
+    ].join('');
+  }
+
+  let list = allQs.slice();
+  if (state.qFilterStatus === 'pending') list = list.filter(q => q.status !== 'answered');
+  else if (state.qFilterStatus === 'answered') list = list.filter(q => q.status === 'answered');
+
+  if (state.qFilterClassId !== 'all') list = list.filter(q => q.classId === state.qFilterClassId);
+  if (state.qFilterUnit !== 'all') list = list.filter(q => ((q.unit || '').trim() || '단원 미지정') === state.qFilterUnit);
+
+  // 대기 중은 오래된 순 정렬, 답변 완료는 최신순
+  if (state.qFilterStatus === 'answered') {
+    list.sort((a, b) => (b.answeredAt || b.createdAt || 0) - (a.answeredAt || a.createdAt || 0));
+  } else {
+    list.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+  }
+
+  const area = document.getElementById('qListArea');
+  if (!area) return;
+  if (!list.length) {
+    area.innerHTML = '<div class="card"><div class="empty-state">해당 조건의 질문이 없어요.</div></div>';
+    return;
+  }
+
+  area.innerHTML = list.map(q => renderQuestionCard(q, stuMap, clsMap, true)).join('');
+}
+
+function setQStatusFilter(st) { state.qFilterStatus = st; renderQuestionsTab(); }
+function setQClassFilter(cid) { state.qFilterClassId = cid; renderQuestionsTab(); }
+function setQUnitFilter(u) { state.qFilterUnit = u; renderQuestionsTab(); }
+
+function renderQuestionCard(q, stuMap, clsMap, isTeacher) {
+  const stu = stuMap[q.studentId] || { name: '학생' };
+  const cls = clsMap[q.classId] || { name: '' };
+  const isAnswered = q.status === 'answered';
+  const qImgs = Array.isArray(q.images) ? q.images : [];
+  const aImgs = Array.isArray(q.answerImages) ? q.answerImages : [];
+
+  return `
+    <div class="q-card ${isAnswered ? 'answered' : 'pending'}">
+      <div class="list-row-top">
+        <div style="min-width:0; flex:1;">
+          <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+            ${isTeacher ? `<strong style="font-size:15px;">${esc(stu.name)}</strong>` : ''}
+            ${cls.name ? `<span class="badge badge-primary">${esc(cls.name)}</span>` : ''}
+            ${isAnswered
+              ? `<span class="badge badge-green">답변 완료</span>`
+              : `<span class="badge badge-amber">답변 대기</span>`}
+            ${!isTeacher && isAnswered && !q.studentReadAnswer ? '<span class="badge badge-red">NEW 답변</span>' : ''}
+            <span class="stu-meta">${formatDateTimeShort(q.createdAt)}</span>
+          </div>
+          <div style="font-size:13px; font-weight:700; color:var(--primary); margin-top:6px;">
+            ${esc(q.subject || '과목 미입력')}${q.unit ? ` · ${esc(q.unit)}` : ''}${q.bookInfo ? ` · ${esc(q.bookInfo)}` : ''}
+          </div>
+          <div style="font-size:14px; margin-top:6px; white-space:pre-wrap; word-break:break-word;">${esc(q.content)}</div>
+        </div>
+        ${isTeacher ? `
+          <div style="display:flex; flex-direction:column; gap:6px; flex-shrink:0;">
+            <button class="btn ${isAnswered ? 'btn-soft' : 'btn-primary'} btn-sm" onclick="openAnswerModal('${esc(q.id)}')">${isAnswered ? '답변 수정' : '답변하기'}</button>
+            <button class="btn btn-danger-soft btn-sm" onclick="deleteQuestion('${esc(q.id)}')">삭제</button>
+          </div>
+        ` : `
+          ${!isAnswered ? `<button class="btn btn-danger-soft btn-sm" onclick="deleteQuestion('${esc(q.id)}')">취소</button>` : ''}
+        `}
+      </div>
+      ${qImgs.length ? `
+        <div class="img-thumb-grid">
+          ${qImgs.map(src => `<div class="img-thumb-box"><img src="${src}" alt="질문 사진" onclick="openImageViewer(this.src)"></div>`).join('')}
+        </div>
+      ` : ''}
+      ${isAnswered ? `
+        <div class="answer-box">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:4px;">
+            <strong style="font-size:13px; color:var(--green);">👩‍🏫 선생님 답변</strong>
+            <span class="stu-meta">${formatDateTimeShort(q.answeredAt)}</span>
+          </div>
+          ${q.answerText ? `<div style="font-size:14px; white-space:pre-wrap; word-break:break-word;">${esc(q.answerText)}</div>` : ''}
+          ${aImgs.length ? `
+            <div class="img-thumb-grid">
+              ${aImgs.map(src => `<div class="img-thumb-box"><img src="${src}" alt="손풀이 사진" onclick="openImageViewer(this.src)"></div>`).join('')}
+            </div>
+          ` : ''}
+          ${!isTeacher && !q.studentReadAnswer ? `
+            <button class="btn btn-green btn-sm" style="margin-top:8px;" onclick="markAnswerRead('${esc(q.id)}')">답변 확인했어요</button>
+          ` : ''}
+        </div>
+      ` : ''}
+    </div>
+  `;
+}
+
+function renderStudentHome(stu) {
+  const classes = getClasses();
+  const clsMap = Object.fromEntries(classes.map(c => [c.id, c]));
+  const stuMap = { [stu.id]: stu };
+  const myClass = clsMap[stu.classId] || { name: '반 미배정', subject: '' };
+
+  const todayQs = getTodayStudentQuestions(stu.id);
+  const remainQ = Math.max(0, 3 - todayQs.length);
+
+  const myQs = getQuestions()
+    .filter(q => q.studentId === stu.id)
+    .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  const unreadAnswers = myQs.filter(q => q.status === 'answered' && !q.studentReadAnswer);
+
+  const myMakeups = getMakeups().filter(m => m.studentId === stu.id && !m.done);
+  const myHomeworks = getHomeworks().filter(h => h.classId === stu.classId);
+  const myReviewProgs = getProgressList().filter(p => p.classId === stu.classId && p.reviewVideoUrl).slice(0, 5);
+
+  const el = document.getElementById('studentMain');
+  el.innerHTML = `
+    ${unreadAnswers.length ? `
+      <div class="student-alert-banner">
+        <div>
+          <div style="font-weight:800; font-size:15px;">🎉 선생님 답변이 ${unreadAnswers.length}건 도착했어요!</div>
+          <div style="font-size:12px; opacity:0.9; margin-top:2px;">아래 내 질문 목록에서 풀이를 확인해 보세요.</div>
+        </div>
+        <button class="btn btn-sm" style="background:rgba(255,255,255,0.22); color:#fff;" onclick="markAllStudentAnswersRead('${esc(stu.id)}')">모두 확인</button>
+      </div>
+    ` : ''}
+
+    <div class="card" style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+      <div>
+        <div style="font-size:16px; font-weight:800;">💬 선생님께 질문하기</div>
+        <div class="stu-meta" style="margin-top:3px;">오늘 질문 ${todayQs.length} / 3개 사용 · <strong style="color:${remainQ ? 'var(--primary)' : 'var(--red)'}">${remainQ}개 남음</strong></div>
+      </div>
+      <button class="btn btn-primary" ${remainQ === 0 ? 'disabled style="opacity:0.5; cursor:not-allowed;"' : ''} onclick="openQuestionModal('${esc(stu.id)}')">+ 질문하기</button>
+    </div>
+
+    <div class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title">🚨 내 놓친 수업 <span class="badge ${myMakeups.length ? 'badge-red' : 'badge-green'}">${myMakeups.length}</span></h2>
+          </div>
+          ${myMakeups.length ? myMakeups.map(m => {
+            const progs = findProgressFor(m.date, m.classId);
+            const progText = progs.length
+              ? progs.map(p => `${esc(p.unit)} (${esc(p.pages || '페이지 미기입')})`).join(' · ')
+              : '진도 기록 확인 중';
+            const hws = findHomeworkFor(m.date, m.classId);
+            const hwText = hws.length ? hws.map(h => esc(h.title)).join(' · ') : '';
+            const vLinks = [];
+            if (m.videoUrl) vLinks.push(m.videoUrl);
+            progs.forEach(p => { if (p.videoUrl && !vLinks.includes(p.videoUrl)) vLinks.push(p.videoUrl); });
+            return `
+              <div class="list-row">
+                <div style="font-weight:800; font-size:14px;">${formatKorDate(m.date)} 결석</div>
+                <div style="font-size:13px; margin-top:4px;"><strong>놓친 진도:</strong> ${progText}</div>
+                ${hwText ? `<div style="font-size:13px; margin-top:3px;"><strong>놓친 과제:</strong> ${hwText}</div>` : ''}
+                ${vLinks.length ? vLinks.map(u => `
+                  <div style="margin-top:8px; padding:8px 10px; border-radius:10px; background:var(--primary-soft);">
+                    <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:4px;">
+                      <span style="font-size:12px; font-weight:700; color:var(--primary);">🎬 보강 영상 (길게 눌러 복사)</span>
+                      <button class="btn btn-sm ${m.videoWatched ? 'btn-green' : 'btn-soft'}" onclick="toggleMakeupVideoWatched('${esc(m.id)}')">
+                        ${m.videoWatched ? '✓ 시청 완료' : '영상 봤어요'}
+                      </button>
+                    </div>
+                    <div style="font-size:12px; word-break:break-all; user-select:text; -webkit-user-select:text;">${esc(u)}</div>
+                  </div>
+                `).join('') : '<div class="stu-meta" style="margin-top:6px;">보강 영상 링크가 아직 없어요.</div>'}
+              </div>
+            `;
+          }).join('') : '<div class="empty-state" style="padding:16px;">놓친 수업이 없어요!</div>'}
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title">📝 내 과제 <span class="badge badge-primary">${myHomeworks.length}</span></h2>
+          </div>
+          ${myHomeworks.length ? myHomeworks.map(h => {
+            const sub = getHwSub(h.id, stu.id);
+            const badge = sub.status === 'done'
+              ? '<span class="badge badge-green">완료</span>'
+              : (sub.status === 'incomplete' ? '<span class="badge badge-amber">미흡</span>' : '<span class="badge badge-red">미제출</span>');
+            return `
+              <div class="list-row">
+                <div class="list-row-top">
+                  <div style="min-width:0; flex:1;">
+                    <div style="font-weight:700; font-size:14px;">${esc(h.title)}</div>
+                    <div class="stu-meta" style="margin-top:3px;">마감 ${formatKorDate(h.dueDate)}${h.memo ? ` · ${esc(h.memo)}` : ''}</div>
+                  </div>
+                  ${badge}
+                </div>
+              </div>
+            `;
+          }).join('') : '<div class="empty-state" style="padding:16px;">현재 등록된 과제가 없어요.</div>'}
+        </div>
+
+        ${myReviewProgs.length ? `
+          <div class="card">
+            <div class="card-head">
+              <h2 class="card-title">🔁 수업 복습 영상</h2>
+            </div>
+            ${myReviewProgs.map(p => `
+              <div class="list-row">
+                <div style="font-weight:700; font-size:14px;">${esc(p.unit)}</div>
+                <div class="stu-meta" style="margin-top:2px;">${formatKorDate(p.date)} · ${esc(p.pages || '')}</div>
+                <div style="margin-top:6px; padding:6px 8px; border-radius:8px; background:var(--green-soft); font-size:12px; word-break:break-all; user-select:text; -webkit-user-select:text;">${esc(p.reviewVideoUrl)}</div>
+              </div>
+            `).join('')}
+          </div>
+        ` : ''}
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title">💬 내 질문 목록 <span class="badge badge-primary">${myQs.length}</span></h2>
+          </div>
+          ${myQs.length ? myQs.map(q => renderQuestionCard(q, stuMap, clsMap, false)).join('') : '<div class="empty-state" style="padding:20px;">아직 올린 질문이 없어요. 모르는 문제가 있으면 위 버튼으로 질문해 보세요!</div>'}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function openRoleSwitchModal() {
+  const auth = getAuthSession();
+  if (auth.role === 'student') {
+    const pin = localStorage.getItem('teacherPin') || '';
+    if (!pin) {
+      setAuthSession({ role: 'teacher', studentId: '' });
+      showToast('강사 화면으로 돌아왔어요');
+      renderAll();
+      return;
+    }
+    openModal(`
+      <div class="modal-head">
+        <h3 class="modal-title">👩‍🏫 강사 화면 전환</h3>
+        <button class="btn btn-soft btn-sm" onclick="closeModal()">닫기</button>
+      </div>
+      <div class="field">
+        <label>강사 PIN 입력</label>
+        <input type="password" inputmode="numeric" class="input" id="mTeacherPinCheck" placeholder="설정한 4자리 PIN 입력">
+      </div>
+      <button class="btn btn-primary btn-block" onclick="verifyTeacherPin()">확인</button>
+    `);
+    return;
+  }
+
+  const students = getStudents();
+  const classes = getClasses();
+  const clsMap = Object.fromEntries(classes.map(c => [c.id, c]));
+
+  openModal(`
+    <div class="modal-head">
+      <h3 class="modal-title">👨‍🎓 학생 계정 로그인 · 가입</h3>
+      <button class="btn btn-soft btn-sm" onclick="closeModal()">닫기</button>
+    </div>
+    <div class="field">
+      <label>반 코드</label>
+      <input type="text" class="input" id="mJoinCode" placeholder="예: SCI101" style="text-transform:uppercase; font-family:'JetBrains Mono',sans-serif; font-weight:700;">
+    </div>
+    <div class="field">
+      <label>학생 이름</label>
+      <input type="text" class="input" id="mJoinName" placeholder="본인 이름 입력">
+    </div>
+    <div class="field">
+      <label>학년 (처음 가입할 때만 사용)</label>
+      <select id="mJoinGrade">
+        ${['예비고1', '예비고2', '예비고3', '고1', '고2', '고3', '중3'].map(g => `<option value="${g}">${g}</option>`).join('')}
+      </select>
+    </div>
+    <button class="btn btn-primary btn-block" onclick="studentJoinWithCode()">반 코드로 입장하기</button>
+
+    <div style="margin-top:16px; padding-top:14px; border-top:1px dashed var(--border);">
+      <div style="font-size:13px; font-weight:700; color:var(--text-muted); margin-bottom:8px;">👩‍🏫 강사용 빠른 화면 체험</div>
+      <div style="display:flex; gap:8px;">
+        <select id="mQuickStuSelect" style="flex:1;">
+          ${students.map(s => `<option value="${esc(s.id)}">${esc(s.name)} (${esc(clsMap[s.classId]?.name || '')})</option>`).join('')}
+        </select>
+        <button class="btn btn-soft" onclick="quickSwitchStudent()">바로 보기</button>
+      </div>
+    </div>
+  `);
+}
+
+function verifyTeacherPin() {
+  const input = document.getElementById('mTeacherPinCheck').value.trim();
+  const pin = localStorage.getItem('teacherPin') || '';
+  if (input !== pin) {
+    showToast('PIN이 일치하지 않아요');
+    return;
+  }
+  setAuthSession({ role: 'teacher', studentId: '' });
+  closeModal();
+  showToast('강사 화면으로 돌아왔어요');
+  renderAll();
+}
+
+function openTeacherPinModal() {
+  const cur = localStorage.getItem('teacherPin') || '';
+  openModal(`
+    <div class="modal-head">
+      <h3 class="modal-title">🔒 강사 전환 PIN 설정</h3>
+      <button class="btn btn-soft btn-sm" onclick="closeModal()">닫기</button>
+    </div>
+    <p class="stu-meta" style="margin-top:0;">학생에게 화면을 공유할 때 강사 모드로 돌아오는 4자리 PIN을 걸 수 있어요. 비워두고 저장하면 PIN 없이 바로 전환돼요.</p>
+    <div class="field">
+      <label>4자리 PIN (선택)</label>
+      <input type="password" inputmode="numeric" maxlength="8" class="input" id="mSetTeacherPin" value="${esc(cur)}" placeholder="예: 1234 (비우면 해제)">
+    </div>
+    <button class="btn btn-primary btn-block" onclick="saveTeacherPin()">저장하기</button>
+  `);
+}
+
+function saveTeacherPin() {
+  const val = document.getElementById('mSetTeacherPin').value.trim();
+  if (val) {
+    localStorage.setItem('teacherPin', val);
+    sbUpsertRaw('teacherPin', val);
+  } else {
+    localStorage.removeItem('teacherPin');
+    sbDeleteKey('teacherPin');
+  }
+  closeModal();
+  showToast(val ? '강사 PIN을 설정했어요' : '강사 PIN을 해제했어요');
+}
+
+function studentJoinWithCode() {
+  const code = document.getElementById('mJoinCode').value.trim().toUpperCase();
+  const name = document.getElementById('mJoinName').value.trim();
+  const grade = document.getElementById('mJoinGrade').value;
+  if (!code || !name) {
+    showToast('반 코드와 이름을 모두 입력해 주세요');
+    return;
+  }
+  const cls = getClasses().find(c => getClassCode(c) === code);
+  if (!cls) {
+    showToast('일치하는 반 코드가 없어요');
+    return;
+  }
+  let stu = getStudents().find(s => s.classId === cls.id && s.name === name);
+  if (!stu) {
+    const id = uid('s');
+    stu = { id, name, grade, classId: cls.id, phone: '', parentPhone: '' };
+    lsSet(`stu:${id}`, stu);
+    showToast(`${cls.name}에 새로 등록되었어요`);
+  } else {
+    showToast(`${stu.name} 학생으로 입장했어요`);
+  }
+  setAuthSession({ role: 'student', studentId: stu.id });
+  closeModal();
+  renderAll();
+}
+
+function quickSwitchStudent() {
+  const stuId = document.getElementById('mQuickStuSelect').value;
+  if (!stuId) return;
+  setAuthSession({ role: 'student', studentId: stuId });
+  closeModal();
+  renderAll();
+}
+
+function compressImageFiles(fileList, callback) {
+  const files = Array.from(fileList || []).filter(f => f.type.startsWith('image/'));
+  if (!files.length) return;
+  let done = 0;
+  const results = [];
+  files.forEach((file, idx) => {
+    const reader = new FileReader();
+    reader.onload = ev => {
+      const img = new Image();
+      img.onload = () => {
+        const maxSide = 900;
+        let w = img.width;
+        let h = img.height;
+        if (w > maxSide || h > maxSide) {
+          if (w > h) { h = Math.round(h * maxSide / w); w = maxSide; }
+          else { w = Math.round(w * maxSide / h); h = maxSide; }
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        results[idx] = canvas.toDataURL('image/jpeg', 0.72);
+        done++;
+        if (done === files.length) callback(results.filter(Boolean));
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function renderDraftThumbs(containerId) {
+  const box = document.getElementById(containerId);
+  if (!box) return;
+  const arr = window._draftImages || [];
+  box.innerHTML = arr.map((src, i) => `
+    <div class="img-thumb-box">
+      <img src="${src}" alt="첨부 사진" onclick="openImageViewer(this.src)">
+      <button type="button" class="img-thumb-del" onclick="removeDraftImage(${i}, '${containerId}')">×</button>
+    </div>
+  `).join('');
+}
+
+function removeDraftImage(idx, containerId) {
+  window._draftImages.splice(idx, 1);
+  renderDraftThumbs(containerId);
+}
+
+function handleDraftImagePick(inputEl, containerId) {
+  compressImageFiles(inputEl.files, imgs => {
+    window._draftImages = [...(window._draftImages || []), ...imgs].slice(0, 5);
+    renderDraftThumbs(containerId);
+    inputEl.value = '';
+  });
+}
+
+function openQuestionModal(studentId) {
+  const todayCnt = getTodayStudentQuestions(studentId).length;
+  if (todayCnt >= 3) {
+    showToast('질문은 하루 최대 3개까지 등록할 수 있어요');
+    return;
+  }
+  const stu = JSON.parse(localStorage.getItem(`stu:${studentId}`) || 'null');
+  const cls = stu ? getClasses().find(c => c.id === stu.classId) : null;
+  window._draftImages = [];
+
+  openModal(`
+    <div class="modal-head">
+      <h3 class="modal-title">💬 새 질문 올리기 (${todayCnt}/3)</h3>
+      <button class="btn btn-soft btn-sm" onclick="closeModal()">닫기</button>
+    </div>
+    <div class="grid-2" style="gap:10px;">
+      <div class="field">
+        <label>과목</label>
+        <input type="text" class="input" id="mQSubject" value="${esc(cls?.subject || '')}" placeholder="예: 통합과학 / 수학">
+      </div>
+      <div class="field">
+        <label>단원</label>
+        <input type="text" class="input" id="mQUnit" placeholder="예: 화학 결합">
+      </div>
+    </div>
+    <div class="field">
+      <label>교재명 · 페이지 · 문항 번호</label>
+      <input type="text" class="input" id="mQBook" placeholder="예: 완자 p.45 12번">
+    </div>
+    <div class="field">
+      <label>질문 내용</label>
+      <textarea id="mQContent" placeholder="어느 부분이 헷갈리는지 적어 주세요"></textarea>
+    </div>
+    <div class="field">
+      <label>문제 사진 첨부 (여러 장 가능 · 최대 5장)</label>
+      <input type="file" accept="image/*" multiple class="input" style="padding:8px;" onchange="handleDraftImagePick(this, 'qDraftThumbs')">
+      <div class="img-thumb-grid" id="qDraftThumbs"></div>
+    </div>
+    <button class="btn btn-primary btn-block" onclick="saveStudentQuestion('${esc(studentId)}')">질문 등록하기</button>
+  `);
+}
+
+function saveStudentQuestion(studentId) {
+  if (getTodayStudentQuestions(studentId).length >= 3) {
+    showToast('오늘 질문 가능 횟수(3개)를 모두 사용했어요');
+    return;
+  }
+  const stu = JSON.parse(localStorage.getItem(`stu:${studentId}`) || 'null');
+  if (!stu) return;
+  const subject = document.getElementById('mQSubject').value.trim();
+  const unit = document.getElementById('mQUnit').value.trim();
+  const bookInfo = document.getElementById('mQBook').value.trim();
+  const content = document.getElementById('mQContent').value.trim();
+  const images = window._draftImages || [];
+
+  if (!content && !images.length) {
+    showToast('질문 내용이나 문제 사진을 올려 주세요');
+    return;
+  }
+
+  const id = uid('q');
+  lsSet(`q:${id}`, {
+    id,
+    studentId,
+    classId: stu.classId,
+    date: todayStr(),
+    createdAt: Date.now(),
+    subject: subject || '질문',
+    unit,
+    bookInfo,
+    content,
+    images,
+    status: 'pending',
+    answerText: '',
+    answerImages: [],
+    answeredAt: 0,
+    studentReadAnswer: false
+  });
+  window._draftImages = [];
+  closeModal();
+  showToast('질문을 등록했어요! 선생님께 알림이 갔어요');
+  renderAll();
+}
+
+function openAnswerModal(qId) {
+  const q = JSON.parse(localStorage.getItem(`q:${qId}`) || 'null');
+  if (!q) return;
+  const stu = JSON.parse(localStorage.getItem(`stu:${q.studentId}`) || 'null');
+  const qImgs = Array.isArray(q.images) ? q.images : [];
+  window._draftImages = Array.isArray(q.answerImages) ? q.answerImages.slice() : [];
+
+  openModal(`
+    <div class="modal-head">
+      <h3 class="modal-title">👩‍🏫 질문 답변하기</h3>
+      <button class="btn btn-soft btn-sm" onclick="closeModal()">닫기</button>
+    </div>
+    <div class="list-row" style="margin-bottom:12px;">
+      <div style="font-weight:800; font-size:14px;">${esc(stu?.name || '학생')} <span class="stu-meta">${esc(q.subject)}${q.unit ? ` · ${esc(q.unit)}` : ''}${q.bookInfo ? ` · ${esc(q.bookInfo)}` : ''}</span></div>
+      <div style="font-size:14px; margin-top:6px; white-space:pre-wrap;">${esc(q.content)}</div>
+      ${qImgs.length ? `
+        <div class="img-thumb-grid">
+          ${qImgs.map(src => `<div class="img-thumb-box"><img src="${src}" alt="질문 사진" onclick="openImageViewer(this.src)"></div>`).join('')}
+        </div>
+      ` : ''}
+    </div>
+    <div class="field">
+      <label>답변 내용</label>
+      <textarea id="mAnswerText" placeholder="풀이 설명이나 핵심 포인트를 적어 주세요">${esc(q.answerText || '')}</textarea>
+    </div>
+    <div class="field">
+      <label>손풀이 사진 첨부 (촬영/앨범 · 여러 장 가능)</label>
+      <input type="file" accept="image/*" multiple class="input" style="padding:8px;" onchange="handleDraftImagePick(this, 'aDraftThumbs')">
+      <div class="img-thumb-grid" id="aDraftThumbs"></div>
+    </div>
+    <button class="btn btn-green btn-block" onclick="saveTeacherAnswer('${esc(qId)}')">답변 등록하기</button>
+  `);
+  renderDraftThumbs('aDraftThumbs');
+}
+
+function saveTeacherAnswer(qId) {
+  const raw = localStorage.getItem(`q:${qId}`);
+  if (!raw) return;
+  const q = JSON.parse(raw);
+  const answerText = document.getElementById('mAnswerText').value.trim();
+  const answerImages = window._draftImages || [];
+  if (!answerText && !answerImages.length) {
+    showToast('답변 글이나 손풀이 사진을 넣어 주세요');
+    return;
+  }
+  q.answerText = answerText;
+  q.answerImages = answerImages;
+  q.status = 'answered';
+  q.answeredAt = Date.now();
+  q.studentReadAnswer = false;
+  lsSet(`q:${qId}`, q);
+  window._draftImages = [];
+  closeModal();
+  showToast('답변을 등록했어요! 학생 화면에 알림이 표시돼요');
+  renderAll();
+}
+
+function deleteQuestion(qId) {
+  lsDel(`q:${qId}`);
+  showToast('질문을 삭제했어요');
+  renderAll();
+}
+
+function markAnswerRead(qId) {
+  const raw = localStorage.getItem(`q:${qId}`);
+  if (!raw) return;
+  const q = JSON.parse(raw);
+  q.studentReadAnswer = true;
+  lsSet(`q:${qId}`, q);
+  renderAll();
+}
+
+function markAllStudentAnswersRead(studentId) {
+  getQuestions().forEach(q => {
+    if (q.studentId === studentId && q.status === 'answered' && !q.studentReadAnswer) {
+      q.studentReadAnswer = true;
+      lsSet(`q:${q.id}`, q);
+    }
+  });
+  renderAll();
+}
+
+function openImageViewer(src) {
+  openModal(`
+    <div class="modal-head">
+      <h3 class="modal-title">사진 크게 보기</h3>
+      <button class="btn btn-soft btn-sm" onclick="closeModal()">닫기</button>
+    </div>
+    <img src="${src}" alt="확대 사진" style="width:100%; height:auto; border-radius:12px; display:block;">
+  `);
+}
+
+// ---------- Boot ----------
+(async function boot() {
+  const savedTab = sessionStorage.getItem('activeTab');
+  if (savedTab && document.getElementById(`tab-${savedTab}`)) {
+    switchTab(savedTab);
+  } else {
+    renderAll();
+  }
+  await sbSyncAll(true);
+  if (!lsGetAll('cls:').length) {
+    seedIfNeeded();
+    seedStage2IfNeeded();
+    renderAll();
+  }
+  setInterval(() => sbSyncAll(true), 15000);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') sbSyncAll(true);
+  });
+})();
+</script>
+</body>
+</html>
