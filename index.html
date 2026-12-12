@@ -2467,45 +2467,68 @@ function renderProgressTab() {
 
   const clsMap = Object.fromEntries(classes.map(c => [c.id, c]));
   const allList = getProgressList();
-  const classScopedList = state.progFilterClassId === 'all'
+  let classScopedList = state.progFilterClassId === 'all'
     ? allList
     : allList.filter(p => p.classId === state.progFilterClassId);
+  if (state.progReviewOnly) {
+    classScopedList = classScopedList.filter(p => p.videoUrl || p.reviewVideoUrl);
+  }
   const usedSubjects = [...new Set(classScopedList.map(p => normalizeReviewSubject(p)).filter(Boolean))];
-  if (state.progFilterSubject !== 'all' && !usedSubjects.includes(state.progFilterSubject)) {
+  if (state.progFilterSubject !== 'all' && state.progFilterSubject !== '__all_flat__' && !usedSubjects.includes(state.progFilterSubject)) {
     state.progFilterSubject = 'all';
   }
   const subChipsEl = document.getElementById('progSubjectFilterChips');
   if (subChipsEl) {
-    if (usedSubjects.length > 1) {
-      subChipsEl.style.display = '';
-      subChipsEl.innerHTML = [
-        `<button class="chip ${state.progFilterSubject === 'all' ? 'active' : ''}" onclick="setProgSubjectFilter('all')">전체 (${classScopedList.length})</button>`,
-        ...usedSubjects.map(sub => {
-          const cnt = classScopedList.filter(p => normalizeReviewSubject(p) === sub).length;
-          return `<button class="chip ${state.progFilterSubject === sub ? 'active' : ''}" onclick="setProgSubjectFilter('${esc(sub)}')">${esc(sub)} (${cnt})</button>`;
-        })
-      ].join('');
-    } else {
-      subChipsEl.style.display = 'none';
-      subChipsEl.innerHTML = '';
-    }
-  }
-
-  let list = classScopedList;
-  if (state.progFilterSubject !== 'all') {
-    list = list.filter(p => normalizeReviewSubject(p) === state.progFilterSubject);
-  }
-  if (state.progReviewOnly) {
-    list = list.filter(p => p.videoUrl || p.reviewVideoUrl);
+    subChipsEl.style.display = 'none';
+    subChipsEl.innerHTML = '';
   }
 
   const timelineEl = document.getElementById('progTimeline');
-  if (!list.length) {
+  if (!classScopedList.length) {
     timelineEl.innerHTML = `<div class="card"><div class="empty-state">${state.progReviewOnly ? '등록된 복습 영상이 아직 없어요.' : '조건에 맞는 진도 기록이 없어요.'}</div></div>`;
     return;
   }
 
-  timelineEl.innerHTML = list.map(p => {
+  if (usedSubjects.length > 1 && state.progFilterSubject === 'all' && !state.progShowAllInFolder) {
+    timelineEl.innerHTML = `
+      <div class="card" style="padding:14px;">
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;">
+          <div style="font-size:14px; font-weight:800;">📂 과목을 선택해 주세요</div>
+          <button class="btn btn-soft btn-sm" onclick="setProgSubjectFilter('__all_flat__')">전체 한 번에 보기 (${classScopedList.length})</button>
+        </div>
+        ${usedSubjects.map(sub => {
+          const items = classScopedList.filter(p => normalizeReviewSubject(p) === sub);
+          const st = getSubjectStyle(sub);
+          const latest = items[0];
+          const latestDate = latest?.date ? formatKorDate(latest.date) : '인강';
+          return `
+            <div class="list-row" style="cursor:pointer; display:flex; align-items:center; justify-content:space-between; gap:10px; border-left:4px solid ${st.color};" onclick="setProgSubjectFilter('${esc(sub)}')">
+              <div style="min-width:0; flex:1;">
+                <div style="font-size:15.5px; font-weight:800; color:${st.color};">${esc(sub)} <span class="badge" style="background:${st.bg}; color:${st.color}; margin-left:4px;">${items.length}개</span></div>
+                <div class="stu-meta" style="margin-top:3px;">최근: ${esc(latest?.unit || '')} · ${esc(latestDate)}</div>
+              </div>
+              <span class="btn btn-soft btn-sm">열기 ›</span>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    `;
+    return;
+  }
+
+  let list = classScopedList;
+  if (state.progFilterSubject !== 'all' && state.progFilterSubject !== '__all_flat__') {
+    list = list.filter(p => normalizeReviewSubject(p) === state.progFilterSubject);
+  }
+
+  const backBarHtml = usedSubjects.length > 1 ? `
+    <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;">
+      <button class="btn btn-soft btn-sm" onclick="setProgSubjectFilter('all')">‹ 과목 목록으로</button>
+      <span style="font-size:13px; font-weight:800; color:var(--primary);">${state.progFilterSubject === '__all_flat__' ? '전체 과목' : esc(state.progFilterSubject)} (${list.length})</span>
+    </div>
+  ` : '';
+
+  timelineEl.innerHTML = backBarHtml + list.map(p => {
     const cls = clsMap[p.classId] || { name: '반 미정' };
     const st = getSubjectStyle(p.subject);
     const hasAnyVideo = p.videoUrl || p.reviewVideoUrl;
@@ -2544,11 +2567,14 @@ function renderProgressTab() {
 
 function setProgFilter(id) {
   state.progFilterClassId = id;
+  state.progFilterSubject = 'all';
+  state.progShowAllInFolder = false;
   renderProgressTab();
 }
 
 function setProgSubjectFilter(sub) {
   state.progFilterSubject = sub;
+  state.progShowAllInFolder = (sub === '__all_flat__');
   renderProgressTab();
 }
 
@@ -4289,18 +4315,29 @@ function renderStudentHome(stu) {
 
         <div class="card">
           <div class="card-head">
-            <h2 class="card-title">🎬 수업 · 복습 영상 <span class="badge badge-green">${filteredReviewProgs.length}</span></h2>
+            <h2 class="card-title">🎬 수업 · 복습 영상 <span class="badge badge-green">${myReviewProgs.length}</span></h2>
+            ${dynamicSubjs.length > 1 && activeVidSubj !== 'all' ? `<button class="btn btn-soft btn-sm" onclick="setStudentVideoSubjFilter('all')">‹ 과목 목록</button>` : ''}
           </div>
-          ${dynamicSubjs.length > 1 ? `
-            <div class="chips" style="margin-bottom:10px;">
-              <button class="chip ${activeVidSubj === 'all' ? 'active' : ''}" onclick="setStudentVideoSubjFilter('all')">전체 (${myReviewProgs.length})</button>
+          ${dynamicSubjs.length > 1 && activeVidSubj === 'all' ? `
+            <div>
               ${dynamicSubjs.map(sj => {
-                const cnt = myReviewProgs.filter(p => p.revSubj === sj).length;
-                return `<button class="chip ${activeVidSubj === sj ? 'active' : ''}" onclick="setStudentVideoSubjFilter('${esc(sj)}')">${esc(sj)}${cnt ? ` (${cnt})` : ''}</button>`;
+                const items = myReviewProgs.filter(p => p.revSubj === sj);
+                const st = getSubjectStyle(sj);
+                const watchedCnt = items.filter(p => getVideoWatch(p.vkey, stu.id)?.watched).length;
+                return `
+                  <div class="list-row" style="cursor:pointer; display:flex; align-items:center; justify-content:space-between; gap:10px; border-left:4px solid ${st.color};" onclick="setStudentVideoSubjFilter('${esc(sj)}')">
+                    <div style="min-width:0; flex:1;">
+                      <div style="font-size:15px; font-weight:800; color:${st.color};">${esc(sj)} <span class="badge" style="background:${st.bg}; color:${st.color}; margin-left:4px;">${items.length}개</span></div>
+                      <div class="stu-meta" style="margin-top:2px;">시청 완료 ${watchedCnt} / ${items.length}</div>
+                    </div>
+                    <span class="btn btn-soft btn-sm">열기 ›</span>
+                  </div>
+                `;
               }).join('')}
             </div>
-          ` : ''}
-          ${filteredReviewProgs.length ? filteredReviewProgs.map(p => {
+          ` : (filteredReviewProgs.length ? `
+            ${dynamicSubjs.length > 1 ? `<div style="font-size:13px; font-weight:800; color:var(--primary); margin-bottom:8px;">📂 ${esc(activeVidSubj)} (${filteredReviewProgs.length}개)</div>` : ''}
+            ${filteredReviewProgs.map(p => {
             const dispSubj = p.revSubj || p.subject || '';
             const st = getSubjectStyle(dispSubj || p.pages || '');
             return `
@@ -4319,7 +4356,7 @@ function renderStudentHome(stu) {
                 ${renderMultiReviewBox(p.reviewVideoUrl, false)}
               </div>
             `;
-          }).join('') : `<div class="empty-state" style="padding:16px;">${activeVidSubj === 'all' ? '아직 올라온 수업 · 복습 영상이 없어요.' : `${esc(activeVidSubj)} 영상이 아직 없어요.`}</div>`}
+          }).join('')}` : `<div class="empty-state" style="padding:16px;">${activeVidSubj === 'all' ? '아직 올라온 수업 · 복습 영상이 없어요.' : `${esc(activeVidSubj)} 영상이 아직 없어요.`}</div>`)}
         </div>
       </div>
 
