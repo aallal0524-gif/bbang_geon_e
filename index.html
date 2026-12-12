@@ -4064,11 +4064,20 @@ function renderStudentHome(stu) {
     .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
   const unreadAnswers = myQs.filter(q => q.status === 'answered' && !q.studentReadAnswer);
 
-  const myMakeups = getMakeups().filter(m => m.studentId === stu.id && !m.done);
-  const myHomeworks = getHomeworks().filter(h => h.classId === stu.classId);
+  const ended = isStudentEnded(stu);
+  const cutoffDate = ended ? (stu.endDate || '') : '';
+  const canViewByEndDate = (itemDate) => {
+    if (!ended) return true;
+    if (!cutoffDate) return false;
+    if (itemDate) return itemDate <= cutoffDate;
+    return todayStr() <= cutoffDate;
+  };
+
+  const myMakeups = getMakeups().filter(m => m.studentId === stu.id && !m.done && canViewByEndDate(m.date));
+  const myHomeworks = getHomeworks().filter(h => h.classId === stu.classId && canViewByEndDate(h.dueDate || h.date));
   const myReviewProgs = [
-    ...getReviewLibraryList().filter(r => r.classId === 'all' || r.classId === stu.classId).map(r => ({ vkey: `rev:${r.id}`, unit: r.title, date: r.date, subject: r.subject, pages: r.subject, reviewVideoUrl: r.url })),
-    ...getProgressList().filter(p => p.classId === stu.classId && (p.videoUrl || p.reviewVideoUrl)).map(p => ({ ...p, vkey: `prog:${p.id}`, reviewVideoUrl: p.videoUrl || p.reviewVideoUrl }))
+    ...getReviewLibraryList().filter(r => (r.classId === 'all' || r.classId === stu.classId) && canViewByEndDate(r.date)).map(r => ({ vkey: `rev:${r.id}`, unit: r.title, date: r.date, subject: r.subject, pages: r.subject, reviewVideoUrl: r.url })),
+    ...getProgressList().filter(p => p.classId === stu.classId && (p.videoUrl || p.reviewVideoUrl) && canViewByEndDate(p.date)).map(p => ({ ...p, vkey: `prog:${p.id}`, reviewVideoUrl: p.videoUrl || p.reviewVideoUrl }))
   ].slice(0, 20);
 
   const myPhoneNorm = normalizePhone(stu.phone);
@@ -4098,6 +4107,12 @@ function renderStudentHome(stu) {
           <div style="font-size:12px; opacity:0.9; margin-top:2px;">아래 내 질문 목록에서 풀이를 확인해 보세요.</div>
         </div>
         <button class="btn btn-sm" style="background:rgba(255,255,255,0.22); color:#fff;" onclick="markAllStudentAnswersRead('${esc(stu.id)}')">모두 확인</button>
+      </div>
+    ` : ''}
+
+    ${ended ? `
+      <div class="card" style="padding:11px 14px; margin-bottom:12px; background:#FEF2F2; border-color:#FECACA;">
+        <div style="font-size:13px; font-weight:700; color:#991B1B;">📌 수강 종료${cutoffDate ? ` (${formatKorDate(cutoffDate)})` : ''} · 종료일까지의 수업·영상만 열람할 수 있어요.</div>
       </div>
     ` : ''}
 
