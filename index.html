@@ -1317,8 +1317,17 @@ const EXAM_TERMS = [
 ];
 const EXAM_SUBJECTS = ['수학', '과학', '통합과학', '물리학', '화학', '생명과학', '지구과학', '국어', '영어', '직접 입력'];
 
+function isClassActiveOn(cls, dateStr) {
+  if (!cls) return true;
+  if (cls.startDate && dateStr < cls.startDate) return false;
+  if (cls.endDate && dateStr > cls.endDate) return false;
+  return true;
+}
+
 function isStudentActiveOn(stu, dateStr) {
   if (!stu) return false;
+  const cls = getClasses().find(c => c.id === stu.classId);
+  if (cls && !isClassActiveOn(cls, dateStr)) return false;
   if (stu.startDate && dateStr < stu.startDate) return false;
   if (stu.endDate && dateStr > stu.endDate) return false;
   return true;
@@ -1442,18 +1451,19 @@ function renderHome() {
   }
 
   const todayClsEl = document.getElementById('homeTodayClasses');
-  const hasAnyTimetable = classes.some(c => c.timetable && Object.values(c.timetable).some(v => (v || '').trim()));
-  const todayScheduled = classes
+  const activeTodayClasses = classes.filter(c => isClassActiveOn(c, t));
+  const hasAnyTimetable = activeTodayClasses.some(c => c.timetable && Object.values(c.timetable).some(v => (v || '').trim()));
+  const todayScheduled = activeTodayClasses
     .filter(c => getClassTimeForDate(c, t))
     .sort((a, b) => getClassTimeForDate(a, t).localeCompare(getClassTimeForDate(b, t), 'ko'));
-  const todayOff = classes.filter(c => !getClassTimeForDate(c, t));
+  const todayOff = activeTodayClasses.filter(c => !getClassTimeForDate(c, t));
 
-  if (!classes.length) {
-    todayClsEl.innerHTML = '<div class="empty-state">등록된 반이 없어요.</div>';
+  if (!activeTodayClasses.length) {
+    todayClsEl.innerHTML = `<div class="empty-state">${classes.length ? '오늘 수업 기간에 해당하는 반이 없어요.' : '등록된 반이 없어요.'}</div>`;
   } else if (!hasAnyTimetable) {
     todayClsEl.innerHTML = `
       <div class="stu-meta" style="margin-bottom:8px;">반마다 요일별 수업 시간을 넣어두면 오늘 수업 있는 반만 자동으로 먼저 떠요.</div>
-      ${classes.map(c => {
+      ${activeTodayClasses.map(c => {
         const cnt = students.filter(s => s.classId === c.id && isStudentActiveOn(s, t)).length;
         const hasProg = todayProgs.some(p => p.classId === c.id);
         return `
@@ -1621,8 +1631,16 @@ function deleteHwSubRecord(hwId, studentId, detailStuId) {
 }
 
 function renderAttendance() {
-  const classes = getClasses();
-  if (!classes.some(c => c.id === state.attClassId) && classes.length) {
+  const allClasses = getClasses();
+  const classes = allClasses.filter(c => isClassActiveOn(c, state.attDate));
+  if (!classes.length) {
+    document.getElementById('attDateInput').value = state.attDate;
+    document.getElementById('attClassChips').innerHTML = '';
+    document.getElementById('attSummaryText').textContent = '해당 기간 반 0개';
+    document.getElementById('attStudentList').innerHTML = `<div class="card"><div class="empty-state">${formatKorDate(state.attDate)} 기준 수업 기간에 해당하는 반이 없어요.</div></div>`;
+    return;
+  }
+  if (!classes.some(c => c.id === state.attClassId)) {
     state.attClassId = classes[0].id;
   }
 
@@ -2242,7 +2260,7 @@ function renderStudents() {
     list = list.filter(s => s.classId === state.stuFilterClassId);
   }
   if (q) {
-    list = list.filter(s => s.name.toLowerCase().includes(q) || (s.parentPhone || '').includes(q));
+    list = list.filter(s => s.name.toLowerCase().includes(q) || (s.school || '').toLowerCase().includes(q) || (s.parentPhone || '').includes(q));
   }
 
   const el = document.getElementById('stuList');
@@ -2262,7 +2280,7 @@ function renderStudents() {
       <div class="card" style="padding:14px; margin-bottom:10px; cursor:pointer; ${ended ? 'opacity:0.7;' : ''}" onclick="openStudentDetail('${esc(s.id)}')">
         <div class="list-row-top">
           <div>
-            <div style="font-size:16px; font-weight:800;">${esc(s.name)} <span class="stu-meta" style="font-weight:600;">${esc(s.grade)}</span> ${ended ? '<span class="badge badge-red">종료</span>' : ''}</div>
+            <div style="font-size:16px; font-weight:800;">${esc(s.name)} <span class="stu-meta" style="font-weight:600;">${esc(s.grade)}${s.school ? ` · ${esc(s.school)}` : ''}</span> ${ended ? '<span class="badge badge-red">종료</span>' : ''}</div>
             <div class="stu-meta" style="margin-top:3px;">${esc(cls.name)}${s.parentPhone ? ` · 학부모 ${esc(s.parentPhone)}` : (s.phone ? ` · 학생 ${esc(s.phone)}` : ' · 연락처 직접 입력')}${periodText}</div>
           </div>
           <div style="display:flex; gap:5px; align-items:center; flex-wrap:wrap; justify-content:flex-end;">
@@ -2311,11 +2329,17 @@ function openStudentModal(editId) {
       <label>이름</label>
       <input type="text" class="input" id="mStuName" value="${esc(existing?.name || '')}" placeholder="예: 김민준">
     </div>
-    <div class="field">
-      <label>학년</label>
-      <select id="mStuGrade">
-        ${['예비고1', '예비고2', '예비고3', '고1', '고2', '고3', '중3'].map(g => `<option value="${g}" ${existing?.grade === g ? 'selected' : ''}>${g}</option>`).join('')}
-      </select>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+      <div class="field">
+        <label>학년</label>
+        <select id="mStuGrade">
+          ${['예비고1', '예비고2', '예비고3', '고1', '고2', '고3', '중3'].map(g => `<option value="${g}" ${existing?.grade === g ? 'selected' : ''}>${g}</option>`).join('')}
+        </select>
+      </div>
+      <div class="field">
+        <label>학교 (선택)</label>
+        <input type="text" class="input" id="mStuSchool" value="${esc(existing?.school || '')}" placeholder="예: OO고">
+      </div>
     </div>
     <div class="field">
       <label>소속 반</label>
@@ -2352,6 +2376,7 @@ function openStudentModal(editId) {
 function saveStudent(editId) {
   const name = document.getElementById('mStuName').value.trim();
   const grade = document.getElementById('mStuGrade').value;
+  const school = document.getElementById('mStuSchool').value.trim();
   const classId = document.getElementById('mStuClass').value;
   const phone = document.getElementById('mStuStudentPhone').value.trim();
   const parentPhone = document.getElementById('mStuPhone').value.trim();
@@ -2362,7 +2387,7 @@ function saveStudent(editId) {
     return;
   }
   const id = editId || uid('s');
-  lsSet(`stu:${id}`, { id, name, grade, classId, phone, parentPhone, startDate, endDate });
+  lsSet(`stu:${id}`, { id, name, grade, school, classId, phone, parentPhone, startDate, endDate });
   closeModal();
   showToast(editId ? '학생 정보를 수정했어요' : '학생을 등록했어요');
   renderAll();
@@ -2392,6 +2417,17 @@ function openClassModal(editId) {
       <label>과목</label>
       <input type="text" class="input" id="mClsSubject" value="${esc(existing?.subject || '')}" placeholder="예: 통합과학">
     </div>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+      <div class="field">
+        <label>수업 시작일 (선택)</label>
+        <input type="date" class="input" id="mClsStartDate" value="${esc(existing?.startDate || '')}">
+      </div>
+      <div class="field">
+        <label>수업 종료일 (선택)</label>
+        <input type="date" class="input" id="mClsEndDate" value="${esc(existing?.endDate || '')}">
+      </div>
+    </div>
+    <div class="stu-meta" style="margin-bottom:8px;">수업 기간을 입력하면 해당 기간에만 오늘 수업·출결에 떠요.</div>
     <div class="field">
       <label>요일별 수업 시간 (수업 있는 요일만 입력)</label>
       <div style="display:flex; flex-direction:column; gap:6px;">
@@ -2414,6 +2450,8 @@ function openClassModal(editId) {
 function saveClass(editId) {
   const name = document.getElementById('mClsName').value.trim();
   const subject = document.getElementById('mClsSubject').value.trim();
+  const startDate = document.getElementById('mClsStartDate').value;
+  const endDate = document.getElementById('mClsEndDate').value;
   const timetable = {};
   WEEKDAYS.forEach(w => {
     const val = (document.getElementById(`mClsDay_${w.idx}`)?.value || '').trim();
@@ -2427,7 +2465,7 @@ function saveClass(editId) {
   }
   const id = editId || uid('c');
   const code = codeRaw || getClassCode({ id });
-  lsSet(`cls:${id}`, { id, name, subject: subject || '수업', schedule, timetable, code });
+  lsSet(`cls:${id}`, { id, name, subject: subject || '수업', schedule, timetable, code, startDate, endDate });
   closeModal();
   showToast(editId ? '반 정보와 시간표를 저장했어요' : '새 반을 추가했어요');
   renderAll();
