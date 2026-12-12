@@ -2467,27 +2467,33 @@ function renderProgressTab() {
 
   const clsMap = Object.fromEntries(classes.map(c => [c.id, c]));
   const allList = getProgressList();
-  const usedSubjects = [...new Set(allList.map(p => p.subject).filter(Boolean))];
+  const classScopedList = state.progFilterClassId === 'all'
+    ? allList
+    : allList.filter(p => p.classId === state.progFilterClassId);
+  const usedSubjects = [...new Set(classScopedList.map(p => normalizeReviewSubject(p)).filter(Boolean))];
+  if (state.progFilterSubject !== 'all' && !usedSubjects.includes(state.progFilterSubject)) {
+    state.progFilterSubject = 'all';
+  }
   const subChipsEl = document.getElementById('progSubjectFilterChips');
   if (subChipsEl) {
-    subChipsEl.innerHTML = [
-      `<button class="chip ${state.progFilterSubject === 'all' ? 'active' : ''}" onclick="setProgSubjectFilter('all')">전체 과목·교재</button>`,
-      `<button class="chip ${state.progFilterSubject === 'cat:과학' ? 'active' : ''}" onclick="setProgSubjectFilter('cat:과학')">🔬 과학 전체</button>`,
-      `<button class="chip ${state.progFilterSubject === 'cat:수학' ? 'active' : ''}" onclick="setProgSubjectFilter('cat:수학')">📐 수학 전체</button>`,
-      ...usedSubjects.map(sub => `<button class="chip ${state.progFilterSubject === sub ? 'active' : ''}" onclick="setProgSubjectFilter('${esc(sub)}')">${esc(sub)}</button>`)
-    ].join('');
+    if (usedSubjects.length > 1) {
+      subChipsEl.style.display = '';
+      subChipsEl.innerHTML = [
+        `<button class="chip ${state.progFilterSubject === 'all' ? 'active' : ''}" onclick="setProgSubjectFilter('all')">전체 (${classScopedList.length})</button>`,
+        ...usedSubjects.map(sub => {
+          const cnt = classScopedList.filter(p => normalizeReviewSubject(p) === sub).length;
+          return `<button class="chip ${state.progFilterSubject === sub ? 'active' : ''}" onclick="setProgSubjectFilter('${esc(sub)}')">${esc(sub)} (${cnt})</button>`;
+        })
+      ].join('');
+    } else {
+      subChipsEl.style.display = 'none';
+      subChipsEl.innerHTML = '';
+    }
   }
 
-  let list = allList;
-  if (state.progFilterClassId !== 'all') {
-    list = list.filter(p => p.classId === state.progFilterClassId);
-  }
-  if (state.progFilterSubject === 'cat:과학') {
-    list = list.filter(p => ['과학','물리','화학','생명'].includes(getSubjectStyle(p.subject).cat));
-  } else if (state.progFilterSubject === 'cat:수학') {
-    list = list.filter(p => getSubjectStyle(p.subject).cat === '수학');
-  } else if (state.progFilterSubject !== 'all') {
-    list = list.filter(p => p.subject === state.progFilterSubject);
+  let list = classScopedList;
+  if (state.progFilterSubject !== 'all') {
+    list = list.filter(p => normalizeReviewSubject(p) === state.progFilterSubject);
   }
   if (state.progReviewOnly) {
     list = list.filter(p => p.videoUrl || p.reviewVideoUrl);
