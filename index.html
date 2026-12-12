@@ -2566,17 +2566,35 @@ function renderProgressTab() {
     return;
   }
 
+  const getProgSig = (p) => `${p.date || ''}|${p.subject || ''}|${(p.unit || '').trim()}|${(p.pages || '').trim()}|${(p.videoUrl || p.reviewVideoUrl || '').trim()}`;
+  const allSigMap = {};
+  allList.forEach(item => {
+    const s = getProgSig(item);
+    if (!allSigMap[s]) allSigMap[s] = [];
+    allSigMap[s].push(item);
+  });
+
+  const groupProgList = (items) => {
+    const map = new Map();
+    items.forEach(item => {
+      const s = getProgSig(item);
+      if (!map.has(s)) map.set(s, { rep: item, items: [], sig: s });
+      map.get(s).items.push(item);
+    });
+    return [...map.values()];
+  };
+
   if (usedSubjects.length >= 1 && state.progFilterSubject === 'all' && !state.progShowAllInFolder) {
     timelineEl.innerHTML = `
       <div class="card" style="padding:14px;">
         <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;">
           <div style="font-size:14px; font-weight:800;">📂 과목을 선택해 주세요</div>
-          <button class="btn btn-soft btn-sm" onclick="setProgSubjectFilter('__all_flat__')">전체 한 번에 보기 (${classScopedList.length})</button>
+          <button class="btn btn-soft btn-sm" onclick="setProgSubjectFilter('__all_flat__')">전체 한 번에 보기 (${groupProgList(classScopedList).length})</button>
         </div>
         ${usedSubjects.map(sub => {
-          const items = classScopedList.filter(p => normalizeReviewSubject(p) === sub);
+          const items = groupProgList(classScopedList.filter(p => normalizeReviewSubject(p) === sub));
           const st = getSubjectStyle(sub);
-          const latest = items[0];
+          const latest = items[0]?.rep;
           const latestDate = latest?.date ? formatKorDate(latest.date) : '인강';
           return `
             <div class="list-row" style="cursor:pointer; display:flex; align-items:center; justify-content:space-between; gap:10px; border-left:4px solid ${st.color};" onclick="setProgSubjectFilter('${esc(sub)}')">
@@ -2597,16 +2615,19 @@ function renderProgressTab() {
   if (state.progFilterSubject !== 'all' && state.progFilterSubject !== '__all_flat__') {
     list = list.filter(p => normalizeReviewSubject(p) === state.progFilterSubject);
   }
+  const grouped = groupProgList(list);
 
   const backBarHtml = usedSubjects.length >= 1 ? `
     <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;">
       <button class="btn btn-soft btn-sm" onclick="setProgSubjectFilter('all')">‹ 과목 목록으로</button>
-      <span style="font-size:13px; font-weight:800; color:var(--primary);">${state.progFilterSubject === '__all_flat__' ? '전체 과목' : esc(state.progFilterSubject)} (${list.length})</span>
+      <span style="font-size:13px; font-weight:800; color:var(--primary);">${state.progFilterSubject === '__all_flat__' ? '전체 과목' : esc(state.progFilterSubject)} (${grouped.length})</span>
     </div>
   ` : '';
 
-  timelineEl.innerHTML = backBarHtml + list.map(p => {
-    const cls = clsMap[p.classId] || { name: '반 미정' };
+  timelineEl.innerHTML = backBarHtml + grouped.map(g => {
+    const p = g.rep;
+    const sharedItems = allSigMap[g.sig] || g.items;
+    const sharedClassIds = [...new Set(sharedItems.map(x => x.classId))];
     const st = getSubjectStyle(p.subject);
     const hasAnyVideo = p.videoUrl || p.reviewVideoUrl;
     return `
@@ -2615,21 +2636,26 @@ function renderProgressTab() {
           <div style="min-width:0; flex:1;">
             <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
               <span class="badge" style="background:${st.bg}; color:${st.color};">${esc(p.subject || '수업')}</span>
-              <span class="badge badge-primary">${esc(cls.name)}</span>
+              ${sharedClassIds.map(cid => `<span class="badge badge-primary">${esc((clsMap[cid] || { name: '반 미정' }).name)}</span>`).join('')}
               ${p.date ? `<span class="stu-meta" style="font-family:'JetBrains Mono',sans-serif;">${formatKorDate(p.date)}</span>` : `<span class="badge" style="background:#f3e8ff; color:#7e22ce;">🎬 인강 (날짜 없음)</span>`}
             </div>
             <div style="font-size:16px; font-weight:800; margin-top:7px;">${esc(p.unit)}${p.pages ? ` <span class="stu-meta" style="font-weight:600;">(${esc(p.pages)})</span>` : ''}</div>
             ${p.memo ? `<div style="font-size:14px; margin-top:6px; color:var(--text); white-space:pre-wrap;">${esc(p.memo)}</div>` : ''}
             ${renderMultiReviewBox(p.videoUrl || p.reviewVideoUrl)}
-            ${(p.videoUrl || p.reviewVideoUrl) ? (() => {
-              const ws = getVideoWatchSummary(`prog:${p.id}`, p.classId);
-              return `
-                <div style="margin-top:6px; display:flex; align-items:center; justify-content:space-between; gap:8px;">
-                  <span class="badge ${ws.watched === ws.total && ws.total > 0 ? 'badge-green' : 'badge-amber'}">👀 시청 ${ws.watched} / ${ws.total}명</span>
-                  <button class="btn btn-soft btn-sm" onclick="openVideoWatchStatusModal('prog:${esc(p.id)}', '${esc(p.classId)}', '${esc(p.unit)}')">시청 현황</button>
-                </div>
-              `;
-            })() : ''}
+            ${hasAnyVideo ? `
+              <div style="margin-top:6px; display:flex; flex-direction:column; gap:4px;">
+                ${g.items.map(item => {
+                  const ws = getVideoWatchSummary(`prog:${item.id}`, item.classId);
+                  const cname = (clsMap[item.classId] || { name: '' }).name;
+                  return `
+                    <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+                      <span class="badge ${ws.watched === ws.total && ws.total > 0 ? 'badge-green' : 'badge-amber'}">👀 ${g.items.length > 1 ? `${esc(cname)} ` : ''}시청 ${ws.watched} / ${ws.total}명</span>
+                      <button class="btn btn-soft btn-sm" onclick="openVideoWatchStatusModal('prog:${esc(item.id)}', '${esc(item.classId)}', '${esc(item.unit)}')">${g.items.length > 1 ? `${esc(cname)} 현황` : '시청 현황'}</button>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            ` : ''}
           </div>
           <div style="display:flex; flex-direction:column; gap:6px; flex-shrink:0;">
             <button class="btn btn-soft btn-sm" onclick="openProgressEditModal('${esc(p.id)}')">수정</button>
