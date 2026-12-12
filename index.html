@@ -2345,7 +2345,7 @@ function renderProgressTab() {
             <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
               <span class="badge" style="background:${st.bg}; color:${st.color};">${esc(p.subject || '수업')}</span>
               <span class="badge badge-primary">${esc(cls.name)}</span>
-              <span class="stu-meta" style="font-family:'JetBrains Mono',sans-serif;">${formatKorDate(p.date)}</span>
+              ${p.date ? `<span class="stu-meta" style="font-family:'JetBrains Mono',sans-serif;">${formatKorDate(p.date)}</span>` : `<span class="badge" style="background:#f3e8ff; color:#7e22ce;">🎬 인강 (날짜 없음)</span>`}
             </div>
             <div style="font-size:16px; font-weight:800; margin-top:7px;">${esc(p.unit)}${p.pages ? ` <span class="stu-meta" style="font-weight:600;">(${esc(p.pages)})</span>` : ''}</div>
             ${p.memo ? `<div style="font-size:14px; margin-top:6px; color:var(--text); white-space:pre-wrap;">${esc(p.memo)}</div>` : ''}
@@ -2387,7 +2387,8 @@ function toggleProgReviewOnly() {
 }
 
 function saveProgress() {
-  const date = document.getElementById('progDate').value || todayStr();
+  const noDate = document.getElementById('progNoDate')?.checked;
+  const date = noDate ? '' : (document.getElementById('progDate').value || todayStr());
   const classId = document.getElementById('progClass').value;
   const tbVal = document.getElementById('progTextbook').value;
   const customVal = (document.getElementById('progSubjectCustom')?.value || '').trim();
@@ -2626,8 +2627,14 @@ function openProgressEditModal(id) {
     </div>
     <div class="grid-2" style="gap:10px;">
       <div class="field">
-        <label>날짜</label>
-        <input type="date" class="input" id="mEditProgDate" value="${esc(p.date || todayStr())}">
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:5px;">
+          <label style="margin-bottom:0;">날짜</label>
+          <label style="display:inline-flex; align-items:center; gap:5px; font-size:11px; font-weight:700; color:var(--primary); cursor:pointer; margin-bottom:0;">
+            <input type="checkbox" id="mEditProgNoDate" ${!p.date ? 'checked' : ''} onchange="document.getElementById('mEditProgDate').disabled=this.checked; document.getElementById('mEditProgDate').style.opacity=this.checked?'0.4':'1';">
+            날짜 없음
+          </label>
+        </div>
+        <input type="date" class="input" id="mEditProgDate" value="${esc(p.date || todayStr())}" ${!p.date ? 'disabled style="opacity:0.4;"' : ''}>
       </div>
       <div class="field">
         <label>반</label>
@@ -2676,7 +2683,8 @@ function saveProgressEdit(id) {
     showToast('단원명을 입력해 주세요');
     return;
   }
-  p.date = document.getElementById('mEditProgDate').value || p.date;
+  const editNoDate = document.getElementById('mEditProgNoDate')?.checked;
+  p.date = editNoDate ? '' : (document.getElementById('mEditProgDate').value || todayStr());
   p.classId = document.getElementById('mEditProgClass').value || p.classId;
   p.subject = (tb === '__custom__' ? custom : tb) || p.subject;
   p.pages = document.getElementById('mEditProgPages').value.trim();
@@ -3759,7 +3767,7 @@ function renderStudentHome(stu) {
               <div class="list-row">
                 <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:3px;">
                   ${p.subject ? `<span class="badge" style="background:${st.bg}; color:${st.color};">${esc(p.subject)}</span>` : ''}
-                  ${p.date ? `<span class="stu-meta">${formatKorDate(p.date)}</span>` : ''}
+                  ${p.date ? `<span class="stu-meta">${formatKorDate(p.date)}</span>` : `<span class="badge" style="background:#f3e8ff; color:#7e22ce;">🎬 인강</span>`}
                 </div>
                 <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:8px;">
                   <div style="font-weight:700; font-size:14px; min-width:0; flex:1;">${esc(p.unit)}${p.pages && p.pages !== p.subject ? ` <span class="stu-meta">(${esc(p.pages)})</span>` : ''}</div>
@@ -3911,7 +3919,13 @@ function openNewProgressModal() {
       <button class="btn btn-soft btn-sm" onclick="closeModal()">닫기</button>
     </div>
     <div class="field">
-      <label>수업 날짜</label>
+      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:5px;">
+        <label style="margin-bottom:0;">수업 날짜</label>
+        <label style="display:inline-flex; align-items:center; gap:5px; font-size:12px; font-weight:700; color:var(--primary); cursor:pointer; margin-bottom:0;">
+          <input type="checkbox" id="progNoDate" onchange="document.getElementById('progDate').disabled=this.checked; document.getElementById('progDate').style.opacity=this.checked?'0.4':'1';">
+          인강용 (날짜 없음)
+        </label>
+      </div>
       <input type="date" class="input" id="progDate" value="${todayStr()}">
     </div>
     <div class="field">
