@@ -3501,7 +3501,7 @@ function renderStudentHome(stu) {
   const myReviewProgs = [
     ...getReviewLibraryList().filter(r => r.classId === 'all' || r.classId === stu.classId).map(r => ({ unit: r.title, date: r.date, pages: r.subject, reviewVideoUrl: r.url })),
     ...getProgressList().filter(p => p.classId === stu.classId && (p.videoUrl || p.reviewVideoUrl)).map(p => ({ ...p, reviewVideoUrl: p.videoUrl || p.reviewVideoUrl }))
-  ].slice(0, 8);
+  ].slice(0, 20);
 
   const el = document.getElementById('studentMain');
   el.innerHTML = `
@@ -3518,9 +3518,9 @@ function renderStudentHome(stu) {
     <div class="card" style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
       <div>
         <div style="font-size:16px; font-weight:800;">💬 선생님께 질문하기</div>
-        <div class="stu-meta" style="margin-top:3px;">오늘 질문 ${todayQs.length} / 3개 사용 · <strong style="color:${remainQ ? 'var(--primary)' : 'var(--red)'}">${remainQ}개 남음</strong></div>
+        <div class="stu-meta" style="margin-top:3px;">모르는 문제나 개념을 언제든 질문해 보세요${todayQs.length ? ` · 오늘 ${todayQs.length}건` : ''}</div>
       </div>
-      <button class="btn btn-primary" ${remainQ === 0 ? 'disabled style="opacity:0.5; cursor:not-allowed;"' : ''} onclick="openQuestionModal('${esc(stu.id)}')">+ 질문하기</button>
+      <button class="btn btn-primary" onclick="openQuestionModal('${esc(stu.id)}')">+ 질문하기</button>
     </div>
 
     <div class="grid-2">
@@ -3583,20 +3583,24 @@ function renderStudentHome(stu) {
           }).join('') : '<div class="empty-state" style="padding:16px;">현재 등록된 과제가 없어요.</div>'}
         </div>
 
-        ${myReviewProgs.length ? `
-          <div class="card">
-            <div class="card-head">
-              <h2 class="card-title">🔁 수업 복습 영상</h2>
-            </div>
-            ${myReviewProgs.map(p => `
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title">🎬 수업 · 복습 영상 <span class="badge badge-green">${myReviewProgs.length}</span></h2>
+          </div>
+          ${myReviewProgs.length ? myReviewProgs.map(p => {
+            const st = getSubjectStyle(p.subject || p.pages || '');
+            return `
               <div class="list-row">
-                <div style="font-weight:700; font-size:14px;">${esc(p.unit)}</div>
-                <div class="stu-meta" style="margin-top:2px;">${formatKorDate(p.date)} · ${esc(p.pages || '')}</div>
+                <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:3px;">
+                  ${p.subject ? `<span class="badge" style="background:${st.bg}; color:${st.color};">${esc(p.subject)}</span>` : ''}
+                  ${p.date ? `<span class="stu-meta">${formatKorDate(p.date)}</span>` : ''}
+                </div>
+                <div style="font-weight:700; font-size:14px;">${esc(p.unit)}${p.pages && p.pages !== p.subject ? ` <span class="stu-meta">(${esc(p.pages)})</span>` : ''}</div>
                 ${renderMultiReviewBox(p.reviewVideoUrl, false)}
               </div>
-            `).join('')}
-          </div>
-        ` : ''}
+            `;
+          }).join('') : '<div class="empty-state" style="padding:16px;">아직 올라온 수업 · 복습 영상이 없어요.</div>'}
+        </div>
       </div>
 
       <div>
@@ -3880,33 +3884,25 @@ function handleDraftImagePick(inputEl, containerId) {
 }
 
 function openQuestionModal(studentId) {
-  const todayCnt = getTodayStudentQuestions(studentId).length;
-  if (todayCnt >= 3) {
-    showToast('질문은 하루 최대 3개까지 등록할 수 있어요');
-    return;
-  }
   const stu = JSON.parse(localStorage.getItem(`stu:${studentId}`) || 'null');
   const cls = stu ? getClasses().find(c => c.id === stu.classId) : null;
   window._draftImages = [];
 
   openModal(`
     <div class="modal-head">
-      <h3 class="modal-title">💬 새 질문 올리기 (${todayCnt}/3)</h3>
+      <h3 class="modal-title">💬 새 질문 올리기</h3>
       <button class="btn btn-soft btn-sm" onclick="closeModal()">닫기</button>
     </div>
-    <div class="grid-2" style="gap:10px;">
-      <div class="field">
-        <label>과목</label>
-        <input type="text" class="input" id="mQSubject" value="${esc(cls?.subject || '')}" placeholder="예: 통합과학 / 수학">
-      </div>
-      <div class="field">
-        <label>단원</label>
-        <input type="text" class="input" id="mQUnit" placeholder="예: 화학 결합">
-      </div>
+    <div class="field">
+      <label>교재 선택</label>
+      <select id="mQTextbook" onchange="document.getElementById('mQTextbookCustom').style.display=this.value==='__custom__'?'block':'none'">
+        ${getTextbookOptionsHtml('')}
+      </select>
+      <input type="text" class="input" id="mQTextbookCustom" placeholder="교재·과목 직접 입력" style="display:none; margin-top:6px;">
     </div>
     <div class="field">
-      <label>교재명 · 페이지 · 문항 번호</label>
-      <input type="text" class="input" id="mQBook" placeholder="예: 완자 p.45 12번">
+      <label>페이지 / 문항번호 또는 개념</label>
+      <input type="text" class="input" id="mQBook" placeholder="예: p.45 12번 또는 화학 결합 개념">
     </div>
     <div class="field">
       <label>질문 내용</label>
@@ -3922,14 +3918,12 @@ function openQuestionModal(studentId) {
 }
 
 function saveStudentQuestion(studentId) {
-  if (getTodayStudentQuestions(studentId).length >= 3) {
-    showToast('오늘 질문 가능 횟수(3개)를 모두 사용했어요');
-    return;
-  }
   const stu = JSON.parse(localStorage.getItem(`stu:${studentId}`) || 'null');
   if (!stu) return;
-  const subject = document.getElementById('mQSubject').value.trim();
-  const unit = document.getElementById('mQUnit').value.trim();
+  const tb = document.getElementById('mQTextbook').value;
+  const tbCustom = (document.getElementById('mQTextbookCustom')?.value || '').trim();
+  const subject = (tb === '__custom__' ? tbCustom : tb) || '질문';
+  const unit = subject;
   const bookInfo = document.getElementById('mQBook').value.trim();
   const content = document.getElementById('mQContent').value.trim();
   const images = window._draftImages || [];
