@@ -3991,6 +3991,14 @@ function saveStudentContactGate(stuId) {
   stu.phone = phone;
   stu.parentPhone = parentPhone;
   lsSet(`stu:${stu.id}`, stu);
+  getStudents().forEach(other => {
+    if (other.id !== stu.id && other.name === stu.name && !normalizePhone(other.phone)) {
+      other.phone = phone;
+      other.parentPhone = parentPhone;
+      lsSet(`stu:${other.id}`, other);
+      recordStudentLogin(other.id);
+    }
+  });
   showToast('연락처가 등록되었어요!');
   renderAll();
 }
@@ -4037,6 +4045,14 @@ function gateStudentJoin() {
     }
     showToast(`${stu.name} 학생으로 입장했어요`);
   }
+  getStudents().forEach(other => {
+    if (other.id !== stu.id && other.name === stu.name && !normalizePhone(other.phone)) {
+      other.phone = finalPhone;
+      other.parentPhone = finalParentPhone;
+      lsSet(`stu:${other.id}`, other);
+      recordStudentLogin(other.id);
+    }
+  });
   recordStudentLogin(stu.id);
   setAuthSession({ role: 'student', studentId: stu.id });
   renderAll();
