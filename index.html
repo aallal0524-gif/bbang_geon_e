@@ -1516,10 +1516,20 @@ function renderHome() {
               </button>
             </div>
             <div style="font-size:12px; color:var(--text); word-break:break-all; user-select:text; -webkit-user-select:text;">${esc(url)}</div>
-            ${m.videoWatched ? `<div style="font-size:11px; color:var(--green); font-weight:600; margin-top:4px;">시청 체크됨 (${formatKorDate(m.videoWatchedDate)})</div>` : ''}
           </div>
         `).join('')
-        : (m.videoWatched ? `<div style="margin-top:6px; font-size:12px; color:var(--green); font-weight:600;">🎬 영상 시청 완료 (${formatKorDate(m.videoWatchedDate)})</div>` : '');
+        : '';
+      const proofHtml = (m.videoWatched || (Array.isArray(m.proofImages) && m.proofImages.length)) ? `
+        <div style="margin-top:8px; padding:8px 10px; border-radius:10px; background:var(--green-soft);">
+          <div style="font-size:12px; font-weight:700; color:var(--green);">📸 학생 공부 인증 제출됨${m.videoWatchedDate ? ` (${formatKorDate(m.videoWatchedDate)})` : ''} · 사진 확인 후 '보강 완료'를 눌러주세요</div>
+          ${m.proofMemo ? `<div style="font-size:12px; color:var(--text); margin-top:3px;">메모: ${esc(m.proofMemo)}</div>` : ''}
+          ${Array.isArray(m.proofImages) && m.proofImages.length ? `
+            <div class="img-thumb-grid" style="margin-top:6px;">
+              ${m.proofImages.map(src => `<div class="img-thumb-box"><img src="${src}" alt="학생 공부 인증" onclick="openImageViewer(this.src)"></div>`).join('')}
+            </div>
+          ` : ''}
+        </div>
+      ` : '';
       return `
         <div class="list-row">
           <div class="list-row-top">
@@ -1541,6 +1551,7 @@ function renderHome() {
             </div>
           </div>
           ${videoHtml}
+              ${proofHtml}
         </div>
       `;
     }).join('');
@@ -1671,6 +1682,51 @@ function toggleMakeupDone(id) {
   item.doneDate = item.done ? todayStr() : '';
   lsSet(key, item);
   showToast(item.done ? '보강 완료로 표시했어요' : '미보강 상태로 되돌렸어요');
+  renderAll();
+}
+
+
+function openMakeupVerifyModal(makeupId) {
+  const m = JSON.parse(localStorage.getItem(`makeup:${makeupId}`) || 'null');
+  if (!m) return;
+  window._draftImages = Array.isArray(m.proofImages) ? [...m.proofImages] : [];
+  openModal(`
+    <div class="modal-head">
+      <h3 class="modal-title">📸 보강 공부 인증하기</h3>
+      <button class="btn btn-soft btn-sm" onclick="closeModal()">닫기</button>
+    </div>
+    <p class="stu-meta" style="margin-top:0;">${formatKorDate(m.date)} 결석 보강을 듣고 필기하거나 공부한 사진을 올려 주세요. (필수)</p>
+    <div class="field">
+      <label>공부 인증 사진 (필수 · 최대 5장)</label>
+      <input type="file" accept="image/*" multiple class="input" style="padding:8px;" onchange="handleDraftImagePick(this, 'makeupProofThumbs')">
+      <div class="img-thumb-grid" id="makeupProofThumbs"></div>
+    </div>
+    <div class="field">
+      <label>메모 (선택)</label>
+      <input type="text" class="input" id="mProofMemo" value="${esc(m.proofMemo || '')}" placeholder="예: p.42~45 필기 완료">
+    </div>
+    <button class="btn btn-primary btn-block" onclick="submitMakeupVerify('${esc(makeupId)}')">공부 인증 제출하기</button>
+  `);
+  renderDraftThumbs('makeupProofThumbs');
+}
+
+function submitMakeupVerify(makeupId) {
+  const images = window._draftImages || [];
+  if (!images.length) {
+    showToast('공부한 사진을 1장 이상 꼭 올려주세요!');
+    return;
+  }
+  const raw = localStorage.getItem(`makeup:${makeupId}`);
+  if (!raw) return;
+  const m = JSON.parse(raw);
+  m.videoWatched = true;
+  m.videoWatchedDate = todayStr();
+  m.proofImages = images;
+  m.proofMemo = (document.getElementById('mProofMemo')?.value || '').trim();
+  lsSet(`makeup:${makeupId}`, m);
+  window._draftImages = [];
+  closeModal();
+  showToast('공부 인증 사진을 제출했어요! 선생님 확인 후 완료 처리돼요');
   renderAll();
 }
 
@@ -3546,15 +3602,28 @@ function renderStudentHome(stu) {
                 ${hwText ? `<div style="font-size:13px; margin-top:3px;"><strong>놓친 과제:</strong> ${hwText}</div>` : ''}
                 ${vLinks.length ? vLinks.map(u => `
                   <div style="margin-top:8px; padding:8px 10px; border-radius:10px; background:var(--primary-soft);">
-                    <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:4px;">
-                      <span style="font-size:12px; font-weight:700; color:var(--primary);">🎬 보강 영상 (길게 눌러 복사)</span>
-                      <button class="btn btn-sm ${m.videoWatched ? 'btn-green' : 'btn-soft'}" onclick="toggleMakeupVideoWatched('${esc(m.id)}')">
-                        ${m.videoWatched ? '✓ 시청 완료' : '영상 봤어요'}
-                      </button>
-                    </div>
-                    <div style="font-size:12px; word-break:break-all; user-select:text; -webkit-user-select:text;">${esc(u)}</div>
+                    <div style="font-size:12px; font-weight:700; color:var(--primary); margin-bottom:4px;">🎬 보강 영상</div>
+                    ${parseVideoLinks(u).map(l => `
+                      <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:4px;">
+                        <span style="font-size:12px; word-break:break-all; user-select:text; -webkit-user-select:text;">${esc(l.url)}</span>
+                        <a href="${esc(l.url)}" target="_blank" rel="noopener" class="btn btn-soft btn-sm" style="text-decoration:none; flex-shrink:0;">▶ 열기</a>
+                      </div>
+                    `).join('')}
                   </div>
                 `).join('') : '<div class="stu-meta" style="margin-top:6px;">보강 영상 링크가 아직 없어요.</div>'}
+                <div style="margin-top:8px; display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+                  ${m.videoWatched
+                    ? `<span class="badge badge-amber">✓ 인증 사진 제출됨 · 선생님 확인 대기</span>`
+                    : `<span class="stu-meta">시청 후 공부 사진 업로드 필수</span>`}
+                  <button class="btn btn-sm ${m.videoWatched ? 'btn-soft' : 'btn-primary'}" onclick="openMakeupVerifyModal('${esc(m.id)}')">
+                    ${m.videoWatched ? '인증 사진 수정' : '📸 공부 인증하기'}
+                  </button>
+                </div>
+                ${Array.isArray(m.proofImages) && m.proofImages.length ? `
+                  <div class="img-thumb-grid" style="margin-top:6px;">
+                    ${m.proofImages.map(src => `<div class="img-thumb-box"><img src="${src}" alt="공부 인증" onclick="openImageViewer(this.src)"></div>`).join('')}
+                  </div>
+                ` : ''}
               </div>
             `;
           }).join('') : '<div class="empty-state" style="padding:16px;">놓친 수업이 없어요!</div>'}
