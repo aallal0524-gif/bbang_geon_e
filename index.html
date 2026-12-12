@@ -1344,6 +1344,13 @@ function renderAll() {
       bottomNav.style.display = 'none';
       studentMain.style.display = 'block';
       const cls = getClasses().find(c => c.id === stu.classId);
+      if (!(stu.phone || '').trim() || !(stu.parentPhone || '').trim()) {
+        brandTitle.textContent = '빵돌이';
+        document.getElementById('headerDateSub').textContent = `${stu.name} · 연락처 등록 필요`;
+        roleBtn.textContent = '👩‍🏫 강사 전환';
+        renderStudentContactGate(stu);
+        return;
+      }
       brandTitle.textContent = `${stu.name} · 학생 홈`;
       document.getElementById('headerDateSub').textContent = `${formatKorDate(todayStr())} · ${cls?.name || '반 미배정'}`;
       roleBtn.textContent = '👩‍🏫 강사 전환';
@@ -3838,6 +3845,15 @@ function renderAuthGate() {
           ${['예비고1', '예비고2', '예비고3', '고1', '고2', '고3', '중3'].map(g => `<option value="${g}">${g}</option>`).join('')}
         </select>
       </div>
+      <div class="field">
+        <label>본인 연락처 <span style="color:#dc2626;">(필수)</span></label>
+        <input type="tel" class="input" id="gateJoinPhone" placeholder="010-0000-0000">
+      </div>
+      <div class="field">
+        <label>학부모 연락처 <span style="color:#dc2626;">(필수)</span></label>
+        <input type="tel" class="input" id="gateJoinParentPhone" placeholder="010-0000-0000">
+      </div>
+      <div class="stu-meta" style="margin-bottom:10px;">첫 로그인 시 본인·학부모 연락처를 모두 입력해야 입장할 수 있어요.</div>
       <button class="btn btn-primary btn-block" onclick="gateStudentJoin()">반 코드로 입장하기</button>
     </div>
 
@@ -3914,10 +3930,56 @@ function openStudentLoginStatusModal(filterClassId = 'all') {
   `);
 }
 
+function isValidPhoneInput(raw) {
+  const digits = String(raw || '').replace(/[^0-9]/g, '');
+  return digits.length >= 9;
+}
+
+function renderStudentContactGate(stu) {
+  const sm = document.getElementById('studentMain');
+  if (!sm) return;
+  sm.innerHTML = `
+    <div class="card" style="max-width:460px; margin:14px auto 0;">
+      <div style="text-align:center; margin-bottom:14px;">
+        <div style="font-size:30px; margin-bottom:4px;">📱</div>
+        <h2 class="card-title" style="justify-content:center; font-size:17px;">${esc(stu.name)} 학생 · 연락처 등록</h2>
+        <p class="stu-meta" style="margin:4px 0 0;">본인 연락처와 학부모 연락처를 모두 입력해야 입장할 수 있어요.</p>
+      </div>
+      <div class="field">
+        <label>본인 연락처 <span style="color:#dc2626;">(필수)</span></label>
+        <input type="tel" class="input" id="cgPhone" value="${esc(stu.phone || '')}" placeholder="010-0000-0000">
+      </div>
+      <div class="field">
+        <label>학부모 연락처 <span style="color:#dc2626;">(필수)</span></label>
+        <input type="tel" class="input" id="cgParentPhone" value="${esc(stu.parentPhone || '')}" placeholder="010-0000-0000">
+      </div>
+      <button class="btn btn-primary btn-block" onclick="saveStudentContactGate('${esc(stu.id)}')">저장하고 입장하기</button>
+    </div>
+  `;
+}
+
+function saveStudentContactGate(stuId) {
+  const stu = JSON.parse(localStorage.getItem(`stu:${stuId}`) || 'null');
+  if (!stu) return;
+  const phone = (document.getElementById('cgPhone')?.value || '').trim();
+  const parentPhone = (document.getElementById('cgParentPhone')?.value || '').trim();
+  if (!isValidPhoneInput(phone) || !isValidPhoneInput(parentPhone)) {
+    showToast('본인 연락처와 학부모 연락처를 정확히 입력해 주세요');
+    return;
+  }
+  stu.phone = phone;
+  stu.parentPhone = parentPhone;
+  lsSet(`stu:${stu.id}`, stu);
+  showToast('연락처가 등록되었어요!');
+  renderAll();
+}
+
 function gateStudentJoin() {
   const code = (document.getElementById('gateJoinCode')?.value || '').trim().toUpperCase();
   const name = (document.getElementById('gateJoinName')?.value || '').trim();
   const grade = document.getElementById('gateJoinGrade')?.value || '예비고1';
+  const phoneInput = (document.getElementById('gateJoinPhone')?.value || '').trim();
+  const parentPhoneInput = (document.getElementById('gateJoinParentPhone')?.value || '').trim();
   if (!code || !name) {
     showToast('반 코드와 이름을 모두 입력해 주세요');
     return;
@@ -3928,12 +3990,23 @@ function gateStudentJoin() {
     return;
   }
   let stu = getStudents().find(s => s.classId === cls.id && s.name === name);
+  const finalPhone = phoneInput || (stu?.phone || '').trim();
+  const finalParentPhone = parentPhoneInput || (stu?.parentPhone || '').trim();
+  if (!isValidPhoneInput(finalPhone) || !isValidPhoneInput(finalParentPhone)) {
+    showToast('본인 연락처와 학부모 연락처를 모두 입력해 주세요');
+    return;
+  }
   if (!stu) {
     const id = uid('s');
-    stu = { id, name, grade, classId: cls.id, phone: '', parentPhone: '' };
+    stu = { id, name, grade, classId: cls.id, phone: finalPhone, parentPhone: finalParentPhone };
     lsSet(`stu:${id}`, stu);
     showToast(`${cls.name}에 새로 등록되었어요`);
   } else {
+    if (stu.phone !== finalPhone || stu.parentPhone !== finalParentPhone) {
+      stu.phone = finalPhone;
+      stu.parentPhone = finalParentPhone;
+      lsSet(`stu:${stu.id}`, stu);
+    }
     showToast(`${stu.name} 학생으로 입장했어요`);
   }
   recordStudentLogin(stu.id);
