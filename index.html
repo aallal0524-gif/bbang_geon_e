@@ -789,6 +789,7 @@
       <div class="card">
         <div class="card-head">
           <h2 class="card-title">✍️ 오늘 진도 기록</h2>
+          <button class="btn btn-soft btn-sm" onclick="openTextbookManagerModal()">📚 교과서 편집</button>
         </div>
         <div class="grid-2" style="gap:10px;">
           <div class="field">
@@ -1054,7 +1055,7 @@ function lsGetAll(prefix) {
 
 const SB_URL = "https://adhhvnlgolndcdpsahex.supabase.co/rest/v1/academy_kv";
 const SB_KEY = "sb_publishable_IkfcRUf4AEI0qYI5SgR8Eg_29CuTpxz";
-const SYNC_PREFIXES = ['cls:', 'stu:', 'att:', 'prog:', 'makeup:', 'hw:', 'hwsub:', 'stuNote:', 'q:', 'seeded:', 'teacherPin', 'rev:'];
+const SYNC_PREFIXES = ['cls:', 'stu:', 'att:', 'prog:', 'makeup:', 'hw:', 'hwsub:', 'stuNote:', 'q:', 'seeded:', 'teacherPin', 'rev:', 'customTextbooks'];
 
 function isSyncKey(k) {
   return SYNC_PREFIXES.some(p => k === p || k.startsWith(p));
@@ -1903,7 +1904,7 @@ function markAllPresent() {
 }
 
 // ---------- Progress & Textbooks & Review Library ----------
-const TEXTBOOK_GROUPS = [
+const DEFAULT_TEXTBOOK_GROUPS = [
   {
     group: '과학 · 완자',
     items: [
@@ -1930,10 +1931,112 @@ const TEXTBOOK_GROUPS = [
   }
 ];
 
+function getTextbookGroups() {
+  try {
+    const raw = localStorage.getItem('customTextbooks');
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length) return parsed;
+    }
+  } catch (e) {}
+  return JSON.parse(JSON.stringify(DEFAULT_TEXTBOOK_GROUPS));
+}
+
+function saveTextbookGroups(groups) {
+  lsSet('customTextbooks', groups);
+}
+
+function openTextbookManagerModal() {
+  const groups = getTextbookGroups();
+  openModal(`
+    <div class="modal-head">
+      <h3 class="modal-title">📚 교과서 · 교재 목록 편집</h3>
+      <button class="btn btn-soft btn-sm" onclick="closeModal()">닫기</button>
+    </div>
+    <p class="stu-meta" style="margin-top:0;">수업 진도와 복습영상에서 고를 수 있는 교재 목록이에요. 자유롭게 추가하거나 지울 수 있어요.</p>
+    <div style="display:flex; gap:6px; margin-bottom:12px;">
+      <select id="mNewTbGroup" style="width:125px;">
+        ${groups.map((g, i) => `<option value="${i}">${esc(g.group)}</option>`).join('')}
+        <option value="__new__">+ 새 분류</option>
+      </select>
+      <input type="text" class="input" id="mNewTbName" placeholder="새 교과서 이름" style="flex:1;">
+      <button class="btn btn-primary btn-sm" onclick="addTextbookItem()">추가</button>
+    </div>
+    <div id="mNewTbGroupCustomWrap" style="display:none; margin-bottom:10px;">
+      <input type="text" class="input" id="mNewTbGroupCustom" placeholder="새 분류 이름 (예: 과학 · 하이탑)">
+    </div>
+    <div style="max-height:50vh; overflow-y:auto;">
+      ${groups.map((g, gi) => `
+        <div style="margin-bottom:12px;">
+          <div style="font-size:12px; font-weight:800; color:var(--text-muted); margin-bottom:6px;">${esc(g.group)}</div>
+          <div style="display:flex; flex-wrap:wrap; gap:6px;">
+            ${g.items.map((item, ii) => `
+              <span class="badge" style="background:var(--bg); color:var(--text); border:1px solid var(--border); padding:4px 8px; display:inline-flex; align-items:center; gap:5px;">
+                ${esc(item)}
+                <button type="button" onclick="removeTextbookItem(${gi}, ${ii})" style="border:none; background:none; color:var(--danger); font-weight:800; cursor:pointer; padding:0; font-size:13px;">×</button>
+              </span>
+            `).join('')}
+          </div>
+        </div>
+      `).join('')}
+    </div>
+    <button class="btn btn-soft btn-sm btn-block" style="margin-top:8px;" onclick="resetTextbookGroups()">기본 목록으로 초기화</button>
+  `);
+  const sel = document.getElementById('mNewTbGroup');
+  if (sel) {
+    sel.onchange = () => {
+      document.getElementById('mNewTbGroupCustomWrap').style.display = sel.value === '__new__' ? 'block' : 'none';
+    };
+  }
+}
+
+function addTextbookItem() {
+  const groups = getTextbookGroups();
+  const gIdx = document.getElementById('mNewTbGroup').value;
+  const name = (document.getElementById('mNewTbName').value || '').trim();
+  if (!name) {
+    showToast('교과서 이름을 입력해 주세요');
+    return;
+  }
+  if (gIdx === '__new__') {
+    const gName = (document.getElementById('mNewTbGroupCustom').value || '').trim() || '기타 교재';
+    groups.push({ group: gName, items: [name] });
+  } else {
+    const idx = Number(gIdx);
+    if (groups[idx] && !groups[idx].items.includes(name)) {
+      groups[idx].items.push(name);
+    }
+  }
+  saveTextbookGroups(groups);
+  const tbEl = document.getElementById('progTextbook');
+  if (tbEl) tbEl.innerHTML = getTextbookOptionsHtml(name);
+  showToast('교과서를 추가했어요');
+  openTextbookManagerModal();
+}
+
+function removeTextbookItem(gi, ii) {
+  const groups = getTextbookGroups();
+  if (!groups[gi]) return;
+  groups[gi].items.splice(ii, 1);
+  const cleaned = groups.filter(g => g.items.length > 0);
+  saveTextbookGroups(cleaned);
+  const tbEl = document.getElementById('progTextbook');
+  if (tbEl) tbEl.innerHTML = getTextbookOptionsHtml('');
+  openTextbookManagerModal();
+}
+
+function resetTextbookGroups() {
+  lsRemove('customTextbooks');
+  const tbEl = document.getElementById('progTextbook');
+  if (tbEl) tbEl.innerHTML = getTextbookOptionsHtml('');
+  showToast('기본 교과서 목록으로 되돌렸어요');
+  openTextbookManagerModal();
+}
+
 function getTextbookOptionsHtml(selectedVal = '') {
   let matched = false;
   let html = '<option value="">교과서 · 과목 선택</option>';
-  for (const g of TEXTBOOK_GROUPS) {
+  for (const g of getTextbookGroups()) {
     html += `<optgroup label="${esc(g.group)}">`;
     for (const item of g.items) {
       const sel = selectedVal === item ? 'selected' : '';
@@ -2078,7 +2181,8 @@ function renderProgressTab() {
             ` : ''}
           </div>
           <div style="display:flex; flex-direction:column; gap:6px; flex-shrink:0;">
-            <button class="btn btn-soft btn-sm" onclick="openProgressVideoModal('${esc(p.id)}')">${hasAnyVideo ? '영상 수정' : '+ 영상'}</button>
+            <button class="btn btn-soft btn-sm" onclick="openProgressEditModal('${esc(p.id)}')">수정</button>
+            <button class="btn btn-soft btn-sm" onclick="openProgressVideoModal('${esc(p.id)}')">${hasAnyVideo ? '영상' : '+ 영상'}</button>
             <button class="btn btn-danger-soft btn-sm" onclick="deleteProgress('${esc(p.id)}')">삭제</button>
           </div>
         </div>
@@ -2255,7 +2359,7 @@ function openReviewItemModal(id = '') {
   const existing = id ? JSON.parse(localStorage.getItem(`rev:${id}`) || 'null') : null;
   const classes = getClasses();
   const curSub = existing ? existing.subject : '';
-  const isCustom = curSub && !TEXTBOOK_GROUPS.some(g => g.items.includes(curSub));
+  const isCustom = curSub && !getTextbookGroups().some(g => g.items.includes(curSub));
 
   openModal(`
     <div class="modal-head">
@@ -2322,6 +2426,87 @@ function saveReviewItem(id) {
 function deleteReviewItem(id) {
   lsRemove(`rev:${id}`);
   showToast('복습영상을 삭제했어요');
+  renderAll();
+}
+
+function openProgressEditModal(id) {
+  const raw = localStorage.getItem(`prog:${id}`);
+  if (!raw) return;
+  const p = JSON.parse(raw);
+  const classes = getClasses();
+  const isCustom = p.subject && !getTextbookGroups().some(g => g.items.includes(p.subject));
+  openModal(`
+    <div class="modal-head">
+      <h3 class="modal-title">✏️ 진도 · 링크 수정</h3>
+      <button class="btn btn-soft btn-sm" onclick="closeModal()">닫기</button>
+    </div>
+    <div class="grid-2" style="gap:10px;">
+      <div class="field">
+        <label>날짜</label>
+        <input type="date" class="input" id="mEditProgDate" value="${esc(p.date || todayStr())}">
+      </div>
+      <div class="field">
+        <label>반</label>
+        <select id="mEditProgClass">
+          ${classes.map(c => `<option value="${esc(c.id)}" ${p.classId === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}
+        </select>
+      </div>
+    </div>
+    <div class="grid-2" style="gap:10px;">
+      <div class="field">
+        <label>교과서 · 과목</label>
+        <select id="mEditProgTb" onchange="document.getElementById('mEditProgSubCustom').style.display=this.value==='__custom__'?'block':'none'">
+          ${getTextbookOptionsHtml(p.subject || '')}
+        </select>
+        <input type="text" class="input" id="mEditProgSubCustom" value="${isCustom ? esc(p.subject || '') : ''}" placeholder="직접 입력" style="display:${isCustom ? 'block' : 'none'}; margin-top:6px;">
+      </div>
+      <div class="field">
+        <label>페이지</label>
+        <input type="text" class="input" id="mEditProgPages" value="${esc(p.pages || '')}">
+      </div>
+    </div>
+    <div class="field">
+      <label>단원명</label>
+      <input type="text" class="input" id="mEditProgUnit" value="${esc(p.unit || '')}">
+    </div>
+    <div class="field">
+      <label>수업 내용 메모</label>
+      <textarea id="mEditProgMemo">${esc(p.memo || '')}</textarea>
+    </div>
+    <div class="field">
+      <label>🎬 보강 영상 URL</label>
+      <input type="url" class="input" id="mEditProgVideoUrl" value="${esc(p.videoUrl || '')}">
+    </div>
+    <div class="field">
+      <label>🔁 복습 영상 URL</label>
+      <input type="url" class="input" id="mEditProgRevUrl" value="${esc(p.reviewVideoUrl || '')}">
+    </div>
+    <button class="btn btn-primary btn-block" onclick="saveProgressEdit('${esc(id)}')">수정 저장하기</button>
+  `);
+}
+
+function saveProgressEdit(id) {
+  const raw = localStorage.getItem(`prog:${id}`);
+  if (!raw) return;
+  const p = JSON.parse(raw);
+  const tb = document.getElementById('mEditProgTb').value;
+  const custom = (document.getElementById('mEditProgSubCustom')?.value || '').trim();
+  const unit = document.getElementById('mEditProgUnit').value.trim();
+  if (!unit) {
+    showToast('단원명을 입력해 주세요');
+    return;
+  }
+  p.date = document.getElementById('mEditProgDate').value || p.date;
+  p.classId = document.getElementById('mEditProgClass').value || p.classId;
+  p.subject = (tb === '__custom__' ? custom : tb) || p.subject;
+  p.pages = document.getElementById('mEditProgPages').value.trim();
+  p.unit = unit;
+  p.memo = document.getElementById('mEditProgMemo').value.trim();
+  p.videoUrl = document.getElementById('mEditProgVideoUrl').value.trim();
+  p.reviewVideoUrl = document.getElementById('mEditProgRevUrl').value.trim();
+  lsSet(`prog:${id}`, p);
+  closeModal();
+  showToast('진도를 수정했어요');
   renderAll();
 }
 
