@@ -3072,43 +3072,55 @@ function renderStudents() {
     list = list.filter(s => s.classId === state.stuFilterClassId);
   }
   if (q) {
-    list = list.filter(s => s.name.toLowerCase().includes(q) || (s.school || '').toLowerCase().includes(q) || (s.parentPhone || '').includes(q));
+    list = list.filter(s => s.name.toLowerCase().includes(q) || (s.school || '').toLowerCase().includes(q) || (s.parentPhone || '').includes(q) || (s.phone || '').includes(q));
   }
 
   const el = document.getElementById('stuList');
-  const activeAll = allStudents.filter(s => !isStudentEnded(s));
-  const loggedInAll = activeAll.filter(s => isStudentLoginComplete(s)).length;
+  const activeGrouped = groupStudentsByPhone(allStudents.filter(s => !isStudentEnded(s)));
+  const loggedInAll = activeGrouped.filter(g => g.members.some(m => isStudentLoginComplete(m))).length;
   const loginBanner = `
     <div class="card" style="padding:11px 14px; margin-bottom:10px; display:flex; align-items:center; justify-content:space-between; gap:8px; cursor:pointer;" onclick="openStudentLoginStatusModal('${esc(state.stuFilterClassId)}')">
       <div>
-        <div style="font-size:13px; font-weight:800;">📱 학생 로그인 확인 <span class="badge ${loggedInAll === activeAll.length && activeAll.length ? 'badge-green' : 'badge-primary'}">${loggedInAll} / ${activeAll.length}명</span></div>
+        <div style="font-size:13px; font-weight:800;">📱 학생 로그인 확인 <span class="badge ${loggedInAll === activeGrouped.length && activeGrouped.length ? 'badge-green' : 'badge-primary'}">${loggedInAll} / ${activeGrouped.length}명</span></div>
         <div class="stu-meta" style="margin-top:2px;">한 번이라도 로그인했는지 블럭으로 확인</div>
       </div>
       <span class="btn btn-soft btn-sm">현황 보기</span>
     </div>
   `;
-  if (!list.length) {
+  const groupedList = groupStudentsByPhone(list);
+  if (!groupedList.length) {
     el.innerHTML = '<div class="card"><div class="empty-state">조건에 맞는 학생이 없어요.</div></div>';
     return;
   }
 
-  el.innerHTML = loginBanner + list.map(s => {
-    const cls = clsMap[s.classId] || { name: '반 미배정' };
-    const st = computeStudentStats(s, 'all');
-    const ended = isStudentEnded(s);
-    const periodText = (s.startDate || s.endDate)
+  el.innerHTML = loginBanner + groupedList.map(g => {
+    const s = g.primary;
+    const members = g.members;
+    const classNamesText = members.map(m => (clsMap[m.classId] || { name: '반 미배정' }).name).join(' · ');
+    let hwDone = 0, hwTotal = 0, pendingMakeups = 0;
+    members.forEach(m => {
+      const st = computeStudentStats(m, 'all');
+      hwDone += st.hwCounts.done;
+      hwTotal += st.hwTotal;
+      pendingMakeups += st.pendingMakeups;
+    });
+    const hwRate = hwTotal ? Math.round((hwDone / hwTotal) * 100) : 0;
+    const ended = members.every(m => isStudentEnded(m));
+    const complete = members.some(m => isStudentLoginComplete(m));
+    const periodText = members.length === 1 && (s.startDate || s.endDate)
       ? ` · ${s.startDate ? formatKorDate(s.startDate) : '처음'} ~ ${s.endDate ? formatKorDate(s.endDate) : '수강 중'}`
       : '';
+    const phoneSource = members.find(m => m.parentPhone || m.phone) || s;
     return `
       <div class="card" style="padding:14px; margin-bottom:10px; cursor:pointer; ${ended ? 'opacity:0.7;' : ''}" onclick="openStudentDetail('${esc(s.id)}')">
         <div class="list-row-top">
           <div>
-            <div style="font-size:16px; font-weight:800;">${esc(s.name)}${isStudentLoginComplete(s) ? ' <span title="로그인 완료" style="color:#16a34a;">✅</span>' : ''} <span class="stu-meta" style="font-weight:600;">${esc(s.grade)}${s.school ? ` · ${esc(s.school)}` : ''}</span> ${ended ? '<span class="badge badge-red">종료</span>' : ''}</div>
-            <div class="stu-meta" style="margin-top:3px;">${esc(cls.name)}${s.parentPhone ? ` · 학부모 ${esc(s.parentPhone)}` : (s.phone ? ` · 학생 ${esc(s.phone)}` : ' · 연락처 직접 입력')}${periodText}</div>
+            <div style="font-size:16px; font-weight:800;">${esc(s.name)}${complete ? ' <span title="로그인 완료" style="color:#16a34a;">✅</span>' : ''} <span class="stu-meta" style="font-weight:600;">${esc(s.grade)}${s.school ? ` · ${esc(s.school)}` : ''}</span> ${ended ? '<span class="badge badge-red">종료</span>' : ''}</div>
+            <div class="stu-meta" style="margin-top:3px;">${esc(classNamesText)}${phoneSource.parentPhone ? ` · 학부모 ${esc(phoneSource.parentPhone)}` : (phoneSource.phone ? ` · 학생 ${esc(phoneSource.phone)}` : ' · 연락처 직접 입력')}${periodText}</div>
           </div>
           <div style="display:flex; gap:5px; align-items:center; flex-wrap:wrap; justify-content:flex-end;">
-            <span class="badge badge-primary">과제 ${st.hwTotal ? st.hwRate + '%' : '-'}</span>
-            ${st.pendingMakeups ? `<span class="badge badge-red">미보강 ${st.pendingMakeups}</span>` : '<span class="badge badge-green">보강 없음</span>'}
+            <span class="badge badge-primary">과제 ${hwTotal ? hwRate + '%' : '-'}</span>
+            ${pendingMakeups ? `<span class="badge badge-red">미보강 ${pendingMakeups}</span>` : '<span class="badge badge-green">보강 없음</span>'}
           </div>
         </div>
       </div>
@@ -3359,11 +3371,22 @@ function openStudentDetail(id) {
 - 과제: 완료율 ${st.hwTotal ? st.hwRate + '%' : '과제 없음'} (완료 ${st.hwCounts.done} / 전체 ${st.hwTotal})
 - 보강: ${st.pendingMakeups ? `미보강 ${st.pendingMakeups}건 있음` : '미보강 없음'}${noteText ? `\n- 강사 코멘트: ${noteText}` : ''}`;
 
+  const myPhoneNorm = normalizePhone(stu.phone);
+  const samePhoneStudents = myPhoneNorm.length >= 9
+    ? getStudents().filter(m => normalizePhone(m.phone) === myPhoneNorm)
+    : [stu];
+
   openModal(`
     <div class="modal-head">
       <h3 class="modal-title">${esc(stu.name)} <span class="stu-meta" style="font-size:14px;">${esc(stu.grade)} · 리포트</span></h3>
       <button class="btn btn-soft btn-sm" onclick="closeModal()">닫기</button>
     </div>
+
+    ${samePhoneStudents.length > 1 ? `
+      <div class="chips" style="margin-bottom:10px;">
+        ${samePhoneStudents.map(m => `<button class="chip ${m.id === stu.id ? 'active' : ''}" onclick="openStudentDetail('${esc(m.id)}')">${esc(clsMap[m.classId]?.name || '반 미배정')}</button>`).join('')}
+      </div>
+    ` : ''}
 
     <div class="list-row" style="margin-bottom:10px;">
       <div><strong>소속 반:</strong> ${esc(clsName)} ${isStudentEnded(stu) ? '<span class="badge badge-red">수강 종료</span>' : ''}</div>
@@ -3844,14 +3867,23 @@ function renderAuthGate() {
   if (!gate) return;
   gate.innerHTML = `
     <div class="card" style="margin-top:10px;">
-      <div style="text-align:center; margin-bottom:14px;">
+      <div style="text-align:center; margin-bottom:12px;">
         <div style="font-size:32px; margin-bottom:4px;">👨‍🎓</div>
         <h2 class="card-title" style="justify-content:center; font-size:18px;">학생 입장하기</h2>
-        <p class="stu-meta" style="margin:4px 0 0;">안내받은 반 코드와 본인 이름을 입력해 주세요</p>
+        <p class="stu-meta" style="margin:4px 0 0;">안내받은 반 코드와 본인 정보를 입력해 주세요</p>
+      </div>
+      <div style="background:#EFF6FF; border:1px solid #BFDBFE; border-radius:12px; padding:10px 12px; margin-bottom:12px; font-size:12.5px; color:#1E40AF; line-height:1.45;">
+        <strong>📌 반 코드 안내</strong><br>
+        · 수강 중인 반이 <strong>1개</strong>면 <strong>1번 반 코드</strong>만 입력해요.<br>
+        · 수강 중인 반이 <strong>2개</strong>면 <strong>반 코드 1·2를 모두</strong> 입력해 주세요!
       </div>
       <div class="field">
-        <label>반 코드</label>
-        <input type="text" class="input" id="gateJoinCode" placeholder="예: ALP101, SCI101" style="text-transform:uppercase; font-family:'JetBrains Mono',sans-serif; font-weight:700;">
+        <label>반 코드 1 <span style="color:#dc2626;">(필수)</span></label>
+        <input type="text" class="input" id="gateJoinCode" placeholder="예: ALP101 또는 SCI101" style="text-transform:uppercase; font-family:'JetBrains Mono',sans-serif; font-weight:700;">
+      </div>
+      <div class="field">
+        <label>반 코드 2 <span class="stu-meta">(2개 반 수강 시 입력 · 선택)</span></label>
+        <input type="text" class="input" id="gateJoinCode2" placeholder="두 번째 반이 있을 때만 입력 (예: SCI101)" style="text-transform:uppercase; font-family:'JetBrains Mono',sans-serif; font-weight:700;">
       </div>
       <div class="field">
         <label>학생 이름</label>
@@ -3886,6 +3918,17 @@ function renderAuthGate() {
       </div>
     </div>
   `;
+}
+
+function groupStudentsByPhone(students) {
+  const map = new Map();
+  students.forEach(s => {
+    const p = normalizePhone(s.phone);
+    const key = p.length >= 9 ? `phone:${p}` : `id:${s.id}`;
+    if (!map.has(key)) map.set(key, { key, primary: s, members: [s] });
+    else map.get(key).members.push(s);
+  });
+  return Array.from(map.values());
 }
 
 function getStudentLoginLog(studentId) {
@@ -3924,9 +3967,10 @@ function openStudentLoginStatusModal(filterClassId = 'all') {
   const classes = getClasses();
   const activeStudents = getStudents().filter(s => !isStudentEnded(s));
   const filtered = filterClassId === 'all' ? activeStudents : activeStudents.filter(s => s.classId === filterClassId);
-  const loggedInCount = filtered.filter(s => isStudentLoginComplete(s)).length;
+  const grouped = groupStudentsByPhone(filtered);
+  const loggedInCount = grouped.filter(g => g.members.some(m => isStudentLoginComplete(m))).length;
   const chips = [
-    `<button class="chip ${filterClassId === 'all' ? 'active' : ''}" onclick="openStudentLoginStatusModal('all')">전체 (${activeStudents.length})</button>`,
+    `<button class="chip ${filterClassId === 'all' ? 'active' : ''}" onclick="openStudentLoginStatusModal('all')">전체 (${groupStudentsByPhone(activeStudents).length})</button>`,
     ...classes.map(c => `<button class="chip ${filterClassId === c.id ? 'active' : ''}" onclick="openStudentLoginStatusModal('${esc(c.id)}')">${esc(c.name)}</button>`)
   ].join('');
   openModal(`
@@ -3937,14 +3981,14 @@ function openStudentLoginStatusModal(filterClassId = 'all') {
     <div class="chips" style="margin-bottom:10px;">${chips}</div>
     <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;">
       <span class="stu-meta">학생이 한 번이라도 로그인하면 자동 체크돼요</span>
-      <span class="badge ${loggedInCount === filtered.length && filtered.length ? 'badge-green' : 'badge-primary'}">로그인 ${loggedInCount} / ${filtered.length}명</span>
+      <span class="badge ${loggedInCount === grouped.length && grouped.length ? 'badge-green' : 'badge-primary'}">로그인 ${loggedInCount} / ${grouped.length}명</span>
     </div>
     <div class="watch-tile-grid">
-      ${filtered.map(s => {
-        const ok = isStudentLoginComplete(s);
+      ${grouped.map(g => {
+        const ok = g.members.some(m => isStudentLoginComplete(m));
         return `
           <div class="watch-tile ${ok ? 'done' : 'pending'}" style="cursor:default;">
-            <span class="wt-name">${ok ? '✓ ' : ''}${esc(s.name)}</span>
+            <span class="wt-name">${ok ? '✓ ' : ''}${esc(g.primary.name)}</span>
             <span class="wt-sub">${ok ? '로그인 완료' : '미로그인'}</span>
           </div>
         `;
@@ -4017,50 +4061,70 @@ function switchStudentClassSession(targetStudentId) {
 }
 
 function gateStudentJoin() {
-  const code = (document.getElementById('gateJoinCode')?.value || '').trim().toUpperCase();
+  const code1 = (document.getElementById('gateJoinCode')?.value || '').trim().toUpperCase();
+  const code2 = (document.getElementById('gateJoinCode2')?.value || '').trim().toUpperCase();
   const name = (document.getElementById('gateJoinName')?.value || '').trim();
   const grade = document.getElementById('gateJoinGrade')?.value || '예비고1';
   const phoneInput = (document.getElementById('gateJoinPhone')?.value || '').trim();
   const parentPhoneInput = (document.getElementById('gateJoinParentPhone')?.value || '').trim();
-  if (!code || !name) {
+  if (!code1 || !name) {
     showToast('반 코드와 이름을 모두 입력해 주세요');
     return;
   }
-  const cls = getClasses().find(c => getClassCode(c) === code);
-  if (!cls) {
-    showToast('일치하는 반 코드가 없어요');
+  const classes = getClasses();
+  const cls1 = classes.find(c => getClassCode(c) === code1);
+  if (!cls1) {
+    showToast('1번 반 코드가 일치하지 않아요');
     return;
   }
-  let stu = getStudents().find(s => s.classId === cls.id && s.name === name);
-  const finalPhone = phoneInput || (stu?.phone || '').trim();
-  const finalParentPhone = parentPhoneInput || (stu?.parentPhone || '').trim();
+  const targetClasses = [cls1];
+  if (code2) {
+    const cls2 = classes.find(c => getClassCode(c) === code2);
+    if (!cls2) {
+      showToast('2번 반 코드가 일치하지 않아요');
+      return;
+    }
+    if (cls2.id !== cls1.id) targetClasses.push(cls2);
+  }
+
+  const allStus = getStudents();
+  const existingMatches = targetClasses.map(c => allStus.find(s => s.classId === c.id && s.name === name)).filter(Boolean);
+  const existingPhone = existingMatches.find(s => isValidPhoneInput(s.phone))?.phone || '';
+  const existingParent = existingMatches.find(s => isValidPhoneInput(s.parentPhone))?.parentPhone || '';
+  const finalPhone = phoneInput || existingPhone;
+  const finalParentPhone = parentPhoneInput || existingParent;
   if (!isValidPhoneInput(finalPhone) || !isValidPhoneInput(finalParentPhone)) {
     showToast('본인 연락처와 학부모 연락처를 모두 입력해 주세요');
     return;
   }
-  if (!stu) {
-    const id = uid('s');
-    stu = { id, name, grade, classId: cls.id, phone: finalPhone, parentPhone: finalParentPhone };
-    lsSet(`stu:${id}`, stu);
-    showToast(`${cls.name}에 새로 등록되었어요`);
-  } else {
-    if (stu.phone !== finalPhone || stu.parentPhone !== finalParentPhone) {
+
+  let primaryStu = null;
+  targetClasses.forEach((cls, idx) => {
+    let stu = allStus.find(s => s.classId === cls.id && s.name === name);
+    if (!stu) {
+      const id = uid('s');
+      stu = { id, name, grade, classId: cls.id, phone: finalPhone, parentPhone: finalParentPhone };
+      lsSet(`stu:${id}`, stu);
+    } else if (stu.phone !== finalPhone || stu.parentPhone !== finalParentPhone) {
       stu.phone = finalPhone;
       stu.parentPhone = finalParentPhone;
       lsSet(`stu:${stu.id}`, stu);
     }
-    showToast(`${stu.name} 학생으로 입장했어요`);
-  }
+    recordStudentLogin(stu.id);
+    if (idx === 0) primaryStu = stu;
+  });
+
   getStudents().forEach(other => {
-    if (other.id !== stu.id && other.name === stu.name && !normalizePhone(other.phone)) {
+    if (!targetClasses.some(c => c.id === other.classId) && other.name === name && !normalizePhone(other.phone)) {
       other.phone = finalPhone;
       other.parentPhone = finalParentPhone;
       lsSet(`stu:${other.id}`, other);
       recordStudentLogin(other.id);
     }
   });
-  recordStudentLogin(stu.id);
-  setAuthSession({ role: 'student', studentId: stu.id });
+
+  showToast(`${primaryStu.name} 학생으로 입장했어요`);
+  setAuthSession({ role: 'student', studentId: primaryStu.id });
   renderAll();
 }
 
