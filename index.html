@@ -3077,7 +3077,7 @@ function renderStudents() {
 
   const el = document.getElementById('stuList');
   const activeAll = allStudents.filter(s => !isStudentEnded(s));
-  const loggedInAll = activeAll.filter(s => !!getStudentLoginLog(s.id)?.lastLoginAt).length;
+  const loggedInAll = activeAll.filter(s => isStudentLoginComplete(s)).length;
   const loginBanner = `
     <div class="card" style="padding:11px 14px; margin-bottom:10px; display:flex; align-items:center; justify-content:space-between; gap:8px; cursor:pointer;" onclick="openStudentLoginStatusModal('${esc(state.stuFilterClassId)}')">
       <div>
@@ -3103,7 +3103,7 @@ function renderStudents() {
       <div class="card" style="padding:14px; margin-bottom:10px; cursor:pointer; ${ended ? 'opacity:0.7;' : ''}" onclick="openStudentDetail('${esc(s.id)}')">
         <div class="list-row-top">
           <div>
-            <div style="font-size:16px; font-weight:800;">${esc(s.name)}${getStudentLoginLog(s.id)?.lastLoginAt ? ' <span title="로그인 완료" style="color:#16a34a;">✅</span>' : ''} <span class="stu-meta" style="font-weight:600;">${esc(s.grade)}${s.school ? ` · ${esc(s.school)}` : ''}</span> ${ended ? '<span class="badge badge-red">종료</span>' : ''}</div>
+            <div style="font-size:16px; font-weight:800;">${esc(s.name)}${isStudentLoginComplete(s) ? ' <span title="로그인 완료" style="color:#16a34a;">✅</span>' : ''} <span class="stu-meta" style="font-weight:600;">${esc(s.grade)}${s.school ? ` · ${esc(s.school)}` : ''}</span> ${ended ? '<span class="badge badge-red">종료</span>' : ''}</div>
             <div class="stu-meta" style="margin-top:3px;">${esc(cls.name)}${s.parentPhone ? ` · 학부모 ${esc(s.parentPhone)}` : (s.phone ? ` · 학생 ${esc(s.phone)}` : ' · 연락처 직접 입력')}${periodText}</div>
           </div>
           <div style="display:flex; gap:5px; align-items:center; flex-wrap:wrap; justify-content:flex-end;">
@@ -3891,6 +3891,12 @@ function renderAuthGate() {
 function getStudentLoginLog(studentId) {
   return lsGet(`loginLog:${studentId}`, null);
 }
+function isStudentLoginComplete(stu) {
+  if (!stu) return false;
+  const hasPhones = normalizePhone(stu.phone).length >= 9 && normalizePhone(stu.parentPhone).length >= 9;
+  const hasLogin = !!getStudentLoginLog(stu.id)?.lastLoginAt;
+  return hasPhones && hasLogin;
+}
 function recordStudentLogin(studentId, throttleMs = 0) {
   if (!studentId) return;
   const prev = getStudentLoginLog(studentId) || { studentId, loginCount: 0, lastLoginAt: '' };
@@ -3918,7 +3924,7 @@ function openStudentLoginStatusModal(filterClassId = 'all') {
   const classes = getClasses();
   const activeStudents = getStudents().filter(s => !isStudentEnded(s));
   const filtered = filterClassId === 'all' ? activeStudents : activeStudents.filter(s => s.classId === filterClassId);
-  const loggedInCount = filtered.filter(s => !!getStudentLoginLog(s.id)?.lastLoginAt).length;
+  const loggedInCount = filtered.filter(s => isStudentLoginComplete(s)).length;
   const chips = [
     `<button class="chip ${filterClassId === 'all' ? 'active' : ''}" onclick="openStudentLoginStatusModal('all')">전체 (${activeStudents.length})</button>`,
     ...classes.map(c => `<button class="chip ${filterClassId === c.id ? 'active' : ''}" onclick="openStudentLoginStatusModal('${esc(c.id)}')">${esc(c.name)}</button>`)
@@ -3935,8 +3941,7 @@ function openStudentLoginStatusModal(filterClassId = 'all') {
     </div>
     <div class="watch-tile-grid">
       ${filtered.map(s => {
-        const log = getStudentLoginLog(s.id);
-        const ok = !!(log && log.lastLoginAt);
+        const ok = isStudentLoginComplete(s);
         return `
           <div class="watch-tile ${ok ? 'done' : 'pending'}" style="cursor:default;">
             <span class="wt-name">${ok ? '✓ ' : ''}${esc(s.name)}</span>
@@ -3991,6 +3996,7 @@ function saveStudentContactGate(stuId) {
   stu.phone = phone;
   stu.parentPhone = parentPhone;
   lsSet(`stu:${stu.id}`, stu);
+  recordStudentLogin(stu.id);
   getStudents().forEach(other => {
     if (other.id !== stu.id && other.name === stu.name && !normalizePhone(other.phone)) {
       other.phone = phone;
