@@ -753,6 +753,7 @@
     </div>
     <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
       <button class="btn btn-soft btn-sm" id="syncBtn" onclick="sbSyncAll(false)" title="서버 동기화" style="min-height:34px; padding:5px 9px; font-size:12px;">☁️</button>
+      <button class="btn btn-soft btn-sm" id="settingsBtn" onclick="openSettingsModal()" title="설정 및 반 코드" style="min-height:34px; padding:5px 9px; font-size:12px;">⚙️</button>
       <button class="btn btn-soft btn-sm" id="roleSwitchBtn" onclick="openRoleSwitchModal()" style="min-height:34px; padding:5px 11px; font-size:12px;">👨‍🎓 학생 모드</button>
     </div>
   </header>
@@ -790,14 +791,7 @@
             <div id="homeTodayClasses"></div>
           </div>
 
-          <div class="card">
-            <div class="card-head">
-              <h2 class="card-title">🔑 반 코드 · 학생 입장</h2>
-              <button class="btn btn-soft btn-sm" onclick="openTeacherPinModal()">PIN 설정</button>
-            </div>
-            <div id="homeClassCodes"></div>
-            <div class="stu-meta" style="margin-top:8px;">학생에게 위 반 코드를 알려주면 학생 모드로 로그인해 과제·놓친 수업·질문을 이용할 수 있어요.</div>
-          </div>
+
         </div>
       </div>
     </section>
@@ -825,49 +819,14 @@
 
     <!-- 3. 진도 -->
     <section id="tab-progress" class="tab-panel">
-      <div class="seg-group" style="margin-bottom:12px;">
-        <button class="seg-btn active" id="progSubBtnTimeline" onclick="setProgSubView('timeline')">📖 수업 진도</button>
-        <button class="seg-btn" id="progSubBtnReviews" onclick="setProgSubView('reviews')">🎬 전체 영상 모음</button>
-      </div>
-
-      <div id="progTimelineView">
-      <div class="card">
-        <div class="card-head">
-          <h2 class="card-title">✍️ 오늘 진도 기록</h2>
-          <button class="btn btn-soft btn-sm" onclick="openTextbookManagerModal()">📚 교과서 편집</button>
-        </div>
-        <div class="field">
-          <label>수업 날짜</label>
-          <input type="date" class="input" id="progDate">
-        </div>
-        <div class="field">
-          <label>반 선택</label>
-          <select id="progClass"></select>
-        </div>
-        <div class="grid-2" style="gap:10px;">
-          <div class="field">
-            <label>교과서 · 과목</label>
-            <select id="progTextbook" onchange="onProgTextbookChange()"></select>
-            <input type="text" class="input" id="progSubjectCustom" placeholder="과목·교재 직접 입력" style="display:none; margin-top:6px;">
-          </div>
-          <div class="field">
-            <label>교재 페이지</label>
-            <input type="text" class="input" id="progPages" placeholder="예: p.42 ~ 49">
+      <div class="card" style="padding:14px 16px;">
+        <div class="card-head" style="margin-bottom:0;">
+          <h2 class="card-title">📖 수업 진도 · 영상</h2>
+          <div style="display:flex; gap:6px;">
+            <button class="btn btn-soft btn-sm" onclick="openTextbookManagerModal()">📚 교과서</button>
+            <button class="btn btn-primary btn-sm" onclick="openNewProgressModal()">+ 진도 · 영상</button>
           </div>
         </div>
-        <div class="field">
-          <label>단원명</label>
-          <input type="text" class="input" id="progUnit" placeholder="예: Ⅱ. 물질과 규칙성 - 화학 결합">
-        </div>
-        <div class="field">
-          <label>수업 내용 메모</label>
-          <textarea id="progMemo" placeholder="핵심 개념, 학생들 반응, 다음 시간 이어갈 부분 등"></textarea>
-        </div>
-        <div class="field">
-          <label>🎬 수업 · 보강 영상 링크 (여러 개면 줄바꿈 · 선택)</label>
-          <textarea id="progVideoUrl" rows="2" style="min-height:60px;" placeholder="한 줄에 하나씩 입력&#10;예: https://vimeo.com/...&#10;또는: 1교시 | https://vimeo.com/..."></textarea>
-        </div>
-        <button class="btn btn-primary btn-block" onclick="saveProgress()">진도 저장하기</button>
       </div>
 
       <div class="chip-strip-wrap">
@@ -878,49 +837,15 @@
       </div>
 
       <div id="progTimeline"></div>
-      </div>
-
-      <div id="progReviewsView" style="display:none;">
-        <div class="card">
-          <div class="card-head">
-            <h2 class="card-title">🎬 전체 수업·보강 영상</h2>
-            <button class="btn btn-primary btn-sm" onclick="openReviewItemModal()">+ 복습영상 추가</button>
-          </div>
-          <p class="stu-meta" style="margin:0 0 10px;">진도에 넣은 복습영상과 따로 등록한 영상을 교과서·과목별로 한눈에 모아봐요.</p>
-          <input type="search" class="input" id="revSearchInput" placeholder="단원명, 교과서, 제목으로 검색" oninput="setRevSearch(this.value)">
-        </div>
-        <div class="chip-strip-wrap">
-          <div class="chip-strip" id="revSubjectFilterChips"></div>
-        </div>
-        <div id="revLibraryList"></div>
-      </div>
     </section>
 
     <!-- 4. 과제 (2단계) -->
     <section id="tab-homework" class="tab-panel">
-      <div class="card">
-        <div class="card-head">
-          <h2 class="card-title">📝 새 과제 등록</h2>
+      <div class="card" style="padding:14px 16px;">
+        <div class="card-head" style="margin-bottom:0;">
+          <h2 class="card-title">📝 과제 관리</h2>
+          <button class="btn btn-primary btn-sm" onclick="openNewHomeworkModal()">+ 새 과제 등록</button>
         </div>
-        <div class="grid-2" style="gap:10px;">
-          <div class="field">
-            <label>반 선택</label>
-            <select id="hwClass"></select>
-          </div>
-          <div class="field">
-            <label>마감일</label>
-            <input type="date" class="input" id="hwDueDate">
-          </div>
-        </div>
-        <div class="field">
-          <label>과제 내용</label>
-          <input type="text" class="input" id="hwTitle" placeholder="예: 개념완성 워크북 p.34 ~ 38">
-        </div>
-        <div class="field">
-          <label>비고 (선택)</label>
-          <input type="text" class="input" id="hwMemo" placeholder="예: 오답 노트까지 작성해 오기">
-        </div>
-        <button class="btn btn-primary btn-block" onclick="saveHomework()">과제 등록하기</button>
       </div>
 
       <div class="chip-strip-wrap">
@@ -1393,6 +1318,7 @@ function renderAll() {
     bottomNav.style.display = 'none';
     if (authGate) authGate.style.display = 'block';
     if (roleBtn) roleBtn.style.display = 'none';
+    const sBtn = document.getElementById('settingsBtn'); if (sBtn) sBtn.style.display = 'none';
     brandTitle.textContent = '수업 노트 · 학원 관리';
     document.getElementById('headerDateSub').textContent = '학생 입장 · 선생님 로그인';
     renderAuthGate();
@@ -1401,6 +1327,7 @@ function renderAll() {
 
   if (authGate) authGate.style.display = 'none';
   if (roleBtn) roleBtn.style.display = '';
+  const sBtnShow = document.getElementById('settingsBtn'); if (sBtnShow) sBtnShow.style.display = auth.role === 'teacher' ? '' : 'none';
 
   if (auth.role === 'student' && auth.studentId) {
     const stu = JSON.parse(localStorage.getItem(`stu:${auth.studentId}`) || 'null');
@@ -2366,23 +2293,6 @@ function onProgTextbookChange() {
 
 function renderProgressTab() {
   const classes = getClasses();
-  const progDateEl = document.getElementById('progDate');
-  if (!progDateEl.value) progDateEl.value = todayStr();
-
-  const progClassEl = document.getElementById('progClass');
-  const prevVal = progClassEl.value;
-  progClassEl.innerHTML = classes.map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
-  if (prevVal && classes.some(c => c.id === prevVal)) progClassEl.value = prevVal;
-
-  const tbEl = document.getElementById('progTextbook');
-  if (tbEl && !tbEl.innerHTML) {
-    tbEl.innerHTML = getTextbookOptionsHtml('');
-  }
-
-  if (state.progSubView === 'reviews') {
-    renderReviewLibrary();
-    return;
-  }
 
   document.getElementById('progFilterChips').innerHTML = [
     `<button class="chip ${state.progFilterClassId === 'all' ? 'active' : ''}" onclick="setProgFilter('all')">전체 반</button>`,
@@ -2495,10 +2405,8 @@ function saveProgress() {
   const id = uid('p');
   lsSet(`prog:${id}`, { id, date, classId, subject: subject || '수업', pages, unit, memo, videoUrl });
 
-  document.getElementById('progUnit').value = '';
-  document.getElementById('progPages').value = '';
-  document.getElementById('progMemo').value = '';
-  document.getElementById('progVideoUrl').value = '';
+  if (subject) sessionStorage.setItem('lastTextbook', subject);
+  closeModal();
   showToast('진도를 저장했어요');
   renderAll();
 }
@@ -2856,7 +2764,7 @@ function deleteProgress(id) {
 // ---------- Homework (Stage 2) ----------
 function renderHomeworkTab() {
   const classes = getClasses();
-  const hwClassEl = document.getElementById('hwClass');
+  const hwClassEl = document.getElementById('hwClass'); if (hwClassEl) {
   const prevCls = hwClassEl.value;
   hwClassEl.innerHTML = classes.map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
   if (prevCls && classes.some(c => c.id === prevCls)) hwClassEl.value = prevCls;
@@ -2992,8 +2900,7 @@ function saveHomework() {
 
   const id = uid('hw');
   lsSet(`hw:${id}`, { id, date: todayStr(), dueDate, classId, title, memo });
-  document.getElementById('hwTitle').value = '';
-  document.getElementById('hwMemo').value = '';
+  closeModal();
   showToast('과제를 등록했어요');
   renderAll();
 }
@@ -3953,6 +3860,121 @@ function gateTeacherLogin() {
   setAuthSession({ role: 'teacher', studentId: '' });
   showToast('선생님 모드로 로그인했어요');
   renderAll();
+}
+
+
+function openSettingsModal() {
+  const classes = getClasses();
+  openModal(`
+    <div class="modal-head">
+      <h3 class="modal-title">⚙️ 학원 관리 · 설정</h3>
+      <button class="btn btn-soft btn-sm" onclick="closeModal()">닫기</button>
+    </div>
+    <div style="margin-bottom:14px;">
+      <div style="font-size:13px; font-weight:800; margin-bottom:8px;">🔑 반별 학생 입장 코드</div>
+      ${classes.map(c => `
+        <div style="display:flex; align-items:center; justify-content:space-between; padding:8px 10px; border-radius:10px; background:var(--surface-2); margin-bottom:6px;">
+          <span style="font-weight:700; font-size:14px;">${esc(c.name)}</span>
+          <span class="badge badge-primary" style="font-family:'JetBrains Mono',sans-serif; font-size:13px; user-select:text; -webkit-user-select:text;">${esc(getClassCode(c))}</span>
+        </div>
+      `).join('')}
+      <div class="stu-meta">학생에게 위 반 코드를 알려주면 학생 화면으로 입장할 수 있어요.</div>
+    </div>
+    <div style="display:flex; flex-direction:column; gap:8px;">
+      <button class="btn btn-soft btn-block" onclick="openTeacherPinModal()">🔒 선생님 PIN 변경 (현재: ${esc(getTeacherPin())})</button>
+      <button class="btn btn-soft btn-block" onclick="openTextbookManagerModal()">📚 교과서 · 교재 목록 편집</button>
+      <button class="btn btn-soft btn-block" onclick="openRoleSwitchModal()">👨‍🎓 학생 화면 체험 · 로그아웃</button>
+    </div>
+  `);
+}
+
+function getDefaultClassIdForModal(preferredFilterId) {
+  const classes = getClasses();
+  if (preferredFilterId && preferredFilterId !== 'all' && classes.some(c => c.id === preferredFilterId)) {
+    return preferredFilterId;
+  }
+  const today = todayStr();
+  const dk = getDayKey(today);
+  const todayCls = classes.find(c => isClassActiveOn(c, today) && c.timetable && c.timetable[dk]);
+  return todayCls ? todayCls.id : (classes[0]?.id || '');
+}
+
+function openNewProgressModal() {
+  const classes = getClasses();
+  const defClassId = getDefaultClassIdForModal(state.progFilterClassId);
+  const lastTb = sessionStorage.getItem('lastTextbook') || '';
+  openModal(`
+    <div class="modal-head">
+      <h3 class="modal-title">✍️ 진도 · 영상 기록</h3>
+      <button class="btn btn-soft btn-sm" onclick="closeModal()">닫기</button>
+    </div>
+    <div class="field">
+      <label>수업 날짜</label>
+      <input type="date" class="input" id="progDate" value="${todayStr()}">
+    </div>
+    <div class="field">
+      <label>반 선택</label>
+      <select id="progClass">
+        ${classes.map(c => `<option value="${esc(c.id)}" ${c.id === defClassId ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}
+      </select>
+    </div>
+    <div class="grid-2" style="gap:10px;">
+      <div class="field">
+        <label>교과서 · 과목</label>
+        <select id="progTextbook" onchange="onProgTextbookChange()">
+          ${getTextbookOptionsHtml(lastTb)}
+        </select>
+        <input type="text" class="input" id="progSubjectCustom" placeholder="과목·교재 직접 입력" style="display:none; margin-top:6px;">
+      </div>
+      <div class="field">
+        <label>교재 페이지</label>
+        <input type="text" class="input" id="progPages" placeholder="예: p.42 ~ 49">
+      </div>
+    </div>
+    <div class="field">
+      <label>단원명</label>
+      <input type="text" class="input" id="progUnit" placeholder="예: Ⅱ. 물질과 규칙성 - 화학 결합">
+    </div>
+    <div class="field">
+      <label>수업 내용 메모</label>
+      <textarea id="progMemo" placeholder="핵심 개념, 학생들 반응, 다음 시간 이어갈 부분 등"></textarea>
+    </div>
+    <div class="field">
+      <label>🎬 수업 · 보강 영상 링크 (여러 개면 줄바꿈 · 선택)</label>
+      <textarea id="progVideoUrl" rows="2" style="min-height:60px;" placeholder="한 줄에 하나씩 입력&#10;예: https://vimeo.com/...&#10;또는: 1교시 | https://vimeo.com/..."></textarea>
+    </div>
+    <button class="btn btn-primary btn-block" onclick="saveProgress()">진도 저장하기</button>
+  `);
+}
+
+function openNewHomeworkModal() {
+  const classes = getClasses();
+  const defClassId = getDefaultClassIdForModal(state.hwFilterClassId);
+  openModal(`
+    <div class="modal-head">
+      <h3 class="modal-title">📝 새 과제 등록</h3>
+      <button class="btn btn-soft btn-sm" onclick="closeModal()">닫기</button>
+    </div>
+    <div class="field">
+      <label>반 선택</label>
+      <select id="hwClass">
+        ${classes.map(c => `<option value="${esc(c.id)}" ${c.id === defClassId ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}
+      </select>
+    </div>
+    <div class="field">
+      <label>마감일</label>
+      <input type="date" class="input" id="hwDueDate" value="${todayStr()}">
+    </div>
+    <div class="field">
+      <label>과제 내용</label>
+      <input type="text" class="input" id="hwTitle" placeholder="예: 개념완성 워크북 p.34 ~ 38">
+    </div>
+    <div class="field">
+      <label>비고 (선택)</label>
+      <input type="text" class="input" id="hwMemo" placeholder="예: 오답 노트까지 작성해 오기">
+    </div>
+    <button class="btn btn-primary btn-block" onclick="saveHomework()">과제 등록하기</button>
+  `);
 }
 
 function openRoleSwitchModal() {
