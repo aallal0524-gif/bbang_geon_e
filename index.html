@@ -1431,6 +1431,7 @@ function renderHome() {
               <button class="btn btn-sm btn-soft" onclick="openMakeupVideoModal('${esc(m.id)}')">
                 ${m.videoUrl ? '영상 수정' : '+ 영상 링크'}
               </button>
+              <button class="btn btn-sm btn-danger-soft" onclick="deleteMakeupRecord('${esc(m.id)}')">이력 삭제</button>
             </div>
           </div>
           ${videoHtml}
@@ -1595,6 +1596,29 @@ function autoPickClassForDate(dateStr) {
   }
 }
 
+
+function deleteMakeupRecord(id) {
+  lsDel(`makeup:${id}`);
+  showToast('보강 이력을 삭제했어요');
+  renderAll();
+}
+
+function deleteAttendanceRecord(date, classId, studentId, detailStuId) {
+  lsDel(`att:${date}:${classId}:${studentId}`);
+  const mkKey = `makeup:${date}:${classId}:${studentId}`;
+  if (localStorage.getItem(mkKey)) lsDel(mkKey);
+  showToast('출결 이력을 삭제했어요');
+  renderAll();
+  if (detailStuId) openStudentDetail(detailStuId);
+}
+
+function deleteHwSubRecord(hwId, studentId, detailStuId) {
+  lsDel(`hwsub:${hwId}:${studentId}`);
+  showToast('과제 제출 기록을 삭제했어요');
+  renderAll();
+  if (detailStuId) openStudentDetail(detailStuId);
+}
+
 function renderAttendance() {
   const classes = getClasses();
   if (!classes.some(c => c.id === state.attClassId) && classes.length) {
@@ -1693,7 +1717,18 @@ function setAttToday() {
 }
 
 function setAttendance(studentId, status) {
+  const attKey = `att:${state.attDate}:${state.attClassId}:${studentId}`;
+  const mkKey = `makeup:${state.attDate}:${state.attClassId}:${studentId}`;
+  const existingAttRaw = localStorage.getItem(attKey);
   const prev = getAttendance(state.attDate, state.attClassId, studentId);
+  if (existingAttRaw && prev.status === status) {
+    lsDel(attKey);
+    if (status === 'absent' && localStorage.getItem(mkKey)) lsDel(mkKey);
+    showToast('출결 기록을 삭제했어요');
+    renderHome();
+    renderAttendance();
+    return;
+  }
   const next = {
     date: state.attDate,
     classId: state.attClassId,
@@ -1701,9 +1736,7 @@ function setAttendance(studentId, status) {
     status,
     memo: status === 'absent' ? (prev.memo || '') : ''
   };
-  lsSet(`att:${state.attDate}:${state.attClassId}:${studentId}`, next);
-
-  const mkKey = `makeup:${state.attDate}:${state.attClassId}:${studentId}`;
+  lsSet(attKey, next);
   if (status === 'absent') {
     const existing = localStorage.getItem(mkKey);
     if (!existing) {
@@ -2166,7 +2199,7 @@ function computeStudentStats(stu, periodDays) {
   const attOk = attCounts.present + attCounts.late + attCounts.makeup;
   const attRate = attTotal ? Math.round((attOk / attTotal) * 100) : 100;
 
-  const hws = getHomeworks().filter(h => h.classId === stu.classId && (!cutoff || h.date >= cutoff));
+  const hws = getHomeworks().filter(h => h.classId === stu.classId && isStudentActiveOn(stu, h.date || todayStr()) && (!cutoff || h.date >= cutoff));
   let hwCounts = { done: 0, incomplete: 0, pending: 0 };
   hws.forEach(h => {
     const st = getHwSub(h.id, stu.id).status;
@@ -2551,9 +2584,12 @@ function openStudentDetail(id) {
               <div style="font-weight:700; font-size:13px;">${esc(h.title)} ${badge}</div>
               <div class="stu-meta">마감: ${formatKorDate(h.dueDate)}</div>
             </div>
-            <button class="btn btn-sm ${sub.status === 'done' ? 'btn-soft' : 'btn-green'}" onclick="setHwSubStatus('${esc(h.id)}','${esc(id)}','${sub.status === 'done' ? 'pending' : 'done'}'); openStudentDetail('${esc(id)}');">
-              ${sub.status === 'done' ? '되돌리기' : '완료'}
-            </button>
+            <div style="display:flex; gap:4px; flex-shrink:0;">
+              <button class="btn btn-sm ${sub.status === 'done' ? 'btn-soft' : 'btn-green'}" onclick="setHwSubStatus('${esc(h.id)}','${esc(id)}','${sub.status === 'done' ? 'pending' : 'done'}'); openStudentDetail('${esc(id)}');">
+                ${sub.status === 'done' ? '되돌리기' : '완료'}
+              </button>
+              ${localStorage.getItem(`hwsub:${h.id}:${id}`) ? `<button class="btn btn-sm btn-danger-soft" onclick="deleteHwSubRecord('${esc(h.id)}','${esc(id)}','${esc(id)}')">삭제</button>` : ''}
+            </div>
           </div>
         </div>
       `;
@@ -2587,13 +2623,38 @@ function openStudentDetail(id) {
                 </div>
               `).join('')}
             </div>
-            <button class="btn btn-sm ${m.done ? 'btn-soft' : 'btn-green'}" onclick="toggleMakeupDone('${esc(m.id)}'); openStudentDetail('${esc(id)}');">
-              ${m.done ? '되돌리기' : '보강 완료'}
-            </button>
+            <div style="display:flex; flex-direction:column; gap:4px; flex-shrink:0;">
+              <button class="btn btn-sm ${m.done ? 'btn-soft' : 'btn-green'}" onclick="toggleMakeupDone('${esc(m.id)}'); openStudentDetail('${esc(id)}');">
+                ${m.done ? '되돌리기' : '보강 완료'}
+              </button>
+              <button class="btn btn-sm btn-danger-soft" onclick="deleteMakeupRecord('${esc(m.id)}'); openStudentDetail('${esc(id)}');">삭제</button>
+            </div>
           </div>
         </div>
       `;
     }).join('') : '<div class="empty-state" style="padding:14px;">놓친 수업이 없어요.</div>'}
+    <h4 style="margin:12px 0 8px; font-size:14px;">📅 출결 이력</h4>
+    ${(() => {
+      const attList = getStudentAttendances(id).slice().sort((a, b) => b.date.localeCompare(a.date));
+      if (!attList.length) return '<div class="empty-state" style="padding:12px;">아직 출결 기록이 없어요.</div>';
+      const labelMap = { present: ['출석', 'badge-green'], absent: ['결석', 'badge-red'], late: ['지각', 'badge-amber'], makeup: ['보강', 'badge-purple'] };
+      return attList.map(a => {
+        const [lbl, cls] = labelMap[a.status] || [a.status, 'badge-primary'];
+        return `
+          <div class="list-row">
+            <div class="list-row-top">
+              <div style="min-width:0; flex:1;">
+                <span style="font-weight:700; font-size:13px;">${formatKorDate(a.date)}</span>
+                <span class="badge ${cls}" style="margin-left:6px;">${lbl}</span>
+                ${a.memo ? `<div class="stu-meta" style="margin-top:2px;">사유: ${esc(a.memo)}</div>` : ''}
+              </div>
+              <button class="btn btn-sm btn-danger-soft" onclick="deleteAttendanceRecord('${esc(a.date)}','${esc(a.classId)}','${esc(a.studentId)}','${esc(id)}')">삭제</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    })()}
+
     <div style="display:flex; gap:8px; margin-top:14px;">
       <button class="btn btn-soft btn-block" onclick="openStudentModal('${esc(id)}')">학생 정보 수정</button>
     </div>
