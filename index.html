@@ -1562,7 +1562,7 @@ function renderHome() {
         <div class="list-row">
           <div class="list-row-top">
             <div style="min-width:0; flex:1;">
-              <div style="font-weight:800; font-size:15px;">${esc(stu.name)} <span class="badge badge-primary" style="margin-left:4px;">${esc(cls.name)}</span></div>
+              <div style="font-weight:800; font-size:15px;">${esc(stu.name)} <span class="stu-meta" style="font-weight:600;">${esc(normalizeStudentGrade(stu.grade))}${stu.school ? ` · ${esc(stu.school)}` : ''}</span> <span class="badge badge-primary" style="margin-left:4px;">${esc(cls.name)}</span></div>
               <div class="stu-meta" style="margin-top:4px;">결석일: ${formatKorDate(m.date)}${m.reason ? ` · 사유: ${esc(m.reason)}` : ''}</div>
               <div style="font-size:13px; margin-top:6px; color:var(--text);"><strong>놓친 진도:</strong> ${progText}</div>
               ${hwText ? `<div style="font-size:13px; margin-top:4px; color:var(--text);"><strong>놓친 과제:</strong> ${hwText}</div>` : ''}
@@ -1862,7 +1862,7 @@ function renderAttendance() {
       <div class="att-item">
         <div class="att-top">
           <div>
-            <div class="stu-name">${esc(s.name)} <span class="stu-meta">${esc(s.grade)}</span></div>
+            <div class="stu-name">${esc(s.name)} <span class="stu-meta">${esc(normalizeStudentGrade(s.grade))}${s.school ? ` · ${esc(s.school)}` : ''}</span></div>
             <div class="stu-meta">${s.parentPhone ? `학부모 ${esc(s.parentPhone)}` : (s.phone ? `학생 ${esc(s.phone)}` : '연락처 미입력')}</div>
           </div>
           ${isAbsent ? '<span class="badge badge-red">놓친 수업 연동됨</span>' : (rec.status === 'none' ? '<span class="badge" style="background:#F1F5F9; color:#64748B;">미지정</span>' : '')}
@@ -3169,11 +3169,12 @@ function renderStudents() {
       ? ` · ${s.startDate ? formatKorDate(s.startDate) : '처음'} ~ ${s.endDate ? formatKorDate(s.endDate) : '수강 중'}`
       : '';
     const phoneSource = members.find(m => m.parentPhone || m.phone) || s;
+    const stuSchool = (members.find(m => m.school) || s).school || '';
     return `
       <div class="card" style="padding:14px; margin-bottom:10px; cursor:pointer; ${ended ? 'opacity:0.7;' : ''}" onclick="openStudentDetail('${esc(s.id)}')">
         <div class="list-row-top">
           <div>
-            <div style="font-size:16px; font-weight:800;">${esc(s.name)}${complete ? ' <span title="로그인 완료" style="color:#16a34a;">✅</span>' : ''} <span class="stu-meta" style="font-weight:600;">${esc(normalizeStudentGrade(s.grade))}${s.school ? ` · ${esc(s.school)}` : ''}</span> ${ended ? `<span class="badge badge-red">수강 종료${s.endDate ? ` · ${formatKorDate(s.endDate)}` : ''}</span>` : ''}</div>
+            <div style="font-size:16px; font-weight:800;">${esc(s.name)}${complete ? ' <span title="로그인 완료" style="color:#16a34a;">✅</span>' : ''} <span class="stu-meta" style="font-weight:600;">${esc(normalizeStudentGrade(s.grade))}${stuSchool ? ` · ${esc(stuSchool)}` : ''}</span> ${ended ? `<span class="badge badge-red">수강 종료${s.endDate ? ` · ${formatKorDate(s.endDate)}` : ''}</span>` : ''}</div>
             <div class="stu-meta" style="margin-top:3px;">${esc(classNamesText)}${phoneSource.parentPhone ? ` · 학부모 ${esc(phoneSource.parentPhone)}` : (phoneSource.phone ? ` · 학생 ${esc(phoneSource.phone)}` : ' · 연락처 직접 입력')}${periodText}</div>
           </div>
           <div style="display:flex; gap:5px; align-items:center; flex-wrap:wrap; justify-content:flex-end;">
@@ -3348,7 +3349,7 @@ function openClassModal(editId) {
                 <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; background:#fff; padding:8px 10px; border-radius:10px; border:1px solid var(--border); flex-wrap:wrap;">
                   <div style="cursor:pointer;" onclick="openStudentDetail('${esc(s.id)}')">
                     <span style="font-weight:800; font-size:13.5px;">${esc(s.name)}</span>
-                    <span class="stu-meta">${esc(normalizeStudentGrade(s.grade))}</span>
+                    <span class="stu-meta">${esc(normalizeStudentGrade(s.grade))}${s.school ? ` · ${esc(s.school)}` : ''}</span>
                     ${ended
                       ? `<span class="badge badge-red" style="margin-left:4px;">수강 종료 · ${s.endDate ? formatKorDate(s.endDate) : ''}</span>`
                       : `<span class="badge badge-green" style="margin-left:4px;">수강 중</span>`}
@@ -3522,7 +3523,7 @@ function openStudentDetail(id) {
 
   openModal(`
     <div class="modal-head">
-      <h3 class="modal-title">${esc(stu.name)} <span class="stu-meta" style="font-size:14px;">${esc(stu.grade)} · 리포트</span></h3>
+      <h3 class="modal-title">${esc(stu.name)} <span class="stu-meta" style="font-size:14px;">${esc(normalizeStudentGrade(stu.grade))}${stu.school ? ` · ${esc(stu.school)}` : ''} · 리포트</span></h3>
       <button class="btn btn-soft btn-sm" onclick="closeModal()">닫기</button>
     </div>
 
