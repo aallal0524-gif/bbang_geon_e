@@ -780,22 +780,31 @@
 
     <!-- 3. 진도 -->
     <section id="tab-progress" class="tab-panel">
+      <div class="seg-group" style="margin-bottom:12px;">
+        <button class="seg-btn active" id="progSubBtnTimeline" onclick="setProgSubView('timeline')">📖 수업 진도</button>
+        <button class="seg-btn" id="progSubBtnReviews" onclick="setProgSubView('reviews')">🎬 전체 복습영상</button>
+      </div>
+
+      <div id="progTimelineView">
       <div class="card">
         <div class="card-head">
           <h2 class="card-title">✍️ 오늘 진도 기록</h2>
         </div>
-        <div class="field">
-          <label>수업 날짜</label>
-          <input type="date" class="input" id="progDate">
-        </div>
-        <div class="field">
-          <label>반 선택</label>
-          <select id="progClass"></select>
+        <div class="grid-2" style="gap:10px;">
+          <div class="field">
+            <label>수업 날짜</label>
+            <input type="date" class="input" id="progDate">
+          </div>
+          <div class="field">
+            <label>반 선택</label>
+            <select id="progClass"></select>
+          </div>
         </div>
         <div class="grid-2" style="gap:10px;">
           <div class="field">
-            <label>과목</label>
-            <input type="text" class="input" id="progSubject" placeholder="예: 통합과학 / 미적분">
+            <label>교과서 · 과목</label>
+            <select id="progTextbook" onchange="onProgTextbookChange()"></select>
+            <input type="text" class="input" id="progSubjectCustom" placeholder="과목·교재 직접 입력" style="display:none; margin-top:6px;">
           </div>
           <div class="field">
             <label>교재 페이지</label>
@@ -826,8 +835,27 @@
       <div class="chip-strip-wrap">
         <div class="chip-strip" id="progFilterChips"></div>
       </div>
+      <div class="chip-strip-wrap" style="margin-top:-2px;">
+        <div class="chip-strip" id="progSubjectFilterChips"></div>
+      </div>
 
       <div id="progTimeline"></div>
+      </div>
+
+      <div id="progReviewsView" style="display:none;">
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title">🎬 전체 복습영상 모음</h2>
+            <button class="btn btn-primary btn-sm" onclick="openReviewItemModal()">+ 복습영상 추가</button>
+          </div>
+          <p class="stu-meta" style="margin:0 0 10px;">진도에 넣은 복습영상과 따로 등록한 영상을 교과서·과목별로 한눈에 모아봐요.</p>
+          <input type="search" class="input" id="revSearchInput" placeholder="단원명, 교과서, 제목으로 검색" oninput="setRevSearch(this.value)">
+        </div>
+        <div class="chip-strip-wrap">
+          <div class="chip-strip" id="revSubjectFilterChips"></div>
+        </div>
+        <div id="revLibraryList"></div>
+      </div>
     </section>
 
     <!-- 4. 과제 (2단계) -->
@@ -1026,7 +1054,7 @@ function lsGetAll(prefix) {
 
 const SB_URL = "https://adhhvnlgolndcdpsahex.supabase.co/rest/v1/academy_kv";
 const SB_KEY = "sb_publishable_IkfcRUf4AEI0qYI5SgR8Eg_29CuTpxz";
-const SYNC_PREFIXES = ['cls:', 'stu:', 'att:', 'prog:', 'makeup:', 'hw:', 'hwsub:', 'stuNote:', 'q:', 'seeded:', 'teacherPin'];
+const SYNC_PREFIXES = ['cls:', 'stu:', 'att:', 'prog:', 'makeup:', 'hw:', 'hwsub:', 'stuNote:', 'q:', 'seeded:', 'teacherPin', 'rev:'];
 
 function isSyncKey(k) {
   return SYNC_PREFIXES.some(p => k === p || k.startsWith(p));
@@ -1165,7 +1193,11 @@ let state = {
   attDate: todayStr(),
   attClassId: 'c1',
   progFilterClassId: 'all',
+  progFilterSubject: 'all',
   progReviewOnly: false,
+  progSubView: 'timeline',
+  revFilterSubject: 'all',
+  revSearch: '',
   hwFilterClassId: 'all',
   hwViewMode: 'list',
   qFilterStatus: 'pending',
@@ -1870,7 +1902,87 @@ function markAllPresent() {
   renderAll();
 }
 
-// ---------- Progress ----------
+// ---------- Progress & Textbooks & Review Library ----------
+const TEXTBOOK_GROUPS = [
+  {
+    group: '과학 · 완자',
+    items: [
+      '완자 통합과학1', '완자 통합과학2',
+      '완자 물리', '완자 생명과학', '완자 화학',
+      '완자 세포와 물질대사', '완자 생물의 유전', '완자 화학반응의 세계', '완자 물질과 에너지'
+    ]
+  },
+  {
+    group: '과학 · 완자 기출픽',
+    items: [
+      '완자 기출픽 통합과학1', '완자 기출픽 통합과학2',
+      '완자 기출픽 물리', '완자 기출픽 생명과학', '완자 기출픽 화학',
+      '완자 기출픽 세포와 물질대사', '완자 기출픽 생물의 유전', '완자 기출픽 화학반응의 세계', '완자 기출픽 물질과 에너지'
+    ]
+  },
+  {
+    group: '수학 · 마플 / 쎈',
+    items: [
+      '마플 교과서 공통수학1', '마플 교과서 공통수학2', '마플 교과서 대수', '마플 교과서 미적분1',
+      '마플 시너지 공통수학1', '마플 시너지 공통수학2', '마플 시너지 대수', '마플 시너지 미적분1',
+      '쎈 미적분1'
+    ]
+  }
+];
+
+function getTextbookOptionsHtml(selectedVal = '') {
+  let matched = false;
+  let html = '<option value="">교과서 · 과목 선택</option>';
+  for (const g of TEXTBOOK_GROUPS) {
+    html += `<optgroup label="${esc(g.group)}">`;
+    for (const item of g.items) {
+      const sel = selectedVal === item ? 'selected' : '';
+      if (sel) matched = true;
+      html += `<option value="${esc(item)}" ${sel}>${esc(item)}</option>`;
+    }
+    html += '</optgroup>';
+  }
+  const customSel = selectedVal && !matched ? 'selected' : '';
+  html += `<option value="__custom__" ${customSel}>직접 입력...</option>`;
+  return html;
+}
+
+function getSubjectStyle(subject) {
+  const s = String(subject || '');
+  if (/통합과학/.test(s)) return { bg: '#e0f2fe', color: '#0369a1', cat: '과학' };
+  if (/물리|물질과 에너지/.test(s)) return { bg: '#e0e7ff', color: '#4338ca', cat: '물리' };
+  if (/화학/.test(s)) return { bg: '#fef3c7', color: '#b45309', cat: '화학' };
+  if (/생명과학|세포와 물질대사|생물의 유전/.test(s)) return { bg: '#dcfce7', color: '#15803d', cat: '생명' };
+  if (/수학|대수|미적분|마플|쎈/.test(s)) return { bg: '#f3e8ff', color: '#7e22ce', cat: '수학' };
+  return { bg: '#f1f5f9', color: '#334155', cat: '기타' };
+}
+
+function getReviewLibraryList() {
+  return lsKeysByPrefix('rev:')
+    .map(k => JSON.parse(localStorage.getItem(k)))
+    .sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.id || '').localeCompare(a.id || ''));
+}
+
+function setProgSubView(view) {
+  state.progSubView = view;
+  const tl = document.getElementById('progTimelineView');
+  const rv = document.getElementById('progReviewsView');
+  const b1 = document.getElementById('progSubBtnTimeline');
+  const b2 = document.getElementById('progSubBtnReviews');
+  if (tl) tl.style.display = view === 'timeline' ? 'block' : 'none';
+  if (rv) rv.style.display = view === 'reviews' ? 'block' : 'none';
+  if (b1) b1.classList.toggle('active', view === 'timeline');
+  if (b2) b2.classList.toggle('active', view === 'reviews');
+  renderProgressTab();
+}
+
+function onProgTextbookChange() {
+  const sel = document.getElementById('progTextbook');
+  const custom = document.getElementById('progSubjectCustom');
+  if (!sel || !custom) return;
+  custom.style.display = sel.value === '__custom__' ? 'block' : 'none';
+}
+
 function renderProgressTab() {
   const classes = getClasses();
   const progDateEl = document.getElementById('progDate');
@@ -1881,10 +1993,14 @@ function renderProgressTab() {
   progClassEl.innerHTML = classes.map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
   if (prevVal && classes.some(c => c.id === prevVal)) progClassEl.value = prevVal;
 
-  const subInput = document.getElementById('progSubject');
-  if (!subInput.value && classes.length) {
-    const sel = classes.find(c => c.id === progClassEl.value) || classes[0];
-    subInput.value = sel.subject || '';
+  const tbEl = document.getElementById('progTextbook');
+  if (tbEl && !tbEl.innerHTML) {
+    tbEl.innerHTML = getTextbookOptionsHtml('');
+  }
+
+  if (state.progSubView === 'reviews') {
+    renderReviewLibrary();
+    return;
   }
 
   document.getElementById('progFilterChips').innerHTML = [
@@ -1894,9 +2010,28 @@ function renderProgressTab() {
   ].join('');
 
   const clsMap = Object.fromEntries(classes.map(c => [c.id, c]));
-  let list = getProgressList();
+  const allList = getProgressList();
+  const usedSubjects = [...new Set(allList.map(p => p.subject).filter(Boolean))];
+  const subChipsEl = document.getElementById('progSubjectFilterChips');
+  if (subChipsEl) {
+    subChipsEl.innerHTML = [
+      `<button class="chip ${state.progFilterSubject === 'all' ? 'active' : ''}" onclick="setProgSubjectFilter('all')">전체 과목·교재</button>`,
+      `<button class="chip ${state.progFilterSubject === 'cat:과학' ? 'active' : ''}" onclick="setProgSubjectFilter('cat:과학')">🔬 과학 전체</button>`,
+      `<button class="chip ${state.progFilterSubject === 'cat:수학' ? 'active' : ''}" onclick="setProgSubjectFilter('cat:수학')">📐 수학 전체</button>`,
+      ...usedSubjects.map(sub => `<button class="chip ${state.progFilterSubject === sub ? 'active' : ''}" onclick="setProgSubjectFilter('${esc(sub)}')">${esc(sub)}</button>`)
+    ].join('');
+  }
+
+  let list = allList;
   if (state.progFilterClassId !== 'all') {
     list = list.filter(p => p.classId === state.progFilterClassId);
+  }
+  if (state.progFilterSubject === 'cat:과학') {
+    list = list.filter(p => ['과학','물리','화학','생명'].includes(getSubjectStyle(p.subject).cat));
+  } else if (state.progFilterSubject === 'cat:수학') {
+    list = list.filter(p => getSubjectStyle(p.subject).cat === '수학');
+  } else if (state.progFilterSubject !== 'all') {
+    list = list.filter(p => p.subject === state.progFilterSubject);
   }
   if (state.progReviewOnly) {
     list = list.filter(p => p.reviewVideoUrl);
@@ -1904,33 +2039,40 @@ function renderProgressTab() {
 
   const timelineEl = document.getElementById('progTimeline');
   if (!list.length) {
-    timelineEl.innerHTML = `<div class="card"><div class="empty-state">${state.progReviewOnly ? '등록된 복습 영상이 아직 없어요.' : '아직 기록된 진도가 없어요.'}</div></div>`;
+    timelineEl.innerHTML = `<div class="card"><div class="empty-state">${state.progReviewOnly ? '등록된 복습 영상이 아직 없어요.' : '조건에 맞는 진도 기록이 없어요.'}</div></div>`;
     return;
   }
 
   timelineEl.innerHTML = list.map(p => {
     const cls = clsMap[p.classId] || { name: '반 미정' };
+    const st = getSubjectStyle(p.subject);
     const hasAnyVideo = p.videoUrl || p.reviewVideoUrl;
     return `
-      <div class="progress-timeline-item">
+      <div class="progress-timeline-item" style="border-left: 4px solid ${st.color};">
         <div class="list-row-top">
           <div style="min-width:0; flex:1;">
             <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+              <span class="badge" style="background:${st.bg}; color:${st.color};">${esc(p.subject || '수업')}</span>
               <span class="badge badge-primary">${esc(cls.name)}</span>
               <span class="stu-meta" style="font-family:'JetBrains Mono',sans-serif;">${formatKorDate(p.date)}</span>
             </div>
-            <div style="font-size:16px; font-weight:800; margin-top:6px;">${esc(p.unit)}</div>
-            <div class="stu-meta" style="margin-top:3px;">${esc(p.subject)}${p.pages ? ` · ${esc(p.pages)}` : ''}</div>
-            ${p.memo ? `<div style="font-size:14px; margin-top:8px; color:var(--text); white-space:pre-wrap;">${esc(p.memo)}</div>` : ''}
+            <div style="font-size:16px; font-weight:800; margin-top:7px;">${esc(p.unit)}${p.pages ? ` <span class="stu-meta" style="font-weight:600;">(${esc(p.pages)})</span>` : ''}</div>
+            ${p.memo ? `<div style="font-size:14px; margin-top:6px; color:var(--text); white-space:pre-wrap;">${esc(p.memo)}</div>` : ''}
             ${p.videoUrl ? `
               <div style="margin-top:8px; padding:8px 10px; border-radius:10px; background:var(--primary-soft);">
-                <div style="font-size:12px; font-weight:700; color:var(--primary); margin-bottom:2px;">🎬 보강 영상 (길게 눌러 복사)</div>
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:2px;">
+                  <span style="font-size:12px; font-weight:700; color:var(--primary);">🎬 보강 영상</span>
+                  <a href="${esc(p.videoUrl)}" target="_blank" rel="noopener" style="font-size:12px; font-weight:700; color:var(--primary); text-decoration:none;">▶ 열기</a>
+                </div>
                 <div style="font-size:12px; color:var(--text); word-break:break-all; user-select:text; -webkit-user-select:text;">${esc(p.videoUrl)}</div>
               </div>
             ` : ''}
             ${p.reviewVideoUrl ? `
               <div style="margin-top:8px; padding:8px 10px; border-radius:10px; background:var(--green-soft);">
-                <div style="font-size:12px; font-weight:700; color:var(--green); margin-bottom:2px;">🔁 복습 영상 (길게 눌러 복사)</div>
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:2px;">
+                  <span style="font-size:12px; font-weight:700; color:var(--green);">🔁 복습 영상</span>
+                  <a href="${esc(p.reviewVideoUrl)}" target="_blank" rel="noopener" style="font-size:12px; font-weight:700; color:var(--green); text-decoration:none;">▶ 열기</a>
+                </div>
                 <div style="font-size:12px; color:var(--text); word-break:break-all; user-select:text; -webkit-user-select:text;">${esc(p.reviewVideoUrl)}</div>
               </div>
             ` : ''}
@@ -1950,6 +2092,11 @@ function setProgFilter(id) {
   renderProgressTab();
 }
 
+function setProgSubjectFilter(sub) {
+  state.progFilterSubject = sub;
+  renderProgressTab();
+}
+
 function toggleProgReviewOnly() {
   state.progReviewOnly = !state.progReviewOnly;
   renderProgressTab();
@@ -1958,7 +2105,9 @@ function toggleProgReviewOnly() {
 function saveProgress() {
   const date = document.getElementById('progDate').value || todayStr();
   const classId = document.getElementById('progClass').value;
-  const subject = document.getElementById('progSubject').value.trim();
+  const tbVal = document.getElementById('progTextbook').value;
+  const customVal = (document.getElementById('progSubjectCustom')?.value || '').trim();
+  const subject = tbVal === '__custom__' ? customVal : tbVal;
   const pages = document.getElementById('progPages').value.trim();
   const unit = document.getElementById('progUnit').value.trim();
   const memo = document.getElementById('progMemo').value.trim();
@@ -1979,6 +2128,200 @@ function saveProgress() {
   document.getElementById('progVideoUrl').value = '';
   document.getElementById('progReviewVideoUrl').value = '';
   showToast('진도를 저장했어요');
+  renderAll();
+}
+
+function setRevSearch(q) {
+  state.revSearch = (q || '').trim().toLowerCase();
+  renderReviewLibrary();
+}
+
+function setRevSubjectFilter(sub) {
+  state.revFilterSubject = sub;
+  renderReviewLibrary();
+}
+
+function renderReviewLibrary() {
+  const classes = getClasses();
+  const clsMap = Object.fromEntries(classes.map(c => [c.id, c]));
+
+  const fromProg = getProgressList()
+    .filter(p => p.reviewVideoUrl)
+    .map(p => ({
+      source: 'prog',
+      id: p.id,
+      subject: p.subject || '수업',
+      title: p.unit + (p.pages ? ` (${p.pages})` : ''),
+      url: p.reviewVideoUrl,
+      classId: p.classId,
+      date: p.date,
+      memo: p.memo || ''
+    }));
+
+  const fromRev = getReviewLibraryList().map(r => ({
+    source: 'rev',
+    id: r.id,
+    subject: r.subject || '복습 영상',
+    title: r.title,
+    url: r.url,
+    classId: r.classId || 'all',
+    date: r.date || '',
+    memo: r.memo || ''
+  }));
+
+  const combined = [...fromRev, ...fromProg].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+  const subjects = [...new Set(combined.map(v => v.subject).filter(Boolean))];
+
+  const chipsEl = document.getElementById('revSubjectFilterChips');
+  if (chipsEl) {
+    chipsEl.innerHTML = [
+      `<button class="chip ${state.revFilterSubject === 'all' ? 'active' : ''}" onclick="setRevSubjectFilter('all')">전체 (${combined.length})</button>`,
+      `<button class="chip ${state.revFilterSubject === 'cat:과학' ? 'active' : ''}" onclick="setRevSubjectFilter('cat:과학')">🔬 과학</button>`,
+      `<button class="chip ${state.revFilterSubject === 'cat:수학' ? 'active' : ''}" onclick="setRevSubjectFilter('cat:수학')">📐 수학</button>`,
+      ...subjects.map(sub => `<button class="chip ${state.revFilterSubject === sub ? 'active' : ''}" onclick="setRevSubjectFilter('${esc(sub)}')">${esc(sub)}</button>`)
+    ].join('');
+  }
+
+  let filtered = combined;
+  if (state.revFilterSubject === 'cat:과학') {
+    filtered = filtered.filter(v => ['과학','물리','화학','생명'].includes(getSubjectStyle(v.subject).cat));
+  } else if (state.revFilterSubject === 'cat:수학') {
+    filtered = filtered.filter(v => getSubjectStyle(v.subject).cat === '수학');
+  } else if (state.revFilterSubject !== 'all') {
+    filtered = filtered.filter(v => v.subject === state.revFilterSubject);
+  }
+  if (state.revSearch) {
+    filtered = filtered.filter(v =>
+      (v.title || '').toLowerCase().includes(state.revSearch) ||
+      (v.subject || '').toLowerCase().includes(state.revSearch) ||
+      (v.memo || '').toLowerCase().includes(state.revSearch)
+    );
+  }
+
+  const listEl = document.getElementById('revLibraryList');
+  if (!filtered.length) {
+    listEl.innerHTML = `<div class="card"><div class="empty-state">등록된 복습영상이 아직 없어요.<br>상단 '+ 복습영상 추가' 버튼이나 진도 기록에서 추가해 보세요!</div></div>`;
+    return;
+  }
+
+  // Group by subject
+  const groups = {};
+  for (const v of filtered) {
+    if (!groups[v.subject]) groups[v.subject] = [];
+    groups[v.subject].push(v);
+  }
+
+  listEl.innerHTML = Object.entries(groups).map(([sub, items]) => {
+    const st = getSubjectStyle(sub);
+    return `
+      <div class="card" style="border-top: 4px solid ${st.color};">
+        <div class="card-head" style="margin-bottom:10px;">
+          <div style="display:flex; align-items:center; gap:8px;">
+            <span class="badge" style="background:${st.bg}; color:${st.color}; font-size:13px; padding:4px 10px;">${esc(sub)}</span>
+            <span class="stu-meta">${items.length}개</span>
+          </div>
+        </div>
+        ${items.map(v => {
+          const clsName = v.classId === 'all' ? '전체 반' : (clsMap[v.classId]?.name || '반 미정');
+          return `
+            <div class="list-row">
+              <div class="list-row-top">
+                <div style="min-width:0; flex:1;">
+                  <div style="font-weight:800; font-size:15px;">${esc(v.title)}</div>
+                  <div class="stu-meta" style="margin-top:2px;">${esc(clsName)}${v.date ? ` · ${formatKorDate(v.date)}` : ''}</div>
+                  ${v.memo ? `<div class="stu-meta" style="margin-top:3px; color:var(--text);">${esc(v.memo)}</div>` : ''}
+                  <div style="margin-top:6px; padding:6px 9px; border-radius:8px; background:var(--bg); display:flex; align-items:center; justify-content:space-between; gap:8px;">
+                    <span style="font-size:12px; color:var(--text-muted); word-break:break-all; user-select:text; -webkit-user-select:text;">${esc(v.url)}</span>
+                    <a href="${esc(v.url)}" target="_blank" rel="noopener" class="btn btn-soft btn-sm" style="text-decoration:none;">▶ 열기</a>
+                  </div>
+                </div>
+                <div style="display:flex; flex-direction:column; gap:5px; flex-shrink:0;">
+                  ${v.source === 'rev'
+                    ? `<button class="btn btn-soft btn-sm" onclick="openReviewItemModal('${esc(v.id)}')">수정</button>
+                       <button class="btn btn-danger-soft btn-sm" onclick="deleteReviewItem('${esc(v.id)}')">삭제</button>`
+                    : `<button class="btn btn-soft btn-sm" onclick="openProgressVideoModal('${esc(v.id)}')">수정</button>`
+                  }
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    `;
+  }).join('');
+}
+
+function openReviewItemModal(id = '') {
+  const existing = id ? JSON.parse(localStorage.getItem(`rev:${id}`) || 'null') : null;
+  const classes = getClasses();
+  const curSub = existing ? existing.subject : '';
+  const isCustom = curSub && !TEXTBOOK_GROUPS.some(g => g.items.includes(curSub));
+
+  openModal(`
+    <div class="modal-head">
+      <h3 class="modal-title">${existing ? '복습영상 수정' : '🎬 복습영상 추가'}</h3>
+      <button class="btn btn-soft btn-sm" onclick="closeModal()">닫기</button>
+    </div>
+    <div class="field">
+      <label>교과서 · 과목</label>
+      <select id="mRevTextbook" onchange="document.getElementById('mRevSubjectCustom').style.display=this.value==='__custom__'?'block':'none'">
+        ${getTextbookOptionsHtml(curSub)}
+      </select>
+      <input type="text" class="input" id="mRevSubjectCustom" value="${isCustom ? esc(curSub) : ''}" placeholder="과목·교재 직접 입력" style="display:${isCustom ? 'block' : 'none'}; margin-top:6px;">
+    </div>
+    <div class="field">
+      <label>단원 · 영상 제목</label>
+      <input type="text" class="input" id="mRevTitle" value="${esc(existing?.title || '')}" placeholder="예: 1단원. 힘과 운동 개념 총정리">
+    </div>
+    <div class="field">
+      <label>영상 링크 (URL)</label>
+      <input type="url" class="input" id="mRevUrl" value="${esc(existing?.url || '')}" placeholder="https://vimeo.com/...">
+    </div>
+    <div class="grid-2" style="gap:10px;">
+      <div class="field">
+        <label>대상 반</label>
+        <select id="mRevClassId">
+          <option value="all" ${(!existing || existing.classId === 'all') ? 'selected' : ''}>전체 반</option>
+          ${classes.map(c => `<option value="${esc(c.id)}" ${existing?.classId === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}
+        </select>
+      </div>
+      <div class="field">
+        <label>날짜 (선택)</label>
+        <input type="date" class="input" id="mRevDate" value="${esc(existing?.date || todayStr())}">
+      </div>
+    </div>
+    <div class="field">
+      <label>메모 (선택)</label>
+      <input type="text" class="input" id="mRevMemo" value="${esc(existing?.memo || '')}" placeholder="예: 필수 시청, 15분 요약">
+    </div>
+    <button class="btn btn-primary btn-block" onclick="saveReviewItem('${esc(id)}')">저장하기</button>
+  `);
+}
+
+function saveReviewItem(id) {
+  const tb = document.getElementById('mRevTextbook').value;
+  const custom = (document.getElementById('mRevSubjectCustom')?.value || '').trim();
+  const subject = tb === '__custom__' ? custom : tb;
+  const title = document.getElementById('mRevTitle').value.trim();
+  const url = document.getElementById('mRevUrl').value.trim();
+  const classId = document.getElementById('mRevClassId').value;
+  const date = document.getElementById('mRevDate').value || todayStr();
+  const memo = document.getElementById('mRevMemo').value.trim();
+
+  if (!title || !url) {
+    showToast('단원 제목과 영상 링크를 입력해 주세요');
+    return;
+  }
+  const finalId = id || uid('r');
+  lsSet(`rev:${finalId}`, { id: finalId, subject: subject || '복습 영상', title, url, classId, date, memo });
+  closeModal();
+  showToast(id ? '복습영상을 수정했어요' : '복습영상을 추가했어요');
+  renderAll();
+}
+
+function deleteReviewItem(id) {
+  lsRemove(`rev:${id}`);
+  showToast('복습영상을 삭제했어요');
   renderAll();
 }
 
