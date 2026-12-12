@@ -1031,7 +1031,7 @@ function lsGetAll(prefix) {
 
 const SB_URL = "https://adhhvnlgolndcdpsahex.supabase.co/rest/v1/academy_kv";
 const SB_KEY = "sb_publishable_IkfcRUf4AEI0qYI5SgR8Eg_29CuTpxz";
-const SYNC_PREFIXES = ['cls:', 'stu:', 'att:', 'prog:', 'makeup:', 'hw:', 'hwsub:', 'stuNote:', 'q:', 'seeded:', 'teacherPin', 'rev:', 'customTextbooks', 'vwatch:', 'loginLog:', 'scores:', 'scoresByPhone:'];
+const SYNC_PREFIXES = ['cls:', 'stu:', 'att:', 'prog:', 'makeup:', 'hw:', 'hwsub:', 'stuNote:', 'q:', 'seeded:', 'teacherPin', 'rev:', 'customTextbooks', 'vwatch:', 'loginLog:', 'scores:', 'scoresByPhone:', 'joinReq:'];
 
 function isSyncKey(k) {
   return SYNC_PREFIXES.some(p => k === p || k.startsWith(p));
@@ -1354,6 +1354,29 @@ function renderAll() {
   if (roleBtn) roleBtn.style.display = '';
   const sBtnShow = document.getElementById('settingsBtn'); if (sBtnShow) sBtnShow.style.display = auth.role === 'teacher' ? '' : 'none';
 
+  if (auth.role === 'pending' && auth.joinReqId) {
+    const req = JSON.parse(localStorage.getItem(`joinReq:${auth.joinReqId}`) || 'null');
+    if (req && req.status === 'approved') {
+      const matched = getStudents().find(s => req.classIds?.includes(s.classId) && s.name === req.name && (!req.phone || normalizePhone(s.phone) === normalizePhone(req.phone)));
+      if (matched) {
+        recordStudentLogin(matched.id);
+        setAuthSession({ role: 'student', studentId: matched.id });
+        renderAll();
+        return;
+      }
+    }
+    teacherMain.style.display = 'none';
+    studentMain.style.display = 'none';
+    bottomNav.style.display = 'none';
+    if (authGate) authGate.style.display = 'block';
+    if (roleBtn) roleBtn.style.display = 'none';
+    const sBtn = document.getElementById('settingsBtn'); if (sBtn) sBtn.style.display = 'none';
+    brandTitle.textContent = '빵돌이';
+    document.getElementById('headerDateSub').textContent = '선생님 승인 대기 중';
+    renderPendingJoinGate(req);
+    return;
+  }
+
   if (auth.role === 'student' && auth.studentId) {
     const stu = JSON.parse(localStorage.getItem(`stu:${auth.studentId}`) || 'null');
     if (stu) {
@@ -1446,6 +1469,10 @@ function isStudentEnded(stu, refDate) {
   return Boolean(stu && stu.endDate && d > stu.endDate);
 }
 
+function getJoinRequests() {
+  return lsGetAll('joinReq:').map(x => x.val).filter(Boolean).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+}
+
 function getStudentScores(stuId) {
   try {
     const arr = JSON.parse(localStorage.getItem(`scores:${stuId}`) || '[]');
@@ -1515,6 +1542,47 @@ function renderHome() {
       <div class="stat-val">${todayProgs.length}<span style="font-size:14px; font-weight:600; color:var(--text-muted)">건</span></div>
     </div>
   `;
+
+  const pendingReqs = getJoinRequests().filter(r => r.status === 'pending');
+  const clsMapForReq = Object.fromEntries(classes.map(c => [c.id, c]));
+  let joinReqCard = document.getElementById('homeJoinReqCard');
+  if (!joinReqCard) {
+    joinReqCard = document.createElement('div');
+    joinReqCard.id = 'homeJoinReqCard';
+    joinReqCard.className = 'card';
+    joinReqCard.style.border = '1.5px solid #93C5FD';
+    joinReqCard.style.background = '#EFF6FF';
+    const makeupElParent = document.getElementById('homeMakeupList')?.closest('.card');
+    if (makeupElParent && makeupElParent.parentNode) {
+      makeupElParent.parentNode.insertBefore(joinReqCard, makeupElParent);
+    }
+  }
+  if (pendingReqs.length) {
+    joinReqCard.style.display = 'block';
+    joinReqCard.innerHTML = `
+      <div class="card-head">
+        <h2 class="card-title">🙋 신규 입장 승인 대기 <span class="badge badge-primary">${pendingReqs.length}</span></h2>
+      </div>
+      ${pendingReqs.map(r => {
+        const cNames = (r.classIds || []).map(cid => clsMapForReq[cid]?.name || cid).join(' · ');
+        return `
+          <div class="list-row" style="background:#fff; display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+            <div style="min-width:0; flex:1;">
+              <div style="font-weight:800; font-size:14.5px;">${esc(r.name)} <span class="stu-meta">${esc(r.grade)}</span></div>
+              <div class="stu-meta" style="margin-top:2px;">신청 반: ${esc(cNames)}</div>
+              <div class="stu-meta" style="margin-top:2px;">본인 ${esc(r.phone)} · 학부모 ${esc(r.parentPhone)}</div>
+            </div>
+            <div style="display:flex; gap:6px; flex-shrink:0;">
+              <button class="btn btn-danger-soft btn-sm" onclick="rejectJoinRequest('${esc(r.id)}')">거절</button>
+              <button class="btn btn-green btn-sm" onclick="approveJoinRequest('${esc(r.id)}')">승인</button>
+            </div>
+          </div>
+        `;
+      }).join('')}
+    `;
+  } else {
+    joinReqCard.style.display = 'none';
+  }
 
   const listToRender = state.showCompletedMakeup ? completed : pending;
   const makeupEl = document.getElementById('homeMakeupList');
@@ -4509,20 +4577,58 @@ function gateStudentJoin() {
   }
 
   let primaryStu = null;
-  targetClasses.forEach((cls, idx) => {
-    let stu = allStus.find(s => s.classId === cls.id && s.name === name);
-    if (!stu) {
-      const id = uid('s');
-      stu = { id, name, grade, classId: cls.id, phone: finalPhone, parentPhone: finalParentPhone };
-      lsSet(`stu:${id}`, stu);
-    } else if (stu.phone !== finalPhone || stu.parentPhone !== finalParentPhone) {
-      stu.phone = finalPhone;
-      stu.parentPhone = finalParentPhone;
-      lsSet(`stu:${stu.id}`, stu);
+  const missingClasses = [];
+  targetClasses.forEach(cls => {
+    const found = allStus.find(s => s.classId === cls.id && s.name === name);
+    if (found) {
+      if (found.phone !== finalPhone || found.parentPhone !== finalParentPhone) {
+        found.phone = finalPhone;
+        found.parentPhone = finalParentPhone;
+        lsSet(`stu:${found.id}`, found);
+      }
+      recordStudentLogin(found.id);
+      if (!primaryStu) primaryStu = found;
+    } else {
+      missingClasses.push(cls);
     }
-    recordStudentLogin(stu.id);
-    if (idx === 0) primaryStu = stu;
   });
+
+  if (!primaryStu) {
+    const existingPending = getJoinRequests().find(r => r.status === 'pending' && r.name === name && normalizePhone(r.phone) === normalizePhone(finalPhone));
+    const reqId = existingPending ? existingPending.id : uid('jr');
+    const reqObj = {
+      id: reqId,
+      name,
+      grade,
+      classIds: missingClasses.map(c => c.id),
+      phone: finalPhone,
+      parentPhone: finalParentPhone,
+      status: 'pending',
+      createdAt: existingPending?.createdAt || Date.now()
+    };
+    lsSet(`joinReq:${reqId}`, reqObj);
+    setAuthSession({ role: 'pending', joinReqId: reqId });
+    showToast('선생님께 입장 승인을 요청했어요');
+    renderAll();
+    return;
+  }
+
+  if (missingClasses.length) {
+    const reqId = uid('jr');
+    lsSet(`joinReq:${reqId}`, {
+      id: reqId,
+      name,
+      grade,
+      classIds: missingClasses.map(c => c.id),
+      phone: finalPhone,
+      parentPhone: finalParentPhone,
+      status: 'pending',
+      createdAt: Date.now()
+    });
+    showToast(`${missingClasses.map(c => c.name).join(', ')} 반은 선생님 승인 요청을 보냈어요`);
+  } else {
+    showToast(`${primaryStu.name} 학생으로 입장했어요`);
+  }
 
   getStudents().forEach(other => {
     if (!targetClasses.some(c => c.id === other.classId) && other.name === name && !normalizePhone(other.phone)) {
@@ -4533,8 +4639,81 @@ function gateStudentJoin() {
     }
   });
 
-  showToast(`${primaryStu.name} 학생으로 입장했어요`);
   setAuthSession({ role: 'student', studentId: primaryStu.id });
+  renderAll();
+}
+
+function renderPendingJoinGate(req) {
+  const gate = document.getElementById('authGate');
+  if (!gate) return;
+  if (!req || req.status === 'rejected') {
+    gate.innerHTML = `
+      <div class="card" style="margin-top:16px; text-align:center;">
+        <div style="font-size:34px; margin-bottom:6px;">${req?.status === 'rejected' ? '❌' : 'ℹ️'}</div>
+        <h2 class="card-title" style="justify-content:center;">${req?.status === 'rejected' ? '입장 요청이 반려되었어요' : '입장 요청 정보를 찾을 수 없어요'}</h2>
+        <p class="stu-meta" style="margin:6px 0 14px;">선생님께 확인 후 다시 입력해 주세요.</p>
+        <button class="btn btn-primary btn-block" onclick="setAuthSession(null); renderAll();">로그인 화면으로 돌아가기</button>
+      </div>
+    `;
+    return;
+  }
+  const clsMap = Object.fromEntries(getClasses().map(c => [c.id, c]));
+  const cNames = (req.classIds || []).map(cid => clsMap[cid]?.name || cid).join(' · ');
+  gate.innerHTML = `
+    <div class="card" style="margin-top:16px; text-align:center;">
+      <div style="font-size:36px; margin-bottom:6px;">⏳</div>
+      <h2 class="card-title" style="justify-content:center; font-size:18px;">선생님 승인 대기 중이에요</h2>
+      <p class="stu-meta" style="margin:6px 0 12px;">명단에 없는 신규 학생이라 선생님이 승인하면 바로 입장돼요.</p>
+      <div class="list-row" style="text-align:left; background:#F8FAFC; margin-bottom:14px;">
+        <div><strong>이름:</strong> ${esc(req.name)} (${esc(req.grade)})</div>
+        <div style="margin-top:4px;"><strong>신청 반:</strong> ${esc(cNames)}</div>
+        <div style="margin-top:4px;"><strong>연락처:</strong> 본인 ${esc(req.phone)} · 학부모 ${esc(req.parentPhone)}</div>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button class="btn btn-soft" style="flex:1;" onclick="setAuthSession(null); renderAll();">다시 입력</button>
+        <button class="btn btn-primary" style="flex:1;" onclick="sbSyncAll(true)">승인 여부 확인</button>
+      </div>
+    </div>
+  `;
+}
+
+function approveJoinRequest(reqId) {
+  const req = JSON.parse(localStorage.getItem(`joinReq:${reqId}`) || 'null');
+  if (!req) return;
+  const existingAll = getStudents();
+  (req.classIds || []).forEach(classId => {
+    let stu = existingAll.find(s => s.classId === classId && s.name === req.name);
+    if (!stu) {
+      const id = uid('s');
+      stu = {
+        id,
+        name: req.name,
+        grade: normalizeStudentGrade(req.grade),
+        classId,
+        phone: req.phone || '',
+        parentPhone: req.parentPhone || ''
+      };
+      lsSet(`stu:${id}`, stu);
+    } else {
+      stu.phone = req.phone || stu.phone;
+      stu.parentPhone = req.parentPhone || stu.parentPhone;
+      lsSet(`stu:${stu.id}`, stu);
+    }
+    recordStudentLogin(stu.id);
+  });
+  req.status = 'approved';
+  req.approvedAt = Date.now();
+  lsSet(`joinReq:${req.id}`, req);
+  showToast(`${req.name} 학생의 입장을 승인했어요!`);
+  renderAll();
+}
+
+function rejectJoinRequest(reqId) {
+  const req = JSON.parse(localStorage.getItem(`joinReq:${reqId}`) || 'null');
+  if (!req) return;
+  req.status = 'rejected';
+  lsSet(`joinReq:${req.id}`, req);
+  showToast(`${req.name} 학생 요청을 거절했어요`);
   renderAll();
 }
 
