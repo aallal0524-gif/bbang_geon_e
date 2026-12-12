@@ -1759,12 +1759,16 @@ function deleteHwSubRecord(hwId, studentId, detailStuId) {
 
 function renderAttendance() {
   const allClasses = getClasses();
-  const classes = allClasses.filter(c => isClassActiveOn(c, state.attDate));
+  const classes = allClasses.filter(c => {
+    if (!isClassActiveOn(c, state.attDate)) return false;
+    const hasTimetable = c.timetable && Object.keys(c.timetable).length > 0;
+    return hasTimetable ? !!getClassTimeForDate(c, state.attDate) : true;
+  });
   if (!classes.length) {
     document.getElementById('attDateInput').value = state.attDate;
     document.getElementById('attClassChips').innerHTML = '';
-    document.getElementById('attSummaryText').textContent = '해당 기간 반 0개';
-    document.getElementById('attStudentList').innerHTML = `<div class="card"><div class="empty-state">${formatKorDate(state.attDate)} 기준 수업 기간에 해당하는 반이 없어요.</div></div>`;
+    document.getElementById('attSummaryText').textContent = '정규 수업 0개';
+    document.getElementById('attStudentList').innerHTML = `<div class="card"><div class="empty-state">${formatKorDate(state.attDate)}에는 정규 수업이 있는 반이 없어요.</div></div>`;
     return;
   }
   if (!classes.some(c => c.id === state.attClassId)) {
