@@ -1017,7 +1017,7 @@ function lsGetAll(prefix) {
 
 const SB_URL = "https://adhhvnlgolndcdpsahex.supabase.co/rest/v1/academy_kv";
 const SB_KEY = "sb_publishable_IkfcRUf4AEI0qYI5SgR8Eg_29CuTpxz";
-const SYNC_PREFIXES = ['cls:', 'stu:', 'att:', 'prog:', 'makeup:', 'hw:', 'hwsub:', 'stuNote:', 'q:', 'seeded:', 'teacherPin', 'rev:', 'customTextbooks', 'vwatch:'];
+const SYNC_PREFIXES = ['cls:', 'stu:', 'att:', 'prog:', 'makeup:', 'hw:', 'hwsub:', 'stuNote:', 'q:', 'seeded:', 'teacherPin', 'rev:', 'customTextbooks', 'vwatch:', 'loginLog:'];
 
 function isSyncKey(k) {
   return SYNC_PREFIXES.some(p => k === p || k.startsWith(p));
@@ -3061,12 +3061,23 @@ function renderStudents() {
   }
 
   const el = document.getElementById('stuList');
+  const activeAll = allStudents.filter(s => !isStudentEnded(s));
+  const loggedInAll = activeAll.filter(s => !!getStudentLoginLog(s.id)?.lastLoginAt).length;
+  const loginBanner = `
+    <div class="card" style="padding:11px 14px; margin-bottom:10px; display:flex; align-items:center; justify-content:space-between; gap:8px; cursor:pointer;" onclick="openStudentLoginStatusModal('${esc(state.stuFilterClassId)}')">
+      <div>
+        <div style="font-size:13px; font-weight:800;">📱 학생 앱 접속 현황 <span class="badge ${loggedInAll === activeAll.length && activeAll.length ? 'badge-green' : 'badge-primary'}">${loggedInAll} / ${activeAll.length}명</span></div>
+        <div class="stu-meta" style="margin-top:2px;">누가 로그인했는지 블럭으로 한눈에 보기</div>
+      </div>
+      <span class="btn btn-soft btn-sm">현황 보기</span>
+    </div>
+  `;
   if (!list.length) {
     el.innerHTML = '<div class="card"><div class="empty-state">조건에 맞는 학생이 없어요.</div></div>';
     return;
   }
 
-  el.innerHTML = list.map(s => {
+  el.innerHTML = loginBanner + list.map(s => {
     const cls = clsMap[s.classId] || { name: '반 미배정' };
     const st = computeStudentStats(s, 'all');
     const ended = isStudentEnded(s);
@@ -3081,6 +3092,7 @@ function renderStudents() {
             <div class="stu-meta" style="margin-top:3px;">${esc(cls.name)}${s.parentPhone ? ` · 학부모 ${esc(s.parentPhone)}` : (s.phone ? ` · 학생 ${esc(s.phone)}` : ' · 연락처 직접 입력')}${periodText}</div>
           </div>
           <div style="display:flex; gap:5px; align-items:center; flex-wrap:wrap; justify-content:flex-end;">
+            ${(() => { const lg = getStudentLoginLog(s.id); return lg && lg.lastLoginAt ? `<span class="badge badge-green">🟢 ${formatLoginTime(lg.lastLoginAt)}</span>` : `<span class="badge" style="background:#f1f5f9; color:var(--muted);">⚪ 미접속</span>`; })()}
             <span class="badge badge-primary">과제 ${st.hwTotal ? st.hwRate + '%' : '-'}</span>
             ${st.pendingMakeups ? `<span class="badge badge-red">미보강 ${st.pendingMakeups}</span>` : '<span class="badge badge-green">보강 없음</span>'}
           </div>
@@ -3835,6 +3847,66 @@ function renderAuthGate() {
   `;
 }
 
+function getStudentLoginLog(studentId) {
+  return lsGet(`loginLog:${studentId}`, null);
+}
+function recordStudentLogin(studentId, throttleMs = 0) {
+  if (!studentId) return;
+  const prev = getStudentLoginLog(studentId) || { studentId, loginCount: 0, lastLoginAt: '' };
+  if (throttleMs > 0 && prev.lastLoginAt) {
+    const diff = Date.now() - new Date(prev.lastLoginAt).getTime();
+    if (!Number.isNaN(diff) && diff < throttleMs) return;
+  }
+  lsSet(`loginLog:${studentId}`, {
+    studentId,
+    lastLoginAt: new Date().toISOString(),
+    loginCount: (prev.loginCount || 0) + 1
+  });
+}
+function formatLoginTime(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const dd = String(d.getDate()).padStart(2, '0');
+  const hh = String(d.getHours()).padStart(2, '0');
+  const mi = String(d.getMinutes()).padStart(2, '0');
+  return `${mm}/${dd} ${hh}:${mi}`;
+}
+function openStudentLoginStatusModal(filterClassId = 'all') {
+  const classes = getClasses();
+  const activeStudents = getStudents().filter(s => !isStudentEnded(s));
+  const filtered = filterClassId === 'all' ? activeStudents : activeStudents.filter(s => s.classId === filterClassId);
+  const loggedInCount = filtered.filter(s => !!getStudentLoginLog(s.id)?.lastLoginAt).length;
+  const chips = [
+    `<button class="chip ${filterClassId === 'all' ? 'active' : ''}" onclick="openStudentLoginStatusModal('all')">전체 (${activeStudents.length})</button>`,
+    ...classes.map(c => `<button class="chip ${filterClassId === c.id ? 'active' : ''}" onclick="openStudentLoginStatusModal('${esc(c.id)}')">${esc(c.name)}</button>`)
+  ].join('');
+  openModal(`
+    <div class="modal-head">
+      <h3 class="modal-title">📱 학생 접속 현황</h3>
+      <button class="btn btn-soft btn-sm" onclick="closeModal()">닫기</button>
+    </div>
+    <div class="chips" style="margin-bottom:10px;">${chips}</div>
+    <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;">
+      <span class="stu-meta">학생이 링크로 로그인하면 자동 기록돼요</span>
+      <span class="badge ${loggedInCount === filtered.length && filtered.length ? 'badge-green' : 'badge-primary'}">접속 ${loggedInCount} / ${filtered.length}명</span>
+    </div>
+    <div class="watch-tile-grid">
+      ${filtered.map(s => {
+        const log = getStudentLoginLog(s.id);
+        const ok = !!(log && log.lastLoginAt);
+        return `
+          <div class="watch-tile ${ok ? 'done' : 'pending'}" style="cursor:default;">
+            <span class="wt-name">${ok ? '✓ ' : ''}${esc(s.name)}</span>
+            <span class="wt-sub">${ok ? formatLoginTime(log.lastLoginAt) : '미접속'}</span>
+          </div>
+        `;
+      }).join('')}
+    </div>
+  `);
+}
+
 function gateStudentJoin() {
   const code = (document.getElementById('gateJoinCode')?.value || '').trim().toUpperCase();
   const name = (document.getElementById('gateJoinName')?.value || '').trim();
@@ -3857,6 +3929,7 @@ function gateStudentJoin() {
   } else {
     showToast(`${stu.name} 학생으로 입장했어요`);
   }
+  recordStudentLogin(stu.id);
   setAuthSession({ role: 'student', studentId: stu.id });
   renderAll();
 }
@@ -4361,6 +4434,10 @@ function openImageViewer(src) {
     }
   }
   await sbSyncAll(true);
+  const bootAuth = getAuthSession();
+  if (bootAuth.role === 'student' && bootAuth.studentId) {
+    recordStudentLogin(bootAuth.studentId, 10 * 60 * 1000);
+  }
   if (!lsGetAll('cls:').length) {
     seedIfNeeded();
     seedStage2IfNeeded();
