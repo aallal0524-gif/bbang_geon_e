@@ -3439,9 +3439,60 @@ function saveStudentNote(stuId) {
 }
 
 
-function onScoreTermChange(termId, subjWrapId, subjId, customId) {
-  const term = document.getElementById(termId)?.value || '';
-  const isMid = isMiddleExamTerm(term);
+const EXAM_GRADES = ['중1', '중2', '중3', '고1', '고2', '고3'];
+
+function renderTermPickerHtml(prefix, initTerm, subjWrapId, subjId, customId) {
+  const parsed = parseExamTerm(initTerm);
+  const isMid = parsed.grade.startsWith('중');
+  const periods = isMid ? ['1학기', '2학기'] : ['1학기', '2학기', '모의고사'];
+  const subs = parsed.period === '모의고사' ? ['3월', '6월', '9월', '11월'] : ['중간', '기말'];
+  return `
+    <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; margin-bottom:6px;">
+      <select id="${prefix}Grade" onchange="onTermPickerGradeChange('${prefix}','${subjWrapId}','${subjId}','${customId}')">
+        ${EXAM_GRADES.map(g => `<option value="${g}" ${parsed.grade === g ? 'selected' : ''}>${g}</option>`).join('')}
+      </select>
+      <select id="${prefix}Period" onchange="onTermPickerPeriodChange('${prefix}')">
+        ${periods.map(p => `<option value="${p}" ${parsed.period === p ? 'selected' : ''}>${p}</option>`).join('')}
+      </select>
+      <select id="${prefix}Sub">
+        ${subs.map(sb => `<option value="${sb}" ${parsed.sub === sb ? 'selected' : ''}>${sb}</option>`).join('')}
+      </select>
+    </div>
+  `;
+}
+
+function parseExamTerm(term) {
+  const t = String(term || '').trim();
+  const gMatch = t.match(/^(중1|중2|중3|고1|고2|고3)/);
+  const grade = gMatch ? gMatch[1] : '고1';
+  if (t.includes('모의고사')) {
+    const mMatch = t.match(/(3월|6월|9월|11월)/);
+    return { grade, period: '모의고사', sub: mMatch ? mMatch[1] : '3월' };
+  }
+  const period = t.includes('2학기') ? '2학기' : '1학기';
+  const sub = t.includes('기말') ? '기말' : '중간';
+  return { grade, period, sub };
+}
+
+function getTermPickerValue(prefix) {
+  const grade = document.getElementById(`${prefix}Grade`)?.value || '고1';
+  const period = document.getElementById(`${prefix}Period`)?.value || '1학기';
+  const sub = document.getElementById(`${prefix}Sub`)?.value || '중간';
+  if (period === '모의고사') return `${grade} ${sub} 모의고사`;
+  return `${grade} ${period} ${sub}`;
+}
+
+function onTermPickerGradeChange(prefix, subjWrapId, subjId, customId) {
+  const grade = document.getElementById(`${prefix}Grade`)?.value || '고1';
+  const isMid = grade.startsWith('중');
+  const periodEl = document.getElementById(`${prefix}Period`);
+  if (periodEl) {
+    const prev = periodEl.value;
+    const periods = isMid ? ['1학기', '2학기'] : ['1학기', '2학기', '모의고사'];
+    periodEl.innerHTML = periods.map(p => `<option value="${p}">${p}</option>`).join('');
+    periodEl.value = periods.includes(prev) ? prev : '1학기';
+  }
+  onTermPickerPeriodChange(prefix);
   const wrap = document.getElementById(subjWrapId);
   const customEl = document.getElementById(customId);
   if (wrap) wrap.style.display = isMid ? 'none' : '';
@@ -3454,8 +3505,18 @@ function onScoreTermChange(termId, subjWrapId, subjId, customId) {
   }
 }
 
+function onTermPickerPeriodChange(prefix) {
+  const period = document.getElementById(`${prefix}Period`)?.value || '1학기';
+  const subEl = document.getElementById(`${prefix}Sub`);
+  if (!subEl) return;
+  const prev = subEl.value;
+  const subs = period === '모의고사' ? ['3월', '6월', '9월', '11월'] : ['중간', '기말'];
+  subEl.innerHTML = subs.map(sb => `<option value="${sb}">${sb}</option>`).join('');
+  if (subs.includes(prev)) subEl.value = prev;
+}
+
 function addStudentScore(stuId) {
-  const term = document.getElementById('scoreTerm').value;
+  const term = getTermPickerValue('score');
   let subject = isMiddleExamTerm(term) ? '' : document.getElementById('scoreSubject').value;
   if (subject === '직접 입력') {
     subject = (document.getElementById('scoreCustomSubject').value || '').trim();
@@ -3481,7 +3542,7 @@ function deleteStudentScore(stuId, scoreId) {
 }
 
 function addStudentSelfScore(stuId) {
-  const term = document.getElementById('stuScoreTerm').value;
+  const term = getTermPickerValue('stuScore');
   let subject = isMiddleExamTerm(term) ? '' : document.getElementById('stuScoreSubject').value;
   if (subject === '직접 입력') {
     subject = (document.getElementById('stuScoreCustomSubject').value || '').trim();
@@ -3520,10 +3581,8 @@ function openScoreEditModal(stuId, scoreId, isSelf = false) {
       <button class="btn btn-soft btn-sm" onclick="${isSelf ? 'closeModal()' : `openStudentDetail('${esc(stuId)}')`}">닫기</button>
     </div>
     <div class="field">
-      <label>학기</label>
-      <select id="editScoreTerm" onchange="onScoreTermChange('editScoreTerm','editScoreSubjectWrap','editScoreSubject','editScoreCustomSubject')">
-        ${EXAM_TERMS.map(t => `<option value="${esc(t)}" ${sc.term === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}
-      </select>
+      <label>학년 · 학기 / 모의고사</label>
+      ${renderTermPickerHtml('editScore', sc.term, 'editScoreSubjectWrap', 'editScoreSubject', 'editScoreCustomSubject')}
     </div>
     <div class="field" id="editScoreSubjectWrap" style="${isMid ? 'display:none;' : ''}">
       <label>과목</label>
@@ -3554,7 +3613,7 @@ function openScoreEditModal(stuId, scoreId, isSelf = false) {
 }
 
 function saveEditedStudentScore(stuId, scoreId, isSelf = false) {
-  const term = document.getElementById('editScoreTerm').value;
+  const term = getTermPickerValue('editScore');
   let subject = isMiddleExamTerm(term) ? '' : document.getElementById('editScoreSubject').value;
   if (subject === '직접 입력') {
     subject = (document.getElementById('editScoreCustomSubject').value || '').trim();
@@ -3643,16 +3702,19 @@ function openStudentDetail(id) {
 
     <h4 style="margin:12px 0 6px; font-size:14px;">📊 시험 성적 (중1 ~ 고3)</h4>
     <div class="list-row" style="margin-bottom:12px; background:#F8FAFC;">
-      <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:6px;">
-        <select id="scoreTerm" onchange="onScoreTermChange('scoreTerm','scoreSubjectWrap','scoreSubject','scoreCustomSubject')">
-          ${EXAM_TERMS.map(t => `<option value="${esc(t)}" ${t === '고1 1학기 중간' ? 'selected' : ''}>${esc(t)}</option>`).join('')}
-        </select>
-        <div id="scoreSubjectWrap">
-          <select id="scoreSubject" onchange="document.getElementById('scoreCustomSubject').style.display = this.value === '직접 입력' ? 'block' : 'none';">
-            ${buildExamSubjectOptionsHtml(clsMap[stu.classId])}
-          </select>
-        </div>
-      </div>
+      ${(() => {
+        const initG = ['중1','중2','중3','고1','고2','고3'].includes(normalizeStudentGrade(stu.grade)) ? normalizeStudentGrade(stu.grade) : '고1';
+        const initTerm = `${initG} 1학기 중간`;
+        const isMidInit = initG.startsWith('중');
+        return `
+          ${renderTermPickerHtml('score', initTerm, 'scoreSubjectWrap', 'scoreSubject', 'scoreCustomSubject')}
+          <div id="scoreSubjectWrap" style="margin-bottom:6px; ${isMidInit ? 'display:none;' : ''}">
+            <select id="scoreSubject" onchange="document.getElementById('scoreCustomSubject').style.display = this.value === '직접 입력' ? 'block' : 'none';">
+              ${buildExamSubjectOptionsHtml(clsMap[stu.classId])}
+            </select>
+          </div>
+        `;
+      })()}
       <input type="text" class="input" id="scoreCustomSubject" placeholder="과목명 직접 입력" style="display:none; margin-bottom:6px;">
       <div style="display:flex; gap:6px; align-items:center;">
         <input type="number" step="0.1" min="0" max="100" class="input" id="scoreVal" placeholder="점수" style="width:90px;">
@@ -4064,16 +4126,19 @@ function renderStudentHome(stu) {
             <h2 class="card-title">📊 내 시험 성적 <span class="badge badge-primary">${getStudentScores(stu.id).length}</span></h2>
           </div>
           <div class="list-row" style="background:#F8FAFC; margin-bottom:10px;">
-            <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:6px;">
-              <select id="stuScoreTerm" onchange="onScoreTermChange('stuScoreTerm','stuScoreSubjectWrap','stuScoreSubject','stuScoreCustomSubject')">
-                ${EXAM_TERMS.map(t => `<option value="${esc(t)}" ${t === '고1 1학기 중간' ? 'selected' : ''}>${esc(t)}</option>`).join('')}
-              </select>
-              <div id="stuScoreSubjectWrap">
-                <select id="stuScoreSubject" onchange="document.getElementById('stuScoreCustomSubject').style.display = this.value === '직접 입력' ? 'block' : 'none';">
-                  ${buildExamSubjectOptionsHtml(myClass)}
-                </select>
-              </div>
-            </div>
+            ${(() => {
+              const initG = ['중1','중2','중3','고1','고2','고3'].includes(normalizeStudentGrade(stu.grade)) ? normalizeStudentGrade(stu.grade) : '고1';
+              const initTerm = `${initG} 1학기 중간`;
+              const isMidInit = initG.startsWith('중');
+              return `
+                ${renderTermPickerHtml('stuScore', initTerm, 'stuScoreSubjectWrap', 'stuScoreSubject', 'stuScoreCustomSubject')}
+                <div id="stuScoreSubjectWrap" style="margin-bottom:6px; ${isMidInit ? 'display:none;' : ''}">
+                  <select id="stuScoreSubject" onchange="document.getElementById('stuScoreCustomSubject').style.display = this.value === '직접 입력' ? 'block' : 'none';">
+                    ${buildExamSubjectOptionsHtml(myClass)}
+                  </select>
+                </div>
+              `;
+            })()}
             <input type="text" class="input" id="stuScoreCustomSubject" placeholder="과목명 직접 입력" style="display:none; margin-bottom:6px;">
             <div style="display:flex; gap:6px; align-items:center;">
               <input type="number" step="0.1" min="0" max="100" class="input" id="stuScoreVal" placeholder="점수" style="width:90px;">
