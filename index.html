@@ -2498,6 +2498,88 @@ function openVideoWatchStatusModal(videoKey, classId, title) {
   `);
 }
 
+function openMultiVideoWatchStatusModal(entries, title) {
+  window._lastWatchModal = { entries, title };
+  const classes = getClasses();
+  const clsMap = Object.fromEntries(classes.map(c => [c.id, c]));
+  const allStudents = getStudents().filter(s => !isStudentEnded(s));
+  let totalWatched = 0;
+  let totalCount = 0;
+  const allPhotoItems = [];
+
+  const sectionsHtml = entries.map(ent => {
+    const cname = (clsMap[ent.classId] || { name: '반 미정' }).name;
+    const students = allStudents.filter(s => s.classId === ent.classId);
+    let watchedCount = 0;
+    const tilesHtml = students.map(s => {
+      const w = getVideoWatch(ent.videoKey, s.id);
+      const isDone = !!(w && w.watched);
+      if (isDone) {
+        watchedCount++;
+        if ((Array.isArray(w.proofImages) && w.proofImages.length > 0) || w.memo) {
+          allPhotoItems.push({ stu: s, w, cname });
+        }
+      }
+      const hasPhoto = Array.isArray(w?.proofImages) && w.proofImages.length > 0;
+      return `
+        <button type="button" class="watch-tile ${isDone ? 'done' : 'todo'}" onclick="teacherToggleMultiVideoWatch('${esc(ent.videoKey)}', '${esc(s.id)}')">
+          <div class="watch-tile-name">${isDone ? '✓ ' : ''}${esc(s.name)}</div>
+          <div class="watch-tile-sub">${isDone ? (hasPhoto ? '📸 인증' : (w.date ? w.date.slice(5).replace('-', '/') : '완료')) : '미시청'}</div>
+        </button>
+      `;
+    }).join('');
+    totalWatched += watchedCount;
+    totalCount += students.length;
+    return `
+      <div style="margin-bottom:14px; padding:12px; border-radius:12px; background:#F8FAFC; border:1px solid var(--border);">
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
+          <div style="font-weight:800; font-size:14px;">🏫 ${esc(cname)}</div>
+          <span class="badge ${watchedCount === students.length && students.length > 0 ? 'badge-green' : 'badge-amber'}">${watchedCount} / ${students.length}명</span>
+        </div>
+        ${students.length ? `<div class="watch-tile-grid">${tilesHtml}</div>` : '<div class="empty-state" style="padding:10px;">수강 중인 학생이 없어요.</div>'}
+      </div>
+    `;
+  }).join('');
+
+  openModal(`
+    <div class="modal-head">
+      <h3 class="modal-title">👀 전체 시청 현황 (${totalWatched} / ${totalCount}명)</h3>
+      <button class="btn btn-soft btn-sm" onclick="closeModal()">닫기</button>
+    </div>
+    <div style="font-weight:800; font-size:15px; margin-bottom:4px;">${esc(title)}</div>
+    <div class="stu-meta" style="margin-bottom:12px;">이름 블럭을 터치하면 시청 완료 ↔ 미시청이 바로 전환돼요.</div>
+
+    ${sectionsHtml}
+
+    ${allPhotoItems.length ? `
+      <div style="margin-top:12px; padding-top:12px; border-top:1px solid var(--border);">
+        <div style="font-size:13px; font-weight:800; margin-bottom:8px;">📸 학생 인증 사진 · 메모</div>
+        ${allPhotoItems.map(({ stu, w, cname }) => `
+          <div class="list-row" style="padding:8px 0;">
+            <div style="font-weight:700; font-size:13px;">${esc(stu.name)} <span class="badge badge-primary" style="margin-left:4px;">${esc(cname)}</span> <span class="stu-meta">${formatKorDate(w.date || '')}</span></div>
+            ${w.memo ? `<div class="stu-meta" style="color:var(--text); margin-top:2px;">${esc(w.memo)}</div>` : ''}
+            ${Array.isArray(w.proofImages) && w.proofImages.length ? `
+              <div class="img-thumb-grid" style="margin-top:6px;">
+                ${w.proofImages.map(src => `<div class="img-thumb-box"><img src="${src}" alt="시청 인증" onclick="openImageViewer(this.src)"></div>`).join('')}
+              </div>
+            ` : ''}
+          </div>
+        `).join('')}
+      </div>
+    ` : ''}
+  `);
+}
+
+function teacherToggleMultiVideoWatch(videoKey, studentId) {
+  const cur = getVideoWatch(videoKey, studentId);
+  if (cur && cur.watched) setVideoWatch(videoKey, studentId, null);
+  else setVideoWatch(videoKey, studentId, { watched: true, date: todayStr(), memo: '선생님 확인 처리', proofImages: [], confirmed: true });
+  renderAll();
+  if (window._lastWatchModal) {
+    openMultiVideoWatchStatusModal(window._lastWatchModal.entries, window._lastWatchModal.title);
+  }
+}
+
 function teacherToggleVideoWatch(videoKey, studentId, classId, title) {
   const cur = getVideoWatch(videoKey, studentId);
   if (cur && cur.watched) setVideoWatch(videoKey, studentId, null);
@@ -2642,20 +2724,25 @@ function renderProgressTab() {
             <div style="font-size:16px; font-weight:800; margin-top:7px;">${esc(p.unit)}${p.pages ? ` <span class="stu-meta" style="font-weight:600;">(${esc(p.pages)})</span>` : ''}</div>
             ${p.memo ? `<div style="font-size:14px; margin-top:6px; color:var(--text); white-space:pre-wrap;">${esc(p.memo)}</div>` : ''}
             ${renderMultiReviewBox(p.videoUrl || p.reviewVideoUrl)}
-            ${hasAnyVideo ? `
-              <div style="margin-top:6px; display:flex; flex-direction:column; gap:4px;">
-                ${g.items.map(item => {
-                  const ws = getVideoWatchSummary(`prog:${item.id}`, item.classId);
-                  const cname = (clsMap[item.classId] || { name: '' }).name;
-                  return `
-                    <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
-                      <span class="badge ${ws.watched === ws.total && ws.total > 0 ? 'badge-green' : 'badge-amber'}">👀 ${g.items.length > 1 ? `${esc(cname)} ` : ''}시청 ${ws.watched} / ${ws.total}명</span>
-                      <button class="btn btn-soft btn-sm" onclick="openVideoWatchStatusModal('prog:${esc(item.id)}', '${esc(item.classId)}', '${esc(item.unit)}')">${g.items.length > 1 ? `${esc(cname)} 현황` : '시청 현황'}</button>
-                    </div>
-                  `;
-                }).join('')}
-              </div>
-            ` : ''}
+            ${hasAnyVideo ? (() => {
+              const watchEntries = g.items.map(item => ({ videoKey: `prog:${item.id}`, classId: item.classId }));
+              let sumW = 0, sumT = 0;
+              watchEntries.forEach(ent => {
+                const ws = getVideoWatchSummary(ent.videoKey, ent.classId);
+                sumW += ws.watched;
+                sumT += ws.total;
+              });
+              const entriesJson = esc(JSON.stringify(watchEntries));
+              return `
+                <div style="margin-top:6px; display:flex; align-items:center; justify-content:space-between; gap:8px;">
+                  <span class="badge ${sumW === sumT && sumT > 0 ? 'badge-green' : 'badge-amber'}">👀 ${g.items.length > 1 ? '전체 ' : ''}시청 ${sumW} / ${sumT}명</span>
+                  ${g.items.length > 1
+                    ? `<button class="btn btn-soft btn-sm" onclick="openMultiVideoWatchStatusModal(JSON.parse(this.dataset.entries), '${esc(p.unit)}')" data-entries="${entriesJson}">시청 현황</button>`
+                    : `<button class="btn btn-soft btn-sm" onclick="openVideoWatchStatusModal('prog:${esc(p.id)}', '${esc(p.classId)}', '${esc(p.unit)}')">시청 현황</button>`
+                  }
+                </div>
+              `;
+            })() : ''}
           </div>
           <div style="display:flex; flex-direction:column; gap:6px; flex-shrink:0;">
             <button class="btn btn-soft btn-sm" onclick="openProgressEditModal('${esc(p.id)}')">수정</button>
