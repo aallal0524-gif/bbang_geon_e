@@ -1486,6 +1486,83 @@ function normalizeReviewSubject(item) {
   return (item?.subject || '').trim() || '기타';
 }
 
+const ACADEMY_LOC = {
+  name: '충남 천안시 서북구 검은들3길 60',
+  lat: 36.809877037974,
+  lng: 127.110178860341,
+  radiusMeters: 100
+};
+
+function calcDistanceMeters(lat1, lon1, lat2, lon2) {
+  const R = 6371000;
+  const toRad = (deg) => deg * Math.PI / 180;
+  const dLat = toRad(lat2 - lat1);
+  const dLon = toRad(lon2 - lon1);
+  const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+    Math.sin(dLon / 2) * Math.sin(dLon / 2);
+  return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+function studentCheckInAttendance(studentId) {
+  const stu = getStudents().find(s => s.id === studentId);
+  if (!stu) return;
+  if (!navigator.geolocation) {
+    alert('이 기기/브라우저에서는 위치 기능을 지원하지 않아요.');
+    return;
+  }
+  const btn = document.getElementById('stuCheckInBtn');
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = '위치 확인 중...';
+  }
+  navigator.geolocation.getCurrentPosition(
+    (pos) => {
+      const dist = Math.round(calcDistanceMeters(
+        pos.coords.latitude,
+        pos.coords.longitude,
+        ACADEMY_LOC.lat,
+        ACADEMY_LOC.lng
+      ));
+      if (dist > ACADEMY_LOC.radiusMeters) {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = '📍 출석 체크';
+        }
+        alert(`학원에서 약 ${dist}m 떨어져 있어요.\n검은들3길 60 반경 ${ACADEMY_LOC.radiusMeters}m 이내에서만 출석할 수 있어요!`);
+        return;
+      }
+      const today = todayStr();
+      const now = new Date();
+      const hhmm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      const attKey = `att:${today}:${stu.classId}:${stu.id}`;
+      lsSet(attKey, {
+        date: today,
+        classId: stu.classId,
+        studentId: stu.id,
+        status: 'present',
+        memo: '위치 출석',
+        distanceM: dist,
+        checkedAt: hhmm
+      });
+      showToast(`✅ 출석 완료! (학원 반경 ${dist}m 이내)`);
+      renderStudentHome(stu);
+    },
+    (err) => {
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = '📍 출석 체크';
+      }
+      if (err && err.code === 1) {
+        alert('위치 권한이 거부됐어요.\n아이폰 설정 또는 브라우저에서 위치 접근을 "허용"으로 바꾼 뒤 다시 눌러 주세요.');
+      } else {
+        alert('현재 위치를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.');
+      }
+    },
+    { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+  );
+}
+
 function setStudentVideoSubjFilter(subj) {
   state.studentVideoSubjFilter = subj || 'all';
   renderAll();
@@ -1957,7 +2034,7 @@ function renderAttendance() {
             <div class="stu-name">${esc(s.name)} <span class="stu-meta">${esc(normalizeStudentGrade(s.grade))}${s.school ? ` · ${esc(s.school)}` : ''}</span></div>
             <div class="stu-meta">${s.parentPhone ? `학부모 ${esc(s.parentPhone)}` : (s.phone ? `학생 ${esc(s.phone)}` : '연락처 미입력')}</div>
           </div>
-          ${isAbsent ? '<span class="badge badge-red">놓친 수업 연동됨</span>' : (rec.status === 'none' ? '<span class="badge" style="background:#F1F5F9; color:#64748B;">미지정</span>' : '')}
+          ${isAbsent ? '<span class="badge badge-red">놓친 수업 연동됨</span>' : (rec.status === 'none' ? '<span class="badge" style="background:#F1F5F9; color:#64748B;">미지정</span>' : (rec.memo === '위치 출석' ? `<span class="badge badge-green">📍 ${esc(rec.checkedAt || '위치 출석')}${rec.distanceM != null ? ` · ${rec.distanceM}m` : ''}</span>` : ''))}
         </div>
         <div class="att-btns">
           <button class="att-btn ${rec.status === 'present' ? 'sel-present' : ''}" onclick="setAttendance('${esc(s.id)}','present')">출석</button>
@@ -4182,6 +4259,31 @@ function renderStudentHome(stu) {
       </div>
       <button class="btn btn-soft btn-sm" onclick="openStudentSelfProfileModal('${esc(stu.id)}')">학년·연락처 수정</button>
     </div>
+
+    ${!ended ? (() => {
+      const today = todayStr();
+      const todayAtt = getAttendance(today, stu.classId, stu.id);
+      const todayTime = myClass && myClass.id ? getClassTimeForDate(myClass, today) : '';
+      const isDone = todayAtt && todayAtt.status !== 'none';
+      const statusLabel = todayAtt.status === 'present' ? '출석 완료' : (todayAtt.status === 'late' ? '지각' : (todayAtt.status === 'absent' ? '결석' : (todayAtt.status === 'makeup' ? '보강' : '')));
+      return `
+        <div class="card" style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; border-left:4px solid ${isDone ? 'var(--green)' : 'var(--primary)'};">
+          <div style="min-width:0; flex:1;">
+            <div style="font-size:16px; font-weight:800;">📍 오늘 출석 체크</div>
+            <div class="stu-meta" style="margin-top:3px;">
+              ${isDone
+                ? `✅ <strong>${statusLabel}</strong>${todayAtt.checkedAt ? ` · ${esc(todayAtt.checkedAt)}` : ''}${todayAtt.distanceM != null ? ` (학원 ${todayAtt.distanceM}m)` : ''}`
+                : `${todayTime ? `오늘 수업 ${esc(todayTime)} · ` : ''}학원(검은들3길 60) 반경 100m 이내에서 누르면 자동 출석돼요`
+              }
+            </div>
+          </div>
+          ${isDone
+            ? `<span class="badge badge-green" style="font-size:13px; padding:6px 12px;">✓ ${statusLabel}</span>`
+            : `<button id="stuCheckInBtn" class="btn btn-primary" onclick="studentCheckInAttendance('${esc(stu.id)}')">📍 출석 체크</button>`
+          }
+        </div>
+      `;
+    })() : ''}
 
     <div class="card" style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
       <div>
