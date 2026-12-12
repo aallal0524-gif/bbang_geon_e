@@ -294,6 +294,8 @@
     align-items: center;
     justify-content: center;
     gap: 6px;
+    white-space: nowrap;
+    flex-shrink: 0;
     border: none;
     border-radius: var(--radius-sm);
     padding: 12px 16px;
@@ -1193,6 +1195,29 @@ function getClassCode(cls) {
   return String(cls.id).replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 6).padEnd(4, '0');
 }
 
+function formatClassSchedule(c) {
+  if (!c) return '시간 미정';
+  const tt = c.timetable || {};
+  const dayOrder = ['1','2','3','4','5','6','0'];
+  const dayLabel = {'1':'월','2':'화','3':'수','4':'목','5':'금','6':'토','0':'일'};
+  const entries = dayOrder.filter(d => (tt[d] || '').trim()).map(d => ({ d, idx: dayOrder.indexOf(d), t: tt[d].trim() }));
+  if (!entries.length) return c.schedule || '시간 미정';
+  const byTime = {};
+  entries.forEach(e => { (byTime[e.t] = byTime[e.t] || []).push(e.idx); });
+  const parts = Object.entries(byTime).map(([time, idxs]) => {
+    const ranges = [];
+    let start = idxs[0], prev = idxs[0];
+    for (let i = 1; i < idxs.length; i++) {
+      if (idxs[i] === prev + 1) { prev = idxs[i]; }
+      else { ranges.push([start, prev]); start = prev = idxs[i]; }
+    }
+    ranges.push([start, prev]);
+    const dayStr = ranges.map(([s, e]) => s === e ? dayLabel[dayOrder[s]] : (e - s >= 2 ? `${dayLabel[dayOrder[s]]}~${dayLabel[dayOrder[e]]}` : `${dayLabel[dayOrder[s]]}·${dayLabel[dayOrder[e]]}`)).join('·');
+    return `${dayStr} ${time}`;
+  });
+  return parts.join(' / ');
+}
+
 function getQuestions() {
   return lsGetAll('q:').map(x => x.val).filter(Boolean);
 }
@@ -1297,7 +1322,7 @@ function renderAll() {
   bottomNav.style.display = 'flex';
   studentMain.style.display = 'none';
   brandTitle.textContent = '수업 노트 · 학원 관리';
-  document.getElementById('headerDateSub').textContent = `${formatKorDate(todayStr())} · 수업 · 보강 · 과제 · 질문`;
+  document.getElementById('headerDateSub').textContent = `${formatKorDate(todayStr())} · 강사 모드`;
   roleBtn.textContent = '👨‍🎓 학생 모드';
 
   renderHome();
@@ -1490,12 +1515,12 @@ function renderHome() {
         const hasProg = todayProgs.some(p => p.classId === c.id);
         const timeTxt = getClassTimeForDate(c, t);
         return `
-          <div class="list-row" style="display:flex; align-items:center; justify-content:space-between; gap:8px; border-left:4px solid var(--primary);">
-            <div>
+          <div class="list-row" style="display:flex; align-items:center; justify-content:space-between; gap:10px; border-left:4px solid var(--primary);">
+            <div style="min-width:0; flex:1;">
               <div style="font-weight:700;">${esc(c.name)} <span class="badge badge-primary">${esc(timeTxt)}</span></div>
-              <div class="stu-meta">${cnt}명 · ${esc(c.schedule)}</div>
+              <div class="stu-meta">${cnt}명 · ${esc(formatClassSchedule(c))}</div>
             </div>
-            <div style="display:flex; gap:6px; align-items:center;">
+            <div style="display:flex; gap:6px; align-items:center; flex-shrink:0;">
               ${hasProg ? '<span class="badge badge-green">진도 완료</span>' : '<span class="badge badge-muted">진도 전</span>'}
               <button class="btn btn-primary btn-sm" onclick="goClassAttendance('${esc(c.id)}')">출결</button>
             </div>
@@ -1507,12 +1532,12 @@ function renderHome() {
         ${todayOff.map(c => {
           const cnt = students.filter(s => s.classId === c.id && isStudentActiveOn(s, t)).length;
           return `
-            <div class="list-row" style="display:flex; align-items:center; justify-content:space-between; gap:8px; opacity:0.78;">
-              <div>
+            <div class="list-row" style="display:flex; align-items:center; justify-content:space-between; gap:10px; opacity:0.82;">
+              <div style="min-width:0; flex:1;">
                 <div style="font-weight:700; font-size:14px;">${esc(c.name)}</div>
-                <div class="stu-meta">${esc(c.schedule)} · ${cnt}명</div>
+                <div class="stu-meta">${esc(formatClassSchedule(c))} · ${cnt}명</div>
               </div>
-              <div style="display:flex; gap:6px;">
+              <div style="display:flex; gap:6px; flex-shrink:0;">
                 <button class="btn btn-soft btn-sm" onclick="openClassModal('${esc(c.id)}')">시간표</button>
                 <button class="btn btn-soft btn-sm" onclick="goClassAttendance('${esc(c.id)}')">출결</button>
               </div>
@@ -2255,7 +2280,7 @@ function renderStudents() {
           <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:7px 0; border-top:1px solid var(--border);">
             <div style="min-width:0; flex:1;">
               <div style="font-size:14px; font-weight:700;">${esc(c.name)} <span class="stu-meta">(${cnt}명 · ${esc(getClassCode(c))})</span></div>
-              <div class="stu-meta">${esc(c.schedule || '시간 미정')} · ${period}</div>
+              <div class="stu-meta">${esc(formatClassSchedule(c))} · ${period}</div>
             </div>
             <button class="btn btn-soft btn-sm" onclick="openClassModal('${esc(c.id)}')">수정</button>
           </div>
