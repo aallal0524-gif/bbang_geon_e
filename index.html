@@ -1293,8 +1293,8 @@ function getStudentAttendances(studentId) {
 
 function getAttendance(date, classId, studentId) {
   const raw = localStorage.getItem(`att:${date}:${classId}:${studentId}`);
-  if (!raw) return { date, classId, studentId, status: 'present', memo: '' };
-  try { return JSON.parse(raw); } catch { return { date, classId, studentId, status: 'present', memo: '' }; }
+  if (!raw) return { date, classId, studentId, status: 'none', memo: '' };
+  try { return JSON.parse(raw); } catch { return { date, classId, studentId, status: 'none', memo: '' }; }
 }
 
 function findProgressFor(date, classId) {
@@ -1792,7 +1792,7 @@ function renderAttendance() {
   const allClassStudents = getStudents().filter(s => s.classId === state.attClassId);
   const students = allClassStudents.filter(s => isStudentActiveOn(s, state.attDate));
   const inactiveCount = allClassStudents.length - students.length;
-  let counts = { present: 0, absent: 0, late: 0, makeup: 0 };
+  let counts = { present: 0, absent: 0, late: 0, makeup: 0, none: 0 };
 
   const listEl = document.getElementById('attStudentList');
   if (!students.length) {
@@ -1812,7 +1812,7 @@ function renderAttendance() {
             <div class="stu-name">${esc(s.name)} <span class="stu-meta">${esc(s.grade)}</span></div>
             <div class="stu-meta">${s.parentPhone ? `학부모 ${esc(s.parentPhone)}` : (s.phone ? `학생 ${esc(s.phone)}` : '연락처 미입력')}</div>
           </div>
-          ${isAbsent ? '<span class="badge badge-red">놓친 수업 연동됨</span>' : ''}
+          ${isAbsent ? '<span class="badge badge-red">놓친 수업 연동됨</span>' : (rec.status === 'none' ? '<span class="badge" style="background:#F1F5F9; color:#64748B;">미지정</span>' : '')}
         </div>
         <div class="att-btns">
           <button class="att-btn ${rec.status === 'present' ? 'sel-present' : ''}" onclick="setAttendance('${esc(s.id)}','present')">출석</button>
@@ -1838,7 +1838,7 @@ function renderAttendance() {
     : '';
 
   document.getElementById('attSummaryText').innerHTML =
-    `${timeInfoHtml}총 ${students.length}명${inactiveCount ? ` <span class="stu-meta">(수업 전/종료 ${inactiveCount}명 제외)</span>` : ''} · <span style="color:var(--green)">출석 ${counts.present}</span> · <span style="color:var(--red)">결석 ${counts.absent}</span> · <span style="color:var(--amber)">지각 ${counts.late}</span> · <span style="color:var(--purple)">보강 ${counts.makeup}</span>`;
+    `${timeInfoHtml}총 ${students.length}명${inactiveCount ? ` <span class="stu-meta">(수업 전/종료 ${inactiveCount}명 제외)</span>` : ''} · <span style="color:var(--green)">출석 ${counts.present}</span> · <span style="color:var(--red)">결석 ${counts.absent}</span> · <span style="color:var(--amber)">지각 ${counts.late}</span> · <span style="color:var(--purple)">보강 ${counts.makeup}</span>${counts.none ? ` · <span style="color:#64748B; font-weight:700;">미지정 ${counts.none}</span>` : ''}`;
 }
 
 function selectAttClass(id) {
@@ -1929,7 +1929,7 @@ function updateAbsentMemo(studentId, memo) {
 }
 
 function markAllPresent() {
-  const students = getStudents().filter(s => s.classId === state.attClassId);
+  const students = getStudents().filter(s => s.classId === state.attClassId && isStudentActiveOn(s, state.attDate));
   students.forEach(s => {
     lsSet(`att:${state.attDate}:${state.attClassId}:${s.id}`, {
       date: state.attDate, classId: state.attClassId, studentId: s.id, status: 'present', memo: ''
@@ -3004,8 +3004,8 @@ function computeStudentStats(stu, periodDays) {
 
   const atts = getStudentAttendances(stu.id).filter(a => !cutoff || a.date >= cutoff);
   let attCounts = { present: 0, late: 0, absent: 0, makeup: 0 };
-  atts.forEach(a => { attCounts[a.status] = (attCounts[a.status] || 0) + 1; });
-  const attTotal = atts.length;
+  atts.forEach(a => { if (attCounts[a.status] !== undefined) attCounts[a.status] += 1; });
+  const attTotal = attCounts.present + attCounts.late + attCounts.absent + attCounts.makeup;
   const attOk = attCounts.present + attCounts.late + attCounts.makeup;
   const attRate = attTotal ? Math.round((attOk / attTotal) * 100) : 100;
 
