@@ -886,12 +886,14 @@
         <button class="btn btn-soft btn-sm" style="flex:1;" onclick="openClassModal()">+ 반 추가</button>
       </div>
 
+      <div id="stuClassManageCard" class="card" style="padding:12px;"></div>
+
       <div class="chip-strip-wrap">
         <div class="chip-strip" id="stuFilterChips"></div>
       </div>
 
       <div class="field">
-        <input type="search" class="input" id="stuSearch" placeholder="학생 이름 또는 학부모 연락처 검색" oninput="renderStudents()">
+        <input type="search" class="input" id="stuSearch" placeholder="학생 이름, 학교 또는 연락처 검색" oninput="renderStudents()">
       </div>
 
       <div id="stuList"></div>
@@ -2236,6 +2238,31 @@ function computeStudentStats(stu, periodDays) {
 function renderStudents() {
   const classes = getClasses();
   const clsMap = Object.fromEntries(classes.map(c => [c.id, c]));
+  const allStudents = getStudents();
+  const clsCard = document.getElementById('stuClassManageCard');
+  if (clsCard) {
+    clsCard.innerHTML = `
+      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
+        <span style="font-size:13px; font-weight:800; color:var(--text);">🏫 반 관리 (${classes.length}개)</span>
+        <span class="stu-meta">반별 시간표 · 기간 · 코드 수정</span>
+      </div>
+      ${classes.length ? classes.map(c => {
+        const cnt = allStudents.filter(s => s.classId === c.id && !isStudentEnded(s)).length;
+        const period = (c.startDate || c.endDate)
+          ? `${c.startDate ? formatKorDate(c.startDate) : '처음'} ~ ${c.endDate ? formatKorDate(c.endDate) : '계속'}`
+          : '기간 제한 없음';
+        return `
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:7px 0; border-top:1px solid var(--border);">
+            <div style="min-width:0; flex:1;">
+              <div style="font-size:14px; font-weight:700;">${esc(c.name)} <span class="stu-meta">(${cnt}명 · ${esc(getClassCode(c))})</span></div>
+              <div class="stu-meta">${esc(c.schedule || '시간 미정')} · ${period}</div>
+            </div>
+            <button class="btn btn-soft btn-sm" onclick="openClassModal('${esc(c.id)}')">수정</button>
+          </div>
+        `;
+      }).join('') : '<div class="empty-state" style="padding:8px;">등록된 반이 없어요.</div>'}
+    `;
+  }
   const statusChips = [
     ['active', '수강 중'],
     ['ended', '종료'],
@@ -2443,8 +2470,18 @@ function openClassModal(editId) {
       <label>학생 입장 반 코드 (영문/숫자)</label>
       <input type="text" class="input" id="mClsCode" value="${esc(defaultCode)}" style="text-transform:uppercase; font-family:'JetBrains Mono',sans-serif; font-weight:700;">
     </div>
-    <button class="btn btn-primary btn-block" onclick="saveClass('${esc(existing?.id || '')}')">${existing ? '수정 저장하기' : '반 추가하기'}</button>
+    <div style="display:flex; gap:8px; margin-top:14px;">
+      ${existing ? `<button class="btn btn-danger-soft" onclick="deleteClass('${esc(existing.id)}')">삭제</button>` : ''}
+      <button class="btn btn-primary" style="flex:1;" onclick="saveClass('${esc(existing?.id || '')}')">${existing ? '수정 저장하기' : '반 추가하기'}</button>
+    </div>
   `);
+}
+
+function deleteClass(id) {
+  lsDel(`cls:${id}`);
+  closeModal();
+  showToast('반을 삭제했어요');
+  renderAll();
 }
 
 function saveClass(editId) {
