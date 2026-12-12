@@ -3690,8 +3690,26 @@ function renderStudentHome(stu) {
     ...getProgressList().filter(p => p.classId === stu.classId && (p.videoUrl || p.reviewVideoUrl)).map(p => ({ ...p, vkey: `prog:${p.id}`, reviewVideoUrl: p.videoUrl || p.reviewVideoUrl }))
   ].slice(0, 20);
 
+  const myPhoneNorm = normalizePhone(stu.phone);
+  const siblingStudents = myPhoneNorm
+    ? getStudents().filter(s => !isStudentEnded(s) && normalizePhone(s.phone) === myPhoneNorm)
+    : [stu];
+
   const el = document.getElementById('studentMain');
   el.innerHTML = `
+    ${siblingStudents.length > 1 ? `
+      <div class="card" style="padding:12px 14px; margin-bottom:12px;">
+        <div style="font-size:13px; font-weight:800; margin-bottom:8px;">🏫 내 수강 반 (${siblingStudents.length}개 · 탭해서 전환)</div>
+        <div class="chips" style="margin-bottom:0;">
+          ${siblingStudents.map(s => {
+            const c = clsMap[s.classId] || { name: '반 미배정' };
+            const isCur = s.id === stu.id;
+            return `<button class="chip ${isCur ? 'active' : ''}" onclick="switchStudentClassSession('${esc(s.id)}')">${esc(c.name)}</button>`;
+          }).join('')}
+        </div>
+      </div>
+    ` : ''}
+
     ${unreadAnswers.length ? `
       <div class="student-alert-banner">
         <div>
@@ -3853,7 +3871,7 @@ function renderAuthGate() {
         <label>학부모 연락처 <span style="color:#dc2626;">(필수)</span></label>
         <input type="tel" class="input" id="gateJoinParentPhone" placeholder="010-0000-0000">
       </div>
-      <div class="stu-meta" style="margin-bottom:10px;">첫 로그인 시 본인·학부모 연락처를 모두 입력해야 입장할 수 있어요.</div>
+      <div class="stu-meta" style="margin-bottom:10px;">처음 입장할 때만 본인·학부모 연락처를 입력하면, 다음부턴 반 코드와 이름만으로 바로 입장돼요.</div>
       <button class="btn btn-primary btn-block" onclick="gateStudentJoin()">반 코드로 입장하기</button>
     </div>
 
@@ -3930,9 +3948,12 @@ function openStudentLoginStatusModal(filterClassId = 'all') {
   `);
 }
 
+function normalizePhone(raw) {
+  return String(raw || '').replace(/[^0-9]/g, '');
+}
+
 function isValidPhoneInput(raw) {
-  const digits = String(raw || '').replace(/[^0-9]/g, '');
-  return digits.length >= 9;
+  return normalizePhone(raw).length >= 9;
 }
 
 function renderStudentContactGate(stu) {
@@ -3971,6 +3992,13 @@ function saveStudentContactGate(stuId) {
   stu.parentPhone = parentPhone;
   lsSet(`stu:${stu.id}`, stu);
   showToast('연락처가 등록되었어요!');
+  renderAll();
+}
+
+function switchStudentClassSession(targetStudentId) {
+  if (!targetStudentId) return;
+  recordStudentLogin(targetStudentId, 60000);
+  setAuthSession({ role: 'student', studentId: targetStudentId });
   renderAll();
 }
 
