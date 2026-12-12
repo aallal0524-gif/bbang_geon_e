@@ -3066,8 +3066,8 @@ function renderStudents() {
   const loginBanner = `
     <div class="card" style="padding:11px 14px; margin-bottom:10px; display:flex; align-items:center; justify-content:space-between; gap:8px; cursor:pointer;" onclick="openStudentLoginStatusModal('${esc(state.stuFilterClassId)}')">
       <div>
-        <div style="font-size:13px; font-weight:800;">📱 학생 앱 접속 현황 <span class="badge ${loggedInAll === activeAll.length && activeAll.length ? 'badge-green' : 'badge-primary'}">${loggedInAll} / ${activeAll.length}명</span></div>
-        <div class="stu-meta" style="margin-top:2px;">누가 로그인했는지 블럭으로 한눈에 보기</div>
+        <div style="font-size:13px; font-weight:800;">📱 학생 로그인 확인 <span class="badge ${loggedInAll === activeAll.length && activeAll.length ? 'badge-green' : 'badge-primary'}">${loggedInAll} / ${activeAll.length}명</span></div>
+        <div class="stu-meta" style="margin-top:2px;">한 번이라도 로그인했는지 블럭으로 확인</div>
       </div>
       <span class="btn btn-soft btn-sm">현황 보기</span>
     </div>
@@ -3092,7 +3092,7 @@ function renderStudents() {
             <div class="stu-meta" style="margin-top:3px;">${esc(cls.name)}${s.parentPhone ? ` · 학부모 ${esc(s.parentPhone)}` : (s.phone ? ` · 학생 ${esc(s.phone)}` : ' · 연락처 직접 입력')}${periodText}</div>
           </div>
           <div style="display:flex; gap:5px; align-items:center; flex-wrap:wrap; justify-content:flex-end;">
-            ${(() => { const lg = getStudentLoginLog(s.id); return lg && lg.lastLoginAt ? `<span class="badge badge-green">🟢 ${formatLoginTime(lg.lastLoginAt)}</span>` : `<span class="badge" style="background:#f1f5f9; color:var(--muted);">⚪ 미접속</span>`; })()}
+            ${(() => { const lg = getStudentLoginLog(s.id); return lg && lg.lastLoginAt ? `<span class="badge badge-green">✓ 로그인</span>` : `<span class="badge" style="background:#f1f5f9; color:var(--muted);">미로그인</span>`; })()}
             <span class="badge badge-primary">과제 ${st.hwTotal ? st.hwRate + '%' : '-'}</span>
             ${st.pendingMakeups ? `<span class="badge badge-red">미보강 ${st.pendingMakeups}</span>` : '<span class="badge badge-green">보강 없음</span>'}
           </div>
@@ -3884,13 +3884,13 @@ function openStudentLoginStatusModal(filterClassId = 'all') {
   ].join('');
   openModal(`
     <div class="modal-head">
-      <h3 class="modal-title">📱 학생 접속 현황</h3>
+      <h3 class="modal-title">📱 학생 로그인 확인</h3>
       <button class="btn btn-soft btn-sm" onclick="closeModal()">닫기</button>
     </div>
     <div class="chips" style="margin-bottom:10px;">${chips}</div>
     <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;">
-      <span class="stu-meta">학생이 링크로 로그인하면 자동 기록돼요</span>
-      <span class="badge ${loggedInCount === filtered.length && filtered.length ? 'badge-green' : 'badge-primary'}">접속 ${loggedInCount} / ${filtered.length}명</span>
+      <span class="stu-meta">학생이 한 번이라도 로그인하면 자동 체크돼요</span>
+      <span class="badge ${loggedInCount === filtered.length && filtered.length ? 'badge-green' : 'badge-primary'}">로그인 ${loggedInCount} / ${filtered.length}명</span>
     </div>
     <div class="watch-tile-grid">
       ${filtered.map(s => {
@@ -3899,7 +3899,7 @@ function openStudentLoginStatusModal(filterClassId = 'all') {
         return `
           <div class="watch-tile ${ok ? 'done' : 'pending'}" style="cursor:default;">
             <span class="wt-name">${ok ? '✓ ' : ''}${esc(s.name)}</span>
-            <span class="wt-sub">${ok ? formatLoginTime(log.lastLoginAt) : '미접속'}</span>
+            <span class="wt-sub">${ok ? '로그인 완료' : '미로그인'}</span>
           </div>
         `;
       }).join('')}
