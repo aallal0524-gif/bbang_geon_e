@@ -1473,6 +1473,24 @@ function getJoinRequests() {
   return lsGetAll('joinReq:').map(x => x.val).filter(Boolean).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
 }
 
+function normalizeReviewSubject(item) {
+  const raw = `${item?.subject || ''} ${item?.textbook || ''} ${item?.unit || ''}`;
+  const ordered = [
+    '세포와 물질대사', '생물의 유전', '물질과 에너지', '화학반응의 세계',
+    '생명과학', '화학', '물리학', '물리',
+    '통합과학1', '통합과학2', '공통수학1', '공통수학2', '대수', '미적분1', '확률과 통계', '기하'
+  ];
+  for (const key of ordered) {
+    if (raw.includes(key)) return key === '물리' ? '물리학' : key;
+  }
+  return (item?.subject || '').trim() || '기타';
+}
+
+function setStudentVideoSubjFilter(subj) {
+  state.studentVideoSubjFilter = subj || 'all';
+  renderAll();
+}
+
 function getStudentScores(stuId) {
   try {
     const arr = JSON.parse(localStorage.getItem(`scores:${stuId}`) || '[]');
@@ -4076,9 +4094,23 @@ function renderStudentHome(stu) {
   const myMakeups = getMakeups().filter(m => m.studentId === stu.id && !m.done && canViewByEndDate(m.date));
   const myHomeworks = getHomeworks().filter(h => h.classId === stu.classId && canViewByEndDate(h.dueDate || h.date));
   const myReviewProgs = [
-    ...getReviewLibraryList().filter(r => (r.classId === 'all' || r.classId === stu.classId) && canViewByEndDate(r.date)).map(r => ({ vkey: `rev:${r.id}`, unit: r.title, date: r.date, subject: r.subject, pages: r.subject, reviewVideoUrl: r.url })),
-    ...getProgressList().filter(p => p.classId === stu.classId && (p.videoUrl || p.reviewVideoUrl) && canViewByEndDate(p.date)).map(p => ({ ...p, vkey: `prog:${p.id}`, reviewVideoUrl: p.videoUrl || p.reviewVideoUrl }))
-  ].slice(0, 20);
+    ...getReviewLibraryList().filter(r => (r.classId === 'all' || r.classId === stu.classId) && canViewByEndDate(r.date)).map(r => {
+      const obj = { vkey: `rev:${r.id}`, unit: r.title, date: r.date, subject: r.subject, textbook: r.subject, pages: r.subject, reviewVideoUrl: r.url };
+      return { ...obj, revSubj: normalizeReviewSubject(obj) };
+    }),
+    ...getProgressList().filter(p => p.classId === stu.classId && (p.videoUrl || p.reviewVideoUrl) && canViewByEndDate(p.date)).map(p => {
+      const obj = { ...p, vkey: `prog:${p.id}`, reviewVideoUrl: p.videoUrl || p.reviewVideoUrl };
+      return { ...obj, revSubj: normalizeReviewSubject(obj) };
+    })
+  ].slice(0, 40);
+
+  const clsNameStr = myClass?.name || '';
+  const presetSubjs = clsNameStr.includes('일반')
+    ? ['생명과학', '화학', '물리학']
+    : (clsNameStr.includes('진로') ? ['세포와 물질대사', '생물의 유전', '물질과 에너지', '화학반응의 세계'] : []);
+  const dynamicSubjs = Array.from(new Set([...presetSubjs, ...myReviewProgs.map(p => p.revSubj).filter(Boolean)]));
+  const activeVidSubj = dynamicSubjs.includes(state.studentVideoSubjFilter) ? state.studentVideoSubjFilter : 'all';
+  const filteredReviewProgs = activeVidSubj === 'all' ? myReviewProgs : myReviewProgs.filter(p => p.revSubj === activeVidSubj);
 
   const myPhoneNorm = normalizePhone(stu.phone);
   const siblingStudents = myPhoneNorm
@@ -4255,14 +4287,24 @@ function renderStudentHome(stu) {
 
         <div class="card">
           <div class="card-head">
-            <h2 class="card-title">🎬 수업 · 복습 영상 <span class="badge badge-green">${myReviewProgs.length}</span></h2>
+            <h2 class="card-title">🎬 수업 · 복습 영상 <span class="badge badge-green">${filteredReviewProgs.length}</span></h2>
           </div>
-          ${myReviewProgs.length ? myReviewProgs.map(p => {
-            const st = getSubjectStyle(p.subject || p.pages || '');
+          ${dynamicSubjs.length > 1 ? `
+            <div class="chips" style="margin-bottom:10px;">
+              <button class="chip ${activeVidSubj === 'all' ? 'active' : ''}" onclick="setStudentVideoSubjFilter('all')">전체 (${myReviewProgs.length})</button>
+              ${dynamicSubjs.map(sj => {
+                const cnt = myReviewProgs.filter(p => p.revSubj === sj).length;
+                return `<button class="chip ${activeVidSubj === sj ? 'active' : ''}" onclick="setStudentVideoSubjFilter('${esc(sj)}')">${esc(sj)}${cnt ? ` (${cnt})` : ''}</button>`;
+              }).join('')}
+            </div>
+          ` : ''}
+          ${filteredReviewProgs.length ? filteredReviewProgs.map(p => {
+            const dispSubj = p.revSubj || p.subject || '';
+            const st = getSubjectStyle(dispSubj || p.pages || '');
             return `
               <div class="list-row">
                 <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:3px;">
-                  ${p.subject ? `<span class="badge" style="background:${st.bg}; color:${st.color};">${esc(p.subject)}</span>` : ''}
+                  ${dispSubj ? `<span class="badge" style="background:${st.bg}; color:${st.color};">${esc(dispSubj)}</span>` : ''}
                   ${p.date ? `<span class="stu-meta">${formatKorDate(p.date)}</span>` : `<span class="badge" style="background:#f3e8ff; color:#7e22ce;">🎬 인강</span>`}
                 </div>
                 <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:8px;">
@@ -4275,7 +4317,7 @@ function renderStudentHome(stu) {
                 ${renderMultiReviewBox(p.reviewVideoUrl, false)}
               </div>
             `;
-          }).join('') : '<div class="empty-state" style="padding:16px;">아직 올라온 수업 · 복습 영상이 없어요.</div>'}
+          }).join('') : `<div class="empty-state" style="padding:16px;">${activeVidSubj === 'all' ? '아직 올라온 수업 · 복습 영상이 없어요.' : `${esc(activeVidSubj)} 영상이 아직 없어요.`}</div>`}
         </div>
       </div>
 
