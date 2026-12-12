@@ -1128,26 +1128,26 @@ function seedIfNeeded() {
   classes.forEach(c => lsSet(`cls:${c.id}`, c));
 
   const students = [
-    { id: 's1', name: '권연우', grade: '예비고1', classId: 'c1', phone: '', parentPhone: '' },
-    { id: 's2', name: '김도현', grade: '예비고1', classId: 'c1', phone: '', parentPhone: '' },
-    { id: 's3', name: '김수현', grade: '예비고1', classId: 'c1', phone: '', parentPhone: '' },
-    { id: 's4', name: '김정현', grade: '예비고1', classId: 'c1', phone: '', parentPhone: '' },
-    { id: 's5', name: '도시현', grade: '예비고1', classId: 'c1', phone: '', parentPhone: '' },
-    { id: 's6', name: '백승호', grade: '예비고1', classId: 'c1', phone: '', parentPhone: '' },
-    { id: 's7', name: '윤시후', grade: '예비고1', classId: 'c1', phone: '', parentPhone: '' },
-    { id: 's8', name: '윤지후', grade: '예비고1', classId: 'c1', phone: '', parentPhone: '' },
-    { id: 's9', name: '이예인', grade: '예비고1', classId: 'c1', phone: '', parentPhone: '' },
-    { id: 's10', name: '정다인', grade: '예비고1', classId: 'c1', phone: '', parentPhone: '' },
-    { id: 's11', name: '최지향', grade: '예비고1', classId: 'c1', phone: '', parentPhone: '' },
-    { id: 's12', name: '함가온', grade: '예비고1', classId: 'c1', phone: '', parentPhone: '' },
+    { id: 's1', name: '권연우', grade: '고1', classId: 'c1', phone: '', parentPhone: '' },
+    { id: 's2', name: '김도현', grade: '고1', classId: 'c1', phone: '', parentPhone: '' },
+    { id: 's3', name: '김수현', grade: '고1', classId: 'c1', phone: '', parentPhone: '' },
+    { id: 's4', name: '김정현', grade: '고1', classId: 'c1', phone: '', parentPhone: '' },
+    { id: 's5', name: '도시현', grade: '고1', classId: 'c1', phone: '', parentPhone: '' },
+    { id: 's6', name: '백승호', grade: '고1', classId: 'c1', phone: '', parentPhone: '' },
+    { id: 's7', name: '윤시후', grade: '고1', classId: 'c1', phone: '', parentPhone: '' },
+    { id: 's8', name: '윤지후', grade: '고1', classId: 'c1', phone: '', parentPhone: '' },
+    { id: 's9', name: '이예인', grade: '고1', classId: 'c1', phone: '', parentPhone: '' },
+    { id: 's10', name: '정다인', grade: '고1', classId: 'c1', phone: '', parentPhone: '' },
+    { id: 's11', name: '최지향', grade: '고1', classId: 'c1', phone: '', parentPhone: '' },
+    { id: 's12', name: '함가온', grade: '고1', classId: 'c1', phone: '', parentPhone: '' },
 
-    { id: 's13', name: '이록호', grade: '예비고2', classId: 'c2', phone: '', parentPhone: '' },
-    { id: 's14', name: '최승호', grade: '예비고2', classId: 'c2', phone: '', parentPhone: '' },
-    { id: 's15', name: '최지성', grade: '예비고2', classId: 'c2', phone: '', parentPhone: '' },
-    { id: 's16', name: '이소의', grade: '예비고2', classId: 'c2', phone: '', parentPhone: '' },
+    { id: 's13', name: '이록호', grade: '고2', classId: 'c2', phone: '', parentPhone: '' },
+    { id: 's14', name: '최승호', grade: '고2', classId: 'c2', phone: '', parentPhone: '' },
+    { id: 's15', name: '최지성', grade: '고2', classId: 'c2', phone: '', parentPhone: '' },
+    { id: 's16', name: '이소의', grade: '고2', classId: 'c2', phone: '', parentPhone: '' },
 
-    { id: 's17', name: '문준원', grade: '예비고3', classId: 'c3', phone: '', parentPhone: '' },
-    { id: 's18', name: '이지효', grade: '예비고3', classId: 'c3', phone: '', parentPhone: '' },
+    { id: 's17', name: '문준원', grade: '고3', classId: 'c3', phone: '', parentPhone: '' },
+    { id: 's18', name: '이지효', grade: '고3', classId: 'c3', phone: '', parentPhone: '' },
     { id: 's19', name: '장아린', grade: '예비고3', classId: 'c3', phone: '', parentPhone: '' }
   ];
   students.forEach(s => lsSet(`stu:${s.id}`, s));
@@ -1258,8 +1258,19 @@ function getClasses() {
   return lsGetAll('cls:').map(x => x.val).sort((a, b) => a.name.localeCompare(b.name, 'ko'));
 }
 
+function normalizeStudentGrade(grade) {
+  const map = { '예비고1': '고1', '예비고2': '고2', '예비고3': '고3' };
+  return map[grade] || grade || '고1';
+}
+
 function getStudents() {
-  return lsGetAll('stu:').map(x => x.val).sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+  return lsGetAll('stu:').map(x => {
+    const s = x.val;
+    if (s && (s.grade === '예비고1' || s.grade === '예비고2' || s.grade === '예비고3')) {
+      s.grade = normalizeStudentGrade(s.grade);
+    }
+    return s;
+  }).sort((a, b) => a.name.localeCompare(b.name, 'ko'));
 }
 
 function getProgressList() {
@@ -3160,7 +3171,7 @@ function renderStudents() {
       <div class="card" style="padding:14px; margin-bottom:10px; cursor:pointer; ${ended ? 'opacity:0.7;' : ''}" onclick="openStudentDetail('${esc(s.id)}')">
         <div class="list-row-top">
           <div>
-            <div style="font-size:16px; font-weight:800;">${esc(s.name)}${complete ? ' <span title="로그인 완료" style="color:#16a34a;">✅</span>' : ''} <span class="stu-meta" style="font-weight:600;">${esc(s.grade)}${s.school ? ` · ${esc(s.school)}` : ''}</span> ${ended ? '<span class="badge badge-red">종료</span>' : ''}</div>
+            <div style="font-size:16px; font-weight:800;">${esc(s.name)}${complete ? ' <span title="로그인 완료" style="color:#16a34a;">✅</span>' : ''} <span class="stu-meta" style="font-weight:600;">${esc(normalizeStudentGrade(s.grade))}${s.school ? ` · ${esc(s.school)}` : ''}</span> ${ended ? `<span class="badge badge-red">수강 종료${s.endDate ? ` · ${formatKorDate(s.endDate)}` : ''}</span>` : ''}</div>
             <div class="stu-meta" style="margin-top:3px;">${esc(classNamesText)}${phoneSource.parentPhone ? ` · 학부모 ${esc(phoneSource.parentPhone)}` : (phoneSource.phone ? ` · 학생 ${esc(phoneSource.phone)}` : ' · 연락처 직접 입력')}${periodText}</div>
           </div>
           <div style="display:flex; gap:5px; align-items:center; flex-wrap:wrap; justify-content:flex-end;">
@@ -3213,7 +3224,7 @@ function openStudentModal(editId) {
       <div class="field">
         <label>학년</label>
         <select id="mStuGrade">
-          ${['예비고1', '예비고2', '예비고3', '고1', '고2', '고3', '중3'].map(g => `<option value="${g}" ${existing?.grade === g ? 'selected' : ''}>${g}</option>`).join('')}
+          ${['고1', '고2', '고3', '중3', '중2', '중1'].map(g => `<option value="${g}" ${normalizeStudentGrade(existing?.grade) === g ? 'selected' : ''}>${g}</option>`).join('')}
         </select>
       </div>
       <div class="field">
@@ -3323,11 +3334,56 @@ function openClassModal(editId) {
       <label>학생 입장 반 코드 (영문/숫자)</label>
       <input type="text" class="input" id="mClsCode" value="${esc(defaultCode)}" style="text-transform:uppercase; font-family:'JetBrains Mono',sans-serif; font-weight:700;">
     </div>
+    ${existing ? (() => {
+      const roster = getStudents().filter(s => s.classId === existing.id);
+      return `
+        <div class="field" style="margin-top:12px;">
+          <label>👥 소속 학생 명단 (${roster.length}명)</label>
+          <div style="max-height:240px; overflow-y:auto; display:flex; flex-direction:column; gap:6px; padding:8px; background:#F8FAFC; border:1px solid var(--border); border-radius:12px;">
+            ${roster.length ? roster.map(s => {
+              const ended = isStudentEnded(s);
+              return `
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; background:#fff; padding:8px 10px; border-radius:10px; border:1px solid var(--border); flex-wrap:wrap;">
+                  <div style="cursor:pointer;" onclick="openStudentDetail('${esc(s.id)}')">
+                    <span style="font-weight:800; font-size:13.5px;">${esc(s.name)}</span>
+                    <span class="stu-meta">${esc(normalizeStudentGrade(s.grade))}</span>
+                    ${ended
+                      ? `<span class="badge badge-red" style="margin-left:4px;">수강 종료 · ${s.endDate ? formatKorDate(s.endDate) : ''}</span>`
+                      : `<span class="badge badge-green" style="margin-left:4px;">수강 중</span>`}
+                  </div>
+                  <div style="display:flex; align-items:center; gap:4px;">
+                    ${ended
+                      ? `<button type="button" class="btn btn-soft btn-sm" style="padding:4px 8px; font-size:11px;" onclick="toggleStudentClassEnd('${esc(s.id)}','${esc(existing.id)}',false)">수강 복구</button>`
+                      : `<input type="date" id="clsStuEnd_${esc(s.id)}" value="${todayStr()}" style="font-size:11px; padding:3px 6px; border:1px solid var(--border); border-radius:8px; width:112px;"><button type="button" class="btn btn-danger-soft btn-sm" style="padding:4px 8px; font-size:11px;" onclick="toggleStudentClassEnd('${esc(s.id)}','${esc(existing.id)}',true)">종료</button>`}
+                  </div>
+                </div>
+              `;
+            }).join('') : '<div class="stu-meta" style="padding:8px; text-align:center;">이 반에 등록된 학생이 없어요.</div>'}
+          </div>
+        </div>
+      `;
+    })() : ''}
     <div style="display:flex; gap:8px; margin-top:14px;">
       ${existing ? `<button class="btn btn-danger-soft" onclick="deleteClass('${esc(existing.id)}')">삭제</button>` : ''}
       <button class="btn btn-primary" style="flex:1;" onclick="saveClass('${esc(existing?.id || '')}')">${existing ? '수정 저장하기' : '반 추가하기'}</button>
     </div>
   `);
+}
+
+function toggleStudentClassEnd(stuId, classId, setEnd) {
+  const stu = JSON.parse(localStorage.getItem(`stu:${stuId}`) || 'null');
+  if (!stu) return;
+  if (setEnd) {
+    const dt = document.getElementById(`clsStuEnd_${stuId}`)?.value || todayStr();
+    stu.endDate = dt;
+    showToast(`${stu.name} 학생을 ${formatKorDate(dt)}로 수강 종료했어요`);
+  } else {
+    stu.endDate = '';
+    showToast(`${stu.name} 학생을 수강 중으로 복구했어요`);
+  }
+  lsSet(`stu:${stu.id}`, stu);
+  renderAll();
+  openClassModal(classId);
 }
 
 function deleteClass(id) {
@@ -4026,7 +4082,7 @@ function renderAuthGate() {
       <div class="field">
         <label>학년 (처음 등록할 때만 선택)</label>
         <select id="gateJoinGrade">
-          ${['예비고1', '예비고2', '예비고3', '고1', '고2', '고3', '중3'].map(g => `<option value="${g}">${g}</option>`).join('')}
+          ${['고1', '고2', '고3', '중3', '중2', '중1'].map(g => `<option value="${g}">${g}</option>`).join('')}
         </select>
       </div>
       <div class="field">
@@ -4198,7 +4254,7 @@ function gateStudentJoin() {
   const code1 = (document.getElementById('gateJoinCode')?.value || '').trim().toUpperCase();
   const code2 = (document.getElementById('gateJoinCode2')?.value || '').trim().toUpperCase();
   const name = (document.getElementById('gateJoinName')?.value || '').trim();
-  const grade = document.getElementById('gateJoinGrade')?.value || '예비고1';
+  const grade = document.getElementById('gateJoinGrade')?.value || '고1';
   const phoneInput = (document.getElementById('gateJoinPhone')?.value || '').trim();
   const parentPhoneInput = (document.getElementById('gateJoinParentPhone')?.value || '').trim();
   if (!code1 || !name) {
@@ -4431,7 +4487,7 @@ function openRoleSwitchModal() {
     <div class="field">
       <label>학년 (처음 가입할 때만 사용)</label>
       <select id="mJoinGrade">
-        ${['예비고1', '예비고2', '예비고3', '고1', '고2', '고3', '중3'].map(g => `<option value="${g}">${g}</option>`).join('')}
+        ${['고1', '고2', '고3', '중3', '중2', '중1'].map(g => `<option value="${g}">${g}</option>`).join('')}
       </select>
     </div>
     <button class="btn btn-primary btn-block" onclick="studentJoinWithCode()">반 코드로 입장하기</button>
