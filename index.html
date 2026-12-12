@@ -1930,15 +1930,16 @@ function updateAbsentMemo(studentId, memo) {
 
 function markAllPresent() {
   const students = getStudents().filter(s => s.classId === state.attClassId && isStudentActiveOn(s, state.attDate));
+  let changed = 0;
   students.forEach(s => {
+    const cur = getAttendance(state.attDate, state.attClassId, s.id);
+    if (cur.status !== 'none') return;
     lsSet(`att:${state.attDate}:${state.attClassId}:${s.id}`, {
       date: state.attDate, classId: state.attClassId, studentId: s.id, status: 'present', memo: ''
     });
-    const mkKey = `makeup:${state.attDate}:${state.attClassId}:${s.id}`;
-    const raw = localStorage.getItem(mkKey);
-    if (raw && !JSON.parse(raw).done) lsDel(mkKey);
+    changed++;
   });
-  showToast('전원 출석으로 체크했어요');
+  showToast(changed ? `미지정 ${changed}명을 출석으로 체크했어요` : '이미 모든 학생의 출결이 지정되어 있어요');
   renderAll();
 }
 
