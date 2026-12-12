@@ -4104,11 +4104,16 @@ function renderStudentHome(stu) {
     })
   ].slice(0, 40);
 
+  const clsSubjectParts = String(myClass?.subject || '')
+    .split(/[,/·\n+|]+/)
+    .map(s => s.trim())
+    .filter(s => s && s !== '수학' && s !== '과학' && s !== '통합과학')
+    .map(s => normalizeReviewSubject({ subject: s }));
   const clsNameStr = myClass?.name || '';
   const presetSubjs = clsNameStr.includes('일반')
     ? ['생명과학', '화학', '물리학']
     : (clsNameStr.includes('진로') ? ['세포와 물질대사', '생물의 유전', '물질과 에너지', '화학반응의 세계'] : []);
-  const dynamicSubjs = Array.from(new Set([...presetSubjs, ...myReviewProgs.map(p => p.revSubj).filter(Boolean)]));
+  const dynamicSubjs = Array.from(new Set([...clsSubjectParts, ...presetSubjs, ...myReviewProgs.map(p => p.revSubj).filter(Boolean)]));
   const activeVidSubj = dynamicSubjs.includes(state.studentVideoSubjFilter) ? state.studentVideoSubjFilter : 'all';
   const filteredReviewProgs = activeVidSubj === 'all' ? myReviewProgs : myReviewProgs.filter(p => p.revSubj === activeVidSubj);
 
