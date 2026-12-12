@@ -2977,9 +2977,20 @@ function saveProgressEdit(id) {
   delete p.reviewVideoUrl;
   lsSet(`prog:${id}`, p);
 
+  const allProgs = getProgressList();
   extraCids.forEach(cid => {
-    const newId = uid('p');
-    lsSet(`prog:${newId}`, { ...p, id: newId, classId: cid });
+    const existingDup = allProgs.find(x =>
+      x.id !== id &&
+      x.classId === cid &&
+      (x.unit || '').trim() === p.unit &&
+      (x.date || '') === (p.date || '')
+    );
+    if (existingDup) {
+      lsSet(`prog:${existingDup.id}`, { ...p, id: existingDup.id, classId: cid });
+    } else {
+      const newId = uid('p');
+      lsSet(`prog:${newId}`, { ...p, id: newId, classId: cid });
+    }
   });
 
   closeModal();
