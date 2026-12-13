@@ -885,13 +885,40 @@
 </nav>
 
 <script>
-const CLASSES = [
+const DEFAULT_CLASSES = [
   { id: 'c4', name: '고1 alpha반', subject: '공통수학2/미적분1', days: [1,2,3,4,5], time: '10:00-11:30', startDate: '2027-01-04', endDate: '2027-02-26' },
   { id: 'c3', name: '예비고3 물화생(진로)반', subject: '물화생(진로)', days: [2,3,4], time: '15:00-16:00', startDate: '2027-01-04', endDate: '2027-07-01' },
   { id: 'c2', name: '예비고2 물화생(일반)반', subject: '물화생(일반)', days: [6], time: '10:00-13:00', startDate: '2027-01-09', endDate: '2027-12-25' },
   { id: 'c1', name: '예비고1 통합과학반', subject: '통합과학', days: [6], time: '15:00-18:00', startDate: '2026-12-05', endDate: '2027-12-25' },
   { id: 'c_tutor', name: '과외반', subject: '물리/화학/생명과학', days: [6], time: '18:00-21:00', startDate: '2026-12-19', endDate: '' }
 ];
+
+
+function normalizeRemoteClass(raw) {
+  const tt = raw.timetable && typeof raw.timetable === 'object' ? raw.timetable : {};
+  const days = Object.keys(tt).map(Number).filter(n => !isNaN(n));
+  const firstTime = days.length ? tt[String(days[0])] : (raw.schedule || '');
+  return {
+    id: raw.id,
+    name: raw.name || '수업',
+    subject: raw.subject || '',
+    days,
+    timetable: tt,
+    time: firstTime || raw.schedule || '시간 미정',
+    startDate: raw.startDate || '',
+    endDate: raw.endDate || ''
+  };
+}
+
+function getClasses() {
+  const cached = lsGet('liveClasses', null);
+  return Array.isArray(cached) && cached.length ? cached : DEFAULT_CLASSES;
+}
+
+function getClassTime(c, dow) {
+  if (c.timetable && c.timetable[String(dow)]) return c.timetable[String(dow)];
+  return c.time || '시간 미정';
+}
 
 const DEFAULT_CLASS_STEPS = [
   { id: 'prep', phase: '수업 전', text: '교재 · 프린트 · 판서 준비' },
@@ -970,13 +997,19 @@ async function syncFromCloud() {
   _syncInFlight = true;
   try {
     setSyncBadge('🔄');
-    const res = await fetch(`${SB_URL}?k=like.${encodeURIComponent(DAILY_PREFIX + '%')}&select=k,v`, {
-      headers: { 'apikey': SB_KEY },
-      cache: 'no-store'
-    });
-    if (!res.ok) throw new Error('sync fail');
-    const rows = await res.json();
-    const remoteKeys = new Set();
+    const [resDaily, resCls] = await Promise.all([
+      fetch(`${SB_URL}?k=like.${encodeURIComponent(DAILY_PREFIX + '%')}&select=k,v`, {
+        headers: { 'apikey': SB_KEY },
+        cache: 'no-store'
+      }),
+      fetch(`${SB_URL}?k=like.${encodeURIComponent('cls:%')}&select=k,v`, {
+        headers: { 'apikey': SB_KEY },
+        cache: 'no-store'
+      })
+    ]);
+    if (!resDaily.ok) throw new Error('sync fail');
+    const rows = await resDaily.json();
+    const remoteKeys = new Set(['liveClasses']);
     rows.forEach(r => {
       if (r.k && r.k.startsWith(DAILY_PREFIX)) {
         const localKey = r.k.slice(DAILY_PREFIX.length);
@@ -984,6 +1017,19 @@ async function syncFromCloud() {
         localStorage.setItem(DAILY_PREFIX + localKey, r.v);
       }
     });
+    if (resCls.ok) {
+      const clsRows = await resCls.json();
+      const liveList = [];
+      clsRows.forEach(r => {
+        try {
+          const parsed = JSON.parse(r.v);
+          if (parsed && parsed.id) liveList.push(normalizeRemoteClass(parsed));
+        } catch {}
+      });
+      if (liveList.length) {
+        localStorage.setItem(DAILY_PREFIX + 'liveClasses', JSON.stringify(liveList));
+      }
+    }
     for (let i = localStorage.length - 1; i >= 0; i--) {
       const k = localStorage.key(i);
       if (k && k.startsWith(DAILY_PREFIX) && !remoteKeys.has(k.slice(DAILY_PREFIX.length))) {
@@ -1020,7 +1066,7 @@ function lsDel(k) {
 function getClassesForDate(dateStr) {
   const d = parseDate(dateStr);
   const dow = d.getDay();
-  return CLASSES.filter(c => {
+  return getClasses().filter(c => {
     if (!c.days.includes(dow)) return false;
     if (c.endDate && dateStr > c.endDate) return false;
     const isUpcoming = c.startDate && dateStr < c.startDate;
@@ -1102,7 +1148,7 @@ function getWeekDates(anchorStr) {
 function getDayStats(dateStr, includeUpcoming = true) {
   const d = parseDate(dateStr);
   const dow = d.getDay();
-  const classes = CLASSES.filter(c => {
+  const classes = getClasses().filter(c => {
     if (!c.days.includes(dow)) return false;
     if (c.endDate && dateStr > c.endDate) return false;
     if (!includeUpcoming && c.startDate && dateStr < c.startDate) return false;
@@ -1138,7 +1184,7 @@ function renderWeekStrip() {
   const grid = document.getElementById('weekGrid');
   grid.innerHTML = week.map(ds => {
     const dt = parseDate(ds);
-    const hasClass = CLASSES.some(c => c.days.includes(dt.getDay()) && (!c.endDate || ds <= c.endDate) && (showUpcoming || !c.startDate || ds >= c.startDate))
+    const hasClass = getClasses().some(c => c.days.includes(dt.getDay()) && (!c.endDate || ds <= c.endDate) && (showUpcoming || !c.startDate || ds >= c.startDate))
       || getSchedulesForDate(ds).length > 0;
     const cls = ['day-btn'];
     if (hasClass) cls.push('has-class');
@@ -1282,7 +1328,7 @@ function renderClassRoutines() {
       <div class="class-top">
         <div>
           <div class="class-name">${c.name}</div>
-          <div class="class-meta">${c.time} · ${c.subject}</div>
+          <div class="class-meta">${getClassTime(c, parseDate(selectedDate).getDay())} · ${c.subject}</div>
         </div>
         ${badge}
       </div>
@@ -1455,13 +1501,13 @@ function renderWeekly() {
   const ttEl = document.getElementById('timetableSummary');
   const weeklyCustom = getWeeklySchedules();
   ttEl.innerHTML = [1,2,3,4,5,6,0].map(dow => {
-    const dayClasses = CLASSES.filter(c => c.days.includes(dow));
+    const dayClasses = getClasses().filter(c => c.days.includes(dow));
     const dayWeekly = weeklyCustom.filter(s => Array.isArray(s.days) && s.days.includes(dow));
     if (!dayClasses.length && !dayWeekly.length) return '';
     return `<div style="display:flex; gap:10px; padding:8px 0; border-bottom:1px solid var(--border); font-size:13px;">
       <div style="width:26px; font-weight:800; color:var(--accent-text);">${DOW_NAMES[dow]}</div>
       <div style="flex:1; display:flex; flex-direction:column; gap:3px;">
-        ${dayClasses.map(c => `<div><strong>${c.name}</strong> <span style="color:var(--text-sub); font-family:'JetBrains Mono',monospace; font-size:12px;">${c.time}</span></div>`).join('')}
+        ${dayClasses.map(c => `<div><strong>${c.name}</strong> <span style="color:var(--text-sub); font-family:'JetBrains Mono',monospace; font-size:12px;">${getClassTime(c, dow)}</span></div>`).join('')}
         ${dayWeekly.map(s => `<div>🔁 <strong>${escapeHtml(s.title)}</strong> ${s.time ? `<span style="color:var(--text-sub); font-family:'JetBrains Mono',monospace; font-size:12px;">${escapeHtml(s.time)}</span>` : ''}</div>`).join('')}
       </div>
     </div>`;
@@ -1487,7 +1533,7 @@ function renderCalendar() {
     dt.setDate(gridStart.getDate() + i);
     const ds = fmtDate(dt);
     const inMonth = dt.getMonth() === calMonth;
-    const classes = CLASSES.filter(c => {
+    const classes = getClasses().filter(c => {
       if (!c.days.includes(dt.getDay())) return false;
       if (c.endDate && ds > c.endDate) return false;
       if (!showUpcoming && c.startDate && ds < c.startDate) return false;
@@ -1504,7 +1550,7 @@ function renderCalendar() {
 
     const pills = [];
     dls.forEach(d => pills.push(`<div class="cal-pill cal-pill-dl">${escapeHtml(d.title)}</div>`));
-    CLASSES.filter(c => c.startDate === ds).forEach(c => {
+    getClasses().filter(c => c.startDate === ds).forEach(c => {
       const shortName = c.name.replace('예비고1 ', '').replace('예비고2 ', '').replace('예비고3 ', '').replace('반', '');
       pills.push(`<div class="cal-pill cal-pill-soon">🚀 ${escapeHtml(shortName)} 개강</div>`);
     });
@@ -1571,7 +1617,7 @@ function renderCalendar() {
       <div class="phase-label">🏫 학원 수업 (${dayClasses.length})</div>
       ${dayClasses.map(c => {
         const up = c.startDate && selectedDate < c.startDate;
-        return `<div style="font-size:13.5px; padding:4px 0;">• <strong>${c.name}</strong> <span class="class-meta">${c.time}</span> ${up ? `<span class="badge badge-soon">${c.startDate.slice(5).replace('-','/')} 개강</span>` : ''}</div>`;
+        return `<div style="font-size:13.5px; padding:4px 0;">• <strong>${c.name}</strong> <span class="class-meta">${getClassTime(c, parseDate(selectedDate).getDay())}</span> ${up ? `<span class="badge badge-soon">${c.startDate.slice(5).replace('-','/')} 개강</span>` : ''}</div>`;
       }).join('')}
     </div>`);
   }
