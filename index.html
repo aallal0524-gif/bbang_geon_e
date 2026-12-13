@@ -1410,6 +1410,26 @@ function renderAll() {
     return;
   }
 
+  if (auth.role === 'parent' && auth.studentId) {
+    const stu = JSON.parse(localStorage.getItem(`stu:${auth.studentId}`) || 'null');
+    if (stu) {
+      teacherMain.style.display = 'none';
+      bottomNav.style.display = 'none';
+      if (authGate) authGate.style.display = 'none';
+      studentMain.style.display = 'block';
+      const sBtn = document.getElementById('settingsBtn'); if (sBtn) sBtn.style.display = 'none';
+      const cls = getClasses().find(c => c.id === stu.classId);
+      brandTitle.textContent = '빵돌이';
+      document.getElementById('headerDateSub').textContent = `${stu.name} 학부모님 · ${cls?.name || ''}`;
+      if (roleBtn) { roleBtn.style.display = 'inline-flex'; roleBtn.textContent = '🔒 로그아웃'; }
+      renderParentHome(stu);
+      return;
+    }
+    setAuthSession(null);
+    renderAll();
+    return;
+  }
+
   teacherMain.style.display = 'block';
   bottomNav.style.display = 'flex';
   studentMain.style.display = 'none';
@@ -4366,6 +4386,7 @@ function renderQuestionCard(q, stuMap, clsMap, isTeacher) {
         <div style="min-width:0; flex:1;">
           <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
             ${isTeacher ? `<strong style="font-size:15px;">${esc(stu.name)}</strong>` : ''}
+            ${q.senderRole === 'parent' ? '<span class="badge" style="background:#FEF3C7; color:#92400E;">👨‍👩‍👧 학부모</span>' : ''}
             ${cls.name ? `<span class="badge badge-primary">${esc(cls.name)}</span>` : ''}
             ${isAnswered
               ? `<span class="badge badge-green">답변 완료</span>`
@@ -4732,6 +4753,185 @@ function renderStudentHome(stu) {
   `;
 }
 
+function renderParentHome(stu) {
+  const classes = getClasses();
+  const clsMap = Object.fromEntries(classes.map(c => [c.id, c]));
+  const stuMap = { [stu.id]: stu };
+  const myClass = clsMap[stu.classId] || { name: '반 미배정', subject: '' };
+  const pNorm = normalizePhone(stu.parentPhone);
+  const siblingStudents = pNorm
+    ? getStudents().filter(s => s.name.trim() === stu.name.trim() && normalizePhone(s.parentPhone) === pNorm)
+    : [stu];
+
+  const st = getStudentPeriodStats(stu.id);
+  const allAttKeys = Object.keys(localStorage).filter(k => k.startsWith(`att:${stu.classId}:`)).sort().reverse();
+  const myAttRecords = [];
+  allAttKeys.forEach(k => {
+    const dt = k.split(':')[2];
+    const data = JSON.parse(localStorage.getItem(k) || '{}');
+    if (data[stu.id] && data[stu.id].status && data[stu.id].status !== 'unmarked') {
+      myAttRecords.push({ date: dt, ...data[stu.id] });
+    }
+  });
+  const attLabelMap = { present: ['출석', 'badge-green'], late: ['지각', 'badge-amber'], absent: ['결석', 'badge-red'], makeup: ['보강', 'badge-primary'] };
+
+  const parentQs = getQuestions()
+    .filter(q => q.studentId === stu.id && q.senderRole === 'parent')
+    .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+
+  const el = document.getElementById('studentMain');
+  el.innerHTML = `
+    ${siblingStudents.length > 1 ? `
+      <div class="card" style="padding:12px 14px; margin-bottom:12px;">
+        <div style="font-size:13px; font-weight:800; margin-bottom:8px;">🏫 수강 반 선택 (${siblingStudents.length}개)</div>
+        <div class="chips" style="margin-bottom:0;">
+          ${siblingStudents.map(s => {
+            const c = clsMap[s.classId] || { name: '반 미배정' };
+            const isCur = s.id === stu.id;
+            return `<button class="chip ${isCur ? 'active' : ''}" onclick="switchParentStudent('${esc(s.id)}')">${esc(c.name)}</button>`;
+          }).join('')}
+        </div>
+      </div>
+    ` : ''}
+
+    <div class="card" style="margin-bottom:12px;">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">👨‍👩‍👧 ${esc(stu.name)} 학생 현황</h2>
+          <div class="stu-meta">${esc(myClass.name)}${stu.school ? ` · ${esc(stu.school)}` : ''}</div>
+        </div>
+      </div>
+      <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:8px;">
+        <div class="stat-box" style="padding:10px;">
+          <div class="stat-label">출석률</div>
+          <div class="stat-val" style="font-size:20px; color:var(--primary);">${st.attTotal ? st.attRate + '%' : '-'}</div>
+          <div class="stu-meta">출석 ${st.attCounts.present} · 결석 ${st.attCounts.absent}</div>
+        </div>
+        <div class="stat-box" style="padding:10px;">
+          <div class="stat-label">과제 완료율</div>
+          <div class="stat-val" style="font-size:20px; color:var(--green);">${st.hwTotal ? st.hwRate + '%' : '-'}</div>
+          <div class="stu-meta">${st.hwCounts.done}/${st.hwTotal}</div>
+        </div>
+        <div class="stat-box" style="padding:10px;">
+          <div class="stat-label">미보강</div>
+          <div class="stat-val" style="font-size:20px; color:${st.pendingMakeups ? 'var(--red)' : 'var(--green)'};">${st.pendingMakeups}건</div>
+          <div class="stu-meta">전체 ${st.makeups.length}건</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:12px;">
+      <div class="card-head">
+        <h2 class="card-title">📅 최근 출결 내역</h2>
+      </div>
+      ${myAttRecords.length ? myAttRecords.slice(0, 10).map(r => {
+        const [lbl, bcls] = attLabelMap[r.status] || ['기타', 'badge-primary'];
+        return `<div class="list-row" style="display:flex; justify-content:space-between; align-items:center;">
+          <span><strong>${formatKorDate(r.date)}</strong>${r.memo ? ` <span class="stu-meta">· ${esc(r.memo)}</span>` : ''}</span>
+          <span class="badge ${bcls}">${lbl}</span>
+        </div>`;
+      }).join('') : '<div class="empty-state" style="padding:14px;">아직 출결 기록이 없어요.</div>'}
+    </div>
+
+    <div class="card" style="margin-bottom:12px;">
+      <div class="card-head">
+        <h2 class="card-title">🩹 보강 내역 <span class="badge ${st.pendingMakeups ? 'badge-red' : 'badge-green'}">${st.makeups.length}</span></h2>
+      </div>
+      ${st.makeups.length ? st.makeups.map(m => {
+        const progs = findProgressFor(m.date, m.classId);
+        const pTxt = progs.length ? progs.map(p => esc(p.unit)).join(' · ') : '진도 기록 없음';
+        const hws = findHomeworkFor(m.date, m.classId);
+        const hTxt = hws.length ? hws.map(h => esc(h.title)).join(' · ') : '';
+        return `<div class="list-row">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <strong>${formatKorDate(m.date)} 결석</strong>
+            ${m.done ? `<span class="badge badge-green">보강 완료${m.doneDate ? ` (${formatKorDate(m.doneDate)})` : ''}</span>` : '<span class="badge badge-red">미보강</span>'}
+          </div>
+          <div class="stu-meta" style="margin-top:4px;">놓친 진도: ${pTxt}</div>
+          ${hTxt ? `<div class="stu-meta" style="margin-top:2px;">놓친 과제: ${hTxt}</div>` : ''}
+        </div>`;
+      }).join('') : '<div class="empty-state" style="padding:14px;">보강 내역이 없어요.</div>'}
+    </div>
+
+    <div class="card" style="margin-bottom:12px;">
+      <div class="card-head">
+        <h2 class="card-title">📝 과제 제출 내역 <span class="badge badge-primary">${st.hws.length}</span></h2>
+      </div>
+      ${st.hws.length ? st.hws.map(h => {
+        const sub = getHwSub(h.id, stu.id);
+        const badge = sub.status === 'done'
+          ? '<span class="badge badge-green">완료</span>'
+          : (sub.status === 'incomplete' ? '<span class="badge badge-amber">미흡</span>' : '<span class="badge badge-red">미제출</span>');
+        return `<div class="list-row" style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+          <div style="min-width:0; flex:1;">
+            <div style="font-weight:700;">${esc(h.title)}</div>
+            <div class="stu-meta">마감 ${formatKorDate(h.dueDate)}${h.memo ? ` · ${esc(h.memo)}` : ''}</div>
+          </div>
+          ${badge}
+        </div>`;
+      }).join('') : '<div class="empty-state" style="padding:14px;">등록된 과제가 없어요.</div>'}
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2 class="card-title">💬 선생님께 질문하기</h2>
+      </div>
+      <textarea class="input" id="parentQuestionInput" rows="3" placeholder="수업, 과제, 보강 등 궁금한 점을 남겨 주시면 선생님이 답변해 드려요." style="margin-bottom:8px;"></textarea>
+      <button class="btn btn-primary btn-block" style="margin-bottom:12px;" onclick="submitParentQuestion('${esc(stu.id)}')">질문 보내기</button>
+      ${parentQs.length ? parentQs.map(q => renderQuestionCard(q, stuMap, clsMap, false)).join('') : '<div class="empty-state" style="padding:12px;">아직 남기신 질문이 없어요.</div>'}
+    </div>
+  `;
+}
+
+function switchParentStudent(studentId) {
+  const auth = getAuthSession() || {};
+  setAuthSession({ ...auth, role: 'parent', studentId });
+  renderAll();
+}
+
+function submitParentQuestion(studentId) {
+  const stu = JSON.parse(localStorage.getItem(`stu:${studentId}`) || 'null');
+  if (!stu) return;
+  const content = (document.getElementById('parentQuestionInput')?.value || '').trim();
+  if (!content) {
+    showToast('질문 내용을 입력해 주세요');
+    return;
+  }
+  const id = uid('q');
+  lsSet(`q:${id}`, {
+    id,
+    studentId: stu.id,
+    classId: stu.classId,
+    subject: '학부모 문의',
+    unit: '학부모님 질문',
+    bookInfo: '',
+    content,
+    images: [],
+    status: 'pending',
+    createdAt: Date.now(),
+    senderRole: 'parent'
+  });
+  showToast('선생님께 질문을 보냈어요');
+  renderAll();
+}
+
+function gateParentLogin() {
+  const name = (document.getElementById('gateParentStuName')?.value || '').trim();
+  const phone = normalizePhone(document.getElementById('gateParentPhone')?.value || '');
+  if (!name || phone.length < 9) {
+    showToast('학생 이름과 학부모 전화번호를 정확히 입력해 주세요');
+    return;
+  }
+  const matches = getStudents().filter(s => s.name.trim() === name && normalizePhone(s.parentPhone) === phone);
+  if (!matches.length) {
+    showToast('일치하는 학생·학부모 연락처가 없어요. 학생이 먼저 등록했는지 확인해 주세요.');
+    return;
+  }
+  setAuthSession({ role: 'parent', studentId: matches[0].id, parentPhone: phone, studentName: name });
+  showToast(`${matches[0].name} 학부모님으로 입장했어요`);
+  renderAll();
+}
+
 function renderAuthGate() {
   const gate = document.getElementById('authGate');
   if (!gate) return;
@@ -4776,6 +4976,20 @@ function renderAuthGate() {
       </div>
       <div class="stu-meta" style="margin-bottom:10px;">처음 입장할 때만 본인·학부모 연락처를 입력하면, 다음부턴 반 코드와 이름만으로 바로 입장돼요.</div>
       <button class="btn btn-primary btn-block" onclick="gateStudentJoin()">반 코드로 입장하기</button>
+    </div>
+
+    <div class="card" style="margin-top:12px;">
+      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
+        <span style="font-weight:800; font-size:15px;">👨‍👩‍👧 학부모 로그인</span>
+        <span class="stu-meta">출결·보강·과제 확인</span>
+      </div>
+      <div class="field" style="margin-bottom:8px;">
+        <input type="text" class="input" id="gateParentStuName" placeholder="학생 이름 입력">
+      </div>
+      <div class="field" style="margin-bottom:8px;">
+        <input type="tel" class="input" id="gateParentPhone" placeholder="학부모 전화번호 (010-0000-0000)" onkeydown="if(event.key==='Enter') gateParentLogin()">
+      </div>
+      <button class="btn btn-soft btn-block" onclick="gateParentLogin()">학부모로 입장하기</button>
     </div>
 
     <div class="card" style="margin-top:12px;">
@@ -5312,6 +5526,21 @@ function openNewHomeworkModal() {
 
 function openRoleSwitchModal() {
   const auth = getAuthSession();
+  if (auth && auth.role === 'parent') {
+    openModal(`
+      <div class="modal-head">
+        <h3 class="modal-title">👨‍👩‍👧 학부모 모드</h3>
+        <button class="btn btn-soft btn-sm" onclick="closeModal()">닫기</button>
+      </div>
+      <button class="btn btn-danger-soft btn-block" style="margin-bottom:10px;" onclick="logoutSession()">🔒 로그아웃 (초기 로그인 화면으로)</button>
+      <div class="field">
+        <label>선생님 화면 전환 (PIN)</label>
+        <input type="password" inputmode="numeric" class="input" id="mTeacherPinCheck" placeholder="선생님 4자리 PIN 입력">
+      </div>
+      <button class="btn btn-primary btn-block" onclick="verifyTeacherPin()">선생님으로 전환</button>
+    `);
+    return;
+  }
   if (auth && auth.role === 'student') {
     openModal(`
       <div class="modal-head">
