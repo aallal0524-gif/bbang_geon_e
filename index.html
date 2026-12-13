@@ -5738,52 +5738,48 @@ const DEFAULT_CURRICULUMS = {
   ]
 };
 
-function getCurriculum(classId) {
-  const saved = lsGet(`curr:${classId}`);
+function getCurriculumAll() {
+  const saved = lsGet('curr:all');
   if (Array.isArray(saved)) return saved;
-  return DEFAULT_CURRICULUMS[classId] ? JSON.parse(JSON.stringify(DEFAULT_CURRICULUMS[classId])) : [];
+  const c1 = lsGet('curr:c1') || DEFAULT_CURRICULUMS.c1 || [];
+  const c2 = lsGet('curr:c2') || DEFAULT_CURRICULUMS.c2 || [];
+  const c3 = lsGet('curr:c3') || DEFAULT_CURRICULUMS.c3 || [];
+  const merged = [
+    ...c1.map(i => ({ ...i, group: i.section || '통합과학1' })),
+    ...c2.map(i => ({ ...i, group: '물화생(일반)' })),
+    ...c3.map(i => ({ ...i, group: i.section || i.subject || '기타' }))
+  ];
+  return JSON.parse(JSON.stringify(merged));
 }
 
-function saveCurriculum(classId, items) {
-  lsSet(`curr:${classId}`, items);
+function saveCurriculumAll(items) {
+  lsSet('curr:all', items);
 }
 
-let _currModalClassId = 'c1';
-let _currModalSection = 'all';
+let _currModalGroup = '통합과학1';
 let _currEditItemId = null;
 
-function openCurriculumModal(cid, sec) {
-  const classes = getClasses();
-  if (cid) _currModalClassId = cid;
-  else if (!classes.some(c => c.id === _currModalClassId)) _currModalClassId = classes[0]?.id || 'c1';
-  if (sec !== undefined) _currModalSection = sec;
-  else _currModalSection = 'all';
+function openCurriculumModal(grp) {
+  const items = getCurriculumAll();
+  const groups = [...new Set(items.map(i => i.group).filter(Boolean))];
+  if (grp) _currModalGroup = grp;
+  else if (!groups.includes(_currModalGroup)) _currModalGroup = groups[0] || '통합과학1';
   _currEditItemId = null;
 
-  const items = getCurriculum(_currModalClassId);
-  const sections = [...new Set(items.map(i => i.section).filter(Boolean))];
-  if (_currModalSection !== 'all' && !sections.includes(_currModalSection)) _currModalSection = 'all';
-
-  const filtered = _currModalSection === 'all' ? items : items.filter(i => i.section === _currModalSection);
+  const filtered = items.filter(i => i.group === _currModalGroup);
   const doneCnt = filtered.filter(i => i.done).length;
 
-  const classChips = classes.map(c =>
-    `<button class="chip ${_currModalClassId === c.id ? 'active' : ''}" onclick="openCurriculumModal('${esc(c.id)}','all')">${esc(c.name)}</button>`
+  const groupChips = groups.map(g =>
+    `<button class="chip ${_currModalGroup === g ? 'active' : ''}" onclick="openCurriculumModal('${esc(g)}')">${esc(g)}</button>`
   ).join('');
-
-  const secChips = sections.length > 1 ? `
-    <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;">
-      <button class="chip ${_currModalSection === 'all' ? 'active' : ''}" onclick="openCurriculumModal('${esc(_currModalClassId)}','all')">전체 (${items.length})</button>
-      ${sections.map(s => `<button class="chip ${_currModalSection === s ? 'active' : ''}" onclick="openCurriculumModal('${esc(_currModalClassId)}','${esc(s)}')">${esc(s)}</button>`).join('')}
-    </div>` : '';
 
   const rowsHtml = filtered.length ? filtered.map(item => `
     <div style="display:flex; align-items:flex-start; gap:8px; padding:10px; border:1px solid var(--border); border-radius:12px; background:${item.done ? 'var(--bg-soft)' : '#fff'}; margin-bottom:8px; opacity:${item.done ? '0.68' : '1'};">
-      <button type="button" onclick="toggleCurrDone('${esc(_currModalClassId)}','${esc(item.id)}')" style="width:22px; height:22px; border-radius:6px; border:2px solid ${item.done ? 'var(--green)' : 'var(--border)'}; background:${item.done ? 'var(--green)' : '#fff'}; color:#fff; font-weight:800; font-size:12px; flex-shrink:0; margin-top:2px; cursor:pointer;">${item.done ? '✓' : ''}</button>
+      <button type="button" onclick="toggleCurrDone('${esc(item.id)}')" style="width:22px; height:22px; border-radius:6px; border:2px solid ${item.done ? 'var(--green)' : 'var(--border)'}; background:${item.done ? 'var(--green)' : '#fff'}; color:#fff; font-weight:800; font-size:12px; flex-shrink:0; margin-top:2px; cursor:pointer;">${item.done ? '✓' : ''}</button>
       <div style="flex:1; min-width:0;">
         <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:3px;">
           <span class="badge badge-info" style="font-size:11px;">${esc(item.week || '주차 미정')}</span>
-          ${item.subject ? `<span class="badge" style="background:var(--bg-soft); color:var(--text-sub); font-size:11px;">${esc(item.subject)}</span>` : ''}
+          ${item.subject && item.subject !== item.group ? `<span class="badge" style="background:var(--bg-soft); color:var(--text-sub); font-size:11px;">${esc(item.subject)}</span>` : ''}
           ${item.note ? `<span class="badge" style="background:#fef3c7; color:#b45309; font-size:11px;">${esc(item.note)}</span>` : ''}
         </div>
         <div style="font-size:13.5px; font-weight:600; line-height:1.5; ${item.done ? 'text-decoration:line-through;' : ''}">${esc((item.title || '').replace(/([0-9])\.\s+/g, '$1 ')).replace(/\s+\/\s+/g, '<br>').replace(/\n/g, '<br>')}</div>
@@ -5797,11 +5793,10 @@ function openCurriculumModal(cid, sec) {
 
   openModal(`
     <div class="modal-head">
-      <h3 class="modal-title">📋 내 진도표 (강사용)</h3>
+      <h3 class="modal-title">📋 과목별 진도표 (강사용)</h3>
       <button class="modal-close" onclick="closeModal()">✕</button>
     </div>
-    <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;">${classChips}</div>
-    ${secChips}
+    <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;">${groupChips}</div>
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; font-size:12.5px; color:var(--text-sub); font-weight:700;">
       <span>진행률: ${doneCnt} / ${filtered.length} 완료</span>
       <button type="button" class="btn btn-primary btn-sm" onclick="toggleCurrAddForm()">+ 항목 추가</button>
@@ -5809,9 +5804,9 @@ function openCurriculumModal(cid, sec) {
     <div id="currFormBox" style="display:none; background:var(--bg-soft); border:1px solid var(--border); border-radius:12px; padding:10px; margin-bottom:12px;">
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:6px;">
         <input class="input" id="currWeekInp" placeholder="주차 (예: 2주차)">
-        <input class="input" id="currSubjInp" placeholder="과목/교시 (예: 3교시 · 생명)">
+        <input class="input" id="currSubjInp" placeholder="세부 과목/교시 (선택)">
       </div>
-      <input class="input" id="currSecInp" placeholder="구분/교재 (예: 통합과학1, 생명과학)" style="margin-bottom:6px;">
+      <input class="input" id="currSecInp" placeholder="과목 탭 이름 (예: 통합과학1)" style="margin-bottom:6px;">
       <textarea class="input" id="currTitleInp" rows="2" placeholder="단원 및 진도 내용 (줄바꿈 가능)" style="margin-bottom:6px; resize:vertical;"></textarea>
       <div style="display:flex; gap:6px;">
         <input class="input" id="currNoteInp" placeholder="메모 (선택)">
@@ -5831,14 +5826,14 @@ function toggleCurrAddForm() {
     _currEditItemId = null;
     document.getElementById('currWeekInp').value = '';
     document.getElementById('currSubjInp').value = '';
-    document.getElementById('currSecInp').value = _currModalSection === 'all' ? '' : _currModalSection;
+    document.getElementById('currSecInp').value = _currModalGroup || '';
     document.getElementById('currTitleInp').value = '';
     document.getElementById('currNoteInp').value = '';
   }
 }
 
 function editCurrItem(itemId) {
-  const items = getCurriculum(_currModalClassId);
+  const items = getCurriculumAll();
   const item = items.find(x => x.id === itemId);
   if (!item) return;
   _currEditItemId = itemId;
@@ -5846,7 +5841,7 @@ function editCurrItem(itemId) {
   if (box) box.style.display = 'block';
   document.getElementById('currWeekInp').value = item.week || '';
   document.getElementById('currSubjInp').value = item.subject || '';
-  document.getElementById('currSecInp').value = item.section || '';
+  document.getElementById('currSecInp').value = item.group || '';
   document.getElementById('currTitleInp').value = (item.title || '').replace(/([0-9])\.\s+/g, '$1 ').replace(/\s+\/\s+/g, '\n');
   document.getElementById('currNoteInp').value = item.note || '';
   document.getElementById('currTitleInp').focus();
@@ -5855,35 +5850,35 @@ function editCurrItem(itemId) {
 function saveCurrForm() {
   const week = document.getElementById('currWeekInp').value.trim() || '주차 미정';
   const subject = document.getElementById('currSubjInp').value.trim();
-  const section = document.getElementById('currSecInp').value.trim() || subject || '일반';
+  const group = document.getElementById('currSecInp').value.trim() || _currModalGroup || '일반';
   const title = document.getElementById('currTitleInp').value.trim();
   const note = document.getElementById('currNoteInp').value.trim();
   if (!title) return showToast('진도 내용을 입력해 주세요');
-  const items = getCurriculum(_currModalClassId);
+  const items = getCurriculumAll();
   if (_currEditItemId) {
     const idx = items.findIndex(x => x.id === _currEditItemId);
-    if (idx >= 0) items[idx] = { ...items[idx], week, subject, section, title, note };
+    if (idx >= 0) items[idx] = { ...items[idx], group, week, subject, title, note };
   } else {
-    items.push({ id: 'cu_' + Date.now(), section, week, subject, title, note, done: false });
+    items.push({ id: 'cu_' + Date.now(), group, week, subject, title, note, done: false });
   }
-  saveCurriculum(_currModalClassId, items);
-  openCurriculumModal(_currModalClassId, _currModalSection);
+  saveCurriculumAll(items);
+  openCurriculumModal(group);
 }
 
-function toggleCurrDone(cid, itemId) {
-  const items = getCurriculum(cid);
+function toggleCurrDone(itemId) {
+  const items = getCurriculumAll();
   const t = items.find(x => x.id === itemId);
   if (t) {
     t.done = !t.done;
-    saveCurriculum(cid, items);
+    saveCurriculumAll(items);
   }
-  openCurriculumModal(cid, _currModalSection);
+  openCurriculumModal(_currModalGroup);
 }
 
 function deleteCurrItem(itemId) {
-  const items = getCurriculum(_currModalClassId).filter(x => x.id !== itemId);
-  saveCurriculum(_currModalClassId, items);
-  openCurriculumModal(_currModalClassId, _currModalSection);
+  const items = getCurriculumAll().filter(x => x.id !== itemId);
+  saveCurriculumAll(items);
+  openCurriculumModal(_currModalGroup);
 }
 
 document.addEventListener('gesturestart', e => e.preventDefault(), { passive: false });
