@@ -1303,7 +1303,8 @@ function renderPersonalTodos() {
     listEl.innerHTML = todos.map((t, idx) => `
       <div class="check-item ${t.done ? 'done' : ''}" data-idx="${idx}">
         <div class="checkbox">${t.done ? '✓' : ''}</div>
-        <div class="check-text">${escapeHtml(t.text)}</div>
+        <div class="check-text">${t.carried ? '<span class="badge badge-soon" style="margin-right:4px;">이월</span>' : ''}${escapeHtml(t.text)}</div>
+        ${!t.done ? `<button class="del-btn" data-defer="${idx}" title="다음 날로 미루기">→</button>` : ''}
         <button class="del-btn" data-del="${idx}" title="삭제">✕</button>
       </div>
     `).join('');
@@ -1311,7 +1312,7 @@ function renderPersonalTodos() {
 
   listEl.querySelectorAll('.check-item').forEach(el => {
     el.addEventListener('click', e => {
-      if (e.target.dataset.del !== undefined) return;
+      if (e.target.dataset.del !== undefined || e.target.dataset.defer !== undefined) return;
       const idx = Number(el.dataset.idx);
       const next = getTodos(selectedDate);
       if (next[idx]) {
@@ -1319,6 +1320,25 @@ function renderPersonalTodos() {
         saveTodos(selectedDate, next);
         renderAll();
       }
+    });
+  });
+
+  listEl.querySelectorAll('[data-defer]').forEach(btn => {
+    btn.addEventListener('click', e => {
+      e.stopPropagation();
+      const idx = Number(btn.dataset.defer);
+      const curList = getTodos(selectedDate);
+      const item = curList[idx];
+      if (!item) return;
+      curList.splice(idx, 1);
+      saveTodos(selectedDate, curList);
+      const nextDt = parseDate(selectedDate);
+      nextDt.setDate(nextDt.getDate() + 1);
+      const nextStr = fmtDate(nextDt);
+      const nextList = getTodos(nextStr);
+      nextList.push({ text: item.text, done: false, carried: true });
+      saveTodos(nextStr, nextList);
+      renderAll();
     });
   });
 
@@ -1552,6 +1572,29 @@ function renderCalendar() {
     : `<div class="empty-state" style="padding:14px 6px;">이 날은 등록된 수업이나 일정이 없어요.</div>`;
 }
 
+function carryOverPastTodos() {
+  const tStr = todayStr();
+  const todayDt = parseDate(tStr);
+  const moved = [];
+  for (let i = 30; i >= 1; i--) {
+    const d = new Date(todayDt);
+    d.setDate(todayDt.getDate() - i);
+    const ds = fmtDate(d);
+    const list = getTodos(ds);
+    if (!list.length) continue;
+    const undone = list.filter(t => !t.done);
+    if (!undone.length) continue;
+    const keptDone = list.filter(t => t.done);
+    if (keptDone.length) saveTodos(ds, keptDone);
+    else lsDel(`todos:${ds}`);
+    undone.forEach(t => moved.push({ text: t.text, done: false, carried: true }));
+  }
+  if (moved.length) {
+    const todayList = getTodos(tStr);
+    saveTodos(tStr, [...moved, ...todayList]);
+  }
+}
+
 function renderAll() {
   renderWeekStrip();
   renderSummary();
@@ -1742,6 +1785,8 @@ document.getElementById('syncBtn').addEventListener('click', () => syncFromCloud
 (async function boot() {
   renderAll();
   await syncFromCloud();
+  carryOverPastTodos();
+  renderAll();
   setInterval(() => { if (!document.hidden) syncFromCloud(); }, 15000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) syncFromCloud(); });
 })();
