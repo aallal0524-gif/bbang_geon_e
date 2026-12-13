@@ -2402,6 +2402,21 @@ function setAttendance(studentId, status) {
       });
     }
     showToast('결석 처리 · 놓친 수업에 자동 추가됐어요');
+  } else if (status === 'makeup') {
+    const existingRaw = localStorage.getItem(mkKey);
+    const existing = existingRaw ? JSON.parse(existingRaw) : null;
+    lsSet(mkKey, {
+      ...(existing || {}),
+      id: `${state.attDate}:${state.attClassId}:${studentId}`,
+      date: state.attDate,
+      classId: state.attClassId,
+      studentId,
+      reason: existing?.reason || '보강 출석',
+      done: true,
+      doneDate: existing?.doneDate || state.attDate,
+      makeupType: existing?.makeupType || 'inperson'
+    });
+    showToast('보강 완료 내역에 기록했어요');
   } else {
     const existing = localStorage.getItem(mkKey);
     if (existing) {
@@ -3824,12 +3839,13 @@ function renderStudents() {
     const s = g.primary;
     const members = g.members;
     const classNamesText = members.map(m => (clsMap[m.classId] || { name: '반 미배정' }).name).join(' · ');
-    let hwDone = 0, hwTotal = 0, pendingMakeups = 0;
+    let hwDone = 0, hwTotal = 0, pendingMakeups = 0, totalMakeups = 0;
     members.forEach(m => {
       const st = computeStudentStats(m, 'all');
       hwDone += st.hwCounts.done;
       hwTotal += st.hwTotal;
       pendingMakeups += st.pendingMakeups;
+      totalMakeups += st.makeups.length;
     });
     const hwRate = hwTotal ? Math.round((hwDone / hwTotal) * 100) : 0;
     const ended = members.every(m => isStudentEnded(m));
@@ -3848,7 +3864,7 @@ function renderStudents() {
           </div>
           <div style="display:flex; gap:5px; align-items:center; flex-wrap:wrap; justify-content:flex-end;">
             <span class="badge badge-primary">과제 ${hwTotal ? hwRate + '%' : '-'}</span>
-            ${pendingMakeups ? `<span class="badge badge-red">미보강 ${pendingMakeups}</span>` : '<span class="badge badge-green">보강 없음</span>'}
+            ${pendingMakeups ? `<span class="badge badge-red">미보강 ${pendingMakeups}</span>` : (totalMakeups ? `<span class="badge badge-green">보강 완료 ${totalMakeups}</span>` : '<span class="badge badge-green">보강 없음</span>')}
           </div>
         </div>
       </div>
