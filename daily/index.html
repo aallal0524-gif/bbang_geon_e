@@ -659,6 +659,10 @@
   .cal-pill-soon { background: var(--amber-soft); color: var(--amber); }
   .cal-pill-sched { background: var(--green-soft); color: var(--green); }
   .cal-pill-dl { background: var(--rose-soft); color: var(--rose); }
+  .cal-pill-todo { background: #ede9fe; color: #6d28d9; }
+  @media (prefers-color-scheme: dark) {
+    .cal-pill-todo { background: rgba(167, 139, 250, 0.18); color: #c4b5fd; }
+  }
   .cal-more {
     font-size: 9.5px;
     color: var(--text-sub);
@@ -688,6 +692,7 @@
   .cal-dot-class { background: var(--accent); }
   .cal-dot-sched { background: var(--green); }
   .cal-dot-dl { background: var(--rose); }
+  .cal-dot-todo { background: #8b5cf6; }
 </style>
 </head>
 <body>
@@ -802,6 +807,7 @@
       <div class="cal-legend">
         <span><i class="cal-dot cal-dot-class"></i> 학원 수업</span>
         <span><i class="cal-dot cal-dot-sched"></i> 개인·반복 일정</span>
+        <span><i class="cal-dot cal-dot-todo"></i> 할 일·인강</span>
         <span><i class="cal-dot cal-dot-dl"></i> 마감 알림</span>
       </div>
     </div>
@@ -1488,6 +1494,7 @@ function renderCalendar() {
       return true;
     });
     const scheds = getSchedulesForDate(ds);
+    const todos = getTodos(ds);
     const dls = deadlines.filter(d => d.due === ds);
 
     const cls = ['cal-cell'];
@@ -1507,6 +1514,25 @@ function renderCalendar() {
       pills.push(`<div class="cal-pill ${up ? 'cal-pill-soon' : 'cal-pill-class'}">${escapeHtml(shortName)}</div>`);
     });
     scheds.forEach(s => pills.push(`<div class="cal-pill cal-pill-sched">${escapeHtml(s.title)}</div>`));
+    if (todos.length) {
+      const doneCnt = todos.filter(t => t.done).length;
+      const allDone = doneCnt === todos.length;
+      const subjCounts = {};
+      todos.forEach(t => {
+        const m = t.text.match(/^(대수|도형|공수1|공수2)\s/);
+        if (m) subjCounts[m[1]] = (subjCounts[m[1]] || 0) + 1;
+      });
+      const subjKeys = Object.keys(subjCounts);
+      let label = `할일 ${doneCnt}/${todos.length}`;
+      if (subjKeys.length) {
+        label = allDone
+          ? `✅ ${todos.length}강`
+          : `${subjKeys.join('·')} (${todos.length - doneCnt})`;
+      } else if (allDone) {
+        label = `✅ ${todos.length}개`;
+      }
+      pills.push(`<div class="cal-pill ${allDone ? 'cal-pill-sched' : 'cal-pill-todo'}">${escapeHtml(label)}</div>`);
+    }
 
     const maxShow = 3;
     const shown = pills.slice(0, maxShow).join('');
