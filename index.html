@@ -1790,7 +1790,11 @@ function saveStudentScores(stuId, list) {
 function renderHome() {
   const classes = getClasses();
   const students = getStudents();
-  const makeups = getMakeups();
+  const stuById = Object.fromEntries(students.map(s => [s.id, s]));
+  const makeups = getMakeups().filter(m => {
+    const s = stuById[m.studentId];
+    return !s || isStudentActiveOn(s, m.date);
+  });
   const pending = makeups.filter(m => !m.done);
   const completed = makeups.filter(m => m.done);
   const questions = getQuestions();
@@ -3740,7 +3744,7 @@ function computeStudentStats(stu, periodDays) {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   })();
 
-  const atts = getStudentAttendances(stu.id).filter(a => !cutoff || a.date >= cutoff);
+  const atts = getStudentAttendances(stu.id).filter(a => isStudentActiveOn(stu, a.date) && (!cutoff || a.date >= cutoff));
   let attCounts = { present: 0, late: 0, absent: 0, makeup: 0 };
   atts.forEach(a => { if (attCounts[a.status] !== undefined) attCounts[a.status] += 1; });
   const attTotal = attCounts.present + attCounts.late + attCounts.absent + attCounts.makeup;
@@ -3756,7 +3760,7 @@ function computeStudentStats(stu, periodDays) {
   const hwTotal = hws.length;
   const hwRate = hwTotal ? Math.round((hwCounts.done / hwTotal) * 100) : 100;
 
-  const makeups = getMakeups().filter(m => m.studentId === stu.id && (!cutoff || m.date >= cutoff));
+  const makeups = getMakeups().filter(m => m.studentId === stu.id && isStudentActiveOn(stu, m.date) && (!cutoff || m.date >= cutoff));
   const pendingMakeups = makeups.filter(m => !m.done).length;
 
   return { attCounts, attTotal, attRate, hws, hwCounts, hwTotal, hwRate, makeups, pendingMakeups };
@@ -4500,7 +4504,7 @@ function openStudentDetail(id) {
     }).join('') : '<div class="empty-state" style="padding:14px;">놓친 수업이 없어요.</div>'}
     <h4 style="margin:12px 0 8px; font-size:14px;">📅 출결 이력</h4>
     ${(() => {
-      const attList = getStudentAttendances(id).slice().sort((a, b) => b.date.localeCompare(a.date));
+      const attList = getStudentAttendances(id).filter(a => isStudentActiveOn(stu, a.date)).slice().sort((a, b) => b.date.localeCompare(a.date));
       if (!attList.length) return '<div class="empty-state" style="padding:12px;">아직 출결 기록이 없어요.</div>';
       const labelMap = { present: ['출석', 'badge-green'], absent: ['결석', 'badge-red'], late: ['지각', 'badge-amber'], makeup: ['보강', 'badge-purple'] };
       return attList.map(a => {
@@ -4686,7 +4690,7 @@ function renderStudentHome(stu) {
     return itemDate <= cutoffDate;
   };
 
-  const myMakeups = getMakeups().filter(m => m.studentId === stu.id && !m.done && canViewByEndDate(m.date));
+  const myMakeups = getMakeups().filter(m => m.studentId === stu.id && !m.done && isStudentActiveOn(stu, m.date) && canViewByEndDate(m.date));
   const myHomeworks = getHomeworks().filter(h => h.classId === stu.classId && canViewByEndDate(h.dueDate || h.date));
   const myReviewProgs = [
     ...getReviewLibraryList().filter(r => (r.classId === 'all' || r.classId === stu.classId) && canViewByEndDate(r.date)).map(r => {
@@ -4995,7 +4999,7 @@ function renderParentHome(stu) {
 
   const st = computeStudentStats(stu, 'all');
   const myAttRecords = getStudentAttendances(stu.id)
-    .filter(a => a && a.status && a.status !== 'none' && a.status !== 'unmarked');
+    .filter(a => a && a.status && a.status !== 'none' && a.status !== 'unmarked' && isStudentActiveOn(stu, a.date));
   const attLabelMap = { present: ['출석', 'badge-green'], late: ['지각', 'badge-amber'], absent: ['결석', 'badge-red'], makeup: ['보강', 'badge-primary'] };
 
   const parentQs = getQuestions()
