@@ -1,0 +1,1423 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>빵거니 일상업무</title>
+<style>
+  :root {
+    --bg: #f4f7fb;
+    --surface: #ffffff;
+    --surface-2: #f8fafc;
+    --text: #0f172a;
+    --text-sub: #64748b;
+    --border: #e2e8f0;
+    --accent: #0ea5e9;
+    --accent-soft: #e0f2fe;
+    --accent-text: #0369a1;
+    --green: #10b981;
+    --green-soft: #d1fae5;
+    --amber: #f59e0b;
+    --amber-soft: #fef3c7;
+    --rose: #f43f5e;
+    --rose-soft: #ffe4e6;
+    --shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0b1120;
+      --surface: #151e31;
+      --surface-2: #1c2841;
+      --text: #f1f5f9;
+      --text-sub: #94a3b8;
+      --border: #26344d;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.16);
+      --accent-text: #7dd3fc;
+      --green: #34d399;
+      --green-soft: rgba(52, 211, 153, 0.16);
+      --amber: #fbbf24;
+      --amber-soft: rgba(251, 191, 36, 0.16);
+      --rose: #fb7185;
+      --rose-soft: rgba(251, 113, 133, 0.16);
+      --shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+    }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: 15px;
+    line-height: 1.45;
+    min-height: 100%;
+  }
+  .app {
+    max-width: 920px;
+    margin: 0 auto;
+    padding: 16px 16px calc(86px + env(safe-area-inset-bottom));
+  }
+  /* Header */
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .brand-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+    background: var(--accent-soft);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    flex-shrink: 0;
+  }
+  .brand h1 {
+    margin: 0;
+    font-family: 'Jua', 'Pretendard', sans-serif;
+    font-size: 21px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+  .brand p {
+    margin: 0;
+    font-size: 12px;
+    color: var(--text-sub);
+  }
+  .today-pill {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    border-radius: 999px;
+    padding: 6px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  /* Week strip */
+  .week-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 12px;
+    box-shadow: var(--shadow);
+    margin-bottom: 14px;
+  }
+  .week-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+  .date-title {
+    font-weight: 700;
+    font-size: 15px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .nav-arrows {
+    display: flex;
+    gap: 6px;
+  }
+  .icon-btn {
+    width: 30px;
+    height: 30px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    font-size: 14px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .week-grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .day-btn {
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text);
+    border-radius: 12px;
+    padding: 7px 2px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    cursor: pointer;
+    position: relative;
+  }
+  .day-btn .dow { font-size: 11px; color: var(--text-sub); }
+  .day-btn .dom {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .day-btn .dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--accent);
+    opacity: 0;
+  }
+  .day-btn.has-class .dot { opacity: 1; }
+  .day-btn.is-today { border-color: var(--accent); }
+  .day-btn.active {
+    background: var(--accent);
+    color: #fff;
+  }
+  .day-btn.active .dow { color: rgba(255,255,255,0.85); }
+  .day-btn.active .dot { background: #fff; }
+
+  /* Progress summary */
+  .summary-bar {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 12px 14px;
+    margin-bottom: 14px;
+    box-shadow: var(--shadow);
+  }
+  .summary-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .summary-pct {
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--accent-text);
+  }
+  .track {
+    height: 8px;
+    border-radius: 999px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    overflow: hidden;
+  }
+  .fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--green));
+    border-radius: 999px;
+    transition: width 0.25s ease;
+  }
+
+  /* Layout grid on wide screens */
+  .wide-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  @media (min-width: 740px) {
+    .wide-grid {
+      grid-template-columns: 1.15fr 0.85fr;
+      align-items: start;
+    }
+  }
+
+  /* Cards */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 14px;
+    box-shadow: var(--shadow);
+  }
+  .card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .card-title {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .toggle-chip {
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text-sub);
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .toggle-chip.on {
+    background: var(--accent-soft);
+    color: var(--accent-text);
+    border-color: var(--accent);
+  }
+
+  /* Class routine block */
+  .class-box {
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    border-radius: 14px;
+    padding: 11px 12px;
+    margin-bottom: 10px;
+  }
+  .class-box:last-child { margin-bottom: 0; }
+  .class-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .class-name {
+    font-weight: 700;
+    font-size: 14px;
+  }
+  .class-meta {
+    font-size: 12px;
+    color: var(--text-sub);
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .badge-live { background: var(--green-soft); color: var(--green); }
+  .badge-soon { background: var(--amber-soft); color: var(--amber); }
+  .badge-urgent { background: var(--rose-soft); color: var(--rose); }
+  .badge-info { background: var(--accent-soft); color: var(--accent-text); }
+
+  .phase-label {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-sub);
+    margin: 6px 0 4px;
+  }
+  .check-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: 11px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    margin-bottom: 6px;
+    cursor: pointer;
+    transition: transform 0.1s ease, opacity 0.15s ease;
+  }
+  .check-item:active { transform: scale(0.99); }
+  .check-item.done { opacity: 0.62; }
+  .check-item.done .check-text { text-decoration: line-through; }
+  .checkbox {
+    width: 20px;
+    height: 20px;
+    border-radius: 6px;
+    border: 2px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-size: 12px;
+    font-weight: 800;
+    color: #fff;
+    transition: all 0.15s ease;
+  }
+  .check-item.done .checkbox {
+    background: var(--green);
+    border-color: var(--green);
+  }
+  .check-text {
+    flex: 1;
+    font-size: 13.5px;
+    min-width: 0;
+    word-break: keep-all;
+  }
+  .del-btn {
+    border: none;
+    background: transparent;
+    color: var(--text-sub);
+    font-size: 14px;
+    padding: 2px 6px;
+    cursor: pointer;
+  }
+
+  /* Add row */
+  .add-row {
+    display: flex;
+    gap: 6px;
+    margin-top: 8px;
+  }
+  .input, .select, .textarea {
+    width: 100%;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    border-radius: 11px;
+    padding: 9px 11px;
+    font-size: 16px;
+    font-family: inherit;
+    outline: none;
+  }
+  .input:focus, .textarea:focus { border-color: var(--accent); }
+  .btn {
+    border: none;
+    background: var(--accent);
+    color: #fff;
+    border-radius: 11px;
+    padding: 9px 14px;
+    font-size: 13.5px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .btn-ghost {
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    border-radius: 10px;
+    padding: 6px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  /* Deadlines */
+  .deadline-card {
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    border-radius: 14px;
+    padding: 12px;
+    margin-bottom: 10px;
+  }
+  .deadline-card.done { opacity: 0.58; }
+  .deadline-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+  .deadline-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-top: 8px;
+  }
+
+  /* Weekly report */
+  .stat-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .stat-box {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 10px;
+    text-align: center;
+  }
+  .stat-val {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 18px;
+    font-weight: 800;
+    color: var(--accent-text);
+  }
+  .stat-lbl {
+    font-size: 11px;
+    color: var(--text-sub);
+    margin-top: 2px;
+  }
+  .chart-bars {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 8px;
+    align-items: end;
+    height: 130px;
+    padding: 10px 4px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .bar-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    height: 100%;
+    justify-content: flex-end;
+    gap: 4px;
+  }
+  .bar-pct {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--text-sub);
+  }
+  .bar-rect {
+    width: 100%;
+    max-width: 28px;
+    border-radius: 7px 7px 2px 2px;
+    background: linear-gradient(180deg, var(--accent), var(--green));
+    min-height: 4px;
+    transition: height 0.3s ease;
+  }
+  .bar-day {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 6px 0 0;
+    text-align: center;
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 20px 10px;
+    color: var(--text-sub);
+    font-size: 13.5px;
+  }
+
+  /* Bottom tab bar */
+  .tabbar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    z-index: 50;
+  }
+  .tab-btn {
+    flex: 1;
+    max-width: 180px;
+    border: none;
+    background: transparent;
+    color: var(--text-sub);
+    border-radius: 12px;
+    padding: 7px 8px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+  }
+  .tab-btn.active {
+    background: var(--accent-soft);
+    color: var(--accent-text);
+  }
+  .tab-ico { font-size: 17px; }
+  .hidden { display: none !important; }
+
+  /* Schedule chips & form */
+  .dow-picker {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 4px;
+    margin: 6px 0;
+  }
+  .dow-chip {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-sub);
+    border-radius: 9px;
+    padding: 6px 0;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    text-align: center;
+  }
+  .dow-chip.on {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+  }
+  .sched-form {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 13px;
+    padding: 10px;
+    margin-bottom: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .sched-time {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--accent-text);
+    background: var(--accent-soft);
+    padding: 2px 7px;
+    border-radius: 7px;
+    white-space: nowrap;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="header">
+    <div class="brand">
+      <div class="brand-icon">📋</div>
+      <div>
+        <h1>빵거니 일상업무</h1>
+        <p id="headerSub">학원 루틴 · 개인 할 일 · 마감 알림</p>
+      </div>
+    </div>
+    <div style="display:flex; gap:6px; align-items:center;"><button class="today-pill" id="syncBtn" title="클라우드 동기화">☁️</button><button class="today-pill" id="goTodayBtn">오늘로</button></div>
+  </header>
+
+  <!-- View: Today -->
+  <section id="viewToday">
+    <div class="week-card">
+      <div class="week-top">
+        <div class="date-title" id="selectedDateLabel">-</div>
+        <div class="nav-arrows">
+          <button class="icon-btn" id="prevWeekBtn" aria-label="이전 주">‹</button>
+          <button class="icon-btn" id="nextWeekBtn" aria-label="다음 주">›</button>
+        </div>
+      </div>
+      <div class="week-grid" id="weekGrid"></div>
+    </div>
+
+    <div class="summary-bar">
+      <div class="summary-row">
+        <span id="summaryLabel">오늘 진행률</span>
+        <span class="summary-pct" id="summaryPct">0 / 0 (0%)</span>
+      </div>
+      <div class="track"><div class="fill" id="summaryFill" style="width:0%"></div></div>
+    </div>
+
+    <div class="wide-grid">
+      <div style="display:flex; flex-direction:column; gap:14px;">
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title">🗓️ 오늘의 일정 · 스케줄</h2>
+            <button class="toggle-chip on" id="toggleSchedFormBtn">+ 일정 추가</button>
+          </div>
+          <div class="sched-form hidden" id="schedForm">
+            <input class="input" id="schedTitleInput" type="text" placeholder="일정 이름 (예: 학부모 상담, 헬스, 보충)" />
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+              <input class="input" id="schedTimeInput" type="text" placeholder="시간 (예: 14:00)" />
+              <select class="select" id="schedRepeatSelect">
+                <option value="once">이 날만 (일회성)</option>
+                <option value="weekly">매주 반복</option>
+              </select>
+            </div>
+            <div id="schedDowWrap" class="hidden">
+              <div style="font-size:11.5px; color:var(--text-sub); font-weight:600;">반복 요일 선택</div>
+              <div class="dow-picker" id="schedDowPicker"></div>
+            </div>
+            <div style="display:flex; gap:6px;">
+              <input class="input" id="schedNoteInput" type="text" placeholder="메모 (선택)" />
+              <button class="btn" id="saveSchedBtn">저장</button>
+            </div>
+          </div>
+          <div id="scheduleList"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title">🏫 오늘의 학원 루틴</h2>
+            <button class="toggle-chip" id="toggleUpcomingBtn">개강 전 반 포함</button>
+          </div>
+          <div id="classRoutineList"></div>
+        </div>
+      </div>
+
+      <div style="display:flex; flex-direction:column; gap:14px;">
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title">📝 개인 할 일</h2>
+          </div>
+          <div id="personalTodoList"></div>
+          <div class="add-row">
+            <input class="input" id="newTodoInput" type="text" placeholder="오늘 할 일 추가..." />
+            <button class="btn" id="addTodoBtn">추가</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title">🗒️ 오늘의 메모</h2>
+          </div>
+          <textarea class="textarea" id="dailyMemo" rows="3" placeholder="수업 특이사항, 챙길 물건, 떠오른 생각 등을 적어 두세요."></textarea>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- View: Deadlines -->
+  <section id="viewDeadlines" class="hidden">
+    <div class="card" style="margin-bottom:14px;">
+      <div class="card-head">
+        <h2 class="card-title">🔔 마감 · 대기 알림</h2>
+        <span class="badge badge-info" id="deadlineCountBadge">0건</span>
+      </div>
+      <div id="deadlineList"></div>
+      <div style="border-top:1px solid var(--border); margin-top:12px; padding-top:12px;">
+        <div style="font-size:12.5px; font-weight:700; color:var(--text-sub); margin-bottom:6px;">+ 새 마감·알림 추가</div>
+        <div style="display:grid; grid-template-columns:1fr 130px; gap:6px; margin-bottom:6px;">
+          <input class="input" id="dlTitleInput" type="text" placeholder="제목 (예: 교재 주문 마감)" />
+          <input class="input" id="dlDateInput" type="date" />
+        </div>
+        <div class="add-row" style="margin-top:0;">
+          <input class="input" id="dlNoteInput" type="text" placeholder="메모 (선택)" />
+          <button class="btn" id="addDlBtn">등록</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- View: Weekly -->
+  <section id="viewWeekly" class="hidden">
+    <div class="card" style="margin-bottom:14px;">
+      <div class="card-head">
+        <h2 class="card-title">📊 주간 완료율 리포트</h2>
+        <span class="badge badge-info" id="weeklyRangeBadge">-</span>
+      </div>
+      <div class="stat-grid">
+        <div class="stat-box">
+          <div class="stat-val" id="statWeekRate">0%</div>
+          <div class="stat-lbl">주간 달성률</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val" id="statWeekDone">0</div>
+          <div class="stat-lbl">완료 항목</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val" id="statClassCount">0</div>
+          <div class="stat-lbl">이번 주 수업</div>
+        </div>
+      </div>
+      <div class="chart-bars" id="weeklyChart"></div>
+      <div style="display:grid; grid-template-columns:repeat(7, minmax(0, 1fr)); gap:8px;" id="weeklyChartDays"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2 class="card-title">🗓️ 요일별 고정 수업표</h2>
+      </div>
+      <div id="timetableSummary"></div>
+    </div>
+  </section>
+</div>
+
+<nav class="tabbar">
+  <button class="tab-btn active" data-tab="today"><span class="tab-ico">📅</span><span>오늘</span></button>
+  <button class="tab-btn" data-tab="deadlines"><span class="tab-ico">🔔</span><span>마감·알림</span></button>
+  <button class="tab-btn" data-tab="weekly"><span class="tab-ico">📊</span><span>주간 리포트</span></button>
+</nav>
+
+<script>
+const CLASSES = [
+  { id: 'c4', name: '고1 alpha반', subject: '공통수학2/미적분1', days: [1,2,3,4,5], time: '10:00-11:30', startDate: '2027-01-04', endDate: '2027-02-26' },
+  { id: 'c3', name: '예비고3 물화생(진로)반', subject: '물화생(진로)', days: [2,3,4], time: '15:00-16:00', startDate: '2027-01-04', endDate: '2027-07-01' },
+  { id: 'c2', name: '예비고2 물화생(일반)반', subject: '물화생(일반)', days: [6], time: '10:00-13:00', startDate: '2027-01-09', endDate: '2027-12-25' },
+  { id: 'c1', name: '예비고1 통합과학반', subject: '통합과학', days: [6], time: '15:00-18:00', startDate: '2026-12-05', endDate: '2027-12-25' },
+  { id: 'c_tutor', name: '과외반', subject: '물리/화학/생명과학', days: [6], time: '18:00-21:00', startDate: '2026-12-19', endDate: '' }
+];
+
+const DEFAULT_CLASS_STEPS = [
+  { id: 'prep', phase: '수업 전', text: '교재 · 프린트 · 판서 준비' },
+  { id: 'att', phase: '수업 후', text: '빵돌이 출결 체크' },
+  { id: 'prog', phase: '수업 후', text: '진도 · 복습 영상 · 과제 올리기' }
+];
+
+const DEFAULT_DEADLINES = [
+  { id: 'dl_scaling', title: '연말 건강보험 스케일링 예약', due: '2026-12-31', note: '올해분 소급 불가 · 빵에게 치과 예약 맡길 수 있어요', prompt: '빵아, 올해 건강보험 스케일링 치과 예약 알아봐 줘', builtin: true },
+  { id: 'dl_gmail_sites', title: 'Gmail 안 쓰는 사이트 탈퇴 · 구독 정리 고르기', due: '', note: '추출된 가입 사이트 목록에서 정리할 곳 선택', prompt: '빵아, 정리해 둔 가입 사이트 목록 다시 보여줘', builtin: true },
+  { id: 'dl_naver', title: '네이버 메일 영수증 보안 확인', due: '', note: '인증 화면에서 정답 입력하면 연동 완료', prompt: '빵아, 네이버 메일 보안 확인 이어서 할래', builtin: true },
+  { id: 'dl_sci_att', title: '12/5 · 12/12 통합과학반 미지정 출결 처리', due: '', note: '빵돌이 출결 탭에서 전체 출석 처리 또는 요청', prompt: '빵아, 12월 5일이랑 12일 통합과학반 미지정 학생들 출석 처리해 줘', builtin: true }
+];
+
+const DOW_NAMES = ['일','월','화','수','목','금','토'];
+
+function fmtDate(d) {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function parseDate(s) {
+  const [y,m,d] = s.split('-').map(Number);
+  return new Date(y, m - 1, d);
+}
+
+function todayStr() { return fmtDate(new Date()); }
+
+let selectedDate = todayStr();
+let showUpcoming = true;
+let activeTab = 'today';
+
+const SB_URL = "https://adhhvnlgolndcdpsahex.supabase.co/rest/v1/academy_kv";
+const SB_KEY = "sb_publishable_IkfcRUf4AEI0qYI5SgR8Eg_29CuTpxz";
+const DAILY_PREFIX = "daily:";
+
+function setSyncBadge(txt) {
+  const b = document.getElementById('syncBtn');
+  if (b) b.textContent = txt;
+}
+
+async function sbUpsertRaw(key, rawVal) {
+  try {
+    setSyncBadge('🔄');
+    const res = await fetch(SB_URL, {
+      method: 'POST',
+      headers: {
+        'apikey': SB_KEY,
+        'Content-Type': 'application/json',
+        'Prefer': 'resolution=merge-duplicates,return=minimal'
+      },
+      body: JSON.stringify([{ k: DAILY_PREFIX + key, v: rawVal }])
+    });
+    setSyncBadge(res.ok ? '☁️' : '⚠️');
+  } catch (e) { setSyncBadge('⚠️'); }
+}
+
+async function sbDeleteKey(key) {
+  try {
+    setSyncBadge('🔄');
+    const res = await fetch(`${SB_URL}?k=eq.${encodeURIComponent(DAILY_PREFIX + key)}`, {
+      method: 'DELETE',
+      headers: { 'apikey': SB_KEY }
+    });
+    setSyncBadge(res.ok ? '☁️' : '⚠️');
+  } catch (e) { setSyncBadge('⚠️'); }
+}
+
+let _syncInFlight = false;
+async function syncFromCloud() {
+  if (_syncInFlight) return false;
+  _syncInFlight = true;
+  try {
+    setSyncBadge('🔄');
+    const res = await fetch(`${SB_URL}?k=like.${encodeURIComponent(DAILY_PREFIX + '%')}&select=k,v`, {
+      headers: { 'apikey': SB_KEY },
+      cache: 'no-store'
+    });
+    if (!res.ok) throw new Error('sync fail');
+    const rows = await res.json();
+    const remoteKeys = new Set();
+    rows.forEach(r => {
+      if (r.k && r.k.startsWith(DAILY_PREFIX)) {
+        const localKey = r.k.slice(DAILY_PREFIX.length);
+        remoteKeys.add(localKey);
+        localStorage.setItem(DAILY_PREFIX + localKey, r.v);
+      }
+    });
+    for (let i = localStorage.length - 1; i >= 0; i--) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith(DAILY_PREFIX) && !remoteKeys.has(k.slice(DAILY_PREFIX.length))) {
+        localStorage.removeItem(k);
+      }
+    }
+    setSyncBadge('☁️');
+    renderAll();
+    _syncInFlight = false;
+    return true;
+  } catch (e) {
+    setSyncBadge('⚠️');
+    _syncInFlight = false;
+    return false;
+  }
+}
+
+function lsGet(k, fallback = null) {
+  try {
+    const v = localStorage.getItem(DAILY_PREFIX + k);
+    return v === null ? fallback : JSON.parse(v);
+  } catch { return fallback; }
+}
+function lsSet(k, v) {
+  const raw = JSON.stringify(v);
+  localStorage.setItem(DAILY_PREFIX + k, raw);
+  sbUpsertRaw(k, raw);
+}
+function lsDel(k) {
+  localStorage.removeItem(DAILY_PREFIX + k);
+  sbDeleteKey(k);
+}
+
+function getClassesForDate(dateStr) {
+  const d = parseDate(dateStr);
+  const dow = d.getDay();
+  return CLASSES.filter(c => {
+    if (!c.days.includes(dow)) return false;
+    if (c.endDate && dateStr > c.endDate) return false;
+    const isUpcoming = c.startDate && dateStr < c.startDate;
+    if (isUpcoming && !showUpcoming) return false;
+    return true;
+  });
+}
+
+function isRoutineDone(dateStr, classId, stepId) {
+  return !!lsGet(`chk:${dateStr}:${classId}:${stepId}`, false);
+}
+function toggleRoutineDone(dateStr, classId, stepId) {
+  const k = `chk:${dateStr}:${classId}:${stepId}`;
+  const next = !lsGet(k, false);
+  if (next) lsSet(k, true); else lsDel(k);
+  renderAll();
+}
+
+function getOnceSchedules(dateStr) {
+  return lsGet(`sched:once:${dateStr}`, []);
+}
+function saveOnceSchedules(dateStr, list) {
+  lsSet(`sched:once:${dateStr}`, list);
+}
+function getWeeklySchedules() {
+  return lsGet('sched:weekly', []);
+}
+function saveWeeklySchedules(list) {
+  lsSet('sched:weekly', list);
+}
+function getSchedulesForDate(dateStr) {
+  const dow = parseDate(dateStr).getDay();
+  const once = getOnceSchedules(dateStr).map(s => ({ ...s, kind: 'once' }));
+  const weekly = getWeeklySchedules()
+    .filter(s => Array.isArray(s.days) && s.days.includes(dow))
+    .map(s => ({
+      ...s,
+      kind: 'weekly',
+      done: !!lsGet(`schedDone:${dateStr}:${s.id}`, false)
+    }));
+  const merged = [...weekly, ...once];
+  merged.sort((a, b) => (a.time || '99:99').localeCompare(b.time || '99:99'));
+  return merged;
+}
+
+function getTodos(dateStr) {
+  return lsGet(`todos:${dateStr}`, []);
+}
+function saveTodos(dateStr, list) {
+  lsSet(`todos:${dateStr}`, list);
+}
+
+function getDeadlineItems() {
+  const custom = lsGet('deadlines:custom', []);
+  const hidden = lsGet('deadlines:hidden', []);
+  const builtins = DEFAULT_DEADLINES.filter(x => !hidden.includes(x.id));
+  return [...builtins, ...custom];
+}
+
+function isDeadlineDone(id) {
+  return !!lsGet(`dlDone:${id}`, false);
+}
+
+function getWeekDates(anchorStr) {
+  const d = parseDate(anchorStr);
+  const dow = d.getDay();
+  const mondayOffset = dow === 0 ? -6 : 1 - dow;
+  const mon = new Date(d);
+  mon.setDate(d.getDate() + mondayOffset);
+  const out = [];
+  for (let i = 0; i < 7; i++) {
+    const cur = new Date(mon);
+    cur.setDate(mon.getDate() + i);
+    out.push(fmtDate(cur));
+  }
+  return out;
+}
+
+function getDayStats(dateStr, includeUpcoming = true) {
+  const d = parseDate(dateStr);
+  const dow = d.getDay();
+  const classes = CLASSES.filter(c => {
+    if (!c.days.includes(dow)) return false;
+    if (c.endDate && dateStr > c.endDate) return false;
+    if (!includeUpcoming && c.startDate && dateStr < c.startDate) return false;
+    return true;
+  });
+  let total = 0, done = 0;
+  classes.forEach(c => {
+    DEFAULT_CLASS_STEPS.forEach(s => {
+      total++;
+      if (isRoutineDone(dateStr, c.id, s.id)) done++;
+    });
+  });
+  const todos = getTodos(dateStr);
+  todos.forEach(t => {
+    total++;
+    if (t.done) done++;
+  });
+  const scheds = getSchedulesForDate(dateStr);
+  scheds.forEach(s => {
+    total++;
+    if (s.done) done++;
+  });
+  return { total, done, classCount: classes.length };
+}
+
+function renderWeekStrip() {
+  const tStr = todayStr();
+  const d = parseDate(selectedDate);
+  const dowLabel = DOW_NAMES[d.getDay()];
+  document.getElementById('selectedDateLabel').textContent = `${d.getMonth()+1}월 ${d.getDate()}일 (${dowLabel})`;
+
+  const week = getWeekDates(selectedDate);
+  const grid = document.getElementById('weekGrid');
+  grid.innerHTML = week.map(ds => {
+    const dt = parseDate(ds);
+    const hasClass = CLASSES.some(c => c.days.includes(dt.getDay()) && (!c.endDate || ds <= c.endDate))
+      || getSchedulesForDate(ds).length > 0;
+    const cls = ['day-btn'];
+    if (hasClass) cls.push('has-class');
+    if (ds === tStr) cls.push('is-today');
+    if (ds === selectedDate) cls.push('active');
+    return `<button class="${cls.join(' ')}" data-date="${ds}">
+      <span class="dow">${DOW_NAMES[dt.getDay()]}</span>
+      <span class="dom">${dt.getDate()}</span>
+      <span class="dot"></span>
+    </button>`;
+  }).join('');
+  grid.querySelectorAll('.day-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      selectedDate = btn.dataset.date;
+      renderAll();
+    });
+  });
+}
+
+function renderSchedules() {
+  const listEl = document.getElementById('scheduleList');
+  const items = getSchedulesForDate(selectedDate);
+  if (!items.length) {
+    listEl.innerHTML = `<div class="empty-state" style="padding:12px 6px;">등록된 일정이 없어요.<br>위 <strong>+ 일정 추가</strong>에서 일회성·매주 반복 일정을 넣을 수 있어요!</div>`;
+    return;
+  }
+  listEl.innerHTML = items.map(item => {
+    const badge = item.kind === 'weekly' ? `<span class="badge badge-info">🔁 매주</span>` : '';
+    const timeTag = item.time ? `<span class="sched-time">${escapeHtml(item.time)}</span>` : '';
+    const noteHtml = item.note ? `<div style="font-size:11.5px; color:var(--text-sub); margin-top:2px;">${escapeHtml(item.note)}</div>` : '';
+    return `<div class="check-item ${item.done ? 'done' : ''}" data-skind="${item.kind}" data-sid="${item.id}">
+      <div class="checkbox">${item.done ? '✓' : ''}</div>
+      <div style="flex:1; min-width:0;">
+        <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+          ${timeTag}
+          <span class="check-text" style="flex:initial;">${escapeHtml(item.title)}</span>
+          ${badge}
+        </div>
+        ${noteHtml}
+      </div>
+      <button class="del-btn" data-sdel="${item.kind}:${item.id}" title="삭제">✕</button>
+    </div>`;
+  }).join('');
+
+  listEl.querySelectorAll('.check-item').forEach(el => {
+    el.addEventListener('click', e => {
+      if (e.target.dataset.sdel !== undefined) return;
+      const kind = el.dataset.skind;
+      const id = el.dataset.sid;
+      if (kind === 'weekly') {
+        const k = `schedDone:${selectedDate}:${id}`;
+        if (lsGet(k, false)) lsDel(k); else lsSet(k, true);
+      } else {
+        const list = getOnceSchedules(selectedDate);
+        const target = list.find(x => x.id === id);
+        if (target) {
+          target.done = !target.done;
+          saveOnceSchedules(selectedDate, list);
+        }
+      }
+      renderAll();
+    });
+  });
+
+  listEl.querySelectorAll('[data-sdel]').forEach(btn => {
+    btn.addEventListener('click', e => {
+      e.stopPropagation();
+      const [kind, id] = btn.dataset.sdel.split(':');
+      if (kind === 'weekly') {
+        saveWeeklySchedules(getWeeklySchedules().filter(x => x.id !== id));
+      } else {
+        saveOnceSchedules(selectedDate, getOnceSchedules(selectedDate).filter(x => x.id !== id));
+      }
+      renderAll();
+    });
+  });
+}
+
+function renderSummary() {
+  const { total, done } = getDayStats(selectedDate, showUpcoming);
+  const pct = total ? Math.round((done / total) * 100) : 0;
+  document.getElementById('summaryPct').textContent = `${done} / ${total} (${pct}%)`;
+  document.getElementById('summaryFill').style.width = `${pct}%`;
+}
+
+function renderClassRoutines() {
+  const btn = document.getElementById('toggleUpcomingBtn');
+  btn.classList.toggle('on', showUpcoming);
+  btn.textContent = showUpcoming ? '개강 전 반 포함 ✓' : '진행 중 반만';
+
+  const listEl = document.getElementById('classRoutineList');
+  const classes = getClassesForDate(selectedDate);
+  if (!classes.length) {
+    listEl.innerHTML = `<div class="empty-state">이 날짜에는 예정된 학원 수업이 없어요 ☕<br>개인 할 일이나 메모를 가볍게 정리해 보세요.</div>`;
+    return;
+  }
+
+  listEl.innerHTML = classes.map(c => {
+    const upcoming = c.startDate && selectedDate < c.startDate;
+    const badge = upcoming
+      ? `<span class="badge badge-soon">${c.startDate.slice(5).replace('-','/')} 개강</span>`
+      : `<span class="badge badge-live">진행 중</span>`;
+
+    const beforeSteps = DEFAULT_CLASS_STEPS.filter(s => s.phase === '수업 전');
+    const afterSteps = DEFAULT_CLASS_STEPS.filter(s => s.phase === '수업 후');
+
+    const renderStep = s => {
+      const done = isRoutineDone(selectedDate, c.id, s.id);
+      return `<div class="check-item ${done ? 'done' : ''}" data-cid="${c.id}" data-sid="${s.id}">
+        <div class="checkbox">${done ? '✓' : ''}</div>
+        <div class="check-text">${s.text}</div>
+      </div>`;
+    };
+
+    return `<div class="class-box">
+      <div class="class-top">
+        <div>
+          <div class="class-name">${c.name}</div>
+          <div class="class-meta">${c.time} · ${c.subject}</div>
+        </div>
+        ${badge}
+      </div>
+      <div class="phase-label">수업 전</div>
+      ${beforeSteps.map(renderStep).join('')}
+      <div class="phase-label">수업 후</div>
+      ${afterSteps.map(renderStep).join('')}
+    </div>`;
+  }).join('');
+
+  listEl.querySelectorAll('.check-item').forEach(el => {
+    el.addEventListener('click', () => {
+      toggleRoutineDone(selectedDate, el.dataset.cid, el.dataset.sid);
+    });
+  });
+}
+
+function renderPersonalTodos() {
+  const listEl = document.getElementById('personalTodoList');
+  const todos = getTodos(selectedDate);
+  if (!todos.length) {
+    listEl.innerHTML = `<div class="empty-state" style="padding:12px 6px;">등록된 개인 할 일이 없어요.<br>아래에서 바로 추가해 보세요!</div>`;
+  } else {
+    listEl.innerHTML = todos.map((t, idx) => `
+      <div class="check-item ${t.done ? 'done' : ''}" data-idx="${idx}">
+        <div class="checkbox">${t.done ? '✓' : ''}</div>
+        <div class="check-text">${escapeHtml(t.text)}</div>
+        <button class="del-btn" data-del="${idx}" title="삭제">✕</button>
+      </div>
+    `).join('');
+  }
+
+  listEl.querySelectorAll('.check-item').forEach(el => {
+    el.addEventListener('click', e => {
+      if (e.target.dataset.del !== undefined) return;
+      const idx = Number(el.dataset.idx);
+      const next = getTodos(selectedDate);
+      if (next[idx]) {
+        next[idx].done = !next[idx].done;
+        saveTodos(selectedDate, next);
+        renderAll();
+      }
+    });
+  });
+
+  listEl.querySelectorAll('.del-btn').forEach(btn => {
+    btn.addEventListener('click', e => {
+      e.stopPropagation();
+      const idx = Number(btn.dataset.del);
+      const next = getTodos(selectedDate);
+      next.splice(idx, 1);
+      saveTodos(selectedDate, next);
+      renderAll();
+    });
+  });
+
+  const memoEl = document.getElementById('dailyMemo');
+  memoEl.value = lsGet(`memo:${selectedDate}`, '');
+}
+
+function renderDeadlines() {
+  const items = getDeadlineItems();
+  const activeCount = items.filter(i => !isDeadlineDone(i.id)).length;
+  document.getElementById('deadlineCountBadge').textContent = `${activeCount}건 대기`;
+
+  const listEl = document.getElementById('deadlineList');
+  if (!items.length) {
+    listEl.innerHTML = `<div class="empty-state">등록된 마감 알림이 없어요.</div>`;
+    return;
+  }
+
+  const tStr = todayStr();
+  listEl.innerHTML = items.map(item => {
+    const done = isDeadlineDone(item.id);
+    let dueBadge = `<span class="badge badge-info">대기 중</span>`;
+    if (item.due) {
+      const diff = Math.ceil((parseDate(item.due) - parseDate(tStr)) / 86400000);
+      const dLabel = diff === 0 ? 'D-Day' : (diff > 0 ? `D-${diff}` : `D+${Math.abs(diff)}`);
+      dueBadge = `<span class="badge ${diff <= 7 ? 'badge-urgent' : 'badge-soon'}">${item.due} · ${dLabel}</span>`;
+    }
+    const promptLink = '';
+    return `<div class="deadline-card ${done ? 'done' : ''}">
+      <div class="deadline-top">
+        <div style="font-weight:700; font-size:14px;">${escapeHtml(item.title)}</div>
+        ${dueBadge}
+      </div>
+      ${item.note ? `<div style="font-size:12.5px; color:var(--text-sub);">${escapeHtml(item.note)}</div>` : ''}
+      <div class="deadline-actions">
+        <button class="btn-ghost" data-dl-toggle="${item.id}">${done ? '↩️ 다시 열기' : '✅ 완료 처리'}</button>
+        ${promptLink}
+        <button class="btn-ghost" data-dl-del="${item.id}">🗑️ 삭제</button>
+      </div>
+    </div>`;
+  }).join('');
+
+  listEl.querySelectorAll('[data-dl-toggle]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.dlToggle;
+      if (isDeadlineDone(id)) lsDel(`dlDone:${id}`); else lsSet(`dlDone:${id}`, true);
+      renderDeadlines();
+    });
+  });
+
+  listEl.querySelectorAll('[data-dl-del]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.dlDel;
+      const custom = lsGet('deadlines:custom', []);
+      if (custom.some(x => x.id === id)) {
+        lsSet('deadlines:custom', custom.filter(x => x.id !== id));
+      } else {
+        const hidden = lsGet('deadlines:hidden', []);
+        if (!hidden.includes(id)) lsSet('deadlines:hidden', [...hidden, id]);
+      }
+      renderDeadlines();
+    });
+  });
+}
+
+function renderWeekly() {
+  const week = getWeekDates(selectedDate);
+  document.getElementById('weeklyRangeBadge').textContent = `${week[0].slice(5).replace('-','/')} ~ ${week[6].slice(5).replace('-','/')}`;
+
+  let sumTotal = 0, sumDone = 0, sumClasses = 0;
+  const stats = week.map(ds => {
+    const st = getDayStats(ds, showUpcoming);
+    sumTotal += st.total;
+    sumDone += st.done;
+    sumClasses += st.classCount;
+    return { ds, ...st, pct: st.total ? Math.round((st.done / st.total) * 100) : 0 };
+  });
+
+  const rate = sumTotal ? Math.round((sumDone / sumTotal) * 100) : 0;
+  document.getElementById('statWeekRate').textContent = `${rate}%`;
+  document.getElementById('statWeekDone').textContent = `${sumDone}`;
+  document.getElementById('statClassCount').textContent = `${sumClasses}`;
+
+  document.getElementById('weeklyChart').innerHTML = stats.map(s => {
+    const h = Math.max(4, Math.round((s.pct / 100) * 92));
+    return `<div class="bar-col">
+      <div class="bar-pct">${s.total ? s.pct + '%' : '-'}</div>
+      <div class="bar-rect" style="height:${s.total ? h : 4}px; opacity:${s.total ? 1 : 0.22};"></div>
+    </div>`;
+  }).join('');
+
+  document.getElementById('weeklyChartDays').innerHTML = stats.map(s => {
+    const dt = parseDate(s.ds);
+    return `<div class="bar-day">${DOW_NAMES[dt.getDay()]}</div>`;
+  }).join('');
+
+  const ttEl = document.getElementById('timetableSummary');
+  const weeklyCustom = getWeeklySchedules();
+  ttEl.innerHTML = [1,2,3,4,5,6,0].map(dow => {
+    const dayClasses = CLASSES.filter(c => c.days.includes(dow));
+    const dayWeekly = weeklyCustom.filter(s => Array.isArray(s.days) && s.days.includes(dow));
+    if (!dayClasses.length && !dayWeekly.length) return '';
+    return `<div style="display:flex; gap:10px; padding:8px 0; border-bottom:1px solid var(--border); font-size:13px;">
+      <div style="width:26px; font-weight:800; color:var(--accent-text);">${DOW_NAMES[dow]}</div>
+      <div style="flex:1; display:flex; flex-direction:column; gap:3px;">
+        ${dayClasses.map(c => `<div><strong>${c.name}</strong> <span style="color:var(--text-sub); font-family:'JetBrains Mono',monospace; font-size:12px;">${c.time}</span></div>`).join('')}
+        ${dayWeekly.map(s => `<div>🔁 <strong>${escapeHtml(s.title)}</strong> ${s.time ? `<span style="color:var(--text-sub); font-family:'JetBrains Mono',monospace; font-size:12px;">${escapeHtml(s.time)}</span>` : ''}</div>`).join('')}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+
+function renderAll() {
+  renderWeekStrip();
+  renderSummary();
+  renderSchedules();
+  renderClassRoutines();
+  renderPersonalTodos();
+  renderDeadlines();
+  renderWeekly();
+}
+
+// Schedule form bindings
+let selectedRepeatDows = [parseDate(selectedDate).getDay()];
+function renderDowPicker() {
+  const el = document.getElementById('schedDowPicker');
+  el.innerHTML = [1,2,3,4,5,6,0].map(dow => `
+    <button type="button" class="dow-chip ${selectedRepeatDows.includes(dow) ? 'on' : ''}" data-dow="${dow}">${DOW_NAMES[dow]}</button>
+  `).join('');
+  el.querySelectorAll('.dow-chip').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const dow = Number(btn.dataset.dow);
+      if (selectedRepeatDows.includes(dow)) {
+        selectedRepeatDows = selectedRepeatDows.filter(x => x !== dow);
+      } else {
+        selectedRepeatDows.push(dow);
+      }
+      renderDowPicker();
+    });
+  });
+}
+
+document.getElementById('toggleSchedFormBtn').addEventListener('click', () => {
+  const form = document.getElementById('schedForm');
+  const open = form.classList.toggle('hidden');
+  if (!open) {
+    selectedRepeatDows = [parseDate(selectedDate).getDay()];
+    renderDowPicker();
+  }
+});
+document.getElementById('schedRepeatSelect').addEventListener('change', e => {
+  document.getElementById('schedDowWrap').classList.toggle('hidden', e.target.value !== 'weekly');
+});
+document.getElementById('saveSchedBtn').addEventListener('click', () => {
+  const title = document.getElementById('schedTitleInput').value.trim();
+  const time = document.getElementById('schedTimeInput').value.trim();
+  const repeat = document.getElementById('schedRepeatSelect').value;
+  const note = document.getElementById('schedNoteInput').value.trim();
+  if (!title) return;
+  if (repeat === 'weekly') {
+    const days = selectedRepeatDows.length ? [...selectedRepeatDows] : [parseDate(selectedDate).getDay()];
+    const list = getWeeklySchedules();
+    list.push({ id: 'sw_' + Date.now(), title, time, days, note });
+    saveWeeklySchedules(list);
+  } else {
+    const list = getOnceSchedules(selectedDate);
+    list.push({ id: 'so_' + Date.now(), title, time, note, done: false });
+    saveOnceSchedules(selectedDate, list);
+  }
+  document.getElementById('schedTitleInput').value = '';
+  document.getElementById('schedTimeInput').value = '';
+  document.getElementById('schedNoteInput').value = '';
+  document.getElementById('schedForm').classList.add('hidden');
+  renderAll();
+});
+
+// Event bindings
+document.getElementById('goTodayBtn').addEventListener('click', () => {
+  selectedDate = todayStr();
+  renderAll();
+});
+document.getElementById('prevWeekBtn').addEventListener('click', () => {
+  const d = parseDate(selectedDate);
+  d.setDate(d.getDate() - 7);
+  selectedDate = fmtDate(d);
+  renderAll();
+});
+document.getElementById('nextWeekBtn').addEventListener('click', () => {
+  const d = parseDate(selectedDate);
+  d.setDate(d.getDate() + 7);
+  selectedDate = fmtDate(d);
+  renderAll();
+});
+document.getElementById('toggleUpcomingBtn').addEventListener('click', () => {
+  showUpcoming = !showUpcoming;
+  renderAll();
+});
+
+function addTodo() {
+  const inp = document.getElementById('newTodoInput');
+  const txt = inp.value.trim();
+  if (!txt) return;
+  const list = getTodos(selectedDate);
+  list.push({ text: txt, done: false });
+  saveTodos(selectedDate, list);
+  inp.value = '';
+  renderAll();
+}
+document.getElementById('addTodoBtn').addEventListener('click', addTodo);
+document.getElementById('newTodoInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') addTodo();
+});
+
+document.getElementById('dailyMemo').addEventListener('input', e => {
+  const v = e.target.value;
+  if (v.trim()) lsSet(`memo:${selectedDate}`, v);
+  else lsDel(`memo:${selectedDate}`);
+});
+
+document.getElementById('addDlBtn').addEventListener('click', () => {
+  const title = document.getElementById('dlTitleInput').value.trim();
+  const due = document.getElementById('dlDateInput').value;
+  const note = document.getElementById('dlNoteInput').value.trim();
+  if (!title) return;
+  const custom = lsGet('deadlines:custom', []);
+  custom.push({ id: 'dl_' + Date.now(), title, due, note });
+  lsSet('deadlines:custom', custom);
+  document.getElementById('dlTitleInput').value = '';
+  document.getElementById('dlDateInput').value = '';
+  document.getElementById('dlNoteInput').value = '';
+  renderDeadlines();
+});
+
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    activeTab = btn.dataset.tab;
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b === btn));
+    document.getElementById('viewToday').classList.toggle('hidden', activeTab !== 'today');
+    document.getElementById('viewDeadlines').classList.toggle('hidden', activeTab !== 'deadlines');
+    document.getElementById('viewWeekly').classList.toggle('hidden', activeTab !== 'weekly');
+    renderAll();
+  });
+});
+
+document.getElementById('syncBtn').addEventListener('click', () => syncFromCloud());
+(async function boot() {
+  renderAll();
+  await syncFromCloud();
+  setInterval(() => { if (!document.hidden) syncFromCloud(); }, 15000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) syncFromCloud(); });
+})();
+</script>
+</body>
+</html>
