@@ -746,6 +746,7 @@
             </div>
             <div style="display:flex; gap:6px;">
               <input class="input" id="schedNoteInput" type="text" placeholder="메모 (선택)" />
+              <button class="btn-ghost hidden" id="cancelSchedEditBtn" type="button">취소</button>
               <button class="btn" id="saveSchedBtn">저장</button>
             </div>
           </div>
@@ -1172,13 +1173,14 @@ function renderSchedules() {
         </div>
         ${noteHtml}
       </div>
+      <button class="del-btn" data-sedit="${item.kind}:${item.id}" title="수정">✏️</button>
       <button class="del-btn" data-sdel="${item.kind}:${item.id}" title="삭제">✕</button>
     </div>`;
   }).join('');
 
   listEl.querySelectorAll('.check-item').forEach(el => {
     el.addEventListener('click', e => {
-      if (e.target.dataset.sdel !== undefined) return;
+      if (e.target.dataset.sdel !== undefined || e.target.dataset.sedit !== undefined) return;
       const kind = el.dataset.skind;
       const id = el.dataset.sid;
       if (kind === 'weekly') {
@@ -1193,6 +1195,30 @@ function renderSchedules() {
         }
       }
       renderAll();
+    });
+  });
+
+  listEl.querySelectorAll('[data-sedit]').forEach(btn => {
+    btn.addEventListener('click', e => {
+      e.stopPropagation();
+      const [kind, id] = btn.dataset.sedit.split(':');
+      const target = kind === 'weekly'
+        ? getWeeklySchedules().find(x => x.id === id)
+        : getOnceSchedules(selectedDate).find(x => x.id === id);
+      if (!target) return;
+      editingSched = { kind, id };
+      document.getElementById('schedTitleInput').value = target.title || '';
+      document.getElementById('schedTimeInput').value = target.time || '';
+      document.getElementById('schedNoteInput').value = target.note || '';
+      document.getElementById('schedRepeatSelect').value = kind;
+      document.getElementById('schedRepeatSelect').disabled = true;
+      document.getElementById('schedDowWrap').classList.toggle('hidden', kind !== 'weekly');
+      selectedRepeatDows = kind === 'weekly' && Array.isArray(target.days) ? [...target.days] : [parseDate(selectedDate).getDay()];
+      renderDowPicker();
+      document.getElementById('cancelSchedEditBtn').classList.remove('hidden');
+      document.getElementById('saveSchedBtn').textContent = '수정 저장';
+      document.getElementById('schedForm').classList.remove('hidden');
+      document.getElementById('schedTitleInput').focus();
     });
   });
 
@@ -1539,6 +1565,21 @@ function renderAll() {
 
 // Schedule form bindings
 let selectedRepeatDows = [parseDate(selectedDate).getDay()];
+let editingSched = null;
+
+function resetSchedForm() {
+  editingSched = null;
+  document.getElementById('schedTitleInput').value = '';
+  document.getElementById('schedTimeInput').value = '';
+  document.getElementById('schedNoteInput').value = '';
+  document.getElementById('schedRepeatSelect').disabled = false;
+  document.getElementById('schedRepeatSelect').value = 'once';
+  document.getElementById('schedDowWrap').classList.add('hidden');
+  document.getElementById('cancelSchedEditBtn').classList.add('hidden');
+  document.getElementById('saveSchedBtn').textContent = '저장';
+  document.getElementById('schedForm').classList.add('hidden');
+}
+
 function renderDowPicker() {
   const el = document.getElementById('schedDowPicker');
   el.innerHTML = [1,2,3,4,5,6,0].map(dow => `
@@ -1559,12 +1600,16 @@ function renderDowPicker() {
 
 document.getElementById('toggleSchedFormBtn').addEventListener('click', () => {
   const form = document.getElementById('schedForm');
-  const open = form.classList.toggle('hidden');
-  if (!open) {
-    selectedRepeatDows = [parseDate(selectedDate).getDay()];
-    renderDowPicker();
+  if (!form.classList.contains('hidden')) {
+    resetSchedForm();
+    return;
   }
+  resetSchedForm();
+  selectedRepeatDows = [parseDate(selectedDate).getDay()];
+  renderDowPicker();
+  form.classList.remove('hidden');
 });
+document.getElementById('cancelSchedEditBtn').addEventListener('click', resetSchedForm);
 document.getElementById('schedRepeatSelect').addEventListener('change', e => {
   document.getElementById('schedDowWrap').classList.toggle('hidden', e.target.value !== 'weekly');
 });
@@ -1574,7 +1619,16 @@ document.getElementById('saveSchedBtn').addEventListener('click', () => {
   const repeat = document.getElementById('schedRepeatSelect').value;
   const note = document.getElementById('schedNoteInput').value.trim();
   if (!title) return;
-  if (repeat === 'weekly') {
+  if (editingSched) {
+    if (editingSched.kind === 'weekly') {
+      const days = selectedRepeatDows.length ? [...selectedRepeatDows] : [parseDate(selectedDate).getDay()];
+      const list = getWeeklySchedules().map(x => x.id === editingSched.id ? { ...x, title, time, days, note } : x);
+      saveWeeklySchedules(list);
+    } else {
+      const list = getOnceSchedules(selectedDate).map(x => x.id === editingSched.id ? { ...x, title, time, note } : x);
+      saveOnceSchedules(selectedDate, list);
+    }
+  } else if (repeat === 'weekly') {
     const days = selectedRepeatDows.length ? [...selectedRepeatDows] : [parseDate(selectedDate).getDay()];
     const list = getWeeklySchedules();
     list.push({ id: 'sw_' + Date.now(), title, time, days, note });
@@ -1584,10 +1638,7 @@ document.getElementById('saveSchedBtn').addEventListener('click', () => {
     list.push({ id: 'so_' + Date.now(), title, time, note, done: false });
     saveOnceSchedules(selectedDate, list);
   }
-  document.getElementById('schedTitleInput').value = '';
-  document.getElementById('schedTimeInput').value = '';
-  document.getElementById('schedNoteInput').value = '';
-  document.getElementById('schedForm').classList.add('hidden');
+  resetSchedForm();
   renderAll();
 });
 
