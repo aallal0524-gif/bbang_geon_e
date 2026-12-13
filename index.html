@@ -1919,7 +1919,7 @@ function renderHome() {
               <div class="stu-meta" style="margin-top:4px;">결석일: ${formatKorDate(m.date)}${m.reason ? ` · 사유: ${esc(m.reason)}` : ''}</div>
               <div style="font-size:13px; margin-top:6px; color:var(--text);"><strong>놓친 진도:</strong> ${progText}</div>
               ${hwText ? `<div style="font-size:13px; margin-top:4px; color:var(--text);"><strong>놓친 과제:</strong> ${hwText}</div>` : ''}
-              ${m.done ? `<div class="stu-meta" style="margin-top:4px; color:var(--green);">보강 완료 (${formatKorDate(m.doneDate)})</div>` : ''}
+              ${m.done ? `<div class="stu-meta" style="margin-top:4px; color:var(--green);">${m.makeupType === 'video' ? '🎬 영상 보강 완료' : '🤝 대면 보강 완료'} (${formatKorDate(m.doneDate)})</div>` : ''}
             </div>
             <div style="display:flex; flex-direction:column; gap:6px; align-items:flex-end; flex-shrink:0;">
               <button class="btn btn-sm ${m.done ? 'btn-soft' : 'btn-green'}" onclick="toggleMakeupDone('${esc(m.id)}')">
@@ -2093,16 +2093,69 @@ function toggleCompletedMakeup() {
   renderHome();
 }
 
-function toggleMakeupDone(id) {
+function toggleMakeupDone(id, reopenStuId = '') {
   const key = `makeup:${id}`;
   const raw = localStorage.getItem(key);
   if (!raw) return;
   const item = JSON.parse(raw);
-  item.done = !item.done;
-  item.doneDate = item.done ? todayStr() : '';
+  if (item.done) {
+    item.done = false;
+    item.doneDate = '';
+    item.makeupType = '';
+    lsSet(key, item);
+    showToast('미보강 상태로 되돌렸어요');
+    if (reopenStuId) openStudentDetail(reopenStuId);
+    else renderAll();
+    return;
+  }
+  const stu = JSON.parse(localStorage.getItem(`stu:${item.studentId}`) || 'null');
+  const stuName = stu?.name || '학생';
+  const defaultDate = item.videoWatchedDate || todayStr();
+  openModal(`
+    <div class="modal-head">
+      <h3 class="modal-title">✅ 보강 완료 처리 (${esc(stuName)})</h3>
+      <button class="btn btn-soft btn-sm" onclick="closeModal()">닫기</button>
+    </div>
+    <div class="stu-meta" style="margin-bottom:10px;">결석일: ${formatKorDate(item.date)}${item.reason ? ` · 사유: ${esc(item.reason)}` : ''}</div>
+
+    <div class="list-row" style="margin-bottom:10px; background:#F8FAFC;">
+      <div style="font-weight:800; font-size:13.5px; margin-bottom:6px;">🤝 직접 만나서 대면 보강</div>
+      <div style="display:flex; gap:8px; align-items:center;">
+        <input type="date" class="input" id="mCompleteDate" value="${esc(defaultDate)}" style="flex:1;">
+        <button class="btn btn-green btn-sm" onclick="confirmCompleteMakeup('${esc(id)}', 'inperson', '${esc(reopenStuId)}')">대면 완료</button>
+      </div>
+    </div>
+
+    <div class="list-row" style="background:#EFF6FF; border-color:#BFDBFE;">
+      <div style="font-weight:800; font-size:13.5px; margin-bottom:4px;">🎬 영상으로 보강 대체</div>
+      <div class="stu-meta" style="margin-bottom:8px;">
+        ${item.videoWatched ? `✓ 학생이 영상 시청/인증을 제출했어요 (${formatKorDate(item.videoWatchedDate || todayStr())})` : '아직 학생이 영상 시청 버튼을 누르지 않았어요 (누르면 영상 제출 처리)'}
+      </div>
+      <button class="btn btn-primary btn-block btn-sm" onclick="confirmCompleteMakeup('${esc(id)}', 'video', '${esc(reopenStuId)}')">영상 보강으로 완료</button>
+    </div>
+  `);
+}
+
+function confirmCompleteMakeup(id, makeupType, reopenStuId = '') {
+  const key = `makeup:${id}`;
+  const raw = localStorage.getItem(key);
+  if (!raw) return;
+  const item = JSON.parse(raw);
+  const pickedDate = (document.getElementById('mCompleteDate')?.value || '').trim() || todayStr();
+  item.done = true;
+  item.makeupType = makeupType;
+  if (makeupType === 'video') {
+    item.videoWatched = true;
+    if (!item.videoWatchedDate) item.videoWatchedDate = pickedDate;
+    item.doneDate = item.videoWatchedDate;
+  } else {
+    item.doneDate = pickedDate;
+  }
   lsSet(key, item);
-  showToast(item.done ? '보강 완료로 표시했어요' : '미보강 상태로 되돌렸어요');
-  renderAll();
+  closeModal();
+  showToast(makeupType === 'video' ? '영상 보강으로 완료 처리했어요' : `${formatKorDate(item.doneDate)} 대면 보강 완료로 처리했어요`);
+  if (reopenStuId) openStudentDetail(reopenStuId);
+  else renderAll();
 }
 
 
@@ -2141,6 +2194,7 @@ function submitMakeupVerify(makeupId) {
   const m = JSON.parse(raw);
   m.videoWatched = true;
   m.videoWatchedDate = todayStr();
+  m.makeupType = 'video';
   m.proofImages = images;
   m.proofMemo = (document.getElementById('mProofMemo')?.value || '').trim();
   lsSet(`makeup:${makeupId}`, m);
@@ -2157,6 +2211,8 @@ function toggleMakeupVideoWatched(id) {
   const item = JSON.parse(raw);
   item.videoWatched = !item.videoWatched;
   item.videoWatchedDate = item.videoWatched ? todayStr() : '';
+  if (item.videoWatched) item.makeupType = 'video';
+  else if (!item.done) item.makeupType = '';
   lsSet(key, item);
   showToast(item.videoWatched ? '영상 시청 완료로 체크했어요' : '영상 시청 체크를 해제했어요');
   renderAll();
@@ -4417,7 +4473,7 @@ function openStudentDetail(id) {
               `).join('')}
             </div>
             <div style="display:flex; flex-direction:column; gap:4px; flex-shrink:0;">
-              <button class="btn btn-sm ${m.done ? 'btn-soft' : 'btn-green'}" onclick="toggleMakeupDone('${esc(m.id)}'); openStudentDetail('${esc(id)}');">
+              <button class="btn btn-sm ${m.done ? 'btn-soft' : 'btn-green'}" onclick="toggleMakeupDone('${esc(m.id)}', '${esc(id)}')">
                 ${m.done ? '되돌리기' : '보강 완료'}
               </button>
               <button class="btn btn-sm btn-danger-soft" onclick="deleteMakeupRecord('${esc(m.id)}'); openStudentDetail('${esc(id)}');">삭제</button>
@@ -4998,7 +5054,9 @@ function renderParentHome(stu) {
         return `<div class="list-row">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
             <span><strong>${formatKorDate(m.date)} 결석</strong>${reasonTxt ? ` <span class="stu-meta">· 사유: ${esc(reasonTxt)}</span>` : ''}</span>
-            ${m.done ? `<span class="badge badge-green">보강 완료${m.doneDate ? ` (${formatKorDate(m.doneDate)})` : ''}</span>` : '<span class="badge badge-red">미보강</span>'}
+            ${m.done
+              ? `<span class="badge badge-green">${m.makeupType === 'video' ? '🎬 영상 보강 완료' : '🤝 대면 보강 완료'}${m.doneDate ? ` (${formatKorDate(m.doneDate)})` : ''}</span>`
+              : (m.videoWatched ? `<span class="badge badge-primary">🎬 영상 제출 확인 중${m.videoWatchedDate ? ` (${formatKorDate(m.videoWatchedDate)})` : ''}</span>` : '<span class="badge badge-red">미보강</span>')}
           </div>
           <div class="stu-meta" style="margin-top:4px;">놓친 진도: ${pTxt}</div>
           ${hTxt ? `<div class="stu-meta" style="margin-top:2px;">놓친 과제: ${hTxt}</div>` : ''}
