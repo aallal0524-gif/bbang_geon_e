@@ -581,6 +581,113 @@
     border-radius: 7px;
     white-space: nowrap;
   }
+
+  /* Monthly calendar (Google Calendar style) */
+  .cal-weekdays {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    text-align: center;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-sub);
+    padding-bottom: 6px;
+  }
+  .cal-grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 1px;
+    background: var(--border);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  .cal-cell {
+    min-height: 78px;
+    border: none;
+    background: var(--surface);
+    padding: 4px 2px;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 2px;
+    cursor: pointer;
+    color: var(--text);
+    text-align: left;
+    min-width: 0;
+  }
+  @media (min-width: 740px) {
+    .cal-cell { min-height: 98px; padding: 5px 4px; }
+  }
+  .cal-cell.other-month {
+    background: var(--surface-2);
+    opacity: 0.45;
+  }
+  .cal-cell.active {
+    background: var(--accent-soft);
+  }
+  .cal-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11.5px;
+    font-weight: 700;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 2px;
+  }
+  .cal-cell.is-today .cal-num {
+    background: var(--accent);
+    color: #fff;
+  }
+  .cal-cell.active:not(.is-today) .cal-num {
+    background: var(--text);
+    color: var(--surface);
+  }
+  .cal-pill {
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1.25;
+    padding: 2px 4px;
+    border-radius: 4px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .cal-pill-class { background: var(--accent-soft); color: var(--accent-text); }
+  .cal-pill-soon { background: var(--amber-soft); color: var(--amber); }
+  .cal-pill-sched { background: var(--green-soft); color: var(--green); }
+  .cal-pill-dl { background: var(--rose-soft); color: var(--rose); }
+  .cal-more {
+    font-size: 9.5px;
+    color: var(--text-sub);
+    font-weight: 700;
+    padding-left: 3px;
+  }
+  .cal-legend {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    font-size: 11px;
+    color: var(--text-sub);
+    margin-top: 10px;
+    flex-wrap: wrap;
+  }
+  .cal-legend span {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .cal-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+  .cal-dot-class { background: var(--accent); }
+  .cal-dot-sched { background: var(--green); }
+  .cal-dot-dl { background: var(--rose); }
 </style>
 </head>
 <body>
@@ -676,6 +783,37 @@
     </div>
   </section>
 
+  <!-- View: Calendar -->
+  <section id="viewCalendar" class="hidden">
+    <div class="card" style="margin-bottom:14px;">
+      <div class="week-top" style="margin-bottom:12px;">
+        <div class="date-title" id="calMonthLabel">2026년 12월</div>
+        <div class="nav-arrows">
+          <button class="icon-btn" id="prevMonthBtn" aria-label="이전 달">‹</button>
+          <button class="today-pill" id="curMonthBtn" style="padding:4px 10px;">이번 달</button>
+          <button class="icon-btn" id="nextMonthBtn" aria-label="다음 달">›</button>
+        </div>
+      </div>
+      <div class="cal-weekdays">
+        <div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div>토</div><div>일</div>
+      </div>
+      <div class="cal-grid" id="calGrid"></div>
+      <div class="cal-legend">
+        <span><i class="cal-dot cal-dot-class"></i> 학원 수업</span>
+        <span><i class="cal-dot cal-dot-sched"></i> 개인·반복 일정</span>
+        <span><i class="cal-dot cal-dot-dl"></i> 마감 알림</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2 class="card-title" id="calDetailTitle">선택한 날 요약</h2>
+        <button class="toggle-chip on" id="calJumpTodayBtn">이 날 자세히 보기 →</button>
+      </div>
+      <div id="calDetailBody"></div>
+    </div>
+  </section>
+
   <!-- View: Deadlines -->
   <section id="viewDeadlines" class="hidden">
     <div class="card" style="margin-bottom:14px;">
@@ -734,6 +872,7 @@
 
 <nav class="tabbar">
   <button class="tab-btn active" data-tab="today"><span class="tab-ico">📅</span><span>오늘</span></button>
+  <button class="tab-btn" data-tab="calendar"><span class="tab-ico">📆</span><span>월간</span></button>
   <button class="tab-btn" data-tab="deadlines"><span class="tab-ico">🔔</span><span>마감·알림</span></button>
   <button class="tab-btn" data-tab="weekly"><span class="tab-ico">📊</span><span>주간 리포트</span></button>
 </nav>
@@ -777,6 +916,8 @@ function parseDate(s) {
 function todayStr() { return fmtDate(new Date()); }
 
 let selectedDate = todayStr();
+let calYear = parseDate(selectedDate).getFullYear();
+let calMonth = parseDate(selectedDate).getMonth();
 let showUpcoming = true;
 let activeTab = 'today';
 
@@ -1279,12 +1420,115 @@ function escapeHtml(s) {
   return String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 }
 
+function renderCalendar() {
+  document.getElementById('calMonthLabel').textContent = `${calYear}년 ${calMonth + 1}월`;
+  const firstDay = new Date(calYear, calMonth, 1);
+  const startOffset = (firstDay.getDay() + 6) % 7; // Monday = 0
+  const gridStart = new Date(calYear, calMonth, 1 - startOffset);
+
+  const deadlines = getDeadlineItems().filter(d => d.due && !isDeadlineDone(d.id));
+  const tStr = todayStr();
+  const cells = [];
+
+  for (let i = 0; i < 42; i++) {
+    const dt = new Date(gridStart);
+    dt.setDate(gridStart.getDate() + i);
+    const ds = fmtDate(dt);
+    const inMonth = dt.getMonth() === calMonth;
+    const classes = CLASSES.filter(c => {
+      if (!c.days.includes(dt.getDay())) return false;
+      if (c.endDate && ds > c.endDate) return false;
+      if (!showUpcoming && c.startDate && ds < c.startDate) return false;
+      return true;
+    });
+    const scheds = getSchedulesForDate(ds);
+    const dls = deadlines.filter(d => d.due === ds);
+
+    const cls = ['cal-cell'];
+    if (!inMonth) cls.push('other-month');
+    if (ds === tStr) cls.push('is-today');
+    if (ds === selectedDate) cls.push('active');
+
+    const pills = [];
+    dls.forEach(d => pills.push(`<div class="cal-pill cal-pill-dl">${escapeHtml(d.title)}</div>`));
+    classes.forEach(c => {
+      const up = c.startDate && ds < c.startDate;
+      const shortName = c.name.replace('예비고1 ', '').replace('예비고2 ', '').replace('예비고3 ', '').replace('반', '');
+      pills.push(`<div class="cal-pill ${up ? 'cal-pill-soon' : 'cal-pill-class'}">${escapeHtml(shortName)}</div>`);
+    });
+    scheds.forEach(s => pills.push(`<div class="cal-pill cal-pill-sched">${escapeHtml(s.title)}</div>`));
+
+    const maxShow = 3;
+    const shown = pills.slice(0, maxShow).join('');
+    const extra = pills.length > maxShow ? `<div class="cal-more">+${pills.length - maxShow}</div>` : '';
+
+    cells.push(`<button type="button" class="${cls.join(' ')}" data-cal-date="${ds}">
+      <div class="cal-num">${dt.getDate()}</div>
+      ${shown}${extra}
+    </button>`);
+  }
+
+  const gridEl = document.getElementById('calGrid');
+  gridEl.innerHTML = cells.join('');
+  gridEl.querySelectorAll('.cal-cell').forEach(btn => {
+    btn.addEventListener('click', () => {
+      selectedDate = btn.dataset.calDate;
+      const picked = parseDate(selectedDate);
+      calYear = picked.getFullYear();
+      calMonth = picked.getMonth();
+      renderAll();
+    });
+  });
+
+  // Detail card for selectedDate
+  const sd = parseDate(selectedDate);
+  document.getElementById('calDetailTitle').textContent = `${sd.getMonth()+1}월 ${sd.getDate()}일 (${DOW_NAMES[sd.getDay()]})`;
+
+  const dayClasses = getClassesForDate(selectedDate);
+  const dayScheds = getSchedulesForDate(selectedDate);
+  const dayTodos = getTodos(selectedDate);
+  const dayDls = deadlines.filter(d => d.due === selectedDate);
+
+  const parts = [];
+  if (dayClasses.length) {
+    parts.push(`<div style="margin-bottom:8px;">
+      <div class="phase-label">🏫 학원 수업 (${dayClasses.length})</div>
+      ${dayClasses.map(c => {
+        const up = c.startDate && selectedDate < c.startDate;
+        return `<div style="font-size:13.5px; padding:4px 0;">• <strong>${c.name}</strong> <span class="class-meta">${c.time}</span> ${up ? `<span class="badge badge-soon">${c.startDate.slice(5).replace('-','/')} 개강</span>` : ''}</div>`;
+      }).join('')}
+    </div>`);
+  }
+  if (dayScheds.length) {
+    parts.push(`<div style="margin-bottom:8px;">
+      <div class="phase-label">🗓️ 일정 (${dayScheds.length})</div>
+      ${dayScheds.map(s => `<div style="font-size:13.5px; padding:4px 0;">• ${s.time ? `<span class="sched-time">${escapeHtml(s.time)}</span> ` : ''}${escapeHtml(s.title)} ${s.kind === 'weekly' ? '<span class="badge badge-info">매주</span>' : ''}</div>`).join('')}
+    </div>`);
+  }
+  if (dayTodos.length) {
+    parts.push(`<div style="margin-bottom:8px;">
+      <div class="phase-label">📝 개인 할 일 (${dayTodos.length})</div>
+      ${dayTodos.map(t => `<div style="font-size:13.5px; padding:3px 0; ${t.done ? 'text-decoration:line-through; opacity:0.6;' : ''}">• ${escapeHtml(t.text)}</div>`).join('')}
+    </div>`);
+  }
+  if (dayDls.length) {
+    parts.push(`<div>
+      <div class="phase-label">🔔 마감 알림</div>
+      ${dayDls.map(d => `<div style="font-size:13.5px; padding:3px 0; color:var(--rose); font-weight:700;">• ${escapeHtml(d.title)}</div>`).join('')}
+    </div>`);
+  }
+  document.getElementById('calDetailBody').innerHTML = parts.length
+    ? parts.join('')
+    : `<div class="empty-state" style="padding:14px 6px;">이 날은 등록된 수업이나 일정이 없어요.</div>`;
+}
+
 function renderAll() {
   renderWeekStrip();
   renderSummary();
   renderSchedules();
   renderClassRoutines();
   renderPersonalTodos();
+  renderCalendar();
   renderDeadlines();
   renderWeekly();
 }
@@ -1405,10 +1649,38 @@ document.querySelectorAll('.tab-btn').forEach(btn => {
     activeTab = btn.dataset.tab;
     document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b === btn));
     document.getElementById('viewToday').classList.toggle('hidden', activeTab !== 'today');
+    document.getElementById('viewCalendar').classList.toggle('hidden', activeTab !== 'calendar');
     document.getElementById('viewDeadlines').classList.toggle('hidden', activeTab !== 'deadlines');
     document.getElementById('viewWeekly').classList.toggle('hidden', activeTab !== 'weekly');
     renderAll();
   });
+});
+
+document.getElementById('prevMonthBtn').addEventListener('click', () => {
+  calMonth--;
+  if (calMonth < 0) { calMonth = 11; calYear--; }
+  renderCalendar();
+});
+document.getElementById('nextMonthBtn').addEventListener('click', () => {
+  calMonth++;
+  if (calMonth > 11) { calMonth = 0; calYear++; }
+  renderCalendar();
+});
+document.getElementById('curMonthBtn').addEventListener('click', () => {
+  const now = new Date();
+  calYear = now.getFullYear();
+  calMonth = now.getMonth();
+  selectedDate = todayStr();
+  renderAll();
+});
+document.getElementById('calJumpTodayBtn').addEventListener('click', () => {
+  activeTab = 'today';
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === 'today'));
+  document.getElementById('viewToday').classList.remove('hidden');
+  document.getElementById('viewCalendar').classList.add('hidden');
+  document.getElementById('viewDeadlines').classList.add('hidden');
+  document.getElementById('viewWeekly').classList.add('hidden');
+  renderAll();
 });
 
 document.getElementById('syncBtn').addEventListener('click', () => syncFromCloud());
