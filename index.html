@@ -4763,16 +4763,9 @@ function renderParentHome(stu) {
     ? getStudents().filter(s => s.name.trim() === stu.name.trim() && normalizePhone(s.parentPhone) === pNorm)
     : [stu];
 
-  const st = getStudentPeriodStats(stu.id);
-  const allAttKeys = Object.keys(localStorage).filter(k => k.startsWith(`att:${stu.classId}:`)).sort().reverse();
-  const myAttRecords = [];
-  allAttKeys.forEach(k => {
-    const dt = k.split(':')[2];
-    const data = JSON.parse(localStorage.getItem(k) || '{}');
-    if (data[stu.id] && data[stu.id].status && data[stu.id].status !== 'unmarked') {
-      myAttRecords.push({ date: dt, ...data[stu.id] });
-    }
-  });
+  const st = computeStudentStats(stu, 'all');
+  const myAttRecords = getStudentAttendances(stu.id)
+    .filter(a => a && a.status && a.status !== 'none' && a.status !== 'unmarked');
   const attLabelMap = { present: ['출석', 'badge-green'], late: ['지각', 'badge-amber'], absent: ['결석', 'badge-red'], makeup: ['보강', 'badge-primary'] };
 
   const parentQs = getQuestions()
