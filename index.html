@@ -828,7 +828,8 @@ input, select, textarea { font-size: 16px; }
       <div class="card" style="padding:14px 16px;">
         <div class="card-head" style="margin-bottom:0;">
           <h2 class="card-title">📖 수업 진도 · 영상</h2>
-          <div style="display:flex; gap:6px;">
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button class="btn btn-soft btn-sm" onclick="openCurriculumModal()">📋 진도표</button>
             <button class="btn btn-soft btn-sm" onclick="openTextbookManagerModal()">📚 교과서</button>
             <button class="btn btn-primary btn-sm" onclick="openNewProgressModal()">+ 진도 · 영상</button>
           </div>
@@ -1031,7 +1032,7 @@ function lsGetAll(prefix) {
 
 const SB_URL = "https://adhhvnlgolndcdpsahex.supabase.co/rest/v1/academy_kv";
 const SB_KEY = "sb_publishable_IkfcRUf4AEI0qYI5SgR8Eg_29CuTpxz";
-const SYNC_PREFIXES = ['cls:', 'stu:', 'att:', 'prog:', 'makeup:', 'hw:', 'hwsub:', 'stuNote:', 'q:', 'seeded:', 'teacherPin', 'rev:', 'customTextbooks', 'vwatch:', 'loginLog:', 'scores:', 'scoresByPhone:', 'joinReq:'];
+const SYNC_PREFIXES = ['cls:', 'stu:', 'att:', 'prog:', 'makeup:', 'hw:', 'hwsub:', 'stuNote:', 'q:', 'seeded:', 'teacherPin', 'rev:', 'customTextbooks', 'vwatch:', 'loginLog:', 'scores:', 'scoresByPhone:', 'joinReq:', 'curr:'];
 
 function isSyncKey(k) {
   return SYNC_PREFIXES.some(p => k === p || k.startsWith(p));
@@ -5636,6 +5637,251 @@ function openImageViewer(src) {
     if (document.visibilityState === 'visible') sbSyncAll(true);
   });
 })();
+// ---------- 강사 전용 커리큘럼 · 진도표 ----------
+const DEFAULT_CURRICULUMS = {
+  c1: [
+    // 통합과학1 (1~12주차)
+    { id: 'c1_1_1', section: '통합과학1', week: '1주차', subject: '통합과학1', title: 'I-1-01. 과학의 기본량 / I-1-02. 측정 표준과 정보', note: '', done: false },
+    { id: 'c1_1_2', section: '통합과학1', week: '2주차', subject: '통합과학1', title: 'II-1-01. 우주 초기 원소의 생성', note: '', done: false },
+    { id: 'c1_1_3', section: '통합과학1', week: '3주차', subject: '통합과학1', title: 'II-1-02. 지구와 생명체를 구성하는 원소의 생성', note: '', done: false },
+    { id: 'c1_1_4', section: '통합과학1', week: '4주차', subject: '통합과학1', title: 'II-2-01. 원소의 주기성 / II-2-02. 화학 결합과 물질의 성질', note: '', done: false },
+    { id: 'c1_1_5', section: '통합과학1', week: '5주차', subject: '통합과학1', title: 'II-2-03. 지각과 생명체 구성 물질의 규칙성(1) / II-2-04. 지각과 생명체 구성 물질의 규칙성(2)', note: '', done: false },
+    { id: 'c1_1_6', section: '통합과학1', week: '6주차', subject: '통합과학1', title: 'II-2-05. 물질의 전기적 성질 / III-1-01. 지구시스템의 구성과 상호작용', note: '', done: false },
+    { id: 'c1_1_7', section: '통합과학1', week: '7주차', subject: '통합과학1', title: 'III-1-02. 지권의 변화와 영향', note: '', done: false },
+    { id: 'c1_1_8', section: '통합과학1', week: '8주차', subject: '통합과학1', title: 'III-2-01. 중력을 받는 물체의 운동 / III-2-02. 운동과 충돌', note: '', done: false },
+    { id: 'c1_1_9', section: '통합과학1', week: '9주차', subject: '통합과학1', title: 'III-3-01. 생명 시스템의 기본 단위', note: '', done: false },
+    { id: 'c1_1_10', section: '통합과학1', week: '10주차', subject: '통합과학1', title: 'III-3-02. 생명 시스템에서의 화학 반응 / III-3-03. 생명 시스템에서 정보의 흐름', note: '', done: false },
+    { id: 'c1_1_11', section: '통합과학1', week: '11주차', subject: '통합과학1', title: '마지막 평가', note: '', done: false },
+    { id: 'c1_1_12', section: '통합과학1', week: '12주차', subject: '통합과학1', title: '마지막 평가', note: '', done: false },
+    // 통합과학2 (1~12주차)
+    { id: 'c1_2_1', section: '통합과학2', week: '1주차', subject: '통합과학2', title: 'I-1-01. 지구 환경 변화(기출픽 1~2) / I-1-02. 진화와 생물다양성(기출픽 3)', note: '', done: false },
+    { id: 'c1_2_2', section: '통합과학2', week: '2주차', subject: '통합과학2', title: 'I-2-01. 산화와 환원(기출픽 4~5)', note: '', done: false },
+    { id: 'c1_2_3', section: '통합과학2', week: '3주차', subject: '통합과학2', title: 'I-2-02. 산, 염기와 중화 반응(기출픽 6~7)', note: '두정고', done: false },
+    { id: 'c1_2_4', section: '통합과학2', week: '4주차', subject: '통합과학2', title: 'I-2-03. 물질 변화에서의 에너지 출입(기출픽 8)', note: '', done: false },
+    { id: 'c1_2_5', section: '통합과학2', week: '5주차', subject: '통합과학2', title: 'II-1-01. 생물과 환경(기출픽 9) / II-1-02. 생태계평형(기출픽 10)', note: '', done: false },
+    { id: 'c1_2_6', section: '통합과학2', week: '6주차', subject: '통합과학2', title: 'II-1-03. 지구 환경 변화와 인간 생활(기출픽 11~12)', note: '', done: false },
+    { id: 'c1_2_7', section: '통합과학2', week: '7주차', subject: '통합과학2', title: 'II-2-01. 태양 에너지의 생성과 전환(기출픽 13)', note: '', done: false },
+    { id: 'c1_2_8', section: '통합과학2', week: '8주차', subject: '통합과학2', title: 'II-2-02. 발전과 에너지원(기출픽 14) / II-2-03. 에너지 효율과 신재생 에너지(기출픽 15)', note: '', done: false },
+    { id: 'c1_2_9', section: '통합과학2', week: '9주차', subject: '통합과학2', title: 'III-1-01. 과학 기술의 활용(기출픽 16) / III-1-02. 과학 기술의 발전과 쟁점(기출픽 17)', note: '', done: false },
+    { id: 'c1_2_10', section: '통합과학2', week: '10주차', subject: '통합과학2', title: '마지막 평가', note: '', done: false },
+    { id: 'c1_2_11', section: '통합과학2', week: '11주차', subject: '통합과학2', title: '마지막 평가', note: '', done: false },
+    { id: 'c1_2_12', section: '통합과학2', week: '12주차', subject: '통합과학2', title: '마지막 평가', note: '', done: false }
+  ],
+  c2: [
+    // 1주차
+    { id: 'c2_1_p', section: '물리', week: '1주차', subject: '1교시 · 물리', title: 'I-01-01 평형과 안정성', note: '', done: false },
+    { id: 'c2_1_c', section: '화학', week: '1주차', subject: '2교시 · 화학', title: 'I-01-01 화학과 우리 생활 / I-02-01 몰', note: '', done: false },
+    { id: 'c2_1_b', section: '생명과학', week: '1주차', subject: '3교시 · 생명', title: 'I-01-01 생물의 특성 / I-01-02 생명과학의 특성과 생명 시스템의 구성', note: '', done: false },
+    // 2주차
+    { id: 'c2_2_p', section: '물리', week: '2주차', subject: '1교시 · 물리', title: 'I-01-02 가속도 법칙 / I-01-03 등가속도 운동', note: '', done: false },
+    { id: 'c2_2_c', section: '화학', week: '2주차', subject: '2교시 · 화학', title: 'I-02-02 화학 반응식 / II-01-01 화학 결합의 전기적 성질', note: '', done: false },
+    { id: 'c2_2_b', section: '생명과학', week: '2주차', subject: '3교시 · 생명', title: '(미정 — 수정해서 입력)', note: '', done: false },
+    // 3주차
+    { id: 'c2_3_p', section: '물리', week: '3주차', subject: '1교시 · 물리', title: 'I-01-04 작용 반작용과 운동량 보존', note: '', done: false },
+    { id: 'c2_3_c', section: '화학', week: '3주차', subject: '2교시 · 화학', title: 'II-01-02 결합의 극성 / II-02-01 분자의 구조', note: '', done: false },
+    { id: 'c2_3_b', section: '생명과학', week: '3주차', subject: '3교시 · 생명', title: '(미정 — 수정해서 입력)', note: '', done: false },
+    // 4주차
+    { id: 'c2_4_p', section: '물리', week: '4주차', subject: '1교시 · 물리', title: 'I-02-01 역학적 에너지 보존', note: '', done: false },
+    { id: 'c2_4_c', section: '화학', week: '4주차', subject: '2교시 · 화학', title: 'II-02-01 분자의 구조 / II-02-02 분자의 극성과 물질의 성질', note: '', done: false },
+    { id: 'c2_4_b', section: '생명과학', week: '4주차', subject: '3교시 · 생명', title: '(미정 — 수정해서 입력)', note: '', done: false },
+    // 5주차
+    { id: 'c2_5_p', section: '물리', week: '5주차', subject: '1교시 · 물리', title: 'I-02-02 열과 에너지 / I-02-03 열효율', note: '', done: false },
+    { id: 'c2_5_c', section: '화학', week: '5주차', subject: '2교시 · 화학', title: 'III-01-01 화학평형 / III-01-02 평형 상수와 반응의 진행 방향', note: '', done: false },
+    { id: 'c2_5_b', section: '생명과학', week: '5주차', subject: '3교시 · 생명', title: '(미정 — 수정해서 입력)', note: '', done: false },
+    // 6주차
+    { id: 'c2_6_p', section: '물리', week: '6주차', subject: '1교시 · 물리', title: 'II-01-01 전기장과 전위차 / II-01-02 저항의 연결과 소비 전력', note: '', done: false },
+    { id: 'c2_6_c', section: '화학', week: '6주차', subject: '2교시 · 화학', title: 'III-02-01 화학 평형 이동 / IV-01-01 몰농도', note: '', done: false },
+    { id: 'c2_6_b', section: '생명과학', week: '6주차', subject: '3교시 · 생명', title: '(미정 — 수정해서 입력)', note: '', done: false },
+    // 7주차
+    { id: 'c2_7_p', section: '물리', week: '7주차', subject: '1교시 · 물리', title: 'II-01-03 축전기', note: '', done: false },
+    { id: 'c2_7_c', section: '화학', week: '7주차', subject: '2교시 · 화학', title: 'IV-01-02 물의 자동 이온화와 pH', note: '', done: false },
+    { id: 'c2_7_b', section: '생명과학', week: '7주차', subject: '3교시 · 생명', title: '(미정 — 수정해서 입력)', note: '', done: false },
+    // 8주차
+    { id: 'c2_8_p', section: '물리', week: '8주차', subject: '1교시 · 물리', title: 'II-02-01 물질의 자성 / II-02-02 전류의 자기 작용', note: '', done: false },
+    { id: 'c2_8_c', section: '화학', week: '8주차', subject: '2교시 · 화학', title: 'IV-01-02 물의 자동 이온화와 pH / IV-02-01 중화 반응', note: '', done: false },
+    { id: 'c2_8_b', section: '생명과학', week: '8주차', subject: '3교시 · 생명', title: '(미정 — 수정해서 입력)', note: '', done: false },
+    // 9주차
+    { id: 'c2_9_p', section: '물리', week: '9주차', subject: '1교시 · 물리', title: 'II-02-03 전자기 유도 / III-01-01 빛의 중첩과 간섭', note: '', done: false },
+    { id: 'c2_9_c', section: '화학', week: '9주차', subject: '2교시 · 화학', title: 'IV-02-01 중화 반응 / IV-02-02 중화 적정', note: '', done: false },
+    { id: 'c2_9_b', section: '생명과학', week: '9주차', subject: '3교시 · 생명', title: '(미정 — 수정해서 입력)', note: '', done: false }
+  ],
+  c3: [
+    // 물질과 에너지(화학)
+    { id: 'c3_me_1', section: '물질과 에너지(화학)', week: '주차 미정', subject: '물질과 에너지', title: 'I. 물질의 세 가지 상태 — ① 기체 (01. 기체의 성질 / 02. 혼합 기체)', note: '', done: false },
+    { id: 'c3_me_2', section: '물질과 에너지(화학)', week: '주차 미정', subject: '물질과 에너지', title: 'I. 물질의 세 가지 상태 — ② 액체와 고체 (01. 액체 / 02. 고체)', note: '', done: false },
+    { id: 'c3_me_3', section: '물질과 에너지(화학)', week: '주차 미정', subject: '물질과 에너지', title: 'II. 용액의 성질 — ① 물의 성질 / ② 용액의 성질', note: '', done: false },
+    { id: 'c3_me_4', section: '물질과 에너지(화학)', week: '주차 미정', subject: '물질과 에너지', title: 'III. 화학 변화의 자발성 — ① 화학 반응과 엔탈피 (01. 엔탈피와 열화학 반응식 / 02. 헤스 법칙)', note: '', done: false },
+    { id: 'c3_me_5', section: '물질과 에너지(화학)', week: '주차 미정', subject: '물질과 에너지', title: 'III. 화학 변화의 자발성 — ② 화학 변화의 자발성', note: '', done: false },
+    { id: 'c3_me_6', section: '물질과 에너지(화학)', week: '주차 미정', subject: '물질과 에너지', title: 'IV. 반응 속도 — ① 화학 반응 속도 (01. 화학 반응 속도 / 02. 유효 충돌과 활성화 에너지)', note: '', done: false },
+    { id: 'c3_me_7', section: '물질과 에너지(화학)', week: '주차 미정', subject: '물질과 에너지', title: 'IV. 반응 속도 — ② 반응 속도에 영향을 주는 요인', note: '', done: false },
+    // 화학반응의 세계(화학)
+    { id: 'c3_cr_1', section: '화학반응의 세계(화학)', week: '주차 미정', subject: '화학반응의 세계', title: 'I. 산 염기 평형 — ① 산과 염기의 성질', note: '', done: false },
+    { id: 'c3_cr_2', section: '화학반응의 세계(화학)', week: '주차 미정', subject: '화학반응의 세계', title: 'I. 산 염기 평형 — ② 중화 적정과 염의 가수 분해 (01. 중화 적정 / 02. 염의 가수 분해와 완충 작용)', note: '', done: false },
+    { id: 'c3_cr_3', section: '화학반응의 세계(화학)', week: '주차 미정', subject: '화학반응의 세계', title: 'II. 산화 환원 반응 — ① 산화와 환원', note: '', done: false },
+    { id: 'c3_cr_4', section: '화학반응의 세계(화학)', week: '주차 미정', subject: '화학반응의 세계', title: 'II. 산화 환원 반응 — ② 화학 전지와 전기 분해 (01. 화학 전지 / 02. 전기 분해)', note: '', done: false },
+    { id: 'c3_cr_5', section: '화학반응의 세계(화학)', week: '주차 미정', subject: '화학반응의 세계', title: 'III. 탄소 화합물과 반응 — ① 탄소 화합물', note: '', done: false },
+    { id: 'c3_cr_6', section: '화학반응의 세계(화학)', week: '주차 미정', subject: '화학반응의 세계', title: 'III. 탄소 화합물과 반응 — ② 탄소 화합물의 응용 (01. 고분자 화합물 / 02. 탄소 화합물의 유용성)', note: '', done: false },
+    // 세포와 물질대사(생명과학)
+    { id: 'c3_cm_1', section: '세포와 물질대사(생명과학)', week: '주차 미정', subject: '세포와 물질대사', title: 'I. 세포 — ① 생물체의 구성 물질', note: '', done: false },
+    { id: 'c3_cm_2', section: '세포와 물질대사(생명과학)', week: '주차 미정', subject: '세포와 물질대사', title: 'I. 세포 — ② 세포의 구조와 기능 (01. 연구 방법 / 02. 세포소기관 / 03. 물질 이동)', note: '', done: false },
+    { id: 'c3_cm_3', section: '세포와 물질대사(생명과학)', week: '주차 미정', subject: '세포와 물질대사', title: 'II. 물질대사와 에너지 — ① 물질대사와 에너지 (01. 에너지 균형 / 02. 생명활동과 에너지)', note: '', done: false },
+    { id: 'c3_cm_4', section: '세포와 물질대사(생명과학)', week: '주차 미정', subject: '세포와 물질대사', title: 'II. 물질대사와 에너지 — ② 효소 (01. 작용 원리 / 02. 영향을 미치는 요인)', note: '', done: false },
+    { id: 'c3_cm_5', section: '세포와 물질대사(생명과학)', week: '주차 미정', subject: '세포와 물질대사', title: 'III. 세포호흡과 광합성 — ① 세포호흡과 발효 (01. 세포호흡 / 02. 발효)', note: '', done: false },
+    { id: 'c3_cm_6', section: '세포와 물질대사(생명과학)', week: '주차 미정', subject: '세포와 물질대사', title: 'III. 세포호흡과 광합성 — ② 광합성 (01. 광합성(1) / 02. 광합성(2))', note: '', done: false },
+    // 생물의 유전(생명과학)
+    { id: 'c3_ge_1', section: '생물의 유전(생명과학)', week: '주차 미정', subject: '생물의 유전', title: 'I. 유전자와 유전물질 — ① 사람의 유전과 유전병 (01. 사람의 유전 / 02. 사람의 유전병)', note: '', done: false },
+    { id: 'c3_ge_2', section: '생물의 유전(생명과학)', week: '주차 미정', subject: '생물의 유전', title: 'I. 유전자와 유전물질 — ② 유전물질 (01. 유전물질 / 02. DNA의 복제)', note: '', done: false },
+    { id: 'c3_ge_3', section: '생물의 유전(생명과학)', week: '주차 미정', subject: '생물의 유전', title: 'II. 유전자의 발현 — ① 유전자발현 과정 (01. 유전정보의 흐름 / 02. 전사와 번역)', note: '', done: false },
+    { id: 'c3_ge_4', section: '생물의 유전(생명과학)', week: '주차 미정', subject: '생물의 유전', title: 'II. 유전자의 발현 — ② 유전자발현 조절 (01. 전사 조절 / 02. 발생 조절)', note: '', done: false },
+    { id: 'c3_ge_5', section: '생물의 유전(생명과학)', week: '주차 미정', subject: '생물의 유전', title: 'III. 생명공학기술 — ① 발달과 활용 (01. 발달 / 02. 활용)', note: '', done: false },
+    { id: 'c3_ge_6', section: '생물의 유전(생명과학)', week: '주차 미정', subject: '생물의 유전', title: 'III. 생명공학기술 — ② 영향과 생명윤리', note: '', done: false }
+  ]
+};
+
+function getCurriculum(classId) {
+  const saved = lsGet(`curr:${classId}`);
+  if (Array.isArray(saved)) return saved;
+  return DEFAULT_CURRICULUMS[classId] ? JSON.parse(JSON.stringify(DEFAULT_CURRICULUMS[classId])) : [];
+}
+
+function saveCurriculum(classId, items) {
+  lsSet(`curr:${classId}`, items);
+}
+
+let _currModalClassId = 'c1';
+let _currModalSection = 'all';
+let _currEditItemId = null;
+
+function openCurriculumModal(cid, sec) {
+  const classes = getClasses();
+  if (cid) _currModalClassId = cid;
+  else if (!classes.some(c => c.id === _currModalClassId)) _currModalClassId = classes[0]?.id || 'c1';
+  if (sec !== undefined) _currModalSection = sec;
+  else _currModalSection = 'all';
+  _currEditItemId = null;
+
+  const items = getCurriculum(_currModalClassId);
+  const sections = [...new Set(items.map(i => i.section).filter(Boolean))];
+  if (_currModalSection !== 'all' && !sections.includes(_currModalSection)) _currModalSection = 'all';
+
+  const filtered = _currModalSection === 'all' ? items : items.filter(i => i.section === _currModalSection);
+  const doneCnt = filtered.filter(i => i.done).length;
+
+  const classChips = classes.map(c =>
+    `<button class="chip ${_currModalClassId === c.id ? 'active' : ''}" onclick="openCurriculumModal('${esc(c.id)}','all')">${esc(c.name)}</button>`
+  ).join('');
+
+  const secChips = sections.length > 1 ? `
+    <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;">
+      <button class="chip ${_currModalSection === 'all' ? 'active' : ''}" onclick="openCurriculumModal('${esc(_currModalClassId)}','all')">전체 (${items.length})</button>
+      ${sections.map(s => `<button class="chip ${_currModalSection === s ? 'active' : ''}" onclick="openCurriculumModal('${esc(_currModalClassId)}','${esc(s)}')">${esc(s)}</button>`).join('')}
+    </div>` : '';
+
+  const rowsHtml = filtered.length ? filtered.map(item => `
+    <div style="display:flex; align-items:flex-start; gap:8px; padding:10px; border:1px solid var(--border); border-radius:12px; background:${item.done ? 'var(--bg-soft)' : '#fff'}; margin-bottom:8px; opacity:${item.done ? '0.68' : '1'};">
+      <button type="button" onclick="toggleCurrDone('${esc(_currModalClassId)}','${esc(item.id)}')" style="width:22px; height:22px; border-radius:6px; border:2px solid ${item.done ? 'var(--green)' : 'var(--border)'}; background:${item.done ? 'var(--green)' : '#fff'}; color:#fff; font-weight:800; font-size:12px; flex-shrink:0; margin-top:2px; cursor:pointer;">${item.done ? '✓' : ''}</button>
+      <div style="flex:1; min-width:0;">
+        <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:3px;">
+          <span class="badge badge-info" style="font-size:11px;">${esc(item.week || '주차 미정')}</span>
+          ${item.subject ? `<span class="badge" style="background:var(--bg-soft); color:var(--text-sub); font-size:11px;">${esc(item.subject)}</span>` : ''}
+          ${item.note ? `<span class="badge" style="background:#fef3c7; color:#b45309; font-size:11px;">${esc(item.note)}</span>` : ''}
+        </div>
+        <div style="font-size:13.5px; font-weight:600; ${item.done ? 'text-decoration:line-through;' : ''}">${esc(item.title)}</div>
+      </div>
+      <div style="display:flex; gap:4px; flex-shrink:0;">
+        <button type="button" class="btn btn-soft btn-sm" style="padding:4px 7px; font-size:11px;" onclick="editCurrItem('${esc(item.id)}')">✏️</button>
+        <button type="button" class="btn btn-soft btn-sm" style="padding:4px 7px; font-size:11px; color:var(--red);" onclick="deleteCurrItem('${esc(item.id)}')">✕</button>
+      </div>
+    </div>
+  `).join('') : `<div class="empty-state" style="padding:18px 8px;">등록된 커리큘럼 항목이 아직 없어요. 아래에서 추가해 보세요!</div>`;
+
+  openModal('📋 내 진도표 (강사용)', `
+    <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;">${classChips}</div>
+    ${secChips}
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; font-size:12.5px; color:var(--text-sub); font-weight:700;">
+      <span>진행률: ${doneCnt} / ${filtered.length} 완료</span>
+      <button type="button" class="btn btn-primary btn-sm" onclick="toggleCurrAddForm()">+ 항목 추가</button>
+    </div>
+    <div id="currFormBox" style="display:none; background:var(--bg-soft); border:1px solid var(--border); border-radius:12px; padding:10px; margin-bottom:12px;">
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:6px;">
+        <input class="input" id="currWeekInp" placeholder="주차 (예: 2주차)">
+        <input class="input" id="currSubjInp" placeholder="과목/교시 (예: 3교시 · 생명)">
+      </div>
+      <input class="input" id="currSecInp" placeholder="구분/교재 (예: 통합과학1, 생명과학)" style="margin-bottom:6px;">
+      <input class="input" id="currTitleInp" placeholder="단원 및 진도 내용" style="margin-bottom:6px;">
+      <div style="display:flex; gap:6px;">
+        <input class="input" id="currNoteInp" placeholder="메모 (선택)">
+        <button type="button" class="btn btn-primary btn-sm" onclick="saveCurrForm()">저장</button>
+      </div>
+    </div>
+    <div style="max-height:55vh; overflow-y:auto; padding-right:2px;">${rowsHtml}</div>
+  `, '');
+}
+
+function toggleCurrAddForm() {
+  const box = document.getElementById('currFormBox');
+  if (!box) return;
+  const isHidden = box.style.display === 'none';
+  box.style.display = isHidden ? 'block' : 'none';
+  if (isHidden) {
+    _currEditItemId = null;
+    document.getElementById('currWeekInp').value = '';
+    document.getElementById('currSubjInp').value = '';
+    document.getElementById('currSecInp').value = _currModalSection === 'all' ? '' : _currModalSection;
+    document.getElementById('currTitleInp').value = '';
+    document.getElementById('currNoteInp').value = '';
+  }
+}
+
+function editCurrItem(itemId) {
+  const items = getCurriculum(_currModalClassId);
+  const item = items.find(x => x.id === itemId);
+  if (!item) return;
+  _currEditItemId = itemId;
+  const box = document.getElementById('currFormBox');
+  if (box) box.style.display = 'block';
+  document.getElementById('currWeekInp').value = item.week || '';
+  document.getElementById('currSubjInp').value = item.subject || '';
+  document.getElementById('currSecInp').value = item.section || '';
+  document.getElementById('currTitleInp').value = item.title || '';
+  document.getElementById('currNoteInp').value = item.note || '';
+  document.getElementById('currTitleInp').focus();
+}
+
+function saveCurrForm() {
+  const week = document.getElementById('currWeekInp').value.trim() || '주차 미정';
+  const subject = document.getElementById('currSubjInp').value.trim();
+  const section = document.getElementById('currSecInp').value.trim() || subject || '일반';
+  const title = document.getElementById('currTitleInp').value.trim();
+  const note = document.getElementById('currNoteInp').value.trim();
+  if (!title) return showToast('진도 내용을 입력해 주세요');
+  const items = getCurriculum(_currModalClassId);
+  if (_currEditItemId) {
+    const idx = items.findIndex(x => x.id === _currEditItemId);
+    if (idx >= 0) items[idx] = { ...items[idx], week, subject, section, title, note };
+  } else {
+    items.push({ id: 'cu_' + Date.now(), section, week, subject, title, note, done: false });
+  }
+  saveCurriculum(_currModalClassId, items);
+  openCurriculumModal(_currModalClassId, _currModalSection);
+}
+
+function toggleCurrDone(cid, itemId) {
+  const items = getCurriculum(cid);
+  const t = items.find(x => x.id === itemId);
+  if (t) {
+    t.done = !t.done;
+    saveCurriculum(cid, items);
+  }
+  openCurriculumModal(cid, _currModalSection);
+}
+
+function deleteCurrItem(itemId) {
+  const items = getCurriculum(_currModalClassId).filter(x => x.id !== itemId);
+  saveCurriculum(_currModalClassId, items);
+  openCurriculumModal(_currModalClassId, _currModalSection);
+}
+
 document.addEventListener('gesturestart', e => e.preventDefault(), { passive: false });
 document.addEventListener('gesturechange', e => e.preventDefault(), { passive: false });
 </script>
