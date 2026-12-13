@@ -918,7 +918,7 @@ function todayStr() { return fmtDate(new Date()); }
 let selectedDate = todayStr();
 let calYear = parseDate(selectedDate).getFullYear();
 let calMonth = parseDate(selectedDate).getMonth();
-let showUpcoming = true;
+let showUpcoming = false;
 let activeTab = 'today';
 
 const SB_URL = "https://adhhvnlgolndcdpsahex.supabase.co/rest/v1/academy_kv";
@@ -1131,7 +1131,7 @@ function renderWeekStrip() {
   const grid = document.getElementById('weekGrid');
   grid.innerHTML = week.map(ds => {
     const dt = parseDate(ds);
-    const hasClass = CLASSES.some(c => c.days.includes(dt.getDay()) && (!c.endDate || ds <= c.endDate))
+    const hasClass = CLASSES.some(c => c.days.includes(dt.getDay()) && (!c.endDate || ds <= c.endDate) && (showUpcoming || !c.startDate || ds >= c.startDate))
       || getSchedulesForDate(ds).length > 0;
     const cls = ['day-btn'];
     if (hasClass) cls.push('has-class');
@@ -1451,6 +1451,10 @@ function renderCalendar() {
 
     const pills = [];
     dls.forEach(d => pills.push(`<div class="cal-pill cal-pill-dl">${escapeHtml(d.title)}</div>`));
+    CLASSES.filter(c => c.startDate === ds).forEach(c => {
+      const shortName = c.name.replace('예비고1 ', '').replace('예비고2 ', '').replace('예비고3 ', '').replace('반', '');
+      pills.push(`<div class="cal-pill cal-pill-soon">🚀 ${escapeHtml(shortName)} 개강</div>`);
+    });
     classes.forEach(c => {
       const up = c.startDate && ds < c.startDate;
       const shortName = c.name.replace('예비고1 ', '').replace('예비고2 ', '').replace('예비고3 ', '').replace('반', '');
