@@ -789,6 +789,13 @@ input, select, textarea { font-size: 16px; }
         </div>
 
         <div>
+          <div class="card" id="homeQuickProgressCard" style="display:none; border:1.5px solid #BFDBFE; background:#F8FAFF;">
+            <div class="card-head">
+              <h2 class="card-title">📝 오늘 수업 진도 바로 입력</h2>
+            </div>
+            <div id="homeQuickProgressList"></div>
+          </div>
+
           <div class="card">
             <div class="card-head">
               <h2 class="card-title">📅 오늘 수업 반</h2>
@@ -1762,6 +1769,45 @@ function renderHome() {
     .filter(c => getClassTimeForDate(c, t))
     .sort((a, b) => getClassTimeForDate(a, t).localeCompare(getClassTimeForDate(b, t), 'ko'));
   const todayOff = activeTodayClasses.filter(c => !getClassTimeForDate(c, t));
+
+  const qpCard = document.getElementById('homeQuickProgressCard');
+  const qpList = document.getElementById('homeQuickProgressList');
+  if (qpCard && qpList) {
+    if (todayScheduled.length) {
+      qpCard.style.display = 'block';
+      const tbs = typeof getTextbooks === 'function' ? getTextbooks() : [];
+      qpList.innerHTML = todayScheduled.map(c => {
+        const tm = getClassTimeForDate(c, t);
+        const logged = todayProgs.filter(p => p.classId === c.id);
+        const defaultSub = c.subject || (tbs[0]?.name || '수업');
+        const subOpts = [...new Set([defaultSub, ...tbs.map(tb => tb.name || tb)].filter(Boolean))];
+        const formId = `qpForm_${c.id}`;
+        return `
+          <div class="list-row" style="background:#fff; padding:10px; border-radius:12px; margin-bottom:8px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:6px;">
+              <div><strong>${esc(c.name)}</strong> <span class="badge badge-primary">${esc(tm)}</span></div>
+              ${logged.length ? `<button class="btn btn-soft btn-sm" onclick="document.getElementById('${formId}').style.display = document.getElementById('${formId}').style.display === 'none' ? 'block' : 'none'">+ 추가</button>` : ''}
+            </div>
+            ${logged.length ? `<div style="font-size:12.5px; color:var(--green); font-weight:700; margin-bottom:4px;">✅ 입력됨: ${logged.map(p => `${esc(p.subject)} · ${esc(p.unit)}`).join(' / ')}</div>` : ''}
+            <div id="${formId}" style="display:${logged.length ? 'none' : 'block'};">
+              <div style="display:grid; grid-template-columns:110px 1fr; gap:6px; margin-bottom:6px;">
+                <select class="input" id="qpSub_${esc(c.id)}" style="padding:6px 8px; font-size:12.5px;">
+                  ${subOpts.map(s => `<option value="${esc(s)}" ${s === defaultSub ? 'selected' : ''}>${esc(s)}</option>`).join('')}
+                </select>
+                <input class="input" id="qpUnit_${esc(c.id)}" placeholder="오늘 나간 단원 · 내용" style="padding:6px 8px; font-size:12.5px;">
+              </div>
+              <div style="display:flex; gap:6px;">
+                <input class="input" id="qpVid_${esc(c.id)}" placeholder="복습 영상 링크 (선택)" style="flex:1; padding:6px 8px; font-size:12.5px;">
+                <button class="btn btn-primary btn-sm" onclick="saveQuickTodayProgress('${esc(c.id)}')">저장</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    } else {
+      qpCard.style.display = 'none';
+    }
+  }
 
   if (!activeTodayClasses.length) {
     todayClsEl.innerHTML = `<div class="empty-state">${classes.length ? '오늘 수업 기간에 해당하는 반이 없어요.' : '등록된 반이 없어요.'}</div>`;
@@ -2808,6 +2854,20 @@ function setProgSubjectFilter(sub) {
 function toggleProgReviewOnly() {
   state.progReviewOnly = !state.progReviewOnly;
   renderProgressTab();
+}
+
+function saveQuickTodayProgress(cid) {
+  const unit = (document.getElementById(`qpUnit_${cid}`)?.value || '').trim();
+  const subject = (document.getElementById(`qpSub_${cid}`)?.value || '수업').trim();
+  const videoUrl = (document.getElementById(`qpVid_${cid}`)?.value || '').trim();
+  if (!unit) {
+    showToast('오늘 나간 단원·내용을 입력해 주세요');
+    return;
+  }
+  const id = uid('p');
+  lsSet(`prog:${id}`, { id, date: todayStr(), classId: cid, subject: subject || '수업', pages: '', unit, memo: '', videoUrl });
+  showToast('오늘 수업 진도를 저장했어요');
+  renderAll();
 }
 
 function saveProgress() {
