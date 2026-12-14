@@ -1536,7 +1536,7 @@ function openNoticeReadModal(noticeId) {
   };
 
   const readHtml = readList.length ? readList.map(a => `
-    <div class="list-row" style="display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 12px; margin-bottom:6px; background:#F0FDF4; border-color:#BBF7D0;">
+    <div class="list-row" style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; padding:10px 12px; margin-bottom:6px; background:#F0FDF4; border-color:#BBF7D0;">
       <div style="min-width:0;">
         <div style="font-weight:800; font-size:13.5px; color:#166534;">${esc(a.name)}</div>
         <div class="stu-meta">${whoLine(a)}</div>
@@ -1546,13 +1546,13 @@ function openNoticeReadModal(noticeId) {
   `).join('') : '<div class="empty-state" style="padding:14px;">아직 확인한 학생이 없어요.</div>';
 
   const unreadHtml = unreadList.length ? unreadList.map(a => `
-    <div class="list-row" style="display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 12px; margin-bottom:6px; background:#FFFBEB; border-color:#FDE68A;">
+    <div class="list-row" style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; padding:10px 12px; margin-bottom:6px; background:#FFFBEB; border-color:#FDE68A;">
       <div style="min-width:0;">
         <div style="font-weight:800; font-size:13.5px; color:#92400E;">${esc(a.name)}</div>
         <div class="stu-meta">${whoLine(a)}</div>
       </div>
       ${a.parentAt
-        ? `<span class="badge badge-primary" style="flex-shrink:0;">👨‍👩‍👧 학부모 확인 ${formatDateTimeShort(a.parentAt)}</span>`
+        ? `<span class="badge badge-primary" style="flex-shrink:0;">👪 학부모 확인 ${formatDateTimeShort(a.parentAt)}</span>`
         : '<span class="badge badge-amber" style="flex-shrink:0;">⏳ 미확인</span>'}
     </div>
   `).join('') : '<div class="empty-state" style="padding:14px;">🎉 대상 학생 모두 확인했어요!</div>';
@@ -1650,7 +1650,10 @@ function renderHomeNotices() {
     const nStats = getNoticeReadStats(n);
     const readCnt = nStats.read;
     const totalCnt = nStats.total;
-    const readBadgeCls = (totalCnt && readCnt === totalCnt) ? 'badge-green' : (readCnt ? 'badge-amber' : 'badge-muted');
+    const readChipStyle = (totalCnt && readCnt === totalCnt)
+      ? 'background:var(--green-soft); color:var(--green); border:1px solid #BBF7D0;'
+      : (readCnt ? 'background:var(--amber-soft); color:var(--amber); border:1px solid #FDE68A;'
+      : 'background:#F1F5F9; color:#475569; border:1px solid var(--border);');
     return `
       <div class="list-row" style="border-left:4px solid ${st === 'active' ? 'var(--primary)' : (st === 'upcoming' ? '#93C5FD' : '#CBD5E1')}; ${st === 'expired' ? 'opacity:0.72;' : ''}">
         <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:8px;">
@@ -1665,7 +1668,7 @@ function renderHomeNotices() {
             ${n.content ? `<div style="font-size:13px; color:var(--text-main); margin-top:6px; white-space:pre-line; line-height:1.45;">${esc(n.content)}</div>` : ''}
             <div style="margin-top:8px;">
               ${totalCnt
-                ? `<button type="button" class="badge ${readBadgeCls}" style="border:0; cursor:pointer; padding:5px 11px; font-size:12px; font-family:inherit;" onclick="openNoticeReadModal('${esc(n.id)}')">👀 ${readCnt}/${totalCnt}명 읽음${readCnt === totalCnt ? ' · 전원 확인' : ''}</button>`
+                ? `<button type="button" class="btn btn-sm" style="min-height:30px; padding:4px 11px; font-size:12.5px; font-weight:800; font-family:inherit; border-radius:999px; ${readChipStyle}" onclick="openNoticeReadModal('${esc(n.id)}')">👀 ${readCnt}/${totalCnt}명 읽음${readCnt === totalCnt ? ' · 전원 확인' : ''} ›</button>`
                 : '<span class="badge badge-muted" style="padding:5px 11px; font-size:12px;">👀 대상 학생 없음</span>'}
             </div>
           </div>
