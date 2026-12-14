@@ -1440,6 +1440,185 @@ function toggleExpiredNotices() {
   renderHomeNotices();
 }
 
+// ---------- Notice read status (teacher) ----------
+function getNoticeTargetClassIds(notice) {
+  const targets = Array.isArray(notice?.targetClassIds) && notice.targetClassIds.length ? notice.targetClassIds : ['all'];
+  return targets.includes('all') ? 'all' : targets;
+}
+
+function getNoticeTargetLabel(notice) {
+  const targets = getNoticeTargetClassIds(notice);
+  if (targets === 'all') return '전체 반';
+  const clsMap = Object.fromEntries(getClasses().map(c => [c.id, c]));
+  return targets.map(cid => clsMap[cid]?.name || cid).join(', ');
+}
+
+// 공지 대상 학생을 사람(연락처) 단위로 묶어 학생 확인 · 학부모 확인 시각까지 계산
+function getNoticeReadAudience(notice) {
+  if (!notice) return [];
+  const targets = getNoticeTargetClassIds(notice);
+  const classes = getClasses();
+  const clsMap = Object.fromEntries(classes.map(c => [c.id, c]));
+  const clsOrder = Object.fromEntries(classes.map((c, i) => [c.id, i]));
+  const readBy = (notice.readBy && typeof notice.readBy === 'object') ? notice.readBy : {};
+
+  const allStudents = getStudents();
+  const keyOf = (s) => normalizePhone(s.phone) || `id:${s.id}`;
+  const allByKey = new Map();
+  allStudents.forEach(s => {
+    if (!s || !s.id) return;
+    const key = keyOf(s);
+    if (!allByKey.has(key)) allByKey.set(key, []);
+    allByKey.get(key).push(s);
+  });
+
+  const pool = allStudents.filter(s => s && s.id && (targets === 'all' || targets.includes(s.classId)));
+  const groups = new Map();
+  pool.forEach(s => {
+    const key = keyOf(s);
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(s);
+  });
+
+  const out = [];
+  groups.forEach((recs, groupKey) => {
+    const live = recs.filter(r => !isStudentEnded(r));
+    // 두 반을 같이 듣는 학생은 다른 반 기록으로 읽었어도 읽은 것으로 본다
+    const everyRecs = allByKey.get(groupKey) || recs;
+    const readStamps = everyRecs.map(r => readBy[r.id]).filter(v => v);
+    const parentStamps = everyRecs.map(r => readBy[`parent:${r.id}`]).filter(v => v);
+    if (!live.length && !readStamps.length && !parentStamps.length) return;
+    const base = live[0] || recs[0];
+    const clsIds = [...new Set((live.length ? live : recs).map(r => r.classId))];
+    out.push({
+      name: base.name || '이름 없음',
+      grade: base.grade || '',
+      school: base.school || '',
+      classNames: clsIds.map(id => clsMap[id]?.name || '반 미배정'),
+      sortCls: Math.min(...clsIds.map(id => (clsOrder[id] ?? 99))),
+      readAt: readStamps.length ? Math.max(...readStamps) : 0,
+      parentAt: parentStamps.length ? Math.max(...parentStamps) : 0
+    });
+  });
+  return out;
+}
+
+function getNoticeReadStats(notice) {
+  const audience = getNoticeReadAudience(notice);
+  const total = audience.length;
+  const read = audience.filter(a => a.readAt).length;
+  return {
+    audience,
+    total,
+    read,
+    unread: total - read,
+    parentOnly: audience.filter(a => !a.readAt && a.parentAt).length
+  };
+}
+
+function openNoticeReadModal(noticeId) {
+  const n = getNotices().find(x => x.id === noticeId);
+  if (!n) { showToast('공지를 찾을 수 없어요'); return; }
+  const stats = getNoticeReadStats(n);
+  const total = stats.total;
+  const read = stats.read;
+  const unread = stats.unread;
+  const pct = total ? Math.round(read / total * 100) : 0;
+  const readList = stats.audience.filter(a => a.readAt).sort((a, b) => b.readAt - a.readAt);
+  const unreadList = stats.audience.filter(a => !a.readAt)
+    .sort((a, b) => a.sortCls - b.sortCls || a.name.localeCompare(b.name, 'ko'));
+
+  const whoLine = (a) => {
+    const parts = [a.classNames.join(' · ')];
+    if (a.grade) parts.push(a.grade);
+    if (a.school) parts.push(a.school);
+    return parts.map(esc).join(' · ');
+  };
+
+  const readHtml = readList.length ? readList.map(a => `
+    <div class="list-row" style="display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 12px; margin-bottom:6px; background:#F0FDF4; border-color:#BBF7D0;">
+      <div style="min-width:0;">
+        <div style="font-weight:800; font-size:13.5px; color:#166534;">${esc(a.name)}</div>
+        <div class="stu-meta">${whoLine(a)}</div>
+      </div>
+      <span class="badge badge-green" style="flex-shrink:0;">${formatDateTimeShort(a.readAt)}</span>
+    </div>
+  `).join('') : '<div class="empty-state" style="padding:14px;">아직 확인한 학생이 없어요.</div>';
+
+  const unreadHtml = unreadList.length ? unreadList.map(a => `
+    <div class="list-row" style="display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 12px; margin-bottom:6px; background:#FFFBEB; border-color:#FDE68A;">
+      <div style="min-width:0;">
+        <div style="font-weight:800; font-size:13.5px; color:#92400E;">${esc(a.name)}</div>
+        <div class="stu-meta">${whoLine(a)}</div>
+      </div>
+      ${a.parentAt
+        ? `<span class="badge badge-primary" style="flex-shrink:0;">👨‍👩‍👧 학부모 확인 ${formatDateTimeShort(a.parentAt)}</span>`
+        : '<span class="badge badge-amber" style="flex-shrink:0;">⏳ 미확인</span>'}
+    </div>
+  `).join('') : '<div class="empty-state" style="padding:14px;">🎉 대상 학생 모두 확인했어요!</div>';
+
+  openModal(`
+    <div class="modal-head">
+      <h3 class="modal-title">👀 공지 읽음 확인</h3>
+      <div style="display:flex; gap:5px; flex-shrink:0;">
+        <button class="btn btn-soft btn-sm" onclick="openNoticeReadModal('${esc(n.id)}')" title="새로고침">🔄</button>
+        <button class="btn btn-soft btn-sm" onclick="closeModal()">닫기</button>
+      </div>
+    </div>
+    <div style="font-weight:800; font-size:15px; margin-bottom:3px;">${esc(n.title)}</div>
+    <div class="stu-meta" style="margin-bottom:12px;">${esc(getNoticeTargetLabel(n))} · ${formatKorDate(n.startDate)} ~ ${formatKorDate(n.endDate)}</div>
+
+    <div style="padding:12px 14px; border-radius:12px; background:#F8FAFF; border:1px solid #DBEAFE; margin-bottom:14px;">
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+        <div style="font-weight:800; font-size:14px; color:#1E3A8A;">✅ 읽은 학생 ${read} / ${total}명</div>
+        <span class="badge ${total && read === total ? 'badge-green' : 'badge-primary'}">${pct}%</span>
+      </div>
+      <div style="height:8px; border-radius:999px; background:#E2E8F0; margin-top:9px; overflow:hidden;">
+        <div style="height:100%; width:${pct}%; border-radius:999px; background:linear-gradient(90deg,#60A5FA,#2563EB);"></div>
+      </div>
+      <div style="display:flex; gap:6px; margin-top:10px; flex-wrap:wrap;">
+        <span class="badge badge-muted">전체 ${total}명</span>
+        <span class="badge badge-green">✅ 확인 ${read}명</span>
+        <span class="badge badge-amber">⏳ 미확인 ${unread}명</span>
+        ${stats.parentOnly ? `<span class="badge badge-primary">학부모만 확인 ${stats.parentOnly}명</span>` : ''}
+      </div>
+    </div>
+
+    <div style="max-height:52vh; overflow-y:auto; padding-right:2px;">
+      <div style="font-weight:800; font-size:13px; color:#166534; margin-bottom:6px;">✅ 읽은 학생 ${read}명</div>
+      ${readHtml}
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin:14px 0 6px;">
+        <div style="font-weight:800; font-size:13px; color:#92400E;">⏳ 안 읽은 학생 ${unread}명</div>
+        ${unreadList.length ? `<button class="btn btn-soft btn-sm" style="padding:3px 8px; font-size:11.5px;" onclick="copyNoticeUnreadNames('${esc(n.id)}')">📋 이름 복사</button>` : ''}
+      </div>
+      ${unreadHtml}
+    </div>
+    <div class="stu-meta" style="margin-top:10px;">학생이 공지를 확인하면 바로 반영돼요. 🔄 를 누르면 최신 상태로 다시 불러와요.</div>
+  `);
+}
+
+function copyNoticeUnreadNames(noticeId) {
+  const n = getNotices().find(x => x.id === noticeId);
+  if (!n) return;
+  const names = getNoticeReadStats(n).audience
+    .filter(a => !a.readAt)
+    .sort((a, b) => a.sortCls - b.sortCls || a.name.localeCompare(b.name, 'ko'))
+    .map(a => a.name)
+    .join(', ');
+  if (!names) { showToast('안 읽은 학생이 없어요'); return; }
+  const done = () => showToast('안 읽은 학생 이름을 복사했어요');
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(names).then(done).catch(() => prompt('안 읽은 학생', names));
+      return;
+    }
+  } catch {}
+  prompt('안 읽은 학생', names);
+}
+
+window.openNoticeReadModal = openNoticeReadModal;
+window.copyNoticeUnreadNames = copyNoticeUnreadNames;
+
 function renderHomeNotices() {
   const listEl = document.getElementById('homeNoticeList');
   const countEl = document.getElementById('homeNoticeCount');
@@ -1468,7 +1647,10 @@ function renderHomeNotices() {
     const targetTxt = targets.includes('all')
       ? '전체 반'
       : targets.map(cid => clsMap[cid]?.name || cid).join(', ');
-    const readCnt = n.readBy ? Object.keys(n.readBy).filter(k => !k.startsWith('parent:')).length : 0;
+    const nStats = getNoticeReadStats(n);
+    const readCnt = nStats.read;
+    const totalCnt = nStats.total;
+    const readBadgeCls = (totalCnt && readCnt === totalCnt) ? 'badge-green' : (readCnt ? 'badge-amber' : 'badge-muted');
     return `
       <div class="list-row" style="border-left:4px solid ${st === 'active' ? 'var(--primary)' : (st === 'upcoming' ? '#93C5FD' : '#CBD5E1')}; ${st === 'expired' ? 'opacity:0.72;' : ''}">
         <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:8px;">
@@ -1478,9 +1660,14 @@ function renderHomeNotices() {
               <span style="font-weight:800; font-size:14px;">${esc(n.title)}</span>
             </div>
             <div class="stu-meta" style="margin-top:4px;">
-              ${esc(targetTxt)} · ${formatKorDate(n.startDate)} ~ ${formatKorDate(n.endDate)}${n.showToParent !== false ? ' · 학부모 포함' : ''} · 확인 ${readCnt}명
+              ${esc(targetTxt)} · ${formatKorDate(n.startDate)} ~ ${formatKorDate(n.endDate)}${n.showToParent !== false ? ' · 학부모 포함' : ''}
             </div>
             ${n.content ? `<div style="font-size:13px; color:var(--text-main); margin-top:6px; white-space:pre-line; line-height:1.45;">${esc(n.content)}</div>` : ''}
+            <div style="margin-top:8px;">
+              ${totalCnt
+                ? `<button type="button" class="badge ${readBadgeCls}" style="border:0; cursor:pointer; padding:5px 11px; font-size:12px; font-family:inherit;" onclick="openNoticeReadModal('${esc(n.id)}')">👀 ${readCnt}/${totalCnt}명 읽음${readCnt === totalCnt ? ' · 전원 확인' : ''}</button>`
+                : '<span class="badge badge-muted" style="padding:5px 11px; font-size:12px;">👀 대상 학생 없음</span>'}
+            </div>
           </div>
           <div style="display:flex; gap:5px; flex-shrink:0;">
             <button class="btn btn-soft btn-sm" onclick="openNoticeModal('${esc(n.id)}')">수정</button>
