@@ -769,6 +769,14 @@ input, select, textarea { font-size: 16px; }
     <section id="tab-home" class="tab-panel active">
       <div class="stats-row" id="homeStats"></div>
 
+      <div class="card" style="margin-bottom:12px; padding:12px 14px; display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; border:1.5px solid #BFDBFE; background:#F8FAFF;">
+        <div style="min-width:0; flex:1;">
+          <div style="font-weight:800; font-size:14px;">🔔 선생님 기기 알림</div>
+          <div class="stu-meta" id="teacherPushStatus" style="margin-top:2px;">보강 인증 · 새 질문 · 공지 확인 · 입장 승인 요청을 이 기기로 알려 드려요.</div>
+        </div>
+        <div id="teacherPushBtnBox" style="flex-shrink:0;"></div>
+      </div>
+
       <div class="grid-2">
         <div>
           <div class="card">
@@ -1382,24 +1390,51 @@ function markNoticeRead(noticeId, readerKey) {
   try {
     const n = JSON.parse(raw);
     n.readBy = n.readBy && typeof n.readBy === 'object' ? n.readBy : {};
+    const wasRead = !!n.readBy[readerKey];
     n.readBy[readerKey] = Date.now();
     lsSet(`notice:${noticeId}`, n);
     renderAll();
+    // 새로 읽은 경우에만 강사 기기로 알린다(이미 읽은 걸 다시 누른 경우 제외).
+    if (!wasRead) notifyTeacherNoticeRead([n], readerKey);
   } catch {}
 }
 
 function markAllNoticesRead(noticeIds, readerKey) {
+  const newly = [];
   (noticeIds || []).forEach(id => {
     const raw = localStorage.getItem(`notice:${id}`);
     if (!raw) return;
     try {
       const n = JSON.parse(raw);
       n.readBy = n.readBy && typeof n.readBy === 'object' ? n.readBy : {};
+      const wasRead = !!n.readBy[readerKey];
       n.readBy[readerKey] = Date.now();
       lsSet(`notice:${id}`, n);
+      if (!wasRead) newly.push(n);
     } catch {}
   });
   renderAll();
+  if (newly.length) {
+    newly.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+    notifyTeacherNoticeRead(newly, readerKey);
+  }
+}
+
+// readerKey: 학생이면 stuId, 학부모면 parent:<stuId>
+function notifyTeacherNoticeRead(noticesList, readerKey) {
+  const items = (noticesList || []).filter(n => n && n.title);
+  if (!items.length) return;
+  const key = String(readerKey || '');
+  const isParent = key.startsWith('parent:');
+  const stuId = isParent ? key.slice('parent:'.length) : key;
+  const name = findStudentName(stuId);
+  const firstTitle = items[0].title;
+  const body = items.length > 1 ? `${firstTitle} 외 ${items.length - 1}건` : firstTitle;
+  sendTeacherPushNotification({
+    title: isParent ? `${name} 학부모님이 공지를 확인했어요` : `${name} 학생이 공지를 확인했어요`,
+    body,
+    tag: `notice-read-${key}`
+  });
 }
 
 function maybeNotifyNewNotices(notices) {
@@ -1458,8 +1493,11 @@ function getPushDeviceId() {
 
 function getPushStorageKey(auth) {
   auth = auth || getAuthSession();
-  if (!auth || !auth.studentId) return null;
+  if (!auth) return null;
   const dev = getPushDeviceId();
+  // 강사 기기 알림: pushsub:teacher:<deviceId>
+  if (auth.role === 'teacher') return `pushsub:teacher:${dev}`;
+  if (!auth.studentId) return null;
   if (auth.role === 'parent') return `pushsub:parent_${auth.studentId}:${dev}`;
   if (auth.role === 'student') return `pushsub:${auth.studentId}:${dev}`;
   return null;
@@ -1496,7 +1534,7 @@ async function subscribeNoticePush(silent = false) {
   const auth = getAuthSession();
   const storageKey = getPushStorageKey(auth);
   if (!storageKey) {
-    if (!silent) showToast('학생·학부모로 입장한 뒤 알림을 켤 수 있어요');
+    if (!silent) showToast('입장한 뒤 알림을 켤 수 있어요');
     return { ok: false, reason: 'no-auth' };
   }
   if (!pushSupported()) {
@@ -1549,7 +1587,9 @@ async function subscribeNoticePush(silent = false) {
       savedAt: Date.now()
     });
     if (!silent) {
-      showToast('🔔 공지 기기 알림을 켰어요! 앱을 꺼 둬도 알림이 와요');
+      showToast(auth && auth.role === 'teacher'
+        ? '🔔 강사 기기 알림을 켰어요! 보강 인증·질문·공지 확인·입장 요청을 알려 드려요'
+        : '🔔 공지 기기 알림을 켰어요! 앱을 꺼 둬도 알림이 와요');
       renderAll();
     }
     return { ok: true };
@@ -1585,7 +1625,7 @@ function showIOSPushGuide() {
         <div>1. 사파리에서 빵돌이를 연 뒤 아래 <strong>공유</strong> 버튼(⬆️ 네모)을 누르기</div>
         <div>2. <strong>홈 화면에 추가</strong> 선택</div>
         <div>3. 홈 화면의 <strong>빵돌이</strong> 아이콘으로 다시 열기</div>
-        <div>4. 공지사항의 <strong>🔔 알림 켜기</strong>를 누르고 <strong>허용</strong> 선택</div>
+        <div>4. 화면의 <strong>🔔 알림 켜기</strong>(선생님은 홈, 학생은 공지사항)를 누르고 <strong>허용</strong> 선택</div>
       </div>
       <p style="margin:0; color:var(--text-muted); font-size:12.5px;">이미 홈 화면에 추가했다면 그 아이콘으로 열어 주세요. (iOS 16.4 이상)</p>
     </div>
@@ -1638,6 +1678,69 @@ function noticePushStatusLabel() {
   if (perm === 'granted' && hasLocalPushSub()) return '🔔 기기 알림 켜짐';
   if (perm === 'granted') return '🔔 알림 허용됨 · 이 기기 연결 필요';
   return '';
+}
+
+// ---------- 강사 기기 알림 ----------
+// 강사(사용자) 화면에서만 보이는 버튼: 보강 인증·질문·공지 확인·입장 요청을 이 기기로 받는다.
+function teacherPushButtonHtml() {
+  if (!('Notification' in window)) return '<span class="stu-meta">이 브라우저는 기기 알림을 지원하지 않아요</span>';
+  const perm = Notification.permission;
+  if (perm === 'denied') return '<span class="stu-meta">🔕 브라우저에서 알림이 차단돼 있어요</span>';
+  if (perm === 'granted' && hasLocalPushSub()) {
+    return '<button class="btn btn-green btn-sm" onclick="disableNoticePush()">🔔 강사 알림 켜짐 (끄기)</button>';
+  }
+  return '<button class="btn btn-primary btn-sm" onclick="requestNoticeNotificationPermission()">🔔 강사 알림 켜기</button>';
+}
+
+function renderTeacherPushCard() {
+  const box = document.getElementById('teacherPushBtnBox');
+  if (!box) return;
+  box.innerHTML = teacherPushButtonHtml();
+  const status = document.getElementById('teacherPushStatus');
+  if (status) {
+    const perm = ('Notification' in window) ? Notification.permission : 'unsupported';
+    let msg = '보강 인증 · 새 질문 · 공지 확인 · 입장 승인 요청을 이 기기로 알려 드려요.';
+    if (perm === 'granted' && hasLocalPushSub()) msg = '이 기기로 알림이 오고 있어요. 앱을 꺼 둬도 울려요';
+    else if (perm === 'granted') msg = '알림은 허용됐지만 이 기기 연결이 아직이에요. 🔔 강사 알림 켜기를 눌러 주세요';
+    else if (perm === 'denied') msg = '브라우저 설정에서 알림을 허용해야 받을 수 있어요';
+    else if (isIOSDevice() && !isStandaloneApp()) msg = '아이폰은 홈 화면에 추가한 빵돌이 앱에서만 알림을 켤 수 있어요';
+    status.textContent = msg;
+  }
+}
+
+// 강사 체험(학생·학부모 화면 미리보기)에서 내 기기로 알림이 울리지 않게 한다.
+function teacherPushAllowed() {
+  const a = getAuthSession();
+  if (!a) return false;
+  if (a.role === 'teacher') return false;
+  if (a.preview === true) return false;
+  return true;
+}
+
+function findStudentName(stuId) {
+  if (!stuId) return '학생';
+  const s = getStudents().find(x => x.id === stuId);
+  return (s && s.name) ? s.name : '학생';
+}
+
+// 강사 기기로 알림을 보낸다. 실패해도 화면 동작에는 영향이 없게 조용히 처리한다.
+async function sendTeacherPushNotification(opts) {
+  const o = opts || {};
+  const title = String(o.title || '').trim();
+  if (!title) return;
+  if (!teacherPushAllowed()) return;
+  try {
+    const body = { title, body: o.body || '', targetRole: 'teacher', rawTitle: true, url: location.origin + location.pathname };
+    if (o.tag) body.tag = o.tag;
+    const res = await fetch(PUSH_FN_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'apikey': SB_KEY },
+      body: JSON.stringify(body)
+    });
+    if (!res.ok) console.warn('[teacher-push] 실패', res.status);
+  } catch (e) {
+    console.warn('[teacher-push] 오류', e);
+  }
 }
 
 function toggleExpiredNotices() {
@@ -2594,6 +2697,7 @@ function saveStudentScores(stuId, list) {
 }
 
 function renderHome() {
+  renderTeacherPushCard();
   const classes = getClasses();
   const students = getStudents();
   const stuById = Object.fromEntries(students.map(s => [s.id, s]));
@@ -3007,6 +3111,19 @@ function submitMakeupVerify(makeupId) {
   closeModal();
   showToast('공부 인증 사진을 제출했어요! 선생님 확인 후 완료 처리돼요');
   renderAll();
+  notifyTeacherMakeupVerified(m);
+}
+
+// 보강 인증(공부 사진 제출 · 영상 시청 완료)을 강사 기기로 알린다.
+function notifyTeacherMakeupVerified(m) {
+  if (!m) return;
+  const stuName = findStudentName(m.studentId);
+  const cls = getClasses().find(c => c.id === m.classId);
+  sendTeacherPushNotification({
+    title: `🎥 ${stuName} 학생이 보강 인증을 올렸어요!`,
+    body: `${cls ? cls.name : '수업'} · ${formatKorDate(m.date)} 수업`,
+    tag: `makeup-verify-${m.id || m.studentId || ''}`
+  });
 }
 
 function toggleMakeupVideoWatched(id) {
@@ -3021,6 +3138,8 @@ function toggleMakeupVideoWatched(id) {
   lsSet(key, item);
   showToast(item.videoWatched ? '영상 시청 완료로 체크했어요' : '영상 시청 체크를 해제했어요');
   renderAll();
+  // 시청 완료로 바뀔 때만 강사에게 알린다(해제 시는 알리지 않음).
+  if (item.videoWatched) notifyTeacherMakeupVerified(item);
 }
 
 function goClassAttendance(classId) {
@@ -5908,13 +6027,22 @@ function renderParentHome(stu) {
         <div class="card-head" style="margin-bottom:8px;">
           <h2 class="card-title">📢 학원 공지사항 <span class="badge badge-primary">${activeParentNotices.length}</span></h2>
         </div>
-        ${activeParentNotices.map(n => `
+        ${activeParentNotices.map(n => {
+          const isRead = !!(n.readBy && n.readBy[`parent:${stu.id}`]);
+          return `
           <div class="list-row" style="background:#fff;">
-            <div style="font-weight:800; font-size:14px;">${esc(n.title)}</div>
-            ${n.content ? `<div style="font-size:13px; color:var(--text-main); margin-top:5px; white-space:pre-line; line-height:1.45;">${esc(n.content)}</div>` : ''}
-            <div class="stu-meta" style="margin-top:4px;">${formatKorDate(n.endDate)}까지 안내</div>
-          </div>
-        `).join('')}
+            <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:8px;">
+              <div style="min-width:0; flex:1;">
+                <div style="font-weight:800; font-size:14px;">${esc(n.title)}</div>
+                ${n.content ? `<div style="font-size:13px; color:var(--text-main); margin-top:5px; white-space:pre-line; line-height:1.45;">${esc(n.content)}</div>` : ''}
+                <div class="stu-meta" style="margin-top:4px;">${formatKorDate(n.endDate)}까지 안내</div>
+              </div>
+              ${isRead
+                ? '<span class="badge badge-green" style="flex-shrink:0;">확인함</span>'
+                : `<button class="btn btn-primary btn-sm" style="flex-shrink:0;" onclick="markNoticeRead('${esc(n.id)}', 'parent:${esc(stu.id)}')">확인</button>`}
+            </div>
+          </div>`;
+        }).join('')}
       </div>
     ` : ''}
 
@@ -6068,6 +6196,11 @@ function submitParentQuestion(studentId) {
   });
   showToast('선생님께 질문을 보냈어요');
   renderAll();
+  sendTeacherPushNotification({
+    title: `💬 ${stu.name} 학부모님이 질문을 남겼어요!`,
+    body: content.slice(0, 60),
+    tag: `question-${id}`
+  });
 }
 
 function gateParentLogin() {
@@ -6435,6 +6568,14 @@ function gateStudentJoin() {
     setAuthSession({ role: 'pending', joinReqId: reqId });
     showToast('선생님께 입장 승인을 요청했어요');
     renderAll();
+    // 새 입장 요청만 강사 기기로 알린다(이미 대기 중인 요청 재전송은 제외).
+    if (!existingPending) {
+      sendTeacherPushNotification({
+        title: `🙋 ${name} 학생이 입장 승인을 요청했어요!`,
+        body: `${missingClasses.map(c => c.name).join(' · ')}${reqObj.school ? ' · ' + reqObj.school : ''}`,
+        tag: `joinreq-${reqId}`
+      });
+    }
     return;
   }
 
@@ -6451,6 +6592,11 @@ function gateStudentJoin() {
       createdAt: Date.now()
     });
     showToast(`${missingClasses.map(c => c.name).join(', ')} 반은 선생님 승인 요청을 보냈어요`);
+    sendTeacherPushNotification({
+      title: `🙋 ${name} 학생이 입장 승인을 요청했어요!`,
+      body: missingClasses.map(c => c.name).join(' · '),
+      tag: `joinreq-${reqId}`
+    });
   } else {
     showToast(`${primaryStu.name} 학생으로 입장했어요`);
   }
@@ -6828,7 +6974,8 @@ function studentJoinWithCode() {
 function quickSwitchStudent() {
   const stuId = document.getElementById('mQuickStuSelect').value;
   if (!stuId) return;
-  setAuthSession({ role: 'student', studentId: stuId });
+  // 강사 체험 모드: 이 상태에서는 강사 기기 알림을 보내지 않는다.
+  setAuthSession({ role: 'student', studentId: stuId, preview: true });
   closeModal();
   renderAll();
 }
@@ -6836,7 +6983,7 @@ function quickSwitchStudent() {
 function quickSwitchParent() {
   const stuId = document.getElementById('mQuickStuSelect').value;
   if (!stuId) return;
-  setAuthSession({ role: 'parent', studentId: stuId });
+  setAuthSession({ role: 'parent', studentId: stuId, preview: true });
   closeModal();
   renderAll();
 }
@@ -6970,6 +7117,12 @@ function saveStudentQuestion(studentId) {
   closeModal();
   showToast('질문을 등록했어요! 선생님께 알림이 갔어요');
   renderAll();
+  const bookLine = [subject, bookInfo].filter(Boolean).join(' · ');
+  sendTeacherPushNotification({
+    title: `💬 ${stu.name} 학생이 질문을 남겼어요!`,
+    body: bookLine || (content ? content.slice(0, 60) : '사진 질문'),
+    tag: `question-${id}`
+  });
 }
 
 function openAnswerModal(qId) {
@@ -7096,7 +7249,7 @@ function openImageViewer(src) {
       regPromise.then(() => {
         try {
           const a = getAuthSession();
-          if (a && (a.role === 'student' || a.role === 'parent') &&
+          if (a && (a.role === 'student' || a.role === 'parent' || a.role === 'teacher') &&
               typeof Notification !== 'undefined' && Notification.permission === 'granted' && !hasLocalPushSub()) {
             subscribeNoticePush(true);
           }
