@@ -1047,7 +1047,12 @@ function lsGetAll(prefix) {
 
 const SB_URL = "https://adhhvnlgolndcdpsahex.supabase.co/rest/v1/academy_kv";
 const SB_KEY = "sb_publishable_IkfcRUf4AEI0qYI5SgR8Eg_29CuTpxz";
-const SYNC_PREFIXES = ['cls:', 'stu:', 'att:', 'prog:', 'makeup:', 'hw:', 'hwsub:', 'stuNote:', 'q:', 'seeded:', 'teacherPin', 'rev:', 'customTextbooks', 'vwatch:', 'loginLog:', 'scores:', 'scoresByPhone:', 'joinReq:', 'curr:', 'notice:'];
+const SYNC_PREFIXES = ['cls:', 'stu:', 'att:', 'prog:', 'makeup:', 'hw:', 'hwsub:', 'stuNote:', 'q:', 'seeded:', 'teacherPin', 'rev:', 'customTextbooks', 'vwatch:', 'loginLog:', 'scores:', 'scoresByPhone:', 'joinReq:', 'curr:', 'notice:', 'pushsub:'];
+
+// ---------- 기기 알림 (Web Push) ----------
+// VAPID 공개키는 공개 정보이고, 비공개키는 Supabase Edge Function Secret 에만 있다.
+const VAPID_PUBLIC_KEY = 'BFs8R3xQ4kKqOOowhup2X1CoAsROoVWTyQW8DTqR7tq3mH2Kt_1kuXKjwlcei5MTJIYuqP_ZkiA7Dp3V1C9L5mw';
+const PUSH_FN_URL = 'https://adhhvnlgolndcdpsahex.supabase.co/functions/v1/send-notice-push';
 
 function isSyncKey(k) {
   return SYNC_PREFIXES.some(p => k === p || k.startsWith(p));
@@ -1410,11 +1415,184 @@ function maybeNotifyNewNotices(notices) {
     const targets = Array.isArray(n.targetClassIds) && n.targetClassIds.length ? n.targetClassIds : ['all'];
     if (!targets.includes('all') && !targets.includes(stu.classId)) return;
     try {
-      new Notification(`📢 빵돌이 공지: ${n.title}`, {
-        body: (n.content || '').slice(0, 80)
+      showLocalNotification(`📢 빵돌이 공지: ${n.title}`, {
+        body: (n.content || '').slice(0, 80),
+        tag: `notice-${n.id}`
       });
     } catch {}
   });
+}
+
+function showLocalNotification(title, options) {
+  const opts = Object.assign({ icon: './icon-192.png' }, options || {});
+  const fallback = () => { try { new Notification(title, opts); } catch {} };
+  try {
+    if (navigator.serviceWorker && navigator.serviceWorker.getRegistration) {
+      navigator.serviceWorker.getRegistration().then(reg => {
+        if (reg && reg.showNotification) reg.showNotification(title, opts).catch(fallback);
+        else fallback();
+      }).catch(fallback);
+      return;
+    }
+  } catch {}
+  fallback();
+}
+
+function urlBase64ToUint8Array(base64String) {
+  const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+  const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+  const raw = atob(base64);
+  const out = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+  return out;
+}
+
+function getPushDeviceId() {
+  let id = localStorage.getItem('pushDeviceId');
+  if (!id) {
+    id = 'dev_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+    localStorage.setItem('pushDeviceId', id);
+  }
+  return id;
+}
+
+function getPushStorageKey(auth) {
+  auth = auth || getAuthSession();
+  if (!auth || !auth.studentId) return null;
+  const dev = getPushDeviceId();
+  if (auth.role === 'parent') return `pushsub:parent_${auth.studentId}:${dev}`;
+  if (auth.role === 'student') return `pushsub:${auth.studentId}:${dev}`;
+  return null;
+}
+
+function hasLocalPushSub() {
+  const key = getPushStorageKey();
+  return !!(key && localStorage.getItem(key));
+}
+
+function isIOSDevice() {
+  return /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+}
+
+function isStandaloneApp() {
+  return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+}
+
+function swRegPromiseCache() {
+  if (!('serviceWorker' in navigator)) return null;
+  if (location.protocol !== 'https:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') return null;
+  if (!window._swRegPromise) {
+    window._swRegPromise = navigator.serviceWorker.register('./sw.js').catch(() => null);
+  }
+  return window._swRegPromise;
+}
+
+function pushSupported() {
+  return ('serviceWorker' in navigator) && ('PushManager' in window) && ('Notification' in window);
+}
+
+async function subscribeNoticePush(silent = false) {
+  const auth = getAuthSession();
+  const storageKey = getPushStorageKey(auth);
+  if (!storageKey) {
+    if (!silent) showToast('학생·학부모로 입장한 뒤 알림을 켤 수 있어요');
+    return { ok: false, reason: 'no-auth' };
+  }
+  if (!pushSupported()) {
+    if (!silent) {
+      showToast(isIOSDevice() && !isStandaloneApp()
+        ? '아이폰은 홈 화면에 추가한 빵돌이 앱에서만 기기 알림을 켤 수 있어요'
+        : '이 브라우저는 기기 알림을 지원하지 않아요');
+    }
+    return { ok: false, reason: 'unsupported' };
+  }
+  if (isIOSDevice() && !isStandaloneApp()) {
+    if (!silent) showIOSPushGuide();
+    return { ok: false, reason: 'ios-needs-install' };
+  }
+  if (Notification.permission === 'denied') {
+    if (!silent) showToast('브라우저 설정에서 알림을 허용해 주세요');
+    return { ok: false, reason: 'denied' };
+  }
+  try {
+    const reg = await swRegPromiseCache();
+    if (!reg) {
+      if (!silent) showToast('서비스 워커를 등록하지 못했어요. 새로고침 후 다시 시도해 주세요');
+      return { ok: false, reason: 'sw' };
+    }
+    await navigator.serviceWorker.ready;
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) {
+      sub = await reg.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY)
+      });
+    }
+    const json = sub.toJSON ? sub.toJSON() : null;
+    const endpoint = (json && json.endpoint) || sub.endpoint;
+    const keys = (json && json.keys) || {
+      p256dh: btoa(String.fromCharCode.apply(null, new Uint8Array(sub.getKey('p256dh')))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''),
+      auth: btoa(String.fromCharCode.apply(null, new Uint8Array(sub.getKey('auth')))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+    };
+    if (!endpoint || !keys || !keys.p256dh || !keys.auth) {
+      if (!silent) showToast('기기 알림 구독 정보를 만들지 못했어요');
+      return { ok: false, reason: 'keys' };
+    }
+    lsSet(storageKey, {
+      endpoint,
+      keys,
+      deviceId: getPushDeviceId(),
+      role: auth.role,
+      studentId: auth.studentId,
+      userAgent: (navigator.userAgent || '').slice(0, 120),
+      savedAt: Date.now()
+    });
+    if (!silent) {
+      showToast('🔔 공지 기기 알림을 켰어요! 앱을 꺼 둬도 알림이 와요');
+      renderAll();
+    }
+    return { ok: true };
+  } catch (err) {
+    if (!silent) showToast('기기 알림을 켜지 못했어요. 잠시 후 다시 시도해 주세요');
+    return { ok: false, reason: 'error', error: String(err && err.message || err) };
+  }
+}
+
+async function disableNoticePush() {
+  const key = getPushStorageKey();
+  try {
+    if ('serviceWorker' in navigator) {
+      const reg = await navigator.serviceWorker.getRegistration();
+      const sub = reg && reg.pushManager ? await reg.pushManager.getSubscription() : null;
+      if (sub) await sub.unsubscribe();
+    }
+  } catch {}
+  if (key && localStorage.getItem(key)) lsDel(key);
+  renderAll();
+  showToast('기기 알림을 껐어요');
+}
+
+function showIOSPushGuide() {
+  openModal(`
+    <div class="modal-head">
+      <div class="modal-title">🔔 아이폰 기기 알림 켜는 방법</div>
+      <button class="btn btn-soft btn-sm" onclick="closeModal()">닫기</button>
+    </div>
+    <div style="font-size:13.5px; line-height:1.65; color:var(--text-main);">
+      <p style="margin:0 0 10px;">아이폰은 사파리 탭이 아니라 <strong>홈 화면에 추가한 빵돌이 앱</strong>에서만 기기 알림이 와요.</p>
+      <div style="background:#F8FAFC; border:1px solid var(--border); border-radius:12px; padding:10px 12px; margin-bottom:10px;">
+        <div>1. 사파리에서 빵돌이를 연 뒤 아래 <strong>공유</strong> 버튼(⬆️ 네모)을 누르기</div>
+        <div>2. <strong>홈 화면에 추가</strong> 선택</div>
+        <div>3. 홈 화면의 <strong>빵돌이</strong> 아이콘으로 다시 열기</div>
+        <div>4. 공지사항의 <strong>🔔 알림 켜기</strong>를 누르고 <strong>허용</strong> 선택</div>
+      </div>
+      <p style="margin:0; color:var(--text-muted); font-size:12.5px;">이미 홈 화면에 추가했다면 그 아이콘으로 열어 주세요. (iOS 16.4 이상)</p>
+    </div>
+    <div style="display:flex; margin-top:14px;">
+      <button class="btn btn-primary" style="flex:1;" onclick="closeModal()">확인</button>
+    </div>
+  `);
 }
 
 async function requestNoticeNotificationPermission() {
@@ -1422,17 +1600,44 @@ async function requestNoticeNotificationPermission() {
     showToast('이 브라우저는 기기 알림을 지원하지 않아요');
     return;
   }
+  if (isIOSDevice() && !isStandaloneApp()) {
+    showIOSPushGuide();
+    return;
+  }
   try {
-    const perm = await Notification.requestPermission();
-    if (perm === 'granted') {
-      showToast('🔔 공지 알림을 켰어요!');
-      renderAll();
-    } else {
-      showToast('브라우저 설정에서 알림을 허용해 주세요');
+    if (Notification.permission === 'default') {
+      const perm = await Notification.requestPermission();
+      if (perm !== 'granted') {
+        showToast('브라우저 설정에서 알림을 허용해 주세요');
+        renderAll();
+        return;
+      }
     }
+    await subscribeNoticePush(false);
   } catch {
     showToast('알림 권한 요청 중 문제가 생겼어요');
   }
+}
+
+// 학생·학부모 홈에서 쓰는 기기 알림 버튼
+function noticePushButtonHtml() {
+  if (!('Notification' in window)) return '';
+  const perm = Notification.permission;
+  if (perm === 'denied') return '<span class="stu-meta">🔕 브라우저에서 알림이 차단돼 있어요</span>';
+  if (perm === 'granted') {
+    return hasLocalPushSub()
+      ? '<button class="btn btn-soft btn-sm" onclick="disableNoticePush()">🔕 알림 끄기</button>'
+      : '<button class="btn btn-soft btn-sm" onclick="requestNoticeNotificationPermission()">🔔 기기 알림 켜기</button>';
+  }
+  return '<button class="btn btn-soft btn-sm" onclick="requestNoticeNotificationPermission()">🔔 기기 알림 켜기</button>';
+}
+
+function noticePushStatusLabel() {
+  if (!('Notification' in window)) return '';
+  const perm = Notification.permission;
+  if (perm === 'granted' && hasLocalPushSub()) return '🔔 기기 알림 켜짐';
+  if (perm === 'granted') return '🔔 알림 허용됨 · 이 기기 연결 필요';
+  return '';
 }
 
 function toggleExpiredNotices() {
@@ -1755,6 +1960,12 @@ function openNoticeModal(noticeId = '') {
       <label style="display:flex; align-items:center; gap:7px; font-size:13.5px; cursor:pointer;">
         <input type="checkbox" id="ntcPopupChk" ${existing ? (existing.popupAlert !== false ? 'checked' : '') : 'checked'}> 학생 첫 입장 시 공지 알람 팝업 띄우기
       </label>
+      <label style="display:flex; align-items:flex-start; gap:7px; font-size:13.5px; cursor:pointer; background:#F0F7FF; border:1px solid #BFDBFE; border-radius:10px; padding:8px 10px;">
+        <input type="checkbox" id="ntcPushChk" style="margin-top:2px;" ${existing ? '' : 'checked'}>
+        <span>🔔 저장하면 <strong>학생·학부모 기기로 알림 보내기</strong>
+          <span class="stu-meta" style="display:block; margin-top:2px;">앱을 꺼 둬도 기기 알림이 가요. 기기 알림을 켠 학생만 받아요.</span>
+        </span>
+      </label>
     </div>
     <div style="display:flex; gap:8px; margin-top:14px;">
       <button class="btn btn-soft" style="flex:1;" onclick="closeModal()">취소</button>
@@ -1782,6 +1993,7 @@ function saveNotice(noticeId) {
   const endDate = (document.getElementById('ntcEndInp')?.value || '').trim();
   const showToParent = !!document.getElementById('ntcParentChk')?.checked;
   const popupAlert = !!document.getElementById('ntcPopupChk')?.checked;
+  const sendPush = !!document.getElementById('ntcPushChk')?.checked;
 
   if (!title) { showToast('공지 제목을 입력해 주세요'); return; }
   if (!startDate || !endDate) { showToast('게시 시작일과 종료일을 선택해 주세요'); return; }
@@ -1810,6 +2022,37 @@ function saveNotice(noticeId) {
   closeModal();
   renderAll();
   showToast(existing ? '공지를 수정했어요' : '공지를 올렸어요! 기간 동안 학생들에게 표시돼요');
+  if (sendPush) sendNoticePush(obj, showToParent);
+}
+
+async function sendNoticePush(notice, includeParent) {
+  try {
+    showToast('🔔 기기 알림을 보내는 중...');
+    const res = await fetch(PUSH_FN_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'apikey': SB_KEY },
+      body: JSON.stringify({
+        title: notice.title || '',
+        body: notice.content || '',
+        targetClassIds: notice.targetClassIds || ['all'],
+        includeParent: includeParent !== false,
+        url: location.origin + location.pathname
+      })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.ok && data.ok) {
+      const sent = Number(data.sent || 0);
+      if (sent > 0) {
+        showToast(`🔔 ${sent}명에게 기기 알림 전송 완료`);
+      } else {
+        showToast('공지는 올라갔어요 · 기기 알림을 켠 학생이 아직 없어요');
+      }
+    } else {
+      showToast('공지는 올라갔지만 기기 알림 전송에 실패했어요');
+    }
+  } catch (e) {
+    showToast('공지는 올라갔지만 기기 알림 전송 중 오류가 났어요');
+  }
 }
 
 function deleteNotice(noticeId) {
@@ -5224,7 +5467,8 @@ function renderStudentHome(stu) {
 
   const activeNotices = getActiveNoticesForClass(stu.classId, false);
   const unreadNotices = activeNotices.filter(n => !(n.readBy && n.readBy[stu.id]));
-  const canAskNotif = ('Notification' in window) && Notification.permission === 'default';
+  const pushBtn = noticePushButtonHtml();
+  const pushStatus = noticePushStatusLabel();
 
   const el = document.getElementById('studentMain');
   el.innerHTML = `
@@ -5255,7 +5499,7 @@ function renderStudentHome(stu) {
       <div class="card" style="margin-bottom:12px; border-left:4px solid var(--primary); background:#F8FAFF;">
         <div class="card-head" style="margin-bottom:8px;">
           <h2 class="card-title">📢 학원 공지사항 <span class="badge badge-primary">${activeNotices.length}</span></h2>
-          ${canAskNotif ? `<button class="btn btn-soft btn-sm" onclick="requestNoticeNotificationPermission()">🔔 알림 켜기</button>` : ''}
+          ${pushBtn}
         </div>
         ${activeNotices.map(n => {
           const isRead = !!(n.readBy && n.readBy[stu.id]);
@@ -5276,10 +5520,10 @@ function renderStudentHome(stu) {
           `;
         }).join('')}
       </div>
-    ` : (canAskNotif ? `
+    ` : (pushBtn ? `
       <div class="card" style="padding:10px 14px; margin-bottom:12px; display:flex; align-items:center; justify-content:space-between; gap:8px;">
-        <span style="font-size:12.5px; color:var(--text-muted);">새 공지사항이 올라오면 알림을 받을 수 있어요.</span>
-        <button class="btn btn-soft btn-sm" onclick="requestNoticeNotificationPermission()">🔔 알림 켜기</button>
+        <span style="font-size:12.5px; color:var(--text-muted);">새 공지사항이 올라오면 <strong>기기 알림</strong>으로 받을 수 있어요.<br>${pushStatus ? pushStatus : '앱을 꺼 둬도 알림이 와요.'}</span>
+        ${pushBtn}
       </div>
     ` : '')}
 
@@ -5577,6 +5821,8 @@ function renderParentHome(stu) {
     .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
 
   const activeParentNotices = getActiveNoticesForClass(stu.classId, true);
+  const pushBtn = noticePushButtonHtml();
+  const pushStatus = noticePushStatusLabel();
 
   const el = document.getElementById('studentMain');
   el.innerHTML = `
@@ -5605,6 +5851,13 @@ function renderParentHome(stu) {
             <div class="stu-meta" style="margin-top:4px;">${formatKorDate(n.endDate)}까지 안내</div>
           </div>
         `).join('')}
+      </div>
+    ` : ''}
+
+    ${pushBtn ? `
+      <div class="card" style="padding:10px 14px; margin-bottom:12px; display:flex; align-items:center; justify-content:space-between; gap:8px;">
+        <span style="font-size:12.5px; color:var(--text-muted);">새 공지사항을 <strong>기기 알림</strong>으로 받을 수 있어요.${pushStatus ? `<br>${pushStatus}` : ''}</span>
+        ${pushBtn}
       </div>
     ` : ''}
 
@@ -6768,6 +7021,21 @@ function openImageViewer(src) {
   } else {
     renderAll();
   }
+  // 기기 알림: 서비스 워커 등록 + 이미 권한이 허용된 기기는 푸시 구독을 자동으로 연결
+  try {
+    const regPromise = swRegPromiseCache();
+    if (regPromise) {
+      regPromise.then(() => {
+        try {
+          const a = getAuthSession();
+          if (a && (a.role === 'student' || a.role === 'parent') &&
+              typeof Notification !== 'undefined' && Notification.permission === 'granted' && !hasLocalPushSub()) {
+            subscribeNoticePush(true);
+          }
+        } catch (e) {}
+      });
+    }
+  } catch (e) {}
   setInterval(() => sbSyncAll(true), 15000);
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') sbSyncAll(true);
