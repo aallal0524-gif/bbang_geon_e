@@ -4835,9 +4835,18 @@ function closeModalOnBackdrop(e) {
   if (e.target.id === 'modalBackdrop') closeModal();
 }
 
+function setDateFieldNoEnd(chk, dateId) {
+  const inp = document.getElementById(dateId);
+  if (!inp) return;
+  if (chk.checked) inp.value = '';
+  inp.disabled = chk.checked;
+  inp.style.opacity = chk.checked ? '0.4' : '1';
+}
+
 function openStudentModal(editId) {
   const classes = getClasses();
   const existing = editId ? JSON.parse(localStorage.getItem(`stu:${editId}`) || 'null') : null;
+  const stuNoEnd = !existing?.endDate;
   openModal(`
     <div class="modal-head">
       <h3 class="modal-title">${existing ? '학생 정보 수정' : '새 학생 등록'}</h3>
@@ -4880,10 +4889,14 @@ function openStudentModal(editId) {
       </div>
       <div class="field">
         <label>수업 종료일 / 퇴원일 (선택)</label>
-        <input type="date" class="input" id="mStuEndDate" value="${esc(existing?.endDate || '')}">
+        <input type="date" class="input" id="mStuEndDate" value="${esc(existing?.endDate || '')}" ${stuNoEnd ? 'disabled style="opacity:0.4;"' : ''}>
+        <label style="display:inline-flex; align-items:center; gap:5px; font-size:11.5px; font-weight:700; color:var(--primary); cursor:pointer; margin-top:6px; margin-bottom:0;">
+          <input type="checkbox" id="mStuNoEnd" style="width:auto; margin:0;" ${stuNoEnd ? 'checked' : ''} onchange="setDateFieldNoEnd(this,'mStuEndDate')">
+          계속 (종료일 없음)
+        </label>
       </div>
     </div>
-    <div class="stu-meta" style="margin-bottom:8px;">시작일~종료일 기간에만 출결·과제에 표시돼요.</div>
+    <div class="stu-meta" style="margin-bottom:8px;">시작일~종료일 기간에만 출결·과제에 표시돼요. ‘계속’을 체크하면 기간 제한 없이 표시돼요.</div>
     <div style="display:flex; gap:8px; margin-top:14px;">
       ${existing ? `<button class="btn btn-danger-soft" onclick="deleteStudent('${esc(existing.id)}')">삭제</button>` : ''}
       <button class="btn btn-primary" style="flex:1;" onclick="saveStudent('${esc(existing?.id || '')}')">저장하기</button>
@@ -4899,7 +4912,8 @@ function saveStudent(editId) {
   const phone = document.getElementById('mStuStudentPhone').value.trim();
   const parentPhone = document.getElementById('mStuPhone').value.trim();
   const startDate = document.getElementById('mStuStartDate').value;
-  const endDate = document.getElementById('mStuEndDate').value;
+  const stuNoEnd = Boolean(document.getElementById('mStuNoEnd')?.checked);
+  const endDate = stuNoEnd ? '' : document.getElementById('mStuEndDate').value;
   if (!name) {
     showToast('학생 이름을 입력해 주세요');
     return;
@@ -4922,6 +4936,7 @@ function openClassModal(editId) {
   const existing = editId ? JSON.parse(localStorage.getItem(`cls:${editId}`) || 'null') : null;
   const defaultCode = existing ? getClassCode(existing) : Math.random().toString(36).slice(2, 8).toUpperCase();
   const tt = existing?.timetable || {};
+  const clsNoEnd = !existing?.endDate;
   openModal(`
     <div class="modal-head">
       <h3 class="modal-title">${existing ? '반 정보 · 요일별 시간표' : '새 반 추가'}</h3>
@@ -4942,10 +4957,14 @@ function openClassModal(editId) {
       </div>
       <div class="field">
         <label>수업 종료일 (선택)</label>
-        <input type="date" class="input" id="mClsEndDate" value="${esc(existing?.endDate || '')}">
+        <input type="date" class="input" id="mClsEndDate" value="${esc(existing?.endDate || '')}" ${clsNoEnd ? 'disabled style="opacity:0.4;"' : ''}>
+        <label style="display:inline-flex; align-items:center; gap:5px; font-size:11.5px; font-weight:700; color:var(--primary); cursor:pointer; margin-top:6px; margin-bottom:0;">
+          <input type="checkbox" id="mClsNoEnd" style="width:auto; margin:0;" ${clsNoEnd ? 'checked' : ''} onchange="setDateFieldNoEnd(this,'mClsEndDate')">
+          계속 (종료일 없음)
+        </label>
       </div>
     </div>
-    <div class="stu-meta" style="margin-bottom:8px;">수업 기간을 입력하면 해당 기간에만 오늘 수업·출결에 떠요.</div>
+    <div class="stu-meta" style="margin-bottom:8px;">수업 기간을 입력하면 해당 기간에만 오늘 수업·출결에 떠요. ‘계속’을 체크하면 계속 떠요.</div>
     <div class="field">
       <label>요일별 수업 시간 (수업 있는 요일만 입력)</label>
       <div style="display:flex; flex-direction:column; gap:6px;">
@@ -5024,7 +5043,8 @@ function saveClass(editId) {
   const name = document.getElementById('mClsName').value.trim();
   const subject = document.getElementById('mClsSubject').value.trim();
   const startDate = document.getElementById('mClsStartDate').value;
-  const endDate = document.getElementById('mClsEndDate').value;
+  const clsNoEnd = Boolean(document.getElementById('mClsNoEnd')?.checked);
+  const endDate = clsNoEnd ? '' : document.getElementById('mClsEndDate').value;
   const timetable = {};
   WEEKDAYS.forEach(w => {
     const val = (document.getElementById(`mClsDay_${w.idx}`)?.value || '').trim();
