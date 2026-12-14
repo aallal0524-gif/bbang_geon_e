@@ -2055,6 +2055,48 @@ async function sendNoticePush(notice, includeParent) {
   }
 }
 
+// 진도·복습영상(인강) 등록 알림 — 학생 기기로만 보낸다(학부모 제외)
+async function sendProgressPushNotification(opts) {
+  const o = opts || {};
+  const classIds = (o.classIds || []).filter(Boolean);
+  if (!classIds.length) return;
+  const hasVideo = !!o.hasVideo;
+  const isOnline = !!o.isOnline;
+  const subject = (o.subject || '').trim();
+  const unit = (o.unit || '').trim();
+  const title = hasVideo
+    ? (isOnline ? '🎬 새 인강이 올라왔어요!' : '🎬 새 복습 영상이 올라왔어요!')
+    : '📘 오늘 수업 진도가 등록됐어요!';
+  const body = `${subject ? subject + ' · ' : ''}${unit}`;
+  try {
+    showToast('🔔 학생 기기로 알림을 보내는 중...');
+    const res = await fetch(PUSH_FN_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'apikey': SB_KEY },
+      body: JSON.stringify({
+        title,
+        body,
+        targetClassIds: classIds,
+        includeParent: false,
+        url: location.origin + location.pathname
+      })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.ok && data.ok) {
+      const sent = Number(data.sent || 0);
+      if (sent > 0) {
+        showToast(`🔔 ${sent}명에게 기기 알림 전송 완료`);
+      } else {
+        showToast('저장됐어요 · 기기 알림을 켜 둔 학생이 아직 없어요');
+      }
+    } else {
+      showToast('저장은 됐지만 기기 알림 전송에 실패했어요');
+    }
+  } catch (e) {
+    showToast('저장은 됐지만 기기 알림 전송 중 오류가 났어요');
+  }
+}
+
 function deleteNotice(noticeId) {
   if (!confirm('이 공지사항을 삭제할까요?')) return;
   lsDel(`notice:${noticeId}`);
@@ -2739,6 +2781,10 @@ function renderHome() {
                 </select>
                 <input class="input" id="qpUnit_${esc(c.id)}" placeholder="오늘 나간 단원 · 내용" style="padding:6px 8px; font-size:12.5px;">
               </div>
+              <label style="display:inline-flex; align-items:center; gap:5px; font-size:11.5px; font-weight:700; color:var(--primary); cursor:pointer; margin:0 0 6px;">
+                <input type="checkbox" id="qpPush_${esc(c.id)}" checked style="width:auto; margin:0;">
+                🔔 학생 기기로 알림 보내기
+              </label>
               <div style="display:flex; gap:6px;">
                 <input class="input" id="qpVid_${esc(c.id)}" placeholder="복습 영상 링크 (선택)" style="flex:1; padding:6px 8px; font-size:12.5px;">
                 <button class="btn btn-primary btn-sm" onclick="saveQuickTodayProgress('${esc(c.id)}')">저장</button>
@@ -3870,8 +3916,10 @@ function saveQuickTodayProgress(cid) {
   }
   const id = uid('p');
   lsSet(`prog:${id}`, { id, date: todayStr(), classId: cid, subject: subject || '수업', pages: '', unit, memo: '', videoUrl });
+  const notify = !!document.getElementById(`qpPush_${cid}`)?.checked;
   showToast('오늘 수업 진도를 저장했어요');
   renderAll();
+  if (notify) sendProgressPushNotification({ classIds: [cid], subject: subject || '수업', unit, hasVideo: !!videoUrl, isOnline: false });
 }
 
 function saveProgress() {
@@ -3897,9 +3945,11 @@ function saveProgress() {
   });
 
   if (subject) sessionStorage.setItem('lastTextbook', subject);
+  const notify = !!document.getElementById('progPushChk')?.checked;
   closeModal();
   showToast(classIds.length > 1 ? `${classIds.length}개 반에 진도를 저장했어요` : '진도를 저장했어요');
   renderAll();
+  if (notify) sendProgressPushNotification({ classIds, subject: subject || '수업', unit, hasVideo: !!videoUrl, isOnline: !!noDate });
 }
 
 function setRevSearch(q) {
@@ -4161,7 +4211,11 @@ function openProgressEditModal(id) {
       <label>🎬 수업 · 보강 영상 URL (여러 개면 줄바꿈)</label>
       <textarea id="mEditProgVideoUrl" rows="3" style="min-height:76px;" placeholder="한 줄에 하나씩 입력">${esc(p.videoUrl || p.reviewVideoUrl || '')}</textarea>
     </div>
-    <button class="btn btn-primary btn-block" onclick="saveProgressEdit('${esc(id)}')">수정 저장하기</button>
+    <label style="display:inline-flex; align-items:center; gap:6px; font-size:12.5px; font-weight:700; color:var(--primary); cursor:pointer; margin:10px 0 0;">
+      <input type="checkbox" id="mEditProgPushChk" style="width:auto; margin:0;">
+      🔔 학생 기기로 알림 보내기
+    </label>
+    <button class="btn btn-primary btn-block" onclick="saveProgressEdit('${esc(id)}')" style="margin-top:10px;">수정 저장하기</button>
   `);
 }
 
@@ -4178,6 +4232,7 @@ function saveProgressEdit(id) {
     return;
   }
   const editNoDate = document.getElementById('mEditProgNoDate')?.checked;
+  const notify = !!document.getElementById('mEditProgPushChk')?.checked;
   const primaryCid = selectedClassIds.includes(p.classId) ? p.classId : selectedClassIds[0];
   const extraCids = selectedClassIds.filter(cid => cid !== primaryCid);
 
@@ -4210,6 +4265,7 @@ function saveProgressEdit(id) {
   closeModal();
   showToast(extraCids.length ? `수정 저장 완료 (${selectedClassIds.length}개 반에 반영)` : '진도를 수정했어요');
   renderAll();
+  if (notify) sendProgressPushNotification({ classIds: selectedClassIds, subject: p.subject, unit: p.unit, hasVideo: !!p.videoUrl, isOnline: !p.date });
 }
 
 function openProgressVideoModal(id) {
@@ -4226,6 +4282,11 @@ function openProgressVideoModal(id) {
       <label>🎬 수업 · 보강 영상 URL (여러 개면 줄바꿈)</label>
       <textarea id="mProgVideoUrl" rows="3" style="min-height:76px;" placeholder="한 줄에 하나씩 입력">${esc(p.videoUrl || p.reviewVideoUrl || '')}</textarea>
     </div>
+    <label style="display:flex; align-items:center; gap:7px; font-size:12.5px; font-weight:700; color:var(--primary); cursor:pointer; margin:10px 0 0;">
+      <input type="checkbox" id="mProgVideoPushChk" checked style="width:auto; margin:0;">
+      🔔 학생 기기로 알림 보내기
+    </label>
+    ${(p.videoUrl || p.reviewVideoUrl) ? `<div class="stu-meta" style="margin-top:4px;">이미 올린 영상 그대로라면 체크를 풀어 두면 다시 알리지 않아요.</div>` : ''}
     <div style="display:flex; gap:8px; margin-top:12px;">
       ${(p.videoUrl || p.reviewVideoUrl) ? `<button class="btn btn-danger-soft" onclick="saveProgressVideo('${esc(id)}', true)">전체 삭제</button>` : ''}
       <button class="btn btn-primary" style="flex:1;" onclick="saveProgressVideo('${esc(id)}', false)">저장하기</button>
@@ -4239,10 +4300,12 @@ function saveProgressVideo(id, clear) {
   const p = JSON.parse(raw);
   p.videoUrl = clear ? '' : document.getElementById('mProgVideoUrl').value.trim();
   delete p.reviewVideoUrl;
+  const notify = !clear && !!document.getElementById('mProgVideoPushChk')?.checked;
   lsSet(`prog:${id}`, p);
   closeModal();
   showToast(clear ? '영상 링크를 지웠어요' : '영상 링크를 저장했어요');
   renderAll();
+  if (notify && p.videoUrl) sendProgressPushNotification({ classIds: [p.classId], subject: p.subject, unit: p.unit, hasVideo: true, isOnline: !p.date });
 }
 
 function openMakeupVideoModal(id) {
@@ -6581,6 +6644,10 @@ function openNewProgressModal() {
       <label>🎬 수업 · 보강 영상 링크 (여러 개면 줄바꿈 · 선택)</label>
       <textarea id="progVideoUrl" rows="2" style="min-height:60px;" placeholder="한 줄에 하나씩 입력&#10;예: https://vimeo.com/...&#10;또는: 1교시 | https://vimeo.com/..."></textarea>
     </div>
+    <label style="display:flex; align-items:center; gap:7px; font-size:13px; font-weight:700; color:var(--primary); cursor:pointer; margin:4px 0 10px; padding:10px 12px; border-radius:12px; background:#EFF6FF; border:1px solid #BFDBFE;">
+      <input type="checkbox" id="progPushChk" checked style="width:auto; margin:0;">
+      🔔 학생 기기로 알림 보내기
+    </label>
     <button class="btn btn-primary btn-block" onclick="saveProgress()">진도 저장하기</button>
   `);
 }
