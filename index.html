@@ -982,6 +982,19 @@ function formatKorDate(dateStr) {
   return `${m}월 ${d}일 (${days[dt.getDay()]})`;
 }
 
+function formatYmdDay(dateStr) {
+  if (!dateStr) return '';
+  const [y, m, d] = dateStr.split('-').map(Number);
+  const dt = new Date(y, m - 1, d);
+  const days = ['일', '월', '화', '수', '목', '금', '토'];
+  return `${y}.${String(m).padStart(2, '0')}.${String(d).padStart(2, '0')}(${days[dt.getDay()]})`;
+}
+
+function formatClassPeriod(startDate, endDate) {
+  if (!startDate && !endDate) return '기간 제한 없음';
+  return `${startDate ? formatYmdDay(startDate) : '처음'} ~ ${endDate ? formatYmdDay(endDate) : '계속'}`;
+}
+
 const WEEKDAYS = [
   { idx: '1', label: '월' },
   { idx: '2', label: '화' },
@@ -4714,14 +4727,13 @@ function renderStudents() {
       </div>
       ${classes.length ? classes.map(c => {
         const cnt = allStudents.filter(s => s.classId === c.id && !isStudentEnded(s)).length;
-        const period = (c.startDate || c.endDate)
-          ? `${c.startDate ? formatKorDate(c.startDate) : '처음'} ~ ${c.endDate ? formatKorDate(c.endDate) : '계속'}`
-          : '기간 제한 없음';
+        const period = formatClassPeriod(c.startDate, c.endDate);
         return `
           <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:7px 0; border-top:1px solid var(--border);">
             <div style="min-width:0; flex:1;">
               <div style="font-size:14px; font-weight:700;">${esc(c.name)} <span class="stu-meta">(${cnt}명 · ${esc(getClassCode(c))})</span></div>
-              <div class="stu-meta">${esc(formatClassSchedule(c))} · ${period}</div>
+              <div class="stu-meta">${esc(formatClassSchedule(c))}</div>
+              <div class="stu-meta" style="margin-top:2px;">📅 ${esc(period)}</div>
             </div>
             <button class="btn btn-soft btn-sm" onclick="openClassModal('${esc(c.id)}')">수정</button>
           </div>
