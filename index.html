@@ -804,6 +804,14 @@ input, select, textarea { font-size: 16px; }
             <div id="homeTodayClasses"></div>
           </div>
 
+          <div class="card" id="homeNoticeCard">
+            <div class="card-head">
+              <h2 class="card-title">📢 공지사항 관리 <span class="badge badge-primary" id="homeNoticeCount">0</span></h2>
+              <button class="btn btn-primary btn-sm" onclick="openNoticeModal()">+ 공지 작성</button>
+            </div>
+            <div id="homeNoticeList"></div>
+          </div>
+
 
         </div>
       </div>
@@ -1039,7 +1047,7 @@ function lsGetAll(prefix) {
 
 const SB_URL = "https://adhhvnlgolndcdpsahex.supabase.co/rest/v1/academy_kv";
 const SB_KEY = "sb_publishable_IkfcRUf4AEI0qYI5SgR8Eg_29CuTpxz";
-const SYNC_PREFIXES = ['cls:', 'stu:', 'att:', 'prog:', 'makeup:', 'hw:', 'hwsub:', 'stuNote:', 'q:', 'seeded:', 'teacherPin', 'rev:', 'customTextbooks', 'vwatch:', 'loginLog:', 'scores:', 'scoresByPhone:', 'joinReq:', 'curr:'];
+const SYNC_PREFIXES = ['cls:', 'stu:', 'att:', 'prog:', 'makeup:', 'hw:', 'hwsub:', 'stuNote:', 'q:', 'seeded:', 'teacherPin', 'rev:', 'customTextbooks', 'vwatch:', 'loginLog:', 'scores:', 'scoresByPhone:', 'joinReq:', 'curr:', 'notice:'];
 
 function isSyncKey(k) {
   return SYNC_PREFIXES.some(p => k === p || k.startsWith(p));
@@ -1096,6 +1104,7 @@ async function sbSyncAll(silent = true) {
       return false;
     }
     const rows = await res.json();
+    const prevNoticeIds = new Set(lsGetAll('notice:').map(x => x.key));
     if (Array.isArray(rows) && rows.length > 0) {
       const serverMap = new Map(rows.map(r => [r.k, r.v]));
       const toRemove = [];
@@ -1105,6 +1114,10 @@ async function sbSyncAll(silent = true) {
       }
       toRemove.forEach(k => localStorage.removeItem(k));
       rows.forEach(r => localStorage.setItem(r.k, r.v));
+      const newNotices = rows.filter(r => r.k.startsWith('notice:') && !prevNoticeIds.has(r.k));
+      if (newNotices.length && typeof maybeNotifyNewNotices === 'function') {
+        maybeNotifyNewNotices(newNotices.map(r => { try { return JSON.parse(r.v); } catch { return null; } }).filter(Boolean));
+      }
     }
     setSyncBadge('☁️');
     const modalOpen = document.getElementById('modalBackdrop')?.classList.contains('open');
@@ -1324,6 +1337,323 @@ function getAttendance(date, classId, studentId) {
 
 function findProgressFor(date, classId) {
   return getProgressList().filter(p => p.date === date && p.classId === classId);
+}
+
+// ---------- Notices ----------
+function getNotices() {
+  return lsGetAll('notice:').map(x => x.val).filter(Boolean).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+}
+
+function isNoticeActiveOn(n, dateStr = todayStr()) {
+  if (!n) return false;
+  const s = (n.startDate || '').trim();
+  const e = (n.endDate || '').trim();
+  if (s && dateStr < s) return false;
+  if (e && dateStr > e) return false;
+  return true;
+}
+
+function getNoticeStatus(n, dateStr = todayStr()) {
+  const s = (n.startDate || '').trim();
+  const e = (n.endDate || '').trim();
+  if (s && dateStr < s) return 'upcoming';
+  if (e && dateStr > e) return 'expired';
+  return 'active';
+}
+
+function getActiveNoticesForClass(classId, forParent = false) {
+  const t = todayStr();
+  return getNotices().filter(n => {
+    if (!isNoticeActiveOn(n, t)) return false;
+    if (forParent && n.showToParent === false) return false;
+    const targets = Array.isArray(n.targetClassIds) && n.targetClassIds.length ? n.targetClassIds : ['all'];
+    return targets.includes('all') || targets.includes(classId);
+  });
+}
+
+function markNoticeRead(noticeId, readerKey) {
+  const raw = localStorage.getItem(`notice:${noticeId}`);
+  if (!raw) return;
+  try {
+    const n = JSON.parse(raw);
+    n.readBy = n.readBy && typeof n.readBy === 'object' ? n.readBy : {};
+    n.readBy[readerKey] = Date.now();
+    lsSet(`notice:${noticeId}`, n);
+    renderAll();
+  } catch {}
+}
+
+function markAllNoticesRead(noticeIds, readerKey) {
+  (noticeIds || []).forEach(id => {
+    const raw = localStorage.getItem(`notice:${id}`);
+    if (!raw) return;
+    try {
+      const n = JSON.parse(raw);
+      n.readBy = n.readBy && typeof n.readBy === 'object' ? n.readBy : {};
+      n.readBy[readerKey] = Date.now();
+      lsSet(`notice:${id}`, n);
+    } catch {}
+  });
+  renderAll();
+}
+
+function maybeNotifyNewNotices(notices) {
+  const auth = typeof getAuthSession === 'function' ? getAuthSession() : null;
+  if (!auth || auth.role === 'teacher') return;
+  if (!('Notification' in window) || Notification.permission !== 'granted') return;
+  const stu = getStudents().find(s => s.id === auth.studentId);
+  if (!stu) return;
+  const t = todayStr();
+  notices.forEach(n => {
+    if (!isNoticeActiveOn(n, t)) return;
+    if (auth.role === 'parent' && n.showToParent === false) return;
+    const targets = Array.isArray(n.targetClassIds) && n.targetClassIds.length ? n.targetClassIds : ['all'];
+    if (!targets.includes('all') && !targets.includes(stu.classId)) return;
+    try {
+      new Notification(`📢 빵돌이 공지: ${n.title}`, {
+        body: (n.content || '').slice(0, 80)
+      });
+    } catch {}
+  });
+}
+
+async function requestNoticeNotificationPermission() {
+  if (!('Notification' in window)) {
+    showToast('이 브라우저는 기기 알림을 지원하지 않아요');
+    return;
+  }
+  try {
+    const perm = await Notification.requestPermission();
+    if (perm === 'granted') {
+      showToast('🔔 공지 알림을 켰어요!');
+      renderAll();
+    } else {
+      showToast('브라우저 설정에서 알림을 허용해 주세요');
+    }
+  } catch {
+    showToast('알림 권한 요청 중 문제가 생겼어요');
+  }
+}
+
+function toggleExpiredNotices() {
+  state.showExpiredNotices = !state.showExpiredNotices;
+  renderHomeNotices();
+}
+
+function renderHomeNotices() {
+  const listEl = document.getElementById('homeNoticeList');
+  const countEl = document.getElementById('homeNoticeCount');
+  if (!listEl) return;
+  const t = todayStr();
+  const notices = getNotices();
+  const classes = getClasses();
+  const clsMap = Object.fromEntries(classes.map(c => [c.id, c]));
+
+  const activeOrUpcoming = notices.filter(n => getNoticeStatus(n, t) !== 'expired');
+  const expired = notices.filter(n => getNoticeStatus(n, t) === 'expired');
+  if (countEl) countEl.textContent = activeOrUpcoming.filter(n => getNoticeStatus(n, t) === 'active').length;
+
+  const shown = state.showExpiredNotices ? notices : activeOrUpcoming;
+  if (!notices.length) {
+    listEl.innerHTML = '<div class="empty-state" style="padding:16px;">등록된 공지사항이 없어요. 기간을 정해 공지를 올리면 아이들에게 바로 뜨고 기간이 지나면 자동으로 사라져요!</div>';
+    return;
+  }
+
+  const renderRow = (n) => {
+    const st = getNoticeStatus(n, t);
+    const badgeHtml = st === 'active'
+      ? '<span class="badge badge-green">게시 중</span>'
+      : (st === 'upcoming' ? '<span class="badge badge-primary">예약됨</span>' : '<span class="badge badge-muted">기간 만료</span>');
+    const targets = Array.isArray(n.targetClassIds) && n.targetClassIds.length ? n.targetClassIds : ['all'];
+    const targetTxt = targets.includes('all')
+      ? '전체 반'
+      : targets.map(cid => clsMap[cid]?.name || cid).join(', ');
+    const readCnt = n.readBy ? Object.keys(n.readBy).filter(k => !k.startsWith('parent:')).length : 0;
+    return `
+      <div class="list-row" style="border-left:4px solid ${st === 'active' ? 'var(--primary)' : (st === 'upcoming' ? '#93C5FD' : '#CBD5E1')}; ${st === 'expired' ? 'opacity:0.72;' : ''}">
+        <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:8px;">
+          <div style="min-width:0; flex:1;">
+            <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+              ${badgeHtml}
+              <span style="font-weight:800; font-size:14px;">${esc(n.title)}</span>
+            </div>
+            <div class="stu-meta" style="margin-top:4px;">
+              ${esc(targetTxt)} · ${formatKorDate(n.startDate)} ~ ${formatKorDate(n.endDate)}${n.showToParent !== false ? ' · 학부모 포함' : ''} · 확인 ${readCnt}명
+            </div>
+            ${n.content ? `<div style="font-size:13px; color:var(--text-main); margin-top:6px; white-space:pre-line; line-height:1.45;">${esc(n.content)}</div>` : ''}
+          </div>
+          <div style="display:flex; gap:5px; flex-shrink:0;">
+            <button class="btn btn-soft btn-sm" onclick="openNoticeModal('${esc(n.id)}')">수정</button>
+            <button class="btn btn-danger-soft btn-sm" onclick="deleteNotice('${esc(n.id)}')">삭제</button>
+          </div>
+        </div>
+      </div>
+    `;
+  };
+
+  listEl.innerHTML = `
+    ${shown.length ? shown.map(renderRow).join('') : '<div class="empty-state" style="padding:14px;">현재 게시 중인 공지가 없어요.</div>'}
+    ${expired.length ? `
+      <div style="margin-top:8px; text-align:center;">
+        <button class="btn btn-soft btn-sm" onclick="toggleExpiredNotices()">
+          ${state.showExpiredNotices ? '만료된 공지 접기' : `만료된 공지 ${expired.length}건 보기`}
+        </button>
+      </div>
+    ` : ''}
+  `;
+}
+
+function addDaysToDateStr(dateStr, days) {
+  const [y, m, d] = dateStr.split('-').map(Number);
+  const dt = new Date(y, m - 1, d + days);
+  const yy = dt.getFullYear();
+  const mm = String(dt.getMonth() + 1).padStart(2, '0');
+  const dd = String(dt.getDate()).padStart(2, '0');
+  return `${yy}-${mm}-${dd}`;
+}
+
+function openNoticeModal(noticeId = '') {
+  const existing = noticeId ? getNotices().find(n => n.id === noticeId) : null;
+  const classes = getClasses();
+  const t = todayStr();
+  const defEnd = addDaysToDateStr(t, 6);
+  const targets = existing && Array.isArray(existing.targetClassIds) && existing.targetClassIds.length
+    ? existing.targetClassIds
+    : ['all'];
+  const isAll = targets.includes('all');
+
+  openModal(`
+    <div class="modal-head">
+      <div class="modal-title">${existing ? '✏️ 공지사항 수정' : '📢 새 공지사항 작성'}</div>
+      <button class="btn btn-soft btn-sm" onclick="closeModal()">닫기</button>
+    </div>
+    <div class="form-group">
+      <label class="form-label">공지 제목</label>
+      <input type="text" id="ntcTitleInp" class="form-input" placeholder="예: 이번 주 토요일 보강/휴강 안내" value="${esc(existing?.title || '')}">
+    </div>
+    <div class="form-group">
+      <label class="form-label">공지 내용</label>
+      <textarea id="ntcContentInp" class="form-input" rows="4" placeholder="아이들에게 전달할 내용을 적어 주세요" style="resize:vertical; min-height:92px;">${esc(existing?.content || '')}</textarea>
+    </div>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:12px;">
+      <div>
+        <label class="form-label">게시 시작일</label>
+        <input type="date" id="ntcStartInp" class="form-input" style="display:block; width:100% !important;" value="${esc(existing?.startDate || t)}">
+      </div>
+      <div>
+        <label class="form-label">게시 종료일 (이후 자동 숨김)</label>
+        <input type="date" id="ntcEndInp" class="form-input" style="display:block; width:100% !important;" value="${esc(existing?.endDate || defEnd)}">
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">대상 반</label>
+      <div style="display:flex; flex-wrap:wrap; gap:6px;">
+        <label style="display:inline-flex; align-items:center; gap:5px; padding:6px 10px; border:1px solid var(--border); border-radius:9px; font-size:13px; cursor:pointer; background:#F8FAFC;">
+          <input type="checkbox" id="ntcTargetAll" ${isAll ? 'checked' : ''} onchange="onNoticeAllTargetToggle(this.checked)"> 전체 반
+        </label>
+        ${classes.map(c => `
+          <label style="display:inline-flex; align-items:center; gap:5px; padding:6px 10px; border:1px solid var(--border); border-radius:9px; font-size:13px; cursor:pointer;">
+            <input type="checkbox" class="ntc-target-cls" value="${esc(c.id)}" ${!isAll && targets.includes(c.id) ? 'checked' : ''} onchange="onNoticeSingleTargetToggle()"> ${esc(c.name)}
+          </label>
+        `).join('')}
+      </div>
+    </div>
+    <div class="form-group" style="display:flex; flex-direction:column; gap:8px;">
+      <label style="display:flex; align-items:center; gap:7px; font-size:13.5px; cursor:pointer;">
+        <input type="checkbox" id="ntcParentChk" ${existing ? (existing.showToParent !== false ? 'checked' : '') : 'checked'}> 학부모 화면에도 함께 표시
+      </label>
+      <label style="display:flex; align-items:center; gap:7px; font-size:13.5px; cursor:pointer;">
+        <input type="checkbox" id="ntcPopupChk" ${existing ? (existing.popupAlert !== false ? 'checked' : '') : 'checked'}> 학생 첫 입장 시 공지 알람 팝업 띄우기
+      </label>
+    </div>
+    <div style="display:flex; gap:8px; margin-top:14px;">
+      <button class="btn btn-soft" style="flex:1;" onclick="closeModal()">취소</button>
+      <button class="btn btn-primary" style="flex:2;" onclick="saveNotice('${esc(existing?.id || '')}')">${existing ? '수정 저장' : '공지 올리기'}</button>
+    </div>
+  `);
+}
+
+function onNoticeAllTargetToggle(checked) {
+  if (checked) {
+    document.querySelectorAll('.ntc-target-cls').forEach(el => { el.checked = false; });
+  }
+}
+
+function onNoticeSingleTargetToggle() {
+  const anyChecked = Array.from(document.querySelectorAll('.ntc-target-cls')).some(el => el.checked);
+  const allEl = document.getElementById('ntcTargetAll');
+  if (allEl) allEl.checked = !anyChecked;
+}
+
+function saveNotice(noticeId) {
+  const title = (document.getElementById('ntcTitleInp')?.value || '').trim();
+  const content = (document.getElementById('ntcContentInp')?.value || '').trim();
+  const startDate = (document.getElementById('ntcStartInp')?.value || '').trim();
+  const endDate = (document.getElementById('ntcEndInp')?.value || '').trim();
+  const showToParent = !!document.getElementById('ntcParentChk')?.checked;
+  const popupAlert = !!document.getElementById('ntcPopupChk')?.checked;
+
+  if (!title) { showToast('공지 제목을 입력해 주세요'); return; }
+  if (!startDate || !endDate) { showToast('게시 시작일과 종료일을 선택해 주세요'); return; }
+  if (endDate < startDate) { showToast('종료일이 시작일보다 빠를 수 없어요'); return; }
+
+  const isAll = !!document.getElementById('ntcTargetAll')?.checked;
+  const picked = Array.from(document.querySelectorAll('.ntc-target-cls:checked')).map(el => el.value);
+  const targetClassIds = (isAll || !picked.length) ? ['all'] : picked;
+
+  const existing = noticeId ? getNotices().find(n => n.id === noticeId) : null;
+  const id = existing ? existing.id : `ntc_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+  const obj = {
+    id,
+    title,
+    content,
+    startDate,
+    endDate,
+    targetClassIds,
+    showToParent,
+    popupAlert,
+    readBy: existing?.readBy || {},
+    createdAt: existing?.createdAt || Date.now(),
+    updatedAt: Date.now()
+  };
+  lsSet(`notice:${id}`, obj);
+  closeModal();
+  renderAll();
+  showToast(existing ? '공지를 수정했어요' : '공지를 올렸어요! 기간 동안 학생들에게 표시돼요');
+}
+
+function deleteNotice(noticeId) {
+  if (!confirm('이 공지사항을 삭제할까요?')) return;
+  lsDel(`notice:${noticeId}`);
+  renderAll();
+  showToast('공지를 삭제했어요');
+}
+
+function openStudentNoticePopup(stuId, noticeIds) {
+  const active = getActiveNoticesForClass(getStudents().find(s => s.id === stuId)?.classId || '', false);
+  const list = noticeIds && noticeIds.length
+    ? active.filter(n => noticeIds.includes(n.id))
+    : active.filter(n => !(n.readBy && n.readBy[stuId]));
+  if (!list.length) return;
+  const idsJson = esc(JSON.stringify(list.map(n => n.id)));
+  openModal(`
+    <div class="modal-head">
+      <div class="modal-title">🔔 선생님 공지사항</div>
+      <button class="btn btn-soft btn-sm" onclick="closeModal()">닫기</button>
+    </div>
+    <div style="display:flex; flex-direction:column; gap:10px; max-height:60vh; overflow-y:auto;">
+      ${list.map(n => `
+        <div style="padding:12px 14px; border-radius:12px; background:#EFF6FF; border:1px solid #BFDBFE;">
+          <div style="font-weight:800; font-size:15px; color:#1E3A8A;">📢 ${esc(n.title)}</div>
+          <div class="stu-meta" style="margin-top:3px;">게시 기간: ${formatKorDate(n.startDate)} ~ ${formatKorDate(n.endDate)}</div>
+          ${n.content ? `<div style="margin-top:8px; font-size:13.5px; color:#1E293B; white-space:pre-line; line-height:1.5;">${esc(n.content)}</div>` : ''}
+        </div>
+      `).join('')}
+    </div>
+    <div style="margin-top:14px;">
+      <button class="btn btn-primary" style="width:100%;" onclick='markAllNoticesRead(${idsJson}, "${esc(stuId)}"); closeModal();'>확인했어요</button>
+    </div>
+  `);
 }
 
 // ---------- Navigation ----------
@@ -2055,6 +2385,7 @@ function renderHome() {
   const stuMapForQ = Object.fromEntries(students.map(s => [s.id, s]));
   const clsMapForQ = Object.fromEntries(classes.map(c => [c.id, c]));
   const homeQEl = document.getElementById('homeQuestionList');
+  if (typeof renderHomeNotices === 'function') renderHomeNotices();
   if (homeQEl) {
     if (!pendingQs.length) {
       homeQEl.innerHTML = '<div class="empty-state" style="padding:18px;">대기 중인 질문이 없어요!</div>';
@@ -4701,6 +5032,10 @@ function renderStudentHome(stu) {
     ? getStudents().filter(s => !isStudentEnded(s) && normalizePhone(s.phone) === myPhoneNorm)
     : [stu];
 
+  const activeNotices = getActiveNoticesForClass(stu.classId, false);
+  const unreadNotices = activeNotices.filter(n => !(n.readBy && n.readBy[stu.id]));
+  const canAskNotif = ('Notification' in window) && Notification.permission === 'default';
+
   const el = document.getElementById('studentMain');
   el.innerHTML = `
     ${siblingStudents.length > 1 ? `
@@ -4715,6 +5050,48 @@ function renderStudentHome(stu) {
         </div>
       </div>
     ` : ''}
+
+    ${unreadNotices.length ? `
+      <div class="student-alert-banner" style="background:linear-gradient(135deg, #2563EB, #1D4ED8); margin-bottom:12px;">
+        <div style="min-width:0; flex:1;">
+          <div style="font-weight:800; font-size:15px;">🔔 새 공지사항이 ${unreadNotices.length}건 있어요!</div>
+          <div style="font-size:12.5px; opacity:0.95; margin-top:3px;">${esc(unreadNotices[0].title)}${unreadNotices.length > 1 ? ` 외 ${unreadNotices.length - 1}건` : ''}</div>
+        </div>
+        <button class="btn btn-sm" style="background:rgba(255,255,255,0.22); color:#fff; flex-shrink:0;" onclick='openStudentNoticePopup("${esc(stu.id)}")'>보기</button>
+      </div>
+    ` : ''}
+
+    ${activeNotices.length ? `
+      <div class="card" style="margin-bottom:12px; border-left:4px solid var(--primary); background:#F8FAFF;">
+        <div class="card-head" style="margin-bottom:8px;">
+          <h2 class="card-title">📢 학원 공지사항 <span class="badge badge-primary">${activeNotices.length}</span></h2>
+          ${canAskNotif ? `<button class="btn btn-soft btn-sm" onclick="requestNoticeNotificationPermission()">🔔 알림 켜기</button>` : ''}
+        </div>
+        ${activeNotices.map(n => {
+          const isRead = !!(n.readBy && n.readBy[stu.id]);
+          return `
+            <div class="list-row" style="background:#fff;">
+              <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:8px;">
+                <div style="min-width:0; flex:1;">
+                  <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                    ${!isRead ? '<span class="badge badge-red">NEW</span>' : ''}
+                    <span style="font-weight:800; font-size:14px;">${esc(n.title)}</span>
+                  </div>
+                  ${n.content ? `<div style="font-size:13px; color:var(--text-main); margin-top:5px; white-space:pre-line; line-height:1.45;">${esc(n.content)}</div>` : ''}
+                  <div class="stu-meta" style="margin-top:4px;">${formatKorDate(n.endDate)}까지 안내</div>
+                </div>
+                ${!isRead ? `<button class="btn btn-primary btn-sm" style="flex-shrink:0;" onclick="markNoticeRead('${esc(n.id)}', '${esc(stu.id)}')">확인</button>` : '<span class="badge badge-green" style="flex-shrink:0;">확인됨</span>'}
+              </div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    ` : (canAskNotif ? `
+      <div class="card" style="padding:10px 14px; margin-bottom:12px; display:flex; align-items:center; justify-content:space-between; gap:8px;">
+        <span style="font-size:12.5px; color:var(--text-muted);">새 공지사항이 올라오면 알림을 받을 수 있어요.</span>
+        <button class="btn btn-soft btn-sm" onclick="requestNoticeNotificationPermission()">🔔 알림 켜기</button>
+      </div>
+    ` : '')}
 
     ${unreadAnswers.length ? `
       <div class="student-alert-banner">
@@ -4974,6 +5351,20 @@ function renderStudentHome(stu) {
       </div>
     </div>
   `;
+
+  const popupNotices = unreadNotices.filter(n => n.popupAlert !== false);
+  if (popupNotices.length) {
+    const popupKey = `${stu.id}:${popupNotices.map(n => n.id).join(',')}`;
+    const modalOpen = document.getElementById('modalBackdrop')?.classList.contains('open');
+    if (state._shownNoticePopupKey !== popupKey && !modalOpen) {
+      state._shownNoticePopupKey = popupKey;
+      setTimeout(() => {
+        if (!document.getElementById('modalBackdrop')?.classList.contains('open')) {
+          openStudentNoticePopup(stu.id, popupNotices.map(n => n.id));
+        }
+      }, 150);
+    }
+  }
 }
 
 function renderParentHome(stu) {
@@ -4995,6 +5386,8 @@ function renderParentHome(stu) {
     .filter(q => q.studentId === stu.id && q.senderRole === 'parent')
     .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
 
+  const activeParentNotices = getActiveNoticesForClass(stu.classId, true);
+
   const el = document.getElementById('studentMain');
   el.innerHTML = `
     ${siblingStudents.length > 1 ? `
@@ -5007,6 +5400,21 @@ function renderParentHome(stu) {
             return `<button class="chip ${isCur ? 'active' : ''}" onclick="switchParentStudent('${esc(s.id)}')">${esc(c.name)}</button>`;
           }).join('')}
         </div>
+      </div>
+    ` : ''}
+
+    ${activeParentNotices.length ? `
+      <div class="card" style="margin-bottom:12px; border-left:4px solid var(--primary); background:#F8FAFF;">
+        <div class="card-head" style="margin-bottom:8px;">
+          <h2 class="card-title">📢 학원 공지사항 <span class="badge badge-primary">${activeParentNotices.length}</span></h2>
+        </div>
+        ${activeParentNotices.map(n => `
+          <div class="list-row" style="background:#fff;">
+            <div style="font-weight:800; font-size:14px;">${esc(n.title)}</div>
+            ${n.content ? `<div style="font-size:13px; color:var(--text-main); margin-top:5px; white-space:pre-line; line-height:1.45;">${esc(n.content)}</div>` : ''}
+            <div class="stu-meta" style="margin-top:4px;">${formatKorDate(n.endDate)}까지 안내</div>
+          </div>
+        `).join('')}
       </div>
     ` : ''}
 
