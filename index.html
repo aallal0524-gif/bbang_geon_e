@@ -1202,6 +1202,49 @@ input, select, textarea { font-size: 16px; }
     accent-color: var(--green);
   }
 
+  /* 결석 체크 — 이번 주 피드백·문자 전송에서 빼기 */
+  .fb-absent-chip {
+    flex: 0 0 auto;
+    margin-left: auto;
+    font-size: 11.5px;
+    font-weight: 800;
+    padding: 5px 9px;
+    min-height: 30px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text-muted);
+    border-radius: 999px;
+    line-height: 1;
+  }
+
+  .fb-absent-chip.on {
+    background: var(--red-soft);
+    border-color: var(--red);
+    color: var(--red);
+  }
+
+  .fb-memo-row.fb-absent {
+    opacity: 0.66;
+    background: var(--surface-2);
+  }
+
+  .fb-gen-card.fb-absent {
+    opacity: 0.66;
+    background: var(--surface-2);
+  }
+
+  .fb-absent-note {
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.45;
+    color: var(--red);
+    background: var(--red-soft);
+    border-radius: 9px;
+    padding: 7px 9px;
+  }
+
+  .fb-vrow.fb-vabsent { opacity: 0.55; }
+
   .fb-banner {
     border: 1.5px solid var(--primary);
     background: var(--primary-soft);
@@ -10295,11 +10338,36 @@ function fbClassRosterCount(classId, model) {
   }).length;
 }
 
-function fbSnapshotPeople(people) {
+function fbSnapshotPeople(people, model) {
   return people.map(p => ({
     key: p.key, name: p.name, classIds: p.classIds, classNames: p.classNames,
-    grade: p.grade, school: p.school, phone: p.phone, parentPhone: p.parentPhone
+    grade: p.grade, school: p.school, phone: p.phone, parentPhone: p.parentPhone,
+    absent: fbIsAbsent(model, p.key)
   }));
+}
+
+// ---------- 결석 체크 (이번 주 피드백·문자 전송에서 제외) ----------
+function fbIsAbsent(model, key) {
+  return !!(model && model.studentAbsent && model.studentAbsent[key]);
+}
+function fbActivePeople(model, people) {
+  return (people || []).filter(p => !fbIsAbsent(model, p.key));
+}
+function fbAbsentPeople(model, people) {
+  return (people || []).filter(p => fbIsAbsent(model, p.key));
+}
+function fbToggleAbsent(key) {
+  if (!fbModel) return;
+  fbModel.studentAbsent = fbModel.studentAbsent || {};
+  if (fbModel.studentAbsent[key]) delete fbModel.studentAbsent[key];
+  else fbModel.studentAbsent[key] = true;
+  // 입력 중이던 메모는 이미 모델에 저장돼 있으니, 화면만 바로 다시 그린다
+  fbEditing = false;
+  if (fbSaveTimer) { clearTimeout(fbSaveTimer); fbSaveTimer = null; }
+  fbScheduleSave();
+  fbLastSig = '';
+  renderFeedback(true);
+  showToast(fbIsAbsent(fbModel, key) ? '결석 표시했어요 · 이번 주 피드백·문자에서 빼요' : '결석을 풀었어요 · 다시 대상에 넣었어요');
 }
 
 // ---------- 저장 ----------
@@ -10311,7 +10379,7 @@ function fbPersistLocal() {
   if (!fbModel) return;
   const key = fbKeyOf(fbModel.weekKey);
   fbModel.updatedAt = new Date().toISOString();
-  fbModel.people = fbSnapshotPeople(fbBuildPeople(fbModel));
+  fbModel.people = fbSnapshotPeople(fbBuildPeople(fbModel), fbModel);
   localStorage.setItem(key, JSON.stringify(fbModel));
   fbDirtyKeys.add(key);
 }
@@ -10438,16 +10506,24 @@ function fbCopyText(text, okMsg) {
   prompt('복사할 내용', text);
 }
 
+// 요청 문구 뒤에 붙는 “결석 제외” 안내 (결석 학생이 있을 때만)
+function fbAbsentSuffix() {
+  const people = fbBuildPeople(fbModel);
+  const absent = fbAbsentPeople(fbModel, people);
+  if (!absent.length) return '';
+  return ` — 결석 제외: ${absent.map(p => p.name).join(', ')}`;
+}
 function fbRequestMessage() {
   const start = fbModel ? (fbModel.weekStart || fbModel.weekKey) : fbMondayOf(todayStr());
-  return `빵돌이 주간 피드백 만들어줘 (${fbWeekLabel(start)}, 목표 ${fbByteRangeText(fbModel)})`;
+  return `빵돌이 주간 피드백 만들어줘 (${fbWeekLabel(start)}, 목표 ${fbByteRangeText(fbModel)})${fbAbsentSuffix()}`;
 }
 function fbSendRequestMessage() {
   const start = fbModel ? (fbModel.weekStart || fbModel.weekKey) : fbMondayOf(todayStr());
   const people = fbBuildPeople(fbModel);
+  const active = fbActivePeople(fbModel, people);
   const gen = (fbModel && fbModel.generated) || {};
-  const filled = people.filter(p => String((gen[p.key] || {}).text || '').trim());
-  return `빵돌이 확인된 주간 피드백 맥가이로 보내줘 (${fbWeekLabel(start)}, ${filled.length}명)`;
+  const filled = active.filter(p => String((gen[p.key] || {}).text || '').trim());
+  return `빵돌이 확인된 주간 피드백 맥가이로 보내줘 (${fbWeekLabel(start)}, ${filled.length}명)${fbAbsentSuffix()}`;
 }
 
 function fbCopyRequestMessage() {
@@ -10481,7 +10557,7 @@ function fbDownloadTxt() {
   if (!fbModel) return;
   const people = fbBuildPeople(fbModel);
   const gen = fbModel.generated || {};
-  const list = people.filter(p => String((gen[p.key] || {}).text || '').trim());
+  const list = fbActivePeople(fbModel, people).filter(p => String((gen[p.key] || {}).text || '').trim());
   if (!list.length) return showToast('다운로드할 피드백이 없어요');
   const body = list.map(p => `[${p.name}]\n${String(gen[p.key].text || '').trim()}`).join('\n\n\n') + '\n';
   const blob = new Blob([body], { type: 'text/plain;charset=utf-8' });
@@ -10499,21 +10575,24 @@ function fbDownloadTxt() {
 async function fbRequestGenerate() {
   if (!fbModel) return;
   const people = fbBuildPeople(fbModel);
-  if (!people.length) return showToast('대상 학생이 없어요. 반을 선택해 주세요');
+  const active = fbActivePeople(fbModel, people);
+  if (!active.length) return showToast('대상 학생이 없어요. 반을 선택해 주세요');
+  const absentN = people.length - active.length;
   fbModel.status = 'requested';
   fbModel.requestedAt = new Date().toISOString();
   fbPersistLocal();
   await fbFlush();
   fbLastSig = '';
   renderFeedback(true);
-  showToast('요청 내용을 저장했어요. 채팅방에 요청 문구를 보내 주세요!');
+  showToast(`요청 내용을 저장했어요${absentN ? ` · 결석 ${absentN}명 제외` : ''}. 채팅방에 요청 문구를 보내 주세요!`);
 }
 
 async function fbRequestSend() {
   if (!fbModel) return;
   const people = fbBuildPeople(fbModel);
+  const active = fbActivePeople(fbModel, people);
   const gen = (fbModel && fbModel.generated) || {};
-  const filled = people.filter(p => String((gen[p.key] || {}).text || '').trim());
+  const filled = active.filter(p => String((gen[p.key] || {}).text || '').trim());
   if (!filled.length) return showToast('내용이 있는 학생이 없어요');
   fbModel.status = 'send_requested';
   fbModel.sendRequestedAt = new Date().toISOString();
@@ -10527,20 +10606,21 @@ async function fbRequestSend() {
 // ---------- 화면 ----------
 function fbSummaryValues() {
   const people = fbBuildPeople(fbModel);
+  const active = fbActivePeople(fbModel, people);
   const gen = (fbModel && fbModel.generated) || {};
-  const madeN = people.filter(p => String((gen[p.key] || {}).text || '').trim()).length;
-  return { people, madeN };
+  const madeN = active.filter(p => String((gen[p.key] || {}).text || '').trim()).length;
+  return { people, active, madeN };
 }
 
 function fbRefreshCounts() {
   if (!fbModel) return;
-  const { people, madeN } = fbSummaryValues();
+  const { active, madeN } = fbSummaryValues();
   const total = document.getElementById('fbTotalCount');
-  if (total) total.textContent = `${people.length}명`;
+  if (total) total.textContent = `${active.length}명`;
   const made = document.getElementById('fbMadeCount');
-  if (made) made.textContent = `${madeN}/${people.length}명`;
+  if (made) made.textContent = `${madeN}/${active.length}명`;
   const step3 = document.getElementById('fbStep3Count');
-  if (step3) step3.textContent = `내용 ${madeN}/${people.length}명`;
+  if (step3) step3.textContent = `내용 ${madeN}/${active.length}명`;
   const btn = document.getElementById('fbSendBtn');
   if (btn) {
     btn.textContent = `📤 문자 전송 요청 (${madeN}명)`;
@@ -10555,6 +10635,9 @@ function fbVerifyRows(model, people) {
   const min = Number(model && model.byteMin) || FB_BYTE_MIN_DEFAULT;
   const max = Number(model && model.byteMax) || FB_BYTE_MAX_DEFAULT;
   return people.map(p => {
+    if (fbIsAbsent(model, p.key)) {
+      return { p, n: 0, filled: false, verdict: '결석 제외', cls: 'badge-muted', checked: false, absent: true };
+    }
     const g = gen[p.key] || {};
     const text = String(g.text || '');
     const filled = !!text.trim();
@@ -10571,10 +10654,13 @@ function fbVerifyRows(model, people) {
 
 function fbVerifyStats(model, people) {
   const rows = fbVerifyRows(model, people);
-  const filled = rows.filter(r => r.filled);
+  const activeRows = rows.filter(r => !r.absent);
+  const filled = activeRows.filter(r => r.filled);
   const nums = filled.map(r => r.n);
   return {
     rows,
+    activeN: activeRows.length,
+    absentN: rows.length - activeRows.length,
     filledN: filled.length,
     pass: filled.filter(r => r.cls === 'badge-green').length,
     out: filled.length - filled.filter(r => r.cls === 'badge-green').length,
@@ -10601,10 +10687,10 @@ function fbHtmlVerifyCard(model, people) {
   const rows = st.rows.map(r => {
     const byteCls = !r.filled ? '' : (r.n > targetMax ? ' out' : (r.n < targetMin ? ' low' : ''));
     return `
-        <div class="fb-vrow" onclick="fbJumpToCard('${r.p.key}')">
+        <div class="fb-vrow${r.absent ? ' fb-vabsent' : ''}" onclick="fbJumpToCard('${r.p.key}')">
           <div class="fb-vname fb-v-ell">${esc(r.p.name)}</div>
           <div class="fb-vcls fb-v-ell" title="${esc(r.p.classNames.join(' · '))}">${esc(r.p.classNames.map(fbShortClass).join(' · '))}</div>
-          <div class="fb-vbyte${byteCls}">${r.filled ? fbFmtNum(r.n) : '—'}</div>
+          <div class="fb-vbyte${byteCls}">${r.absent ? '—' : (r.filled ? fbFmtNum(r.n) : '—')}</div>
           <div class="fb-vverdict"><span class="badge ${r.cls}" style="font-size:9.5px;padding:3px 5px;white-space:nowrap;">${r.verdict}</span></div>
         </div>`;
   }).join('');
@@ -10612,12 +10698,12 @@ function fbHtmlVerifyCard(model, people) {
   <div class="card" id="fbVerifyCard" style="padding:12px 14px;">
     <div class="card-head" style="margin-bottom:2px;">
       <h2 class="card-title" style="font-size:15px;">📊 전체 Byte 검증표</h2>
-      ${headBadge}
+      <span style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;">${st.absentN ? `<span class="badge badge-muted" style="font-size:10px;">결석 ${st.absentN}명 제외</span>` : ''}${headBadge}</span>
     </div>
     <div class="stu-meta">목표 ${esc(fbByteRangeText(model))} · 학생을 누르면 그 카드로 이동해요.</div>
     <div class="fb-verify-sum">
-      <div class="fb-sum-box"><div class="fb-sum-label">총인원</div><div class="fb-sum-val">${people.length}명</div></div>
-      <div class="fb-sum-box ${passCls}"><div class="fb-sum-label">통과</div><div class="fb-sum-val">${st.pass}/${people.length}명</div></div>
+      <div class="fb-sum-box"><div class="fb-sum-label">총인원</div><div class="fb-sum-val">${st.activeN}명</div></div>
+      <div class="fb-sum-box ${passCls}"><div class="fb-sum-label">통과</div><div class="fb-sum-val">${st.pass}/${st.activeN}명</div></div>
       <div class="fb-sum-box ${minCls}"><div class="fb-sum-label">최소 Byte</div><div class="fb-sum-val">${st.filledN ? fbFmtNum(st.minN) : '—'}</div></div>
       <div class="fb-sum-box ${maxCls}"><div class="fb-sum-label">최대 Byte</div><div class="fb-sum-val">${st.filledN ? fbFmtNum(st.maxN) : '—'}</div></div>
     </div>
@@ -10666,6 +10752,8 @@ function fbRefreshReqPreview() {
 function fbHtmlTopCard(model, people, madeN) {
   const start = model.weekStart || model.weekKey;
   const isThis = start === fbMondayOf(todayStr());
+  const active = fbActivePeople(model, people);
+  const absent = fbAbsentPeople(model, people);
   return `
   <div class="card" style="padding:12px 14px;">
     <div style="display:flex;align-items:center;gap:8px;">
@@ -10678,9 +10766,10 @@ function fbHtmlTopCard(model, people, madeN) {
     </div>
     ${isThis ? '' : '<button class="btn btn-soft btn-sm btn-block" style="margin-top:8px;" onclick="fbGoThisWeek()">이번 주로 돌아가기</button>'}
     <div class="fb-sum-row" style="grid-template-columns:repeat(2, minmax(0, 1fr));">
-      <div class="fb-sum-box"><div class="fb-sum-label">대상 학생</div><div class="fb-sum-val" id="fbTotalCount">${people.length}명</div></div>
-      <div class="fb-sum-box"><div class="fb-sum-label">내용 있음</div><div class="fb-sum-val" id="fbMadeCount">${madeN}/${people.length}명</div></div>
+      <div class="fb-sum-box"><div class="fb-sum-label">대상 학생</div><div class="fb-sum-val" id="fbTotalCount">${active.length}명</div></div>
+      <div class="fb-sum-box"><div class="fb-sum-label">내용 있음</div><div class="fb-sum-val" id="fbMadeCount">${madeN}/${active.length}명</div></div>
     </div>
+    ${absent.length ? `<div class="stu-meta" style="margin-top:6px;">🗓️ 결석 ${absent.length}명 제외: <b>${esc(absent.map(p => p.name).join(', '))}</b></div>` : ''}
   </div>`;
 }
 
@@ -10715,14 +10804,21 @@ function fbHtmlSettingsCard(model, people) {
 function fbHtmlMemoRow(model, p) {
   const meta = [p.grade, p.school].filter(Boolean).join(' · ');
   const multi = p.classNames.length > 1;
+  const absent = fbIsAbsent(model, p.key);
+  const memo = String((model.studentMemos && model.studentMemos[p.key]) || '');
+  const memoTrim = memo.trim();
   return `
-  <div class="fb-memo-row">
+  <div class="fb-memo-row${absent ? ' fb-absent' : ''}">
     <div class="fb-memo-head">
       <span class="fb-name">${esc(p.name)}</span>
       ${meta ? `<span class="stu-meta">${esc(meta)}</span>` : ''}
       ${multi ? `<span class="badge badge-muted" style="font-size:10px;">${esc(p.classNames.join(' · '))}</span>` : ''}
+      <button class="chip fb-absent-chip${absent ? ' on' : ''}" type="button" aria-pressed="${absent ? 'true' : 'false'}" title="이번 주 결석이면 눌러 주세요. 피드백·문자 전송에서 빼요" onclick="fbToggleAbsent('${p.key}')">${absent ? '✓ 결석 · 제외' : '결석'}</button>
     </div>
-    <textarea id="fbMemo_${p.key}" style="min-height:60px;font-size:14px;" placeholder="개별 피드백 메모 (시험 일정 · 수업 태도 · 보완점 등)" oninput="fbOnMemoInput('${p.key}', this.value)" onfocus="fbFocusIn()" onblur="fbFocusOut()">${esc(model.studentMemos && model.studentMemos[p.key] ? model.studentMemos[p.key] : '')}</textarea>
+    ${absent
+      ? `<div class="fb-absent-note">결석 — 이번 주 피드백·문자 전송에서 빼요.${memoTrim ? ' 써 둔 메모는 지우지 않고 보관했어요.' : ''}</div>
+         ${memoTrim ? `<details class="fb-memo-ref"><summary>보관한 메모 보기</summary><div style="margin-top:4px;white-space:pre-wrap;">${esc(memo)}</div></details>` : ''}`
+      : `<textarea id="fbMemo_${p.key}" style="min-height:60px;font-size:14px;" placeholder="개별 피드백 메모 (시험 일정 · 수업 태도 · 보완점 등)" oninput="fbOnMemoInput('${p.key}', this.value)" onfocus="fbFocusIn()" onblur="fbFocusOut()">${esc(memo)}</textarea>`}
   </div>`;
 }
 
@@ -10732,9 +10828,10 @@ function fbHtmlStep1Card(model, people) {
   const included = classes.filter(c => !excluded.has(c.id));
   const blocks = included.map(c => {
     const plist = people.filter(p => p.classId === c.id);
+    const absentN = plist.filter(p => fbIsAbsent(model, p.key)).length;
     return `
     <div class="fb-class-block">
-      <div class="fb-class-head">${esc(c.name)} <span class="stu-meta" style="font-weight:600;">${plist.length}명</span></div>
+      <div class="fb-class-head">${esc(c.name)} <span class="stu-meta" style="font-weight:600;">${plist.length - absentN}명${absentN ? ` · 결석 ${absentN}` : ''}</span></div>
       <div class="field">
         <label>&lt; ${esc(c.name)} 공통 멘트 &gt;</label>
         <textarea id="fbCls_${c.id}" style="min-height:72px;font-size:14px;" placeholder="이번 주 수업 진도 · 과제 · 클리닉 · 시험 대비 내용" oninput="fbOnClassCommentInput('${c.id}', this.value)" onfocus="fbFocusIn()" onblur="fbFocusOut()">${esc(model.classComments && model.classComments[c.id] ? model.classComments[c.id] : '')}</textarea>
@@ -10747,6 +10844,7 @@ function fbHtmlStep1Card(model, people) {
     <div class="card-head" style="margin-bottom:8px;">
       <h2 class="card-title" style="font-size:15px;">1️⃣ 입력 · 공동 멘트와 학생별 메모</h2>
     </div>
+    <div class="stu-meta" style="margin-bottom:10px;">이번 주 결석한 학생은 이름 옆 <b>결석</b>을 눌러 주세요. 그 학생은 피드백·문자 전송에서 빠지고, 메모는 지우지 않고 보관해요.</div>
     <div class="field">
       <label>&lt; 공동 멘트 &gt;</label>
       <textarea id="fbCommon" style="min-height:78px;font-size:14px;" placeholder="전체 공통 학습 상황 및 인사" oninput="fbOnCommonInput(this.value)" onfocus="fbFocusIn()" onblur="fbFocusOut()">${esc(model.commonComment || '')}</textarea>
@@ -10757,7 +10855,9 @@ function fbHtmlStep1Card(model, people) {
 
 function fbHtmlStep2Card(model, people) {
   const gen = model.generated || {};
-  const madeN = people.filter(p => String((gen[p.key] || {}).text || '').trim()).length;
+  const active = fbActivePeople(model, people);
+  const absentN = people.length - active.length;
+  const madeN = active.filter(p => String((gen[p.key] || {}).text || '').trim()).length;
   const st = (model.status === 'requested' && madeN > 0) ? 'ready' : (model.status || 'draft');
   const banner = (st === 'requested' || st === 'ready')
     ? `<div class="fb-banner" style="margin-top:10px;">
@@ -10775,7 +10875,7 @@ function fbHtmlStep2Card(model, people) {
       <h2 class="card-title" style="font-size:15px;">2️⃣ 내용 만들기</h2>
       <span class="badge ${st === 'draft' ? 'badge-muted' : 'badge-primary'}">${esc(fbStatusLabel(st))}</span>
     </div>
-    <div class="stu-meta" style="margin-bottom:10px;">입력한 멘트와 메모, 목표 Byte를 저장한 뒤 피클에게 생성을 요청해요.</div>
+    <div class="stu-meta" style="margin-bottom:10px;">입력한 멘트와 메모, 목표 Byte를 저장한 뒤 피클에게 생성을 요청해요.${absentN ? ` 결석 ${absentN}명은 빼고 만들어요.` : ''}</div>
     <button class="btn btn-primary btn-block" onclick="fbRequestGenerate()">✨ 내용 만들기 (피클에게 요청)</button>
     <button class="btn btn-soft btn-block" style="margin-top:8px;" onclick="fbShowGuideline()">📄 지침 프롬프트 보기 / 복사</button>
     <div class="stu-meta" id="fbReqPreview" style="margin-top:8px;">📋 요청 문구: ${esc(fbRequestMessage())}</div>
@@ -10799,19 +10899,28 @@ function fbHtmlGenCard(model, p, g) {
   const info = fbByteInfo(text, model);
   const meta = [p.grade, p.school].filter(Boolean).join(' · ');
   const memo = String((model.studentMemos && model.studentMemos[p.key]) || '').trim();
+  const absent = fbIsAbsent(model, p.key);
   return `
-  <div class="fb-gen-card" id="fbCard_${p.key}">
+  <div class="fb-gen-card${absent ? ' fb-absent' : ''}" id="fbCard_${p.key}">
     <div class="fb-gen-head">
-      <div style="min-width:0;">
-        <div class="fb-name">${esc(p.name)}${g.sent ? '<span class="badge badge-green" style="margin-left:6px;">📨 전송 완료</span>' : ''}</div>
+      <div style="min-width:0;flex:1;">
+        <div class="fb-name" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+          <span>${esc(p.name)}</span>
+          ${g.sent ? '<span class="badge badge-green" style="font-size:10px;">📨 전송 완료</span>' : ''}
+          <button class="chip fb-absent-chip${absent ? ' on' : ''}" type="button" aria-pressed="${absent ? 'true' : 'false'}" title="이번 주 결석이면 눌러 주세요. 피드백·문자 전송에서 빼요" onclick="fbToggleAbsent('${p.key}')">${absent ? '✓ 결석 · 제외' : '결석'}</button>
+        </div>
         <div class="stu-meta">${esc(p.classNames.join(' · '))}${meta ? ' · ' + esc(meta) : ''}</div>
       </div>
-      <span class="badge ${info.cls}" id="fbByte_${p.key}" style="flex-shrink:0;">${esc(info.label)}</span>
+      ${absent
+        ? '<span class="badge badge-muted" id="fbByte_' + p.key + '" style="flex-shrink:0;">결석</span>'
+        : `<span class="badge ${info.cls}" id="fbByte_${p.key}" style="flex-shrink:0;">${esc(info.label)}</span>`}
     </div>
-    <textarea id="fbGen_${p.key}" style="min-height:160px;font-size:13.5px;line-height:1.55;" placeholder="아직 내용이 없어요. ✨ 내용 만들기로 피클에게 요청하거나 직접 입력해 주세요." oninput="fbOnGenInput('${p.key}', this.value)" onfocus="fbFocusIn()" onblur="fbFocusOut()">${esc(text)}</textarea>
+    ${absent
+      ? `<div class="fb-absent-note">결석 — 이번 주 문자 전송에서 빠져요.${text.trim() ? ' 만든 내용은 지우지 않고 보관했어요.' : ''}</div>`
+      : `<textarea id="fbGen_${p.key}" style="min-height:160px;font-size:13.5px;line-height:1.55;" placeholder="아직 내용이 없어요. ✨ 내용 만들기로 피클에게 요청하거나 직접 입력해 주세요." oninput="fbOnGenInput('${p.key}', this.value)" onfocus="fbFocusIn()" onblur="fbFocusOut()">${esc(text)}</textarea>
     <div class="fb-gen-foot" style="justify-content:flex-end;">
       <button class="btn btn-soft btn-sm" onclick="fbCopyPerson('${p.key}')">📋 복사</button>
-    </div>
+    </div>`}
     ${memo ? `<details class="fb-memo-ref"><summary>메모 보기</summary><div style="margin-top:4px;white-space:pre-wrap;">${esc(memo)}</div></details>` : ''}
   </div>`;
 }
@@ -10819,7 +10928,9 @@ function fbHtmlGenCard(model, p, g) {
 function fbHtmlStep3Card(model, people) {
   const st = model.status || 'draft';
   const gen = model.generated || {};
-  const madeN = people.filter(p => String((gen[p.key] || {}).text || '').trim()).length;
+  const active = fbActivePeople(model, people);
+  const absentN = people.length - active.length;
+  const madeN = active.filter(p => String((gen[p.key] || {}).text || '').trim()).length;
   if (!madeN && st === 'draft') {
     return `
     <div class="card">
@@ -10844,9 +10955,9 @@ function fbHtmlStep3Card(model, people) {
   <div class="card">
     <div class="card-head" style="margin-bottom:8px;">
       <h2 class="card-title" style="font-size:15px;">3️⃣ 확인 · 수정 · 전송</h2>
-      <span class="stu-meta" id="fbStep3Count">내용 ${madeN}/${people.length}명</span>
+      <span class="stu-meta" id="fbStep3Count">내용 ${madeN}/${active.length}명</span>
     </div>
-    <div class="stu-meta">내용을 다듬고 Byte를 확인한 뒤 하단 <b>문자 전송 요청</b>을 눌러 주세요. 내용이 있는 학생 전체가 전송 대상에 담겨요.</div>
+    <div class="stu-meta">내용을 다듬고 Byte를 확인한 뒤 하단 <b>문자 전송 요청</b>을 눌러 주세요. 내용이 있는 학생 전체가 전송 대상에 담겨요.${absentN ? ` 결석 ${absentN}명은 빠져요.` : ''}</div>
     ${sendBanner ? '<div style="margin-top:10px;">' + sendBanner + '</div>' : ''}
   </div>
   ${cards}`;
@@ -10879,7 +10990,7 @@ function renderFeedback(force) {
   fbLastSig = sig;
   const people = fbBuildPeople(fbModel);
   const gen = fbModel.generated || {};
-  const madeN = people.filter(p => String((gen[p.key] || {}).text || '').trim()).length;
+  const madeN = fbActivePeople(fbModel, people).filter(p => String((gen[p.key] || {}).text || '').trim()).length;
   body.innerHTML = `
     ${fbHtmlTopCard(fbModel, people, madeN)}
     ${fbHtmlSettingsCard(fbModel, people)}
@@ -10912,6 +11023,7 @@ window.fbShowGuideline = fbShowGuideline;
 window.fbCopyGuideline = fbCopyGuideline;
 window.fbDownloadTxt = fbDownloadTxt;
 window.fbShowVerify = fbShowVerify;
+window.fbToggleAbsent = fbToggleAbsent;
 window.fbJumpToCard = fbJumpToCard;
 
 
