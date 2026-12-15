@@ -1563,14 +1563,36 @@ function actLogActor() {
 }
 
 function getActivities() {
+  const hidden = new Set(getActLogHidden().map(x => x.id));
   return lsGetAll(ACTLOG_PREFIX)
     .map(x => {
       const v = (x.val && typeof x.val === 'object') ? x.val : null;
       if (!v || !v.id || !v.createdAt) return null;
+      if (hidden.has(v.id)) return null;
       return { ...v, key: x.key };
     })
     .filter(Boolean)
     .sort((a, b) => Number(b.createdAt) - Number(a.createdAt));
+}
+
+// 이 기기에서 지운 내역 id — 서버 삭제가 도착하기 전에 동기화가 다시 끌어와도 잠시 되살아나지 않게 한다.
+function getActLogHidden() {
+  try {
+    const arr = JSON.parse(localStorage.getItem('actlogHidden') || '[]');
+    if (!Array.isArray(arr)) return [];
+    const now = Date.now();
+    return arr.filter(x => x && x.id && now - Number(x.at || 0) < 7 * 86400000);
+  } catch (e) {
+    return [];
+  }
+}
+
+function addActLogHidden(ids) {
+  const now = Date.now();
+  const map = new Map(getActLogHidden().map(x => [x.id, x.at]));
+  ids.forEach(id => { if (id) map.set(id, now); });
+  const arr = [...map.entries()].map(([id, at]) => ({ id, at })).slice(-200);
+  try { localStorage.setItem('actlogHidden', JSON.stringify(arr)); } catch (e) {}
 }
 
 function logActivity(category, summary, targetStuName) {
@@ -1598,6 +1620,7 @@ function logActivity(category, summary, targetStuName) {
 
 function hideActivity(id) {
   if (!id) return;
+  addActLogHidden([id]);
   lsDel(`${ACTLOG_PREFIX}${id}`);
   renderActivityList();
 }
@@ -1606,6 +1629,7 @@ function clearAllActivities() {
   const all = getActivities();
   if (!all.length) { showToast('지울 변경 내역이 없어요'); return; }
   if (!confirm('홈 화면의 변경 내역 목록을 모두 지울까요?\n\n성적·학생 정보·진도·출결 같은 실제 데이터는 그대로 남아요.')) return;
+  addActLogHidden(all.map(x => x.id));
   all.forEach(x => lsDel(x.key || `${ACTLOG_PREFIX}${x.id}`));
   state.actLogAll = false;
   renderActivityList();
