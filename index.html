@@ -5394,7 +5394,7 @@ function renderStudents() {
     <div class="card" style="padding:11px 14px; margin-bottom:10px;">
       <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; cursor:pointer;" onclick="openStudentLoginStatusModal('${esc(state.stuFilterClassId)}','student')">
         <div>
-          <div style="font-size:13px; font-weight:800;">📱 학생 로그인 확인 <span class="badge ${loggedInAll === activeGrouped.length && activeGrouped.length ? 'badge-green' : 'badge-primary'}">${loggedInAll} / ${activeGrouped.length}명</span></div>
+          <div style="font-size:13px; font-weight:800;">📱 학생 로그인 확인 <span class="badge ${loggedInAll === activeGrouped.length && activeGrouped.length ? 'badge-green' : 'badge-primary'}" style="white-space:nowrap;">${loggedInAll} / ${activeGrouped.length}명</span></div>
           <div class="stu-meta" style="margin-top:2px;">한 번이라도 로그인했는지 블럭으로 확인</div>
         </div>
         <span class="btn btn-soft btn-sm">현황 보기</span>
@@ -5402,7 +5402,7 @@ function renderStudents() {
       <div style="border-top:1px solid var(--border); margin:9px 0;"></div>
       <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; cursor:pointer;" onclick="openStudentLoginStatusModal('${esc(state.stuFilterClassId)}','parent')">
         <div>
-          <div style="font-size:13px; font-weight:800;">👨‍👩‍👧 학부모 로그인 확인 <span class="badge ${parentInAll === activeGrouped.length && activeGrouped.length ? 'badge-green' : 'badge-primary'}">${parentInAll} / ${activeGrouped.length}명</span></div>
+          <div style="font-size:13px; font-weight:800;">👨‍👩‍👧 학부모 로그인 확인 <span class="badge ${parentInAll === activeGrouped.length && activeGrouped.length ? 'badge-green' : 'badge-primary'}" style="white-space:nowrap;">${parentInAll} / ${activeGrouped.length}명</span></div>
           <div class="stu-meta" style="margin-top:2px;">학부모님이 들어온 학생만 자동 체크</div>
         </div>
         <span class="btn btn-soft btn-sm">현황 보기</span>
@@ -5446,7 +5446,7 @@ function renderStudents() {
       <div class="card" style="padding:14px; margin-bottom:10px; cursor:pointer; ${ended ? 'opacity:0.7;' : ''}" onclick="openStudentDetail('${esc(s.id)}')">
         <div class="list-row-top">
           <div style="min-width:0; flex:1;">
-            <div style="font-size:16px; font-weight:800;">${esc(s.name)}${complete ? ' <span title="학생 로그인 완료" style="color:#16a34a;">✅</span>' : ''}${parentIn ? ` <span title="학부모 로그인 완료 ${esc(formatLoginTime(parentAt))}" style="font-size:11px; font-weight:800; color:#6d28d9; background:#f5f3ff; border:1px solid #ddd6fe; border-radius:999px; padding:1px 6px; white-space:nowrap; vertical-align:middle;">👨‍👩‍👧 ✅</span>` : ''} <span class="stu-meta" style="font-weight:600;">${esc(normalizeStudentGrade(s.grade))}${stuSchool ? ` · ${esc(stuSchool)}` : ''}</span> ${ended ? `<span class="badge badge-red">수강 종료${s.endDate ? ` · ${formatKorDate(s.endDate)}` : ''}</span>` : ''}</div>
+            <div style="font-size:16px; font-weight:800;">${esc(s.name)}${complete ? ' <span title="학생 로그인 완료" style="color:#16a34a;">✅</span>' : ''}${parentIn ? ` <span title="학부모 로그인 완료 ${esc(formatLoginTime(parentAt))}" style="font-size:10.5px; font-weight:800; color:#6d28d9; background:#f5f3ff; border:1px solid #ddd6fe; border-radius:999px; padding:1px 5px; white-space:nowrap; vertical-align:middle; line-height:1.5;">👨‍👩‍👧 ✓</span>` : ''} <span class="stu-meta" style="font-weight:600;">${esc(normalizeStudentGrade(s.grade))}${stuSchool ? ` · ${esc(stuSchool)}` : ''}</span> ${ended ? `<span class="badge badge-red">수강 종료${s.endDate ? ` · ${formatKorDate(s.endDate)}` : ''}</span>` : ''}</div>
           </div>
           <div style="display:flex; gap:5px; align-items:center; flex-wrap:wrap; justify-content:flex-end;">
             <span class="badge badge-primary">과제 ${hwTotal ? hwRate + '%' : '-'}</span>
@@ -7095,14 +7095,12 @@ function openStudentLoginStatusModal(filterClassId = 'all', view = 'student') {
     const ok = g.members.some(m => isParentView ? isParentLoginComplete(m) : isStudentLoginComplete(m));
     const at = isParentView ? getParentActivityAt(g) : getStudentActivityAt(g);
     const otherOk = g.members.some(m => isParentView ? isStudentLoginComplete(m) : isParentLoginComplete(m));
-    const sub = isParentView
-      ? (ok ? `${formatLoginTime(at)} 접속` : '학부모 미로그인')
-      : (ok ? `${formatLoginTime(at)} 로그인` : '미로그인');
+    const sub = ok ? formatLoginTime(at) : (isParentView ? '학부모 미로그인' : '미로그인');
     return `
-      <div class="watch-tile ${ok ? 'done' : 'todo'}" style="cursor:default;">
-        <div class="watch-tile-name">${ok ? '✓ ' : ''}${esc(g.primary.name)}</div>
-        <div class="watch-tile-sub">${esc(sub)}</div>
-        <div class="watch-tile-sub" style="font-size:10px; opacity:0.72; margin-top:2px;">${isParentView ? `학생 ${otherOk ? '✅' : '—'}` : `👨‍👩‍👧 ${otherOk ? '✅' : '—'}`}</div>
+      <div class="watch-tile ${ok ? 'done' : ''}" style="cursor:default;${ok ? '' : ' background:#F8FAFC; border-color:var(--border); color:#64748B;'}">
+        <div class="watch-tile-name" style="font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${ok ? '✓ ' : ''}${esc(g.primary.name)}</div>
+        <div class="watch-tile-sub" style="font-size:10.5px; white-space:nowrap; margin-top:2px;">${esc(sub)}</div>
+        <div class="watch-tile-sub" style="font-size:10px; opacity:0.72; margin-top:2px; white-space:nowrap;">${isParentView ? `학생 ${otherOk ? '✓' : '·'}` : `👨‍👩‍👧 ${otherOk ? '✓' : '·'}`}</div>
       </div>
     `;
   }).join('');
@@ -7116,9 +7114,9 @@ function openStudentLoginStatusModal(filterClassId = 'all', view = 'student') {
       <button class="btn ${isParentView ? 'btn-primary' : 'btn-soft'} btn-sm" style="flex:1;" onclick="openStudentLoginStatusModal('${esc(filterClassId)}','parent')">👨‍👩‍👧 학부모 ${parentCount}/${grouped.length}</button>
     </div>
     <div class="chips" style="margin-bottom:10px;">${chips}</div>
-    <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;">
-      <span class="stu-meta">${isParentView ? '학부모님이 한 번이라도 들어오면 자동 체크돼요' : '학생이 한 번이라도 로그인하면 자동 체크돼요'}</span>
-      <span class="badge ${mainCount === grouped.length && grouped.length ? 'badge-green' : 'badge-primary'}">${isParentView ? '학부모' : '로그인'} ${mainCount} / ${grouped.length}명</span>
+    <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; margin-bottom:10px;">
+      <span class="stu-meta">${isParentView ? '학부모님이 들어오면 자동 체크' : '들어오면 자동 체크'}</span>
+      <span class="badge ${mainCount === grouped.length && grouped.length ? 'badge-green' : 'badge-primary'}" style="white-space:nowrap; flex:none;">${mainCount} / ${grouped.length}명</span>
     </div>
     ${grouped.length ? `<div class="watch-tile-grid">${tiles}</div>` : '<div class="empty-state">조건에 맞는 학생이 없어요.</div>'}
   `);
