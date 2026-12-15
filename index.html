@@ -2822,16 +2822,20 @@ function renderHome() {
               </button>
             </div>
             <div style="font-size:12px; color:var(--text); word-break:break-all; user-select:text; -webkit-user-select:text;">${esc(url)}</div>
+            <div style="font-size:11px; color:var(--text-muted); margin-top:4px;">'영상 봤어요'를 누르면 보강 완료로 바로 처리돼요. (다시 누르면 되돌려요)</div>
           </div>
         `).join('')
         : '';
-      const proofHtml = (m.videoWatched || (Array.isArray(m.proofImages) && m.proofImages.length)) ? `
-        <div style="margin-top:8px; padding:8px 10px; border-radius:10px; background:var(--green-soft);">
-          <div style="font-size:12px; font-weight:700; color:var(--green);">📸 학생 공부 인증 제출됨${m.videoWatchedDate ? ` (${formatKorDate(m.videoWatchedDate)})` : ''} · 사진 확인 후 '보강 완료'를 눌러주세요</div>
+      const proofImgs = Array.isArray(m.proofImages) ? m.proofImages : [];
+      const hasProof = proofImgs.length > 0;
+      const doneTxt = m.done ? ` · ${m.makeupType === 'inperson' ? '대면' : '영상'} 보강 완료${m.doneDate ? ` (${formatKorDate(m.doneDate)})` : ''}` : '';
+      const proofHtml = (m.videoWatched || hasProof) ? `
+        <div style="margin-top:8px; padding:8px 10px; border-radius:10px; background:${hasProof ? 'var(--green-soft)' : 'var(--amber-soft)'};">
+          <div style="font-size:12px; font-weight:700; color:${hasProof ? 'var(--green)' : 'var(--amber)'};">${hasProof ? `📸 사진 제출됨 (${proofImgs.length}장)` : '📷 사진 미제출 · 영상 시청만 확인됨'}${m.videoWatched && m.videoWatchedDate ? ` · 시청 확인 ${formatKorDate(m.videoWatchedDate)}` : ''}${doneTxt}</div>
           ${m.proofMemo ? `<div style="font-size:12px; color:var(--text); margin-top:3px;">메모: ${esc(m.proofMemo)}</div>` : ''}
-          ${Array.isArray(m.proofImages) && m.proofImages.length ? `
+          ${hasProof ? `
             <div class="img-thumb-grid" style="margin-top:6px;">
-              ${m.proofImages.map(src => `<div class="img-thumb-box"><img src="${src}" alt="학생 공부 인증" onclick="openImageViewer(this.src)"></div>`).join('')}
+              ${proofImgs.map(src => `<div class="img-thumb-box"><img src="${src}" alt="학생 공부 인증" onclick="openImageViewer(this.src)"></div>`).join('')}
             </div>
           ` : ''}
         </div>
@@ -3137,20 +3141,33 @@ function notifyTeacherMakeupVerified(m) {
   });
 }
 
-function toggleMakeupVideoWatched(id) {
+function toggleMakeupVideoWatched(id, reopenStuId = '') {
   const key = `makeup:${id}`;
   const raw = localStorage.getItem(key);
   if (!raw) return;
   const item = JSON.parse(raw);
-  item.videoWatched = !item.videoWatched;
-  item.videoWatchedDate = item.videoWatched ? todayStr() : '';
-  if (item.videoWatched) item.makeupType = 'video';
-  else if (!item.done) item.makeupType = '';
+  const nowWatched = !item.videoWatched;
+  item.videoWatched = nowWatched;
+  if (nowWatched) {
+    // 강사가 '영상 봤어요'를 체크하면 확인한 것으로 보고 바로 보강 완료 처리한다.
+    item.videoWatchedDate = item.videoWatchedDate || todayStr();
+    item.makeupType = 'video';
+    item.done = true;
+    item.doneDate = item.videoWatchedDate || todayStr();
+  } else {
+    item.videoWatchedDate = '';
+    item.done = false;
+    item.doneDate = '';
+    item.makeupType = '';
+  }
   lsSet(key, item);
-  showToast(item.videoWatched ? '영상 시청 완료로 체크했어요' : '영상 시청 체크를 해제했어요');
+  showToast(nowWatched ? '영상 시청 확인 · 보강 완료로 처리했어요' : '영상 시청 체크를 해제하고 미보강으로 되돌렸어요');
+  const stuId = reopenStuId || window._openStuDetailId || '';
+  const modalOpen = document.getElementById('modalBackdrop')?.classList.contains('open');
   renderAll();
+  if (stuId && modalOpen) openStudentDetail(stuId);
   // 시청 완료로 바뀔 때만 강사에게 알린다(해제 시는 알리지 않음).
-  if (item.videoWatched) notifyTeacherMakeupVerified(item);
+  if (nowWatched) notifyTeacherMakeupVerified(item);
 }
 
 function goClassAttendance(classId) {
@@ -3685,12 +3702,14 @@ function openVideoWatchStatusModal(videoKey, classId, title) {
     return `
       <button type="button" class="watch-tile ${isDone ? 'done' : 'todo'}" onclick="teacherToggleVideoWatch('${esc(videoKey)}', '${esc(s.id)}', '${esc(classId)}', '${esc(title)}')">
         <div class="watch-tile-name">${isDone ? '✓ ' : ''}${esc(s.name)}</div>
-        <div class="watch-tile-sub">${isDone ? (hasPhoto ? '📸 인증' : (w.date ? w.date.slice(5).replace('-', '/') : '완료')) : '미시청'}</div>
+        <div class="watch-tile-sub">${isDone ? (hasPhoto ? `📸 사진 ${w.proofImages.length}장` : '📷 사진 미제출') : '미시청'}</div>
       </button>
     `;
   }).join('');
 
   const photoItems = watchedStudents.filter(x => Array.isArray(x.w.proofImages) && x.w.proofImages.length > 0 || x.w.memo);
+  const photoCount = watchedStudents.filter(x => Array.isArray(x.w.proofImages) && x.w.proofImages.length > 0).length;
+  const noPhotoCount = watchedCount - photoCount;
 
   openModal(`
     <div class="modal-head">
@@ -3700,16 +3719,18 @@ function openVideoWatchStatusModal(videoKey, classId, title) {
     <div style="font-weight:800; font-size:15px; margin-bottom:4px;">${esc(title)}</div>
     <div class="stu-meta" style="margin-bottom:12px;">이름 블럭을 터치하면 시청 완료 ↔ 미시청이 바로 전환돼요.</div>
 
-    <div style="display:flex; gap:8px; margin-bottom:12px;">
+    <div style="display:flex; gap:8px; margin-bottom:12px; flex-wrap:wrap;">
       <span class="badge badge-green" style="padding:5px 10px;">✓ 시청 완료 ${watchedCount}명</span>
       <span class="badge badge-red" style="padding:5px 10px;">⏳ 미시청 ${students.length - watchedCount}명</span>
+      <span class="badge badge-green" style="padding:5px 10px;">📸 사진 제출 ${photoCount}명</span>
+      <span class="badge badge-amber" style="padding:5px 10px;">📷 사진 미제출 ${noPhotoCount}명</span>
     </div>
 
     ${students.length ? `<div class="watch-tile-grid">${tilesHtml}</div>` : '<div class="empty-state">해당 반에 수강 중인 학생이 없어요.</div>'}
 
     ${photoItems.length ? `
       <div style="margin-top:16px; padding-top:12px; border-top:1px solid var(--border);">
-        <div style="font-size:13px; font-weight:800; margin-bottom:8px;">📸 학생 인증 사진 · 메모</div>
+        <div style="font-size:13px; font-weight:800; margin-bottom:8px;">📸 제출된 인증 사진 · 메모</div>
         ${photoItems.map(({ stu, w }) => `
           <div class="list-row" style="padding:8px 0;">
             <div style="font-weight:700; font-size:13px;">${esc(stu.name)} <span class="stu-meta">${formatKorDate(w.date || '')}</span></div>
@@ -3718,7 +3739,7 @@ function openVideoWatchStatusModal(videoKey, classId, title) {
               <div class="img-thumb-grid" style="margin-top:6px;">
                 ${w.proofImages.map(src => `<div class="img-thumb-box"><img src="${src}" alt="시청 인증" onclick="openImageViewer(this.src)"></div>`).join('')}
               </div>
-            ` : ''}
+            ` : '<div class="stu-meta" style="color:var(--amber); margin-top:2px;">📷 사진 미제출</div>'}
           </div>
         `).join('')}
       </div>
@@ -3733,35 +3754,39 @@ function openMultiVideoWatchStatusModal(entries, title) {
   const allStudents = getStudents().filter(s => !isStudentEnded(s));
   let totalWatched = 0;
   let totalCount = 0;
+  let totalPhoto = 0;
   const allPhotoItems = [];
 
   const sectionsHtml = entries.map(ent => {
     const cname = (clsMap[ent.classId] || { name: '반 미정' }).name;
     const students = allStudents.filter(s => s.classId === ent.classId);
     let watchedCount = 0;
+    let photoCount = 0;
     const tilesHtml = students.map(s => {
       const w = getVideoWatch(ent.videoKey, s.id);
       const isDone = !!(w && w.watched);
+      const hasPhoto = Array.isArray(w?.proofImages) && w.proofImages.length > 0;
       if (isDone) {
         watchedCount++;
+        if (hasPhoto) photoCount++;
         if ((Array.isArray(w.proofImages) && w.proofImages.length > 0) || w.memo) {
           allPhotoItems.push({ stu: s, w, cname });
         }
       }
-      const hasPhoto = Array.isArray(w?.proofImages) && w.proofImages.length > 0;
       return `
         <button type="button" class="watch-tile ${isDone ? 'done' : 'todo'}" onclick="teacherToggleMultiVideoWatch('${esc(ent.videoKey)}', '${esc(s.id)}')">
           <div class="watch-tile-name">${isDone ? '✓ ' : ''}${esc(s.name)}</div>
-          <div class="watch-tile-sub">${isDone ? (hasPhoto ? '📸 인증' : (w.date ? w.date.slice(5).replace('-', '/') : '완료')) : '미시청'}</div>
+          <div class="watch-tile-sub">${isDone ? (hasPhoto ? `📸 사진 ${w.proofImages.length}장` : '📷 사진 미제출') : '미시청'}</div>
         </button>
       `;
     }).join('');
     totalWatched += watchedCount;
     totalCount += students.length;
+    totalPhoto += photoCount;
     return `
       <div style="margin-bottom:14px; padding:12px; border-radius:12px; background:#F8FAFC; border:1px solid var(--border);">
         <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
-          <div style="font-weight:800; font-size:14px;">🏫 ${esc(cname)}</div>
+          <div style="font-weight:800; font-size:14px;">🏫 ${esc(cname)}<div class="stu-meta" style="font-weight:600; margin-top:2px;">📸 사진 제출 ${photoCount}명 · 📷 사진 미제출 ${watchedCount - photoCount}명</div></div>
           <span class="badge ${watchedCount === students.length && students.length > 0 ? 'badge-green' : 'badge-amber'}">${watchedCount} / ${students.length}명</span>
         </div>
         ${students.length ? `<div class="watch-tile-grid">${tilesHtml}</div>` : '<div class="empty-state" style="padding:10px;">수강 중인 학생이 없어요.</div>'}
@@ -3775,13 +3800,20 @@ function openMultiVideoWatchStatusModal(entries, title) {
       <button class="btn btn-soft btn-sm" onclick="closeModal()">닫기</button>
     </div>
     <div style="font-weight:800; font-size:15px; margin-bottom:4px;">${esc(title)}</div>
-    <div class="stu-meta" style="margin-bottom:12px;">이름 블럭을 터치하면 시청 완료 ↔ 미시청이 바로 전환돼요.</div>
+    <div class="stu-meta" style="margin-bottom:10px;">이름 블럭을 터치하면 시청 완료 ↔ 미시청이 바로 전환돼요.</div>
+
+    <div style="display:flex; gap:8px; margin-bottom:12px; flex-wrap:wrap;">
+      <span class="badge badge-green" style="padding:5px 10px;">✓ 시청 완료 ${totalWatched}명</span>
+      <span class="badge badge-red" style="padding:5px 10px;">⏳ 미시청 ${totalCount - totalWatched}명</span>
+      <span class="badge badge-green" style="padding:5px 10px;">📸 사진 제출 ${totalPhoto}명</span>
+      <span class="badge badge-amber" style="padding:5px 10px;">📷 사진 미제출 ${totalWatched - totalPhoto}명</span>
+    </div>
 
     ${sectionsHtml}
 
     ${allPhotoItems.length ? `
       <div style="margin-top:12px; padding-top:12px; border-top:1px solid var(--border);">
-        <div style="font-size:13px; font-weight:800; margin-bottom:8px;">📸 학생 인증 사진 · 메모</div>
+        <div style="font-size:13px; font-weight:800; margin-bottom:8px;">📸 제출된 인증 사진 · 메모</div>
         ${allPhotoItems.map(({ stu, w, cname }) => `
           <div class="list-row" style="padding:8px 0;">
             <div style="font-weight:700; font-size:13px;">${esc(stu.name)} <span class="badge badge-primary" style="margin-left:4px;">${esc(cname)}</span> <span class="stu-meta">${formatKorDate(w.date || '')}</span></div>
@@ -3790,7 +3822,7 @@ function openMultiVideoWatchStatusModal(entries, title) {
               <div class="img-thumb-grid" style="margin-top:6px;">
                 ${w.proofImages.map(src => `<div class="img-thumb-box"><img src="${src}" alt="시청 인증" onclick="openImageViewer(this.src)"></div>`).join('')}
               </div>
-            ` : ''}
+            ` : '<div class="stu-meta" style="color:var(--amber); margin-top:2px;">📷 사진 미제출</div>'}
           </div>
         `).join('')}
       </div>
@@ -4841,6 +4873,7 @@ function openModal(html) {
 
 function closeModal() {
   document.getElementById('modalBackdrop').classList.remove('open');
+  window._openStuDetailId = '';
 }
 
 function closeModalOnBackdrop(e) {
@@ -5290,6 +5323,7 @@ function saveEditedStudentScore(stuId, scoreId, isSelf = false) {
 function openStudentDetail(id) {
   const stu = JSON.parse(localStorage.getItem(`stu:${id}`) || 'null');
   if (!stu) return;
+  window._openStuDetailId = id;
   const clsMap = Object.fromEntries(getClasses().map(c => [c.id, c]));
   const clsName = clsMap[stu.classId]?.name || '미배정';
   const st = computeStudentStats(stu, state.reportPeriod);
@@ -5440,6 +5474,8 @@ function openStudentDetail(id) {
       const vLinks = [];
       if (m.videoUrl) vLinks.push(m.videoUrl);
       progs.forEach(p => { if (p.videoUrl && !vLinks.includes(p.videoUrl)) vLinks.push(p.videoUrl); });
+      const proofImgs = Array.isArray(m.proofImages) ? m.proofImages : [];
+      const hasProof = proofImgs.length > 0;
       return `
         <div class="list-row">
           <div class="list-row-top">
@@ -5451,13 +5487,20 @@ function openStudentDetail(id) {
                 <div style="margin-top:6px; padding:6px 8px; border-radius:8px; background:var(--primary-soft);">
                   <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; margin-bottom:2px;">
                     <span style="font-size:11px; font-weight:700; color:var(--primary);">🎬 보강 영상</span>
-                    <button class="btn btn-sm ${m.videoWatched ? 'btn-green' : 'btn-soft'}" style="padding:3px 8px; font-size:11px;" onclick="toggleMakeupVideoWatched('${esc(m.id)}'); openStudentDetail('${esc(id)}');">
-                      ${m.videoWatched ? '✓ 시청 완료' : '영상 봤어요'}
+                    <button class="btn btn-sm ${m.videoWatched ? 'btn-green' : 'btn-soft'}" style="padding:3px 8px; font-size:11px;" onclick="toggleMakeupVideoWatched('${esc(m.id)}', '${esc(id)}')">
+                      ${m.videoWatched ? '✓ 시청 확인' : '영상 봤어요'}
                     </button>
                   </div>
                   <div style="font-size:12px; color:var(--text); word-break:break-all; user-select:text; -webkit-user-select:text;">${esc(u)}</div>
                 </div>
               `).join('')}
+              ${(m.videoWatched || hasProof) ? `
+                <div style="margin-top:6px; padding:6px 8px; border-radius:8px; background:${hasProof ? 'var(--green-soft)' : 'var(--amber-soft)'};">
+                  <div style="font-size:11.5px; font-weight:700; color:${hasProof ? 'var(--green)' : 'var(--amber)'};">${hasProof ? `📸 사진 제출됨 (${proofImgs.length}장)` : '📷 사진 미제출 · 영상 시청만 확인됨'}${m.videoWatched && m.videoWatchedDate ? ` · 시청 확인 ${formatKorDate(m.videoWatchedDate)}` : ''}</div>
+                  ${m.proofMemo ? `<div style="font-size:11.5px; color:var(--text); margin-top:2px;">메모: ${esc(m.proofMemo)}</div>` : ''}
+                  ${hasProof ? `<div class="img-thumb-grid" style="margin-top:5px;">${proofImgs.map(src => `<div class="img-thumb-box"><img src="${src}" alt="공부 인증" onclick="openImageViewer(this.src)"></div>`).join('')}</div>` : ''}
+                </div>
+              ` : ''}
             </div>
             <div style="display:flex; flex-direction:column; gap:4px; flex-shrink:0;">
               <button class="btn btn-sm ${m.done ? 'btn-soft' : 'btn-green'}" onclick="toggleMakeupDone('${esc(m.id)}', '${esc(id)}')">
@@ -5830,9 +5873,13 @@ function renderStudentHome(stu) {
                   </div>
                 `).join('') : '<div class="stu-meta" style="margin-top:6px;">보강 영상 링크가 아직 없어요.</div>'}
                 <div style="margin-top:8px; display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
-                  ${m.videoWatched
-                    ? `<span class="badge badge-amber">✓ 인증 사진 제출됨 · 선생님 확인 대기</span>`
-                    : `<span class="stu-meta">시청 후 공부 사진 업로드 필수</span>`}
+                  ${m.done
+                    ? `<span class="badge badge-green">✓ ${m.makeupType === 'inperson' ? '대면' : '영상'} 보강 완료${m.doneDate ? ` (${formatKorDate(m.doneDate)})` : ''}</span>`
+                    : (m.videoWatched
+                      ? (Array.isArray(m.proofImages) && m.proofImages.length
+                        ? `<span class="badge badge-amber">✓ 인증 사진 제출됨 · 선생님 확인 대기</span>`
+                        : `<span class="badge badge-red">📷 인증 사진 미제출</span>`)
+                      : `<span class="stu-meta">시청 후 공부 사진 업로드 필수</span>`)}
                   <button class="btn btn-sm ${m.videoWatched ? 'btn-soft' : 'btn-primary'}" onclick="openMakeupVerifyModal('${esc(m.id)}')">
                     ${m.videoWatched ? '인증 사진 수정' : '📸 공부 인증하기'}
                   </button>
