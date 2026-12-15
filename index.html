@@ -8262,48 +8262,24 @@ function fbKeyOf(start) { return FB_PREFIX + start; }
 
 // ---------- Byte 계산 (지침 공식) ----------
 // 한글·비ASCII = 2Byte, 영문·숫자·공백·ASCII 특수문자 = 1Byte, 줄바꿈 = 2Byte
-// 지침의 목표 Byte(2,650~2,750)와 같은 UTF-8 기준 — 한글 3Byte, 영문·숫자·공백·줄바꿈 1Byte
 function fbByteLen(text) {
-  const s = String(text || '').replace(/\r\n?/g, '\n');
-  if (typeof TextEncoder !== 'undefined') {
-    try { return new TextEncoder().encode(s).length; } catch (e) {}
-  }
   let n = 0;
+  const s = String(text || '').replace(/\r\n?/g, '\n');
   for (const ch of s) {
-    const cp = ch.codePointAt(0);
-    if (cp < 0x80) n += 1;
-    else if (cp < 0x800) n += 2;
-    else if (cp < 0x10000) n += 3;
-    else n += 4;
+    if (ch === '\n') n += 2;
+    else if (ch.codePointAt(0) > 127) n += 2;
+    else n += 1;
   }
-  return n;
-}
-// 맥가이 입력칸 한도 확인용 EUC-KR Byte — 한글 2Byte, 영문·숫자·공백·줄바꿈 1Byte
-const FB_MAEK_LIMIT = 2000;
-function fbCalcEucKrBytes(text) {
-  const s = String(text || '').replace(/\r\n?/g, '\n');
-  let n = 0;
-  for (const ch of s) n += (ch.codePointAt(0) > 127) ? 2 : 1;
   return n;
 }
 function fbByteInfo(text, model) {
   const n = fbByteLen(text);
-  const euc = fbCalcEucKrBytes(text);
   const min = Number(model && model.byteMin) || FB_BYTE_MIN_DEFAULT;
   const max = Number(model && model.byteMax) || FB_BYTE_MAX_DEFAULT;
-  const maekOver = euc > FB_MAEK_LIMIT;
-  if (!String(text || '').trim()) return { n, euc, maekOver: false, ok: false, cls: 'badge-muted', label: '0 Byte' };
-  if (n < min) return { n, euc, maekOver, ok: false, cls: 'badge-amber', label: `⚠️ ${n.toLocaleString()} Byte · 부족` };
-  if (n > max) return { n, euc, maekOver, ok: false, cls: 'badge-red', label: `⚠️ ${n.toLocaleString()} Byte · 초과` };
-  return { n, euc, maekOver, ok: true, cls: 'badge-green', label: `✅ ${n.toLocaleString()} Byte (통과)` };
-}
-// 카드 머리의 Byte 배지 묶음 (UTF-8 판정 + 맥가이 한도 경고)
-function fbByteBadges(info) {
-  const main = `<span class="badge ${info.cls}" style="white-space:nowrap;">${esc(info.label)}</span>`;
-  const maek = info.maekOver
-    ? `<span class="badge badge-red" style="white-space:nowrap;font-size:10px;" title="EUC-KR ${fbFmtNum(info.euc)}Byte">⚠️ 맥가이 ${fbFmtNum(FB_MAEK_LIMIT)}B 초과</span>`
-    : '';
-  return main + maek;
+  if (!String(text || '').trim()) return { n, cls: 'badge-muted', label: '0 Byte' };
+  if (n < min) return { n, cls: 'badge-amber', label: `⚠️ ${n.toLocaleString()} Byte · 부족` };
+  if (n > max) return { n, cls: 'badge-red', label: `⚠️ ${n.toLocaleString()} Byte · 초과` };
+  return { n, cls: 'badge-green', label: `✅ ${n.toLocaleString()} Byte (통과)` };
 }
 
 function fbFmtNum(n) {
@@ -8317,10 +8293,7 @@ function fbByteRangeText(model) {
 // 지침 프롬프트에 박힌 2,650~2,750Byte 를 지금 네모칸 숫자로 바꿔 준다
 function fbBuildGuideline(model) {
   const range = fbByteRangeText(model);
-  return String(FB_GUIDELINE)
-    .split('2,650~2,750Byte').join(range)
-    .split('한글 및 비ASCII 문자 2Byte, 영문·숫자·공백·ASCII 특수문자 1Byte, 줄바꿈 2Byte로 계산합니다.')
-    .join('UTF-8 기준으로 한글 3Byte, 영문·숫자·공백·ASCII 특수문자·줄바꿈 1Byte로 계산합니다. 맥가이 입력칸은 EUC-KR 기준 2,000Byte 한도이므로, 같은 글이 EUC-KR로 2,000Byte를 넘지 않는지도 함께 확인합니다.');
+  return String(FB_GUIDELINE).split('2,650~2,750Byte').join(range);
 }
 
 // ---------- 데이터 ----------
@@ -8534,7 +8507,8 @@ function fbUpdateByte(key) {
   const el = document.getElementById('fbByte_' + key);
   if (!el || !fbModel) return;
   const info = fbByteInfo((fbModel.generated && fbModel.generated[key] ? fbModel.generated[key].text : '') || '', fbModel);
-  el.innerHTML = fbByteBadges(info);
+  el.className = 'badge ' + info.cls;
+  el.textContent = info.label;
 }
 
 function fbUpdateAllBytes() {
@@ -8624,7 +8598,7 @@ function fbShowGuideline() {
       <h3 class="modal-title">📄 지침 프롬프트</h3>
       <button class="btn btn-soft btn-sm" onclick="closeModal()">닫기</button>
     </div>
-    <div class="stu-meta" style="margin-bottom:8px;">피클 채팅방에 그대로 붙여 넣으면 이 지침대로 만들어 드려요. 지금 목표 <b>${esc(fbByteRangeText(fbModel))}</b>(UTF-8)가 지침 안에 들어 있고, 맥가이 한도(EUC-KR ${fbFmtNum(FB_MAEK_LIMIT)}B)도 함께 확인해요.</div>
+    <div class="stu-meta" style="margin-bottom:8px;">피클 채팅방에 그대로 붙여 넣으면 이 지침대로 만들어 드려요. 지금 목표 <b>${esc(fbByteRangeText(fbModel))}</b>가 지침 안에 들어 있어요.</div>
     <textarea id="fbGuidelineBox" readonly style="min-height:300px; font-size:12px; line-height:1.5;">${esc(fbBuildGuideline(fbModel))}</textarea>
     <button class="btn btn-primary btn-block" style="margin-top:10px;" onclick="fbCopyGuideline()">📋 지침 프롬프트 복사</button>
   `);
@@ -8716,15 +8690,13 @@ function fbVerifyRows(model, people) {
     const text = String(g.text || '');
     const filled = !!text.trim();
     const n = filled ? fbByteLen(text) : 0;
-    const euc = filled ? fbCalcEucKrBytes(text) : 0;
-    const maekOver = filled && euc > FB_MAEK_LIMIT;
     let verdict = '— 없음', cls = 'badge-muted';
     if (filled) {
       if (n < min) { verdict = '⚠️ 부족'; cls = 'badge-amber'; }
       else if (n > max) { verdict = '⚠️ 초과'; cls = 'badge-red'; }
       else { verdict = '✅ 통과'; cls = 'badge-green'; }
     }
-    return { p, n, euc, maekOver, filled, verdict, cls, checked: !!g.checked };
+    return { p, n, filled, verdict, cls, checked: !!g.checked };
   });
 }
 
@@ -8738,8 +8710,7 @@ function fbVerifyStats(model, people) {
     pass: filled.filter(r => r.cls === 'badge-green').length,
     out: filled.length - filled.filter(r => r.cls === 'badge-green').length,
     minN: nums.length ? Math.min.apply(null, nums) : 0,
-    maxN: nums.length ? Math.max.apply(null, nums) : 0,
-    maekN: rows.filter(r => r.maekOver).length
+    maxN: nums.length ? Math.max.apply(null, nums) : 0
   };
 }
 
@@ -8760,10 +8731,7 @@ function fbHtmlVerifyCard(model, people) {
           <div class="fb-vname fb-v-ell">${esc(r.p.name)}</div>
           <div class="fb-vcls fb-v-ell">${esc(r.p.classNames.join(' · '))}</div>
           <div class="fb-vbyte${byteCls}">${r.filled ? fbFmtNum(r.n) : '—'}</div>
-          <div class="fb-vverdict">
-            <div><span class="badge ${r.cls}" style="font-size:9.5px;padding:3px 5px;white-space:nowrap;">${r.verdict}</span></div>
-            ${r.maekOver ? `<div><span class="badge badge-red" style="font-size:9px;padding:2px 4px;margin-top:2px;white-space:nowrap;" title="EUC-KR ${fbFmtNum(r.euc)}Byte">맥가이 초과</span></div>` : ''}
-          </div>
+          <div class="fb-vverdict"><span class="badge ${r.cls}" style="font-size:9.5px;padding:3px 5px;white-space:nowrap;">${r.verdict}</span></div>
           <div class="fb-vchk">${r.checked ? '✅' : '<span style="color:var(--text-muted);">○</span>'}</div>
         </div>`;
   }).join('');
@@ -8773,14 +8741,13 @@ function fbHtmlVerifyCard(model, people) {
       <h2 class="card-title" style="font-size:15px;">📊 전체 Byte 검증표</h2>
       ${headBadge}
     </div>
-    <div class="stu-meta">UTF-8 목표 ${esc(fbByteRangeText(model))} · 맥가이 한도 EUC-KR ${fbFmtNum(FB_MAEK_LIMIT)}B · 학생을 누르면 그 카드로 이동해요.</div>
+    <div class="stu-meta">목표 ${esc(fbByteRangeText(model))} · 학생을 누르면 그 카드로 이동해요.</div>
     <div class="fb-verify-sum">
       <div class="fb-sum-box"><div class="fb-sum-label">총인원</div><div class="fb-sum-val">${people.length}명</div></div>
       <div class="fb-sum-box ${passCls}"><div class="fb-sum-label">통과</div><div class="fb-sum-val">${st.pass}/${people.length}명</div></div>
       <div class="fb-sum-box ${minCls}"><div class="fb-sum-label">최소 Byte</div><div class="fb-sum-val">${st.filledN ? fbFmtNum(st.minN) : '—'}</div></div>
       <div class="fb-sum-box ${maxCls}"><div class="fb-sum-label">최대 Byte</div><div class="fb-sum-val">${st.filledN ? fbFmtNum(st.maxN) : '—'}</div></div>
     </div>
-    ${st.maekN ? `<div style="margin-top:8px;"><span class="badge badge-red" style="font-size:11px;">⚠️ 맥가이 ${fbFmtNum(FB_MAEK_LIMIT)}B 초과 ${st.maekN}명</span> <span class="stu-meta">EUC-KR로 2,000Byte를 넘으면 문자 입력칸에 다 들어가지 않아요.</span></div>` : ''}
     <div class="fb-verify-scroll">
       <div class="fb-vrow fb-vhead">
         <div>학생명</div>
@@ -8869,7 +8836,7 @@ function fbHtmlSettingsCard(model, people) {
       <input class="input" type="number" inputmode="numeric" id="fbByteMax" value="${model.byteMax}" oninput="fbSetByteLimit('max', this.value)" onfocus="fbFocusIn()" onblur="fbFocusOut()" style="width:88px;min-height:38px;padding:6px 8px;font-size:14px;">
       <span>Byte</span>
     </div>
-    <div class="stu-meta" style="margin-top:6px;">UTF-8 기준 (한글 3Byte · 영문/숫자/공백/줄바꿈 1Byte) · 맥가이 한도 EUC-KR 2,000B</div>
+    <div class="stu-meta" style="margin-top:6px;">한글 2Byte · 영문/숫자/공백 1Byte · 줄바꿈 2Byte</div>
     <div class="stu-meta" style="margin-top:2px;">수능특강 · 과외 반만 기본으로 빠져 있어요(고3 과학반 포함). 칩을 눌러 넣고 뺄 수 있어요.</div>
   </div>`;
 }
@@ -8969,7 +8936,7 @@ function fbHtmlGenCard(model, p, g) {
         <div class="fb-name">${esc(p.name)}${g.sent ? '<span class="badge badge-green" style="margin-left:6px;">📨 전송 완료</span>' : ''}</div>
         <div class="stu-meta">${esc(p.classNames.join(' · '))}${meta ? ' · ' + esc(meta) : ''}</div>
       </div>
-      <div id="fbByte_${p.key}" style="display:flex;flex-direction:column;align-items:flex-end;gap:3px;flex-shrink:0;">${fbByteBadges(info)}</div>
+      <span class="badge ${info.cls}" id="fbByte_${p.key}" style="flex-shrink:0;">${esc(info.label)}</span>
     </div>
     <textarea id="fbGen_${p.key}" style="min-height:160px;font-size:13.5px;line-height:1.55;" placeholder="아직 내용이 없어요. ✨ 내용 만들기로 피클에게 요청하거나 직접 입력해 주세요." oninput="fbOnGenInput('${p.key}', this.value)" onfocus="fbFocusIn()" onblur="fbFocusOut()">${esc(text)}</textarea>
     <div class="fb-gen-foot">
