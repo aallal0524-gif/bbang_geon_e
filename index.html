@@ -926,7 +926,7 @@ input, select, textarea { font-size: 16px; }
 
   .fb-vrow {
     display: grid;
-    grid-template-columns: minmax(52px, 0.95fr) minmax(86px, 1.55fr) 48px 52px 26px;
+    grid-template-columns: minmax(52px, 0.95fr) minmax(96px, 1.7fr) 50px 56px;
     gap: 5px;
     align-items: center;
     padding: 8px 2px;
@@ -8494,18 +8494,6 @@ function fbOnGenInput(key, v) {
   fbRefreshVerify();
 }
 
-function fbToggleCheck(key) {
-  if (!fbModel || !fbModel.generated || !fbModel.generated[key]) return;
-  const g = fbModel.generated[key];
-  g.checked = !g.checked;
-  g.updatedAt = new Date().toISOString();
-  fbScheduleSave();
-  const card = document.getElementById('fbCard_' + key);
-  if (card) card.classList.toggle('checked', !!g.checked);
-  fbRefreshCounts();
-  fbRefreshVerify();
-}
-
 function fbUpdateByte(key) {
   const el = document.getElementById('fbByte_' + key);
   if (!el || !fbModel) return;
@@ -8576,8 +8564,9 @@ function fbRequestMessage() {
 function fbSendRequestMessage() {
   const start = fbModel ? (fbModel.weekStart || fbModel.weekKey) : fbMondayOf(todayStr());
   const people = fbBuildPeople(fbModel);
-  const checked = people.filter(p => fbModel.generated && fbModel.generated[p.key] && fbModel.generated[p.key].checked);
-  return `빵돌이 확인된 주간 피드백 맥가이로 보내줘 (${fbWeekLabel(start)}, ${checked.length}명)`;
+  const gen = (fbModel && fbModel.generated) || {};
+  const filled = people.filter(p => String((gen[p.key] || {}).text || '').trim());
+  return `빵돌이 확인된 주간 피드백 맥가이로 보내줘 (${fbWeekLabel(start)}, ${filled.length}명)`;
 }
 
 function fbCopyRequestMessage() {
@@ -8611,9 +8600,7 @@ function fbDownloadTxt() {
   if (!fbModel) return;
   const people = fbBuildPeople(fbModel);
   const gen = fbModel.generated || {};
-  const filled = people.filter(p => String((gen[p.key] || {}).text || '').trim());
-  const checked = filled.filter(p => gen[p.key].checked);
-  const list = checked.length ? checked : filled;
+  const list = people.filter(p => String((gen[p.key] || {}).text || '').trim());
   if (!list.length) return showToast('다운로드할 피드백이 없어요');
   const body = list.map(p => `[${p.name}]\n${String(gen[p.key].text || '').trim()}`).join('\n\n\n') + '\n';
   const blob = new Blob([body], { type: 'text/plain;charset=utf-8' });
@@ -8644,42 +8631,40 @@ async function fbRequestGenerate() {
 async function fbRequestSend() {
   if (!fbModel) return;
   const people = fbBuildPeople(fbModel);
-  const checked = people.filter(p => fbModel.generated && fbModel.generated[p.key] && fbModel.generated[p.key].checked);
-  if (!checked.length) return showToast('확인 완료한 학생이 없어요');
+  const gen = (fbModel && fbModel.generated) || {};
+  const filled = people.filter(p => String((gen[p.key] || {}).text || '').trim());
+  if (!filled.length) return showToast('내용이 있는 학생이 없어요');
   fbModel.status = 'send_requested';
   fbModel.sendRequestedAt = new Date().toISOString();
   fbPersistLocal();
   await fbFlush();
   fbLastSig = '';
   renderFeedback(true);
-  showToast(`${checked.length}명 전송 요청을 저장했어요. 채팅방에 요청 문구를 보내 주세요!`);
+  showToast(`${filled.length}명 전송 요청을 저장했어요. 채팅방에 요청 문구를 보내 주세요!`);
 }
 
 // ---------- 화면 ----------
 function fbSummaryValues() {
   const people = fbBuildPeople(fbModel);
   const gen = (fbModel && fbModel.generated) || {};
-  const doneN = people.filter(p => gen[p.key] && gen[p.key].checked).length;
   const madeN = people.filter(p => String((gen[p.key] || {}).text || '').trim()).length;
-  return { people, doneN, madeN };
+  return { people, madeN };
 }
 
 function fbRefreshCounts() {
   if (!fbModel) return;
-  const { people, doneN, madeN } = fbSummaryValues();
+  const { people, madeN } = fbSummaryValues();
   const total = document.getElementById('fbTotalCount');
   if (total) total.textContent = `${people.length}명`;
-  const done = document.getElementById('fbDoneCount');
-  if (done) done.textContent = `${doneN}/${people.length}명`;
   const made = document.getElementById('fbMadeCount');
   if (made) made.textContent = `${madeN}/${people.length}명`;
   const step3 = document.getElementById('fbStep3Count');
-  if (step3) step3.textContent = `확인 ${doneN}/${people.length}명`;
+  if (step3) step3.textContent = `내용 ${madeN}/${people.length}명`;
   const btn = document.getElementById('fbSendBtn');
   if (btn) {
-    btn.textContent = `📤 문자 전송 요청 (${doneN}명)`;
-    btn.disabled = doneN === 0;
-    btn.style.opacity = doneN ? '1' : '0.45';
+    btn.textContent = `📤 문자 전송 요청 (${madeN}명)`;
+    btn.disabled = madeN === 0;
+    btn.style.opacity = madeN ? '1' : '0.45';
   }
 }
 
@@ -8740,7 +8725,6 @@ function fbHtmlVerifyCard(model, people) {
           <div class="fb-vcls fb-v-ell" title="${esc(r.p.classNames.join(' · '))}">${esc(r.p.classNames.map(fbShortClass).join(' · '))}</div>
           <div class="fb-vbyte${byteCls}">${r.filled ? fbFmtNum(r.n) : '—'}</div>
           <div class="fb-vverdict"><span class="badge ${r.cls}" style="font-size:9.5px;padding:3px 5px;white-space:nowrap;">${r.verdict}</span></div>
-          <div class="fb-vchk">${r.checked ? '✅' : '<span style="color:var(--text-muted);">○</span>'}</div>
         </div>`;
   }).join('');
   return `
@@ -8762,7 +8746,6 @@ function fbHtmlVerifyCard(model, people) {
         <div>반</div>
         <div style="text-align:right;">현재 Byte</div>
         <div style="text-align:center;">판정</div>
-        <div style="text-align:center;">확인</div>
       </div>
       ${rows || '<div class="empty-state" style="padding:14px;">대상 학생이 없어요. 위에서 반을 골라 주세요.</div>'}
     </div>
@@ -8799,7 +8782,7 @@ function fbRefreshReqPreview() {
   el.textContent = '📋 요청 문구: ' + fbRequestMessage();
 }
 
-function fbHtmlTopCard(model, people, doneN, madeN) {
+function fbHtmlTopCard(model, people, madeN) {
   const start = model.weekStart || model.weekKey;
   const isThis = start === fbMondayOf(todayStr());
   return `
@@ -8813,9 +8796,8 @@ function fbHtmlTopCard(model, people, doneN, madeN) {
       <button class="btn btn-soft btn-sm" style="min-width:40px;" onclick="fbGoWeek(1)">›</button>
     </div>
     ${isThis ? '' : '<button class="btn btn-soft btn-sm btn-block" style="margin-top:8px;" onclick="fbGoThisWeek()">이번 주로 돌아가기</button>'}
-    <div class="fb-sum-row">
+    <div class="fb-sum-row" style="grid-template-columns:repeat(2, minmax(0, 1fr));">
       <div class="fb-sum-box"><div class="fb-sum-label">대상 학생</div><div class="fb-sum-val" id="fbTotalCount">${people.length}명</div></div>
-      <div class="fb-sum-box"><div class="fb-sum-label">확인 완료</div><div class="fb-sum-val" id="fbDoneCount">${doneN}/${people.length}명</div></div>
       <div class="fb-sum-box"><div class="fb-sum-label">내용 있음</div><div class="fb-sum-val" id="fbMadeCount">${madeN}/${people.length}명</div></div>
     </div>
   </div>`;
@@ -8936,9 +8918,8 @@ function fbHtmlGenCard(model, p, g) {
   const info = fbByteInfo(text, model);
   const meta = [p.grade, p.school].filter(Boolean).join(' · ');
   const memo = String((model.studentMemos && model.studentMemos[p.key]) || '').trim();
-  const clsN = text.trim() ? 'fb-gen-card' : 'fb-gen-card';
   return `
-  <div class="${clsN} ${g.checked ? 'checked' : ''}" id="fbCard_${p.key}">
+  <div class="fb-gen-card" id="fbCard_${p.key}">
     <div class="fb-gen-head">
       <div style="min-width:0;">
         <div class="fb-name">${esc(p.name)}${g.sent ? '<span class="badge badge-green" style="margin-left:6px;">📨 전송 완료</span>' : ''}</div>
@@ -8947,8 +8928,7 @@ function fbHtmlGenCard(model, p, g) {
       <span class="badge ${info.cls}" id="fbByte_${p.key}" style="flex-shrink:0;">${esc(info.label)}</span>
     </div>
     <textarea id="fbGen_${p.key}" style="min-height:160px;font-size:13.5px;line-height:1.55;" placeholder="아직 내용이 없어요. ✨ 내용 만들기로 피클에게 요청하거나 직접 입력해 주세요." oninput="fbOnGenInput('${p.key}', this.value)" onfocus="fbFocusIn()" onblur="fbFocusOut()">${esc(text)}</textarea>
-    <div class="fb-gen-foot">
-      <label class="fb-check"><input type="checkbox" ${g.checked ? 'checked' : ''} onchange="fbToggleCheck('${p.key}')"> ✅ 확인 완료</label>
+    <div class="fb-gen-foot" style="justify-content:flex-end;">
       <button class="btn btn-soft btn-sm" onclick="fbCopyPerson('${p.key}')">📋 복사</button>
     </div>
     ${memo ? `<details class="fb-memo-ref"><summary>메모 보기</summary><div style="margin-top:4px;white-space:pre-wrap;">${esc(memo)}</div></details>` : ''}
@@ -8959,7 +8939,6 @@ function fbHtmlStep3Card(model, people) {
   const st = model.status || 'draft';
   const gen = model.generated || {};
   const madeN = people.filter(p => String((gen[p.key] || {}).text || '').trim()).length;
-  const donePeek = people.filter(p => gen[p.key] && gen[p.key].checked).length;
   if (!madeN && st === 'draft') {
     return `
     <div class="card">
@@ -8976,7 +8955,7 @@ function fbHtmlStep3Card(model, people) {
   const sendBanner = st === 'send_requested'
     ? `<div class="fb-banner" style="margin-bottom:12px;">
          <div style="font-weight:800;margin-bottom:4px;">전송 요청을 저장했어요!</div>
-         <div>피클 채팅방에 <b>'빵돌이 확인된 주간 피드백 맥가이로 보내줘'</b>라고 보내 주시면 확인 완료한 학생에게 문자를 보내 드려요.</div>
+         <div>피클 채팅방에 <b>'빵돌이 확인된 주간 피드백 맥가이로 보내줘'</b>라고 보내 주시면 내용이 있는 학생에게 문자를 보내 드려요.</div>
          <button class="btn btn-primary btn-sm btn-block" style="margin-top:8px;" onclick="fbCopySendMessage()">📋 요청 문구 복사</button>
        </div>`
     : '';
@@ -8984,19 +8963,19 @@ function fbHtmlStep3Card(model, people) {
   <div class="card">
     <div class="card-head" style="margin-bottom:8px;">
       <h2 class="card-title" style="font-size:15px;">3️⃣ 확인 · 수정 · 전송</h2>
-      <span class="stu-meta" id="fbStep3Count">확인 ${donePeek}/${people.length}명</span>
+      <span class="stu-meta" id="fbStep3Count">내용 ${madeN}/${people.length}명</span>
     </div>
-    <div class="stu-meta">내용을 다듬고 Byte를 확인한 뒤 <b>확인 완료</b>를 체크해 주세요. 체크한 학생만 전송 요청에 담겨요.</div>
+    <div class="stu-meta">내용을 다듬고 Byte를 확인한 뒤 하단 <b>문자 전송 요청</b>을 눌러 주세요. 내용이 있는 학생 전체가 전송 대상에 담겨요.</div>
     ${sendBanner ? '<div style="margin-top:10px;">' + sendBanner + '</div>' : ''}
   </div>
   ${cards}`;
 }
 
-function fbHtmlActionBar(model, people, doneN) {
+function fbHtmlActionBar(model, people, madeN) {
   return `
   <div class="fb-action-bar">
     <button class="btn btn-soft" style="flex:1;min-width:0;" onclick="fbShowVerify()">📊 검증표 보기</button>
-    <button class="btn btn-green" id="fbSendBtn" style="flex:1.5;min-width:0;${doneN ? '' : 'opacity:.45;'}" ${doneN ? '' : 'disabled'} onclick="fbRequestSend()">📤 문자 전송 요청 (${doneN}명)</button>
+    <button class="btn btn-green" id="fbSendBtn" style="flex:1.5;min-width:0;${madeN ? '' : 'opacity:.45;'}" ${madeN ? '' : 'disabled'} onclick="fbRequestSend()">📤 문자 전송 요청 (${madeN}명)</button>
   </div>`;
 }
 
@@ -9019,16 +8998,15 @@ function renderFeedback(force) {
   fbLastSig = sig;
   const people = fbBuildPeople(fbModel);
   const gen = fbModel.generated || {};
-  const doneN = people.filter(p => gen[p.key] && gen[p.key].checked).length;
   const madeN = people.filter(p => String((gen[p.key] || {}).text || '').trim()).length;
   body.innerHTML = `
-    ${fbHtmlTopCard(fbModel, people, doneN, madeN)}
+    ${fbHtmlTopCard(fbModel, people, madeN)}
     ${fbHtmlSettingsCard(fbModel, people)}
     ${fbHtmlStep1Card(fbModel, people)}
     ${fbHtmlStep2Card(fbModel, people)}
     ${fbHtmlVerifyCard(fbModel, people)}
     ${fbHtmlStep3Card(fbModel, people)}
-    ${fbHtmlActionBar(fbModel, people, doneN)}
+    ${fbHtmlActionBar(fbModel, people, madeN)}
   `;
 }
 
@@ -9042,7 +9020,6 @@ window.fbOnCommonInput = fbOnCommonInput;
 window.fbOnClassCommentInput = fbOnClassCommentInput;
 window.fbOnMemoInput = fbOnMemoInput;
 window.fbOnGenInput = fbOnGenInput;
-window.fbToggleCheck = fbToggleCheck;
 window.fbFocusIn = fbFocusIn;
 window.fbFocusOut = fbFocusOut;
 window.fbRequestGenerate = fbRequestGenerate;
