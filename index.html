@@ -8760,7 +8760,14 @@ function renderFeedback(force) {
   const body = document.getElementById('fbBody');
   if (!body) return;
   if (!fbWeekStart) fbWeekStart = fbMondayOf(todayStr());
-  if (!fbModel || fbModel.weekKey !== fbWeekStart) fbModel = fbModelFor(fbWeekStart);
+  // 입력 중이 아니면 저장소(서버 동기화 반영본)에서 다시 읽어, 피클이 채운 내용이 보이게 한다
+  if (!fbEditing) {
+    if (!fbModel || fbModel.weekKey !== fbWeekStart || !fbIsDirtyKey(fbKeyOf(fbWeekStart))) {
+      fbModel = fbModelFor(fbWeekStart);
+    }
+  } else if (!fbModel || fbModel.weekKey !== fbWeekStart) {
+    fbModel = fbModelFor(fbWeekStart);
+  }
   if (fbEditing && !force) return;
   const sig = fbWeekStart + '|' + JSON.stringify(fbModel);
   if (!force && sig === fbLastSig) return;
