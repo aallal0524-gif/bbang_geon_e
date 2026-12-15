@@ -793,6 +793,134 @@
     cursor: zoom-out;
   }
 
+  /* ✅ 정답 · 해설 */
+  .exam-tabbar { display: flex; gap: 6px; margin-bottom: 8px; }
+
+  .exam-tab {
+    flex: 1;
+    min-height: 38px;
+    padding: 8px 6px;
+    border-radius: 11px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text-muted);
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  .exam-tab.active {
+    background: var(--primary-soft);
+    border-color: var(--primary);
+    color: var(--primary);
+  }
+
+  .ans-summary {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11.5px;
+    font-weight: 800;
+    color: var(--text-muted);
+    margin-bottom: 7px;
+  }
+
+  .ans-list {
+    max-height: 58dvh;
+    overflow-y: auto;
+    padding-right: 2px;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .ans-card {
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface);
+    padding: 9px 10px;
+    margin-bottom: 7px;
+  }
+
+  .ans-card.has-note { border-color: var(--amber); background: var(--amber-soft); }
+
+  .ans-head { display: flex; align-items: center; gap: 6px; }
+
+  .ans-no {
+    flex-shrink: 0;
+    height: 22px;
+    padding: 0 7px;
+    border-radius: 7px;
+    background: var(--primary);
+    color: #fff;
+    font-size: 11.5px;
+    font-weight: 900;
+    display: inline-grid;
+    place-items: center;
+    white-space: nowrap;
+  }
+
+  .ans-answer {
+    margin-left: auto;
+    font-size: 14px;
+    font-weight: 900;
+    color: var(--green);
+    text-align: right;
+    word-break: keep-all;
+    line-height: 1.3;
+  }
+
+  .ans-exp {
+    margin-top: 6px;
+    font-size: 12.5px;
+    line-height: 1.55;
+    font-weight: 600;
+    color: var(--text);
+    word-break: keep-all;
+  }
+
+  .ans-note {
+    margin-top: 6px;
+    font-size: 11.5px;
+    font-weight: 800;
+    color: var(--amber);
+    line-height: 1.45;
+    word-break: keep-all;
+  }
+
+  .ans-edit-btn {
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 13px;
+    padding: 2px 3px;
+    cursor: pointer;
+  }
+
+  .ans-edit-row { margin-top: 7px; }
+
+  .ans-edit-row label {
+    display: block;
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--text-muted);
+    margin-bottom: 3px;
+  }
+
+  .ans-edit-row input,
+  .ans-edit-row textarea {
+    width: 100%;
+    box-sizing: border-box;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    background: var(--surface);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 7px 8px;
+  }
+
+  .ans-edit-row textarea { min-height: 76px; resize: vertical; line-height: 1.5; }
+
   .toast {
     position: fixed;
     left: 50%;
@@ -9234,6 +9362,10 @@ function openExamPaperBankModal() {
     const pages = examPaperPages(p);
     const thumb = examPageSrc(p, pages[0]);
     const pid = esc(p.id);
+    const ansSet = getExamAnswerSet(p.id);
+    const ansN = ansSet ? ansSet.questions.length : 0;
+    const ansNotes = ansSet ? ansSet.questions.filter(q => q && q.note && String(q.note).trim()).length : 0;
+    const ansMeta = ansN ? ` · ✅ ${ansN}문항${ansNotes ? ` ⚠️${ansNotes}` : ''}` : '';
     return `
       <div class="exam-card">
         <div class="exam-thumb" onclick="openExamPaperViewer('${pid}', 0)">
@@ -9246,7 +9378,7 @@ function openExamPaperBankModal() {
             ${p.grade ? `<span class="badge badge-muted">${esc(p.grade)}</span>` : ''}
           </div>
           <div class="exam-name">${esc(p.examName || '시험명 없음')}</div>
-          <div class="exam-meta">${esc(examDateLabel(p.examDate))} · ${pages.length}쪽</div>
+          <div class="exam-meta">${esc(examDateLabel(p.examDate))} · ${pages.length}쪽${ansMeta}</div>
           <div class="exam-actions">
             <button type="button" class="btn btn-primary btn-sm" onclick="openExamPaperViewer('${pid}', 0)">보기</button>
             <button type="button" class="btn btn-soft btn-sm" onclick="openExamPaperForm('${pid}')">✏️ 수정</button>
@@ -9290,6 +9422,8 @@ function openExamPaperViewer(id, pageIdx) {
   _examViewerId = id;
   _examViewerIdx = Math.max(0, Math.min(pages.length - 1, Number(pageIdx) || 0));
   _examZoomed = false;
+  _examViewerTab = 'paper';
+  _examAnswerEdit = -1;
   renderExamPaperViewer();
 }
 
@@ -9299,6 +9433,50 @@ function renderExamPaperViewer() {
   const pages = examPaperPages(paper);
   const idx = Math.max(0, Math.min(pages.length - 1, _examViewerIdx));
   _examViewerIdx = idx;
+  const pid = esc(paper.id);
+  const tab = _examViewerTab === 'answers' ? 'answers' : 'paper';
+
+  const tabbar = `
+    <div class="exam-tabbar">
+      <button type="button" class="exam-tab${tab === 'paper' ? ' active' : ''}" onclick="setExamViewerTab('paper')">📝 시험지</button>
+      <button type="button" class="exam-tab${tab === 'answers' ? ' active' : ''}" onclick="setExamViewerTab('answers')">✅ 정답 · 해설</button>
+    </div>`;
+
+  const body = tab === 'answers' ? examAnswerPanelHTML(paper) : examPaperBodyHTML(paper, pages, idx);
+
+  openModal(`
+    <div class="modal-head">
+      <h3 class="modal-title" style="font-size:16px;">📝 ${esc(paper.school)} · ${esc(paper.subject)}</h3>
+      <button class="btn btn-soft btn-sm" onclick="closeExamPaperViewer()">닫기</button>
+    </div>
+    ${tabbar}
+    <div style="font-size:11.5px; color:var(--text-muted); font-weight:700; margin-bottom:7px;">
+      ${esc(paper.examName || '시험명 없음')} · ${paper.grade ? `${esc(paper.grade)} · ` : ''}${esc(examDateLabel(paper.examDate))}
+    </div>
+    ${body}
+    <div style="display:flex; gap:6px; margin-top:8px;">
+      <button type="button" class="btn btn-primary btn-sm" id="examPdfBtn" style="flex:1; justify-content:center;" data-id="${pid}" onclick="downloadExamPaperPdf(this.dataset.id)">📄 PDF 저장</button>
+    </div>
+  `);
+
+  const sheet = document.getElementById('modalSheet');
+  if (sheet) {
+    sheet.classList.add('exam-viewer');
+    if (tab === 'paper' && _examZoomed) sheet.classList.add('exam-zoomed');
+  }
+
+  // 옆 쪽을 미리 받아 두어 넘길 때 바로 뜨게 한다
+  if (tab === 'paper') {
+    [idx - 1, idx + 1].forEach(i => {
+      if (pages[i]) {
+        const s = examPageSrc(paper, pages[i]);
+        if (s) { const pre = new Image(); pre.src = s; }
+      }
+    });
+  }
+}
+
+function examPaperBodyHTML(paper, pages, idx) {
   const src = examPageSrc(paper, pages[idx]);
   const chips = pages.map((p, i) =>
     `<button type="button" class="chip chip-class${i === idx ? ' active' : ''}" style="padding:5px 9px; font-size:12px;" onclick="goExamPage(${i})">${i + 1}쪽</button>`
@@ -9306,21 +9484,13 @@ function renderExamPaperViewer() {
   const stepBtn = 'padding:5px 10px; font-size:11.5px; min-height:30px;';
   const prevAttrs = idx === 0 ? `disabled style="${stepBtn}opacity:.4;"` : `style="${stepBtn}"`;
   const nextAttrs = idx === pages.length - 1 ? `disabled style="${stepBtn}opacity:.4;"` : `style="${stepBtn}"`;
-
-  openModal(`
-    <div class="modal-head">
-      <h3 class="modal-title" style="font-size:16px;">📝 ${esc(paper.school)} · ${esc(paper.subject)}</h3>
-      <button class="btn btn-soft btn-sm" onclick="closeExamPaperViewer()">닫기</button>
-    </div>
+  return `
     <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px;">
       <span style="font-size:12.5px; font-weight:800;">${idx + 1} / ${pages.length}쪽</span>
       <div style="display:flex; gap:5px;">
         <button type="button" class="btn btn-soft btn-sm" ${prevAttrs} onclick="examViewerStep(-1)">◀ 이전</button>
         <button type="button" class="btn btn-soft btn-sm" ${nextAttrs} onclick="examViewerStep(1)">다음 ▶</button>
       </div>
-    </div>
-    <div style="font-size:11.5px; color:var(--text-muted); font-weight:700; margin-bottom:7px;">
-      ${esc(paper.examName || '시험명 없음')} · ${paper.grade ? `${esc(paper.grade)} · ` : ''}${esc(examDateLabel(paper.examDate))}
     </div>
     <div class="exam-viewer-stage" id="examViewerStage">
       ${src ? `<img src="${src}" alt="${esc(paper.school)} ${esc(paper.subject)} ${idx + 1}쪽" onclick="toggleExamZoom()">` : `<div class="empty-state" style="padding:24px 8px;">이 쪽 사진을 불러오지 못했어요.</div>`}
@@ -9329,26 +9499,13 @@ function renderExamPaperViewer() {
     <div style="display:flex; gap:6px; margin-top:8px;">
       <button type="button" class="btn btn-soft btn-sm" style="flex:1; justify-content:center;" onclick="toggleExamZoom()">🔍 크게 보기</button>
       <button type="button" class="btn btn-soft btn-sm" style="flex:1; justify-content:center;" onclick="openExamPageInNewTab()">↗ 새 창</button>
-    </div>
-  `);
-
-  const sheet = document.getElementById('modalSheet');
-  if (sheet) {
-    sheet.classList.add('exam-viewer');
-    if (_examZoomed) sheet.classList.add('exam-zoomed');
-  }
-
-  // 옆 쪽을 미리 받아 두어 넘길 때 바로 뜨게 한다
-  [idx - 1, idx + 1].forEach(i => {
-    if (pages[i]) {
-      const s = examPageSrc(paper, pages[i]);
-      if (s) { const pre = new Image(); pre.src = s; }
-    }
-  });
+    </div>`;
 }
 
 function closeExamPaperViewer() {
   _examViewerId = '';
+  _examViewerTab = 'paper';
+  _examAnswerEdit = -1;
   openExamPaperBankModal();
 }
 
@@ -9394,6 +9551,290 @@ function openExamPageInNewTab() {
     }
   } catch (e) {
     showToast('새 창으로 열지 못했어요');
+  }
+}
+
+// ---------- ✅ 정답 · 해설 ----------
+// 문항별 정답·핵심 해설은 exampapers:answers 한 줄에 담고(서버 동기화),
+// 강사가 앱에서 고친 내용도 같은 키로 바로 저장한다.
+const EXAM_ANSWERS_KEY = 'exampapers:answers';
+let _examViewerTab = 'paper';
+let _examAnswerEdit = -1;
+let _examPdfBusy = false;
+
+function getExamAnswersAll() {
+  const d = lsGet(EXAM_ANSWERS_KEY, null);
+  if (!d || typeof d !== 'object' || !d.exams || typeof d.exams !== 'object') return { exams: {} };
+  return d;
+}
+
+function getExamAnswerSet(paperId) {
+  const all = getExamAnswersAll();
+  const e = all.exams ? all.exams[paperId] : null;
+  return e && Array.isArray(e.questions) ? e : null;
+}
+
+function examAnswerCount(paperId) {
+  const set = getExamAnswerSet(paperId);
+  return set ? set.questions.length : 0;
+}
+
+function setExamViewerTab(tab) {
+  _examViewerTab = tab === 'answers' ? 'answers' : 'paper';
+  _examAnswerEdit = -1;
+  renderExamPaperViewer();
+}
+
+function examAnswerPanelHTML(paper) {
+  const set = getExamAnswerSet(paper.id);
+  if (!set || !set.questions.length) {
+    return `<div class="empty-state" style="padding:24px 8px;">이 시험지의 <strong>정답 · 해설</strong>이 아직 없어요.</div>`;
+  }
+  const qs = set.questions;
+  const notes = qs.filter(q => q && q.note && String(q.note).trim()).length;
+  return `
+    <div class="ans-summary">
+      <span>${qs.length}문항</span>
+      <span style="opacity:.5;">·</span>
+      <span>✏️ 눌러서 정답 수정</span>
+      ${notes ? `<span class="badge badge-amber" style="margin-left:auto;">⚠️ 확인 필요 ${notes}</span>` : ''}
+    </div>
+    <div class="ans-list" id="examAnswerList">${examAnswerCardsHTML(qs)}</div>`;
+}
+
+function examAnswerCardsHTML(qs) {
+  return qs.map((q, i) => {
+    if (!q) return '';
+    if (_examAnswerEdit === i) {
+      return `
+      <div class="ans-card">
+        <div class="ans-head">
+          <span class="ans-no">${esc(q.no)}</span>
+          <span class="badge badge-muted">${esc(q.type || '문항')}</span>
+        </div>
+        <div class="ans-edit-row">
+          <label>정답</label>
+          <input id="ansAnsInp" value="${esc(q.answer || '')}" placeholder="예: ② / 2.8 L">
+        </div>
+        <div class="ans-edit-row">
+          <label>핵심 해설</label>
+          <textarea id="ansExpInp">${esc(q.explanation || '')}</textarea>
+        </div>
+        <div class="ans-edit-row">
+          <label>확인 필요 메모 (비우면 삭제)</label>
+          <input id="ansNoteInp" value="${esc(q.note || '')}" placeholder="예: 그림 판독이 어려워 교사 확인 필요">
+        </div>
+        <div style="display:flex; gap:6px; margin-top:8px;">
+          <button type="button" class="btn btn-primary btn-sm" style="flex:1; justify-content:center;" data-i="${i}" onclick="saveExamAnswer(this.dataset.i)">저장</button>
+          <button type="button" class="btn btn-soft btn-sm" style="flex:1; justify-content:center;" onclick="cancelExamAnswerEdit()">취소</button>
+        </div>
+      </div>`;
+    }
+    const hasNote = !!(q.note && String(q.note).trim());
+    return `
+      <div class="ans-card${hasNote ? ' has-note' : ''}">
+        <div class="ans-head">
+          <span class="ans-no">${esc(q.no)}</span>
+          <span class="badge badge-muted">${esc(q.type || '문항')}</span>
+          <span class="ans-answer">${esc(q.answer || '—')}</span>
+          <button type="button" class="ans-edit-btn" data-i="${i}" onclick="editExamAnswer(this.dataset.i)" aria-label="${esc(q.no)}번 정답·해설 수정">✏️</button>
+        </div>
+        <div class="ans-exp">${esc(q.explanation || '해설이 없어요.')}</div>
+        ${hasNote ? `<div class="ans-note">⚠️ 확인 필요 · ${esc(q.note)}</div>` : ''}
+      </div>`;
+  }).join('');
+}
+
+function refreshExamAnswerList(scrollTop) {
+  renderExamPaperViewer();
+  const el = document.getElementById('examAnswerList');
+  if (el && typeof scrollTop === 'number') el.scrollTop = scrollTop;
+}
+
+function editExamAnswer(i) {
+  const el = document.getElementById('examAnswerList');
+  const top = el ? el.scrollTop : 0;
+  _examAnswerEdit = Number(i);
+  refreshExamAnswerList(top);
+  const inp = document.getElementById('ansAnsInp');
+  if (inp) inp.focus();
+}
+
+function cancelExamAnswerEdit() {
+  const el = document.getElementById('examAnswerList');
+  const top = el ? el.scrollTop : 0;
+  _examAnswerEdit = -1;
+  refreshExamAnswerList(top);
+}
+
+function saveExamAnswer(i) {
+  const paper = getExamPaper(_examViewerId);
+  if (!paper) return;
+  const all = getExamAnswersAll();
+  const set = all.exams ? all.exams[paper.id] : null;
+  const idx = Number(i);
+  if (!set || !Array.isArray(set.questions) || !set.questions[idx]) { showToast('문항을 찾을 수 없어요'); return; }
+  const val = id => { const el = document.getElementById(id); return el ? el.value : ''; };
+  const q = set.questions[idx];
+  q.answer = val('ansAnsInp').trim();
+  q.explanation = val('ansExpInp').trim();
+  const note = val('ansNoteInp').trim();
+  if (note) q.note = note; else delete q.note;
+  q.updatedAt = new Date().toISOString();
+  set.updatedBy = '선생님';
+  set.updatedAt = q.updatedAt;
+  const el = document.getElementById('examAnswerList');
+  const top = el ? el.scrollTop : 0;
+  lsSet(EXAM_ANSWERS_KEY, all);
+  _examAnswerEdit = -1;
+  refreshExamAnswerList(top);
+  showToast(`${q.no}번 정답·해설을 저장했어요`);
+}
+
+// ---------- 📄 PDF 저장 ----------
+// JPEG 원본 바이트를 그대로 PDF 이미지(DCTDecode) 스트림에 넣어 여러 쪽짜리 A4 PDF를 만든다.
+// 외부 라이브러리 없이 동작하고, 원본 화질 그대로라 인쇄해도 글자가 뭉개지지 않는다.
+const EXAM_PDF_A4_W = 595.276;   // A4 폭(pt)
+const EXAM_PDF_A4_H = 841.89;    // A4 높이(pt)
+const EXAM_PDF_MARGIN = 12;
+
+function examJpegInfo(bytes) {
+  if (!bytes || bytes.length < 4 || bytes[0] !== 0xFF || bytes[1] !== 0xD8) return null;
+  let i = 2;
+  while (i < bytes.length - 9) {
+    if (bytes[i] !== 0xFF) { i++; continue; }
+    const m = bytes[i + 1];
+    if (m === 0xFF) { i++; continue; }
+    if (m === 0xD8 || m === 0x01 || (m >= 0xD0 && m <= 0xD7)) { i += 2; continue; }
+    const len = (bytes[i + 2] << 8) | bytes[i + 3];
+    if (len < 2) return null;
+    if (m >= 0xC0 && m <= 0xCF && m !== 0xC4 && m !== 0xC8 && m !== 0xCC) {
+      const h = (bytes[i + 5] << 8) | bytes[i + 6];
+      const w = (bytes[i + 7] << 8) | bytes[i + 8];
+      const comps = bytes[i + 9];
+      if (!w || !h) return null;
+      return { w, h, comps };
+    }
+    i += 2 + len;
+  }
+  return null;
+}
+
+async function examPageBytes(paper, page) {
+  const src = examPageSrc(paper, page);
+  if (!src) throw new Error('no-src');
+  if (src.startsWith('data:')) {
+    const bin = atob(src.slice(src.indexOf(',') + 1));
+    const arr = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    return arr;
+  }
+  const res = await fetch(new URL(src, location.href).href);
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  return new Uint8Array(await res.arrayBuffer());
+}
+
+function buildExamPdf(items) {
+  const enc = new TextEncoder();
+  const chunks = [];
+  let len = 0;
+  const put = d => {
+    const b = typeof d === 'string' ? enc.encode(d) : d;
+    chunks.push(b);
+    len += b.length;
+  };
+  const offsets = [];
+  const startObj = n => { offsets[n] = len; put(`${n} 0 obj\n`); };
+
+  const n = items.length;
+  const total = 2 + n * 3;
+
+  put('%PDF-1.4\n');
+  put(new Uint8Array([0x25, 0xE2, 0xE3, 0xCF, 0xD3, 0x0A])); // 이진 파일 표시
+
+  startObj(1);
+  put('<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+
+  const kids = items.map((_, i) => `${3 + i * 3} 0 R`).join(' ');
+  startObj(2);
+  put(`<< /Type /Pages /Count ${n} /Kids [${kids}] >>\nendobj\n`);
+
+  items.forEach((it, i) => {
+    const pg = 3 + i * 3;
+    const ct = pg + 1;
+    const im = pg + 2;
+    const aw = EXAM_PDF_A4_W - EXAM_PDF_MARGIN * 2;
+    const ah = EXAM_PDF_A4_H - EXAM_PDF_MARGIN * 2;
+    const s = Math.min(aw / it.w, ah / it.h);
+    const dw = it.w * s;
+    const dh = it.h * s;
+    const x = (EXAM_PDF_A4_W - dw) / 2;
+    const y = (EXAM_PDF_A4_H - dh) / 2;
+
+    startObj(pg);
+    put(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${EXAM_PDF_A4_W.toFixed(2)} ${EXAM_PDF_A4_H.toFixed(2)}] /Resources << /XObject << /Im0 ${im} 0 R >> >> /Contents ${ct} 0 R >>\nendobj\n`);
+
+    const content = `q\n${dw.toFixed(2)} 0 0 ${dh.toFixed(2)} ${x.toFixed(2)} ${y.toFixed(2)} cm\n/Im0 Do\nQ\n`;
+    startObj(ct);
+    put(`<< /Length ${content.length} >>\nstream\n${content}endstream\nendobj\n`);
+
+    startObj(im);
+    const cs = it.comps === 1 ? '/DeviceGray' : '/DeviceRGB';
+    put(`<< /Type /XObject /Subtype /Image /Width ${it.w} /Height ${it.h} /ColorSpace ${cs} /BitsPerComponent 8 /Filter /DCTDecode /Length ${it.bytes.length} >>\nstream\n`);
+    put(it.bytes);
+    put('\nendstream\nendobj\n');
+  });
+
+  const xrefPos = len;
+  let xref = `xref\n0 ${total + 1}\n0000000000 65535 f \n`;
+  for (let i = 1; i <= total; i++) xref += `${String(offsets[i] || 0).padStart(10, '0')} 00000 n \n`;
+  put(xref);
+  put(`trailer\n<< /Size ${total + 1} /Root 1 0 R >>\nstartxref\n${xrefPos}\n%%EOF\n`);
+
+  return new Blob(chunks, { type: 'application/pdf' });
+}
+
+function examPdfFileName(paper) {
+  const raw = [paper.school, paper.subject, paper.examName || '시험지'].filter(Boolean).join('_');
+  const safe = raw.replace(/[\\/:*?"<>|\s]+/g, '_').replace(/_+/g, '_').replace(/^_|_$/g, '');
+  return (safe || '시험지') + '.pdf';
+}
+
+async function downloadExamPaperPdf(id) {
+  if (_examPdfBusy) return;
+  const paper = getExamPaper(id || _examViewerId);
+  if (!paper) { showToast('시험지를 찾을 수 없어요'); return; }
+  const pages = examPaperPages(paper);
+  if (!pages.length) { showToast('등록된 페이지가 없어요'); return; }
+  const btn = document.getElementById('examPdfBtn');
+  const setLabel = t => { if (btn) btn.textContent = t; };
+  _examPdfBusy = true;
+  if (btn) btn.disabled = true;
+  try {
+    setLabel(`⏳ 생성 중... (0/${pages.length})`);
+    const items = [];
+    for (let i = 0; i < pages.length; i++) {
+      setLabel(`⏳ 생성 중... (${i}/${pages.length})`);
+      const bytes = await examPageBytes(paper, pages[i]);
+      const info = examJpegInfo(bytes);
+      if (!info) throw new Error('unsupported-image');
+      items.push({ bytes, w: info.w, h: info.h, comps: info.comps });
+    }
+    setLabel('⏳ PDF 만드는 중...');
+    const blob = buildExamPdf(items);
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = examPdfFileName(paper);
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 8000);
+    showToast(`📄 PDF 저장 완료 · ${pages.length}쪽 (${Math.round(blob.size / 1024)}KB)`);
+  } catch (e) {
+    showToast('PDF를 만들지 못했어요. 잠시 뒤 다시 시도해 주세요');
+  } finally {
+    _examPdfBusy = false;
+    if (btn) { btn.disabled = false; btn.textContent = '📄 PDF 저장'; }
   }
 }
 
