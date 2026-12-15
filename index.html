@@ -914,6 +914,9 @@ input, select, textarea { font-size: 16px; }
     padding: 7px 10px;
   }
 
+  #fbVerifyCard { scroll-margin-top: 78px; }
+  .fb-gen-card { scroll-margin-top: 78px; scroll-margin-bottom: 96px; }
+
   .fb-verify-scroll {
     max-height: 360px;
     overflow-y: auto;
@@ -923,7 +926,7 @@ input, select, textarea { font-size: 16px; }
 
   .fb-vrow {
     display: grid;
-    grid-template-columns: minmax(58px, 1fr) minmax(70px, 1.35fr) 50px 54px 28px;
+    grid-template-columns: minmax(52px, 0.95fr) minmax(86px, 1.55fr) 48px 52px 26px;
     gap: 5px;
     align-items: center;
     padding: 8px 2px;
@@ -8714,6 +8717,11 @@ function fbVerifyStats(model, people) {
   };
 }
 
+// 검증표에서는 반 이름을 짧게 (예비고3 물화생(진로)반 → 고3 물화생(진로))
+function fbShortClass(name) {
+  return String(name || '').replace(/^예비/, '').replace(/\s*반$/, '').trim();
+}
+
 function fbHtmlVerifyCard(model, people) {
   const st = fbVerifyStats(model, people);
   const targetMin = Number(model && model.byteMin) || FB_BYTE_MIN_DEFAULT;
@@ -8729,7 +8737,7 @@ function fbHtmlVerifyCard(model, people) {
     return `
         <div class="fb-vrow" onclick="fbJumpToCard('${r.p.key}')">
           <div class="fb-vname fb-v-ell">${esc(r.p.name)}</div>
-          <div class="fb-vcls fb-v-ell">${esc(r.p.classNames.join(' · '))}</div>
+          <div class="fb-vcls fb-v-ell" title="${esc(r.p.classNames.join(' · '))}">${esc(r.p.classNames.map(fbShortClass).join(' · '))}</div>
           <div class="fb-vbyte${byteCls}">${r.filled ? fbFmtNum(r.n) : '—'}</div>
           <div class="fb-vverdict"><span class="badge ${r.cls}" style="font-size:9.5px;padding:3px 5px;white-space:nowrap;">${r.verdict}</span></div>
           <div class="fb-vchk">${r.checked ? '✅' : '<span style="color:var(--text-muted);">○</span>'}</div>
