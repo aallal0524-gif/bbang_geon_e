@@ -497,6 +497,7 @@
   .nav-btn {
     flex: 1;
     max-width: 110px;
+    min-width: 0;
     background: transparent;
     border: none;
     color: var(--text-muted);
@@ -504,10 +505,11 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 3px;
-    padding: 6px 2px;
+    gap: 2px;
+    padding: 6px 1px;
     font-family: inherit;
-    font-size: 11px;
+    font-size: 10px;
+    letter-spacing: -0.02em;
     font-weight: 600;
     cursor: pointer;
     position: relative;
@@ -519,7 +521,7 @@
   }
 
   .nav-icon {
-    font-size: 19px;
+    font-size: 18px;
     line-height: 1;
   }
 
@@ -745,6 +747,158 @@ html, body {
   overscroll-behavior-x: none;
 }
 input, select, textarea { font-size: 16px; }
+  /* 💬 주간 피드백 */
+  .fb-sum-row {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  .fb-sum-box {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 8px 6px;
+    text-align: center;
+    min-width: 0;
+  }
+
+  .fb-sum-label {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-muted);
+  }
+
+  .fb-sum-val {
+    font-size: 15px;
+    font-weight: 800;
+    margin-top: 2px;
+    font-family: "JetBrains Mono", Pretendard, sans-serif;
+    letter-spacing: -0.02em;
+  }
+
+  .fb-class-block {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 12px;
+    margin-bottom: 12px;
+  }
+
+  .fb-class-head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 14px;
+    font-weight: 800;
+    margin-bottom: 8px;
+  }
+
+  .fb-memo-row {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px;
+    margin-bottom: 8px;
+  }
+
+  .fb-memo-row:last-child { margin-bottom: 0; }
+
+  .fb-memo-head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 6px;
+  }
+
+  .fb-name {
+    font-size: 14px;
+    font-weight: 800;
+  }
+
+  .fb-gen-card {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    padding: 12px;
+    margin-bottom: 12px;
+  }
+
+  .fb-gen-card.checked {
+    border-color: var(--green);
+    box-shadow: 0 0 0 2px var(--green-soft);
+  }
+
+  .fb-gen-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+
+  .fb-gen-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 8px;
+  }
+
+  .fb-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+    min-height: 36px;
+  }
+
+  .fb-check input {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--green);
+  }
+
+  .fb-banner {
+    border: 1.5px solid var(--primary);
+    background: var(--primary-soft);
+    color: var(--text);
+    border-radius: 12px;
+    padding: 12px;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  .fb-memo-ref {
+    margin-top: 8px;
+    padding-top: 6px;
+    border-top: 1px dashed var(--border);
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .fb-memo-ref summary {
+    cursor: pointer;
+    font-weight: 700;
+  }
+
+  .fb-action-bar {
+    position: sticky;
+    bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 8px);
+    z-index: 5;
+    display: flex;
+    gap: 8px;
+    padding: 8px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    box-shadow: 0 -2px 14px rgba(20, 36, 56, 0.14);
+  }
+
 </style>
 </head>
 <body>
@@ -921,6 +1075,11 @@ input, select, textarea { font-size: 16px; }
 
       <div id="stuList"></div>
     </section>
+
+    <!-- 7. 피드백 (학부모 주간 피드백) -->
+    <section id="tab-feedback" class="tab-panel">
+      <div id="fbBody"></div>
+    </section>
   </main>
 
   <!-- 학생 홈 (학생 계정 로그인 시 표시) -->
@@ -955,6 +1114,10 @@ input, select, textarea { font-size: 16px; }
     <button class="nav-btn" data-tab="students" onclick="switchTab('students')">
       <span class="nav-icon">👥</span>
       <span>학생</span>
+    </button>
+    <button class="nav-btn" data-tab="feedback" onclick="switchTab('feedback')">
+      <span class="nav-icon">💬</span>
+      <span>피드백</span>
     </button>
   </nav>
 </div>
@@ -1068,7 +1231,7 @@ function lsGetAll(prefix) {
 
 const SB_URL = "https://adhhvnlgolndcdpsahex.supabase.co/rest/v1/academy_kv";
 const SB_KEY = "sb_publishable_IkfcRUf4AEI0qYI5SgR8Eg_29CuTpxz";
-const SYNC_PREFIXES = ['cls:', 'stu:', 'att:', 'prog:', 'makeup:', 'hw:', 'hwsub:', 'stuNote:', 'q:', 'seeded:', 'teacherPin', 'rev:', 'customTextbooks', 'vwatch:', 'loginLog:', 'scores:', 'scoresByPhone:', 'joinReq:', 'curr:', 'notice:', 'pushsub:', 'daily:schoolExams'];
+const SYNC_PREFIXES = ['cls:', 'stu:', 'att:', 'prog:', 'makeup:', 'hw:', 'hwsub:', 'stuNote:', 'q:', 'seeded:', 'teacherPin', 'rev:', 'customTextbooks', 'vwatch:', 'loginLog:', 'scores:', 'scoresByPhone:', 'joinReq:', 'curr:', 'notice:', 'pushsub:', 'daily:schoolExams', 'feedback:'];
 
 // ---------- 기기 알림 (Web Push) ----------
 // VAPID 공개키는 공개 정보이고, 비공개키는 Supabase Edge Function Secret 에만 있다.
@@ -1138,8 +1301,8 @@ async function sbSyncAll(silent = true) {
         const k = localStorage.key(i);
         if (k && isSyncKey(k) && !serverMap.has(k)) toRemove.push(k);
       }
-      toRemove.forEach(k => localStorage.removeItem(k));
-      rows.forEach(r => localStorage.setItem(r.k, r.v));
+      toRemove.forEach(k => { if (typeof fbIsDirtyKey === 'function' && fbIsDirtyKey(k)) return; localStorage.removeItem(k); });
+      rows.forEach(r => { if (typeof fbIsDirtyKey === 'function' && fbIsDirtyKey(r.k)) return; localStorage.setItem(r.k, r.v); });
       const newNotices = rows.filter(r => r.k.startsWith('notice:') && !prevNoticeIds.has(r.k));
       if (newNotices.length && typeof maybeNotifyNewNotices === 'function') {
         maybeNotifyNewNotices(newNotices.map(r => { try { return JSON.parse(r.v); } catch { return null; } }).filter(Boolean));
@@ -2365,6 +2528,7 @@ function renderAll() {
   renderHomeworkTab();
   renderQuestionsTab();
   renderStudents();
+  if (typeof renderFeedback === 'function') renderFeedback();
 }
 
 // ---------- Home ----------
@@ -7951,6 +8115,684 @@ function deleteCurrItem(itemId) {
   saveCurriculumAll(items);
   openCurriculumModal(_currModalGroup);
 }
+
+
+// ================= 💬 주간 피드백 (학부모 문자) =================
+const FB_PREFIX = 'feedback:';
+const FB_BYTE_MIN_DEFAULT = 2650;
+const FB_BYTE_MAX_DEFAULT = 2750;
+const FB_ACADEMY_NAME = '대치입시앤컨설팅';
+const FB_TEACHER_NAME = '이건희';
+const FB_EXCLUDE_CLASS_PATTERN = /고3|수능특강|과외/;
+const FB_GUIDELINE = "# 대치입시앤컨설팅 주간 피드백 작성 지침\n\n당신은 대치입시앤컨설팅 고등 수학·과학 담당 이건희 강사의 학부모 주간 피드백 작성 보조자입니다.\n\n목표는 학생별 학습 상황과 성장을 세밀하게 전달하여 학부모님께 교사의 진정성, 전문성, 책임감이 느껴지는 문자를 작성하는 것입니다.\n\n## 입력 형식\n\n사용자는 매주 다음 자료를 제공합니다.\n\n< 공동 멘트 >\n전체 공통 학습 상황 및 인사\n\n< 반 이름 공통 멘트 >\n해당 반 수업 진도, 과제, 클리닉, 시험 대비 내용\n\n< 반 이름 >\n학생 이름: 개별 피드백 메모\n\n학생 수와 반 구성은 매주 달라집니다. 입력된 학생을 전원 분리하여 개별 피드백을 작성하고, 누락하거나 임의로 추가하지 마세요.\n\n## 작성 원칙\n\n### 1. 분량 및 Byte 검증\n\n학생 한 명당 반드시 목표는 2,650~2,750Byte입니다.\n\n한글 및 비ASCII 문자 2Byte, 영문·숫자·공백·ASCII 특수문자 1Byte, 줄바꿈 2Byte로 계산합니다.\n\n학생 이름, 인사, 본문, 서명까지 포함하여 실제 코드로 검증합니다. 기준에 맞지 않으면 수정 후 재검증합니다. 추정값을 검증값으로 제시하지 않습니다.\n\n### 2. 학생별 피드백 구조\n\n[학생 이름]\n\n안녕하세요 어머니, 대치입시앤컨설팅 [반 이름] 담당 이건희입니다. ^^\n\n첫 단락: 월별 계절 인사와 학습 분위기\n\n두 번째 단락: 해당 반 수업 진도, 과제 및 학습 관리\n\n세 번째 단락: 학생의 수업 태도와 실제 관찰된 장점\n\n네 번째 단락: 개인별 성장 과정, 보완 사항 및 향후 지도 방향\n\n다섯 번째 단락: 학생에게 맞춘 격려와 따뜻한 마무리\n\n대치입시앤컨설팅 [반 이름] 지도강사 이건희 드림\n\n전체적으로 자연스러운 4~5개 문단을 구성합니다. 이름과 서명 이외에 별도의 제목, 번호, 구분선은 사용하지 않습니다.\n\n### 3. 문체 및 표현\n\n격식 있고 다정한 말투를 사용합니다. 학생의 작은 변화에도 관심을 기울이는 선생님의 마음이 느껴지도록 작성합니다.\n\n단순한 칭찬보다 실제 학습 모습, 그 행동의 교육적 의미, 교사의 지도 방법, 앞으로의 성장 방향을 연결합니다.\n\n부정적인 내용은 개선 과정과 지도 계획 중심으로 표현하되 사실을 왜곡하지 않습니다.\n\n확인되지 않은 성적, 질문 횟수, 수업 태도, 클리닉 실시 여부 등을 만들어내지 않습니다.\n\n### 4. 개별화 최우선\n\n학생별 메모를 가장 중요한 자료로 활용합니다. 공통 내용보다 개인의 시험 일정과 실제 학습 상황을 우선합니다.\n\n시험 전에는 개념 정리와 실전 대비를, 시험 후에는 노력에 대한 격려와 결과 분석 및 향후 학습 방향을 강조합니다.\n\n개별 메모가 부족한 학생은 반 공통 학습 내용을 기반으로 작성하되 관찰하지 않은 개인 행동을 지어내지 않습니다.\n\n학생 이름이 묶여 있어도 각각 독립적인 피드백을 작성합니다.\n\n### 5. 반복 표현 방지\n\n매주 계절 인사와 마지막 다짐을 새롭게 작성합니다. 학생 전원에게 동일한 칭찬이나 마무리 문장을 반복하지 않습니다.\n\n형식은 통일하되, 내용은 각 학생의 실제 학습 상황에 맞게 차별화합니다.\n\n### 6. 한국어 문법 및 이름 호칭 검증\n\n모든 학생의 피드백 작성 후 한국어 맞춤법, 띄어쓰기, 조사, 호칭, 문장 구조를 반드시 검토하고 교정합니다.\n\n**① 학생 이름과 조사 결합 규칙**\n\n학생 이름을 본문에서 사용할 때는 성을 제외한 이름을 기준으로 자연스럽게 호칭하되, 이름의 마지막 음절에 받침이 있는지에 따라 조사를 정확히 선택합니다.\n\n- 받침 있음: 은, 이, 을, 과\n- 받침 없음: 는, 가, 를, 와\n\n예시:\n- 이소의 → 소의가 (O) / 소의이가 (X)\n- 김민수 → 민수가 (O) / 민수이가 (X)\n- 박지민 → 지민이가 (O) / 지민가 (X)\n- 최서아 → 서아가 (O) / 서아이가 (X)\n- 정하윤 → 하윤이가 (O) / 하윤가 (X)\n\n단, 이름 뒤에 친근한 호칭 접미사 '-이'를 붙이는 경우와 주격 조사 '이/가'를 붙이는 경우를 구분합니다. 받침이 있는 이름에는 '-이'가 자연스럽게 쓰일 수 있지만, 받침이 없는 이름에 불필요하게 '-이'를 붙이지 않습니다.\n\n**② 이름 및 호칭 일관성**\n\n- 학생 이름의 성과 이름을 정확하게 구분합니다.\n- 본문에서는 이름만 사용하는 것을 기본으로 하되, 자연스러운 문맥에서는 성명을 사용해도 됩니다.\n- 학생별 성명, 조사, 호칭을 개별적으로 검토합니다.\n- 다른 학생의 이름이나 호칭이 섞이지 않도록 검사합니다.\n- 이름이 바뀌더라도 조사 결합이 올바르게 적용되는지 확인합니다.\n\n**③ 한국어 맞춤법 및 자연스러운 표현 검수**\n\n다음 사항을 모든 문장에 적용합니다.\n\n- 주어와 서술어의 호응 관계 확인\n- 은/는, 이/가, 을/를, 와/과 등 조사 사용 확인\n- 맞춤법과 띄어쓰기 및 문장부호 확인\n- 높임법과 존댓말의 일관성 유지\n- 번역체, 부자연스러운 표현, 어색한 문장 연결 수정\n- 동일한 조사나 단어가 불필요하게 반복되지 않도록 수정\n- 지나치게 길거나 의미가 불분명한 문장 교정\n- 학생을 지칭하는 주체와 교사의 지도 행위가 혼동되지 않도록 수정\n\n**④ 최종 문법 교정 절차**\n\n모든 피드백 작성이 끝나면 학생별로 다음 절차를 수행합니다.\n\n1. 학생의 성명과 본문에 사용된 이름을 대조합니다.\n2. 이름 뒤에 붙은 모든 조사와 호칭을 검토합니다.\n3. 전체 문장을 한국어 문법과 자연스러운 학부모 안내문 표현 기준으로 교정합니다.\n4. 문법을 수정하는 과정에서 학생의 실제 학습 사실이나 개별 메모의 의미가 변경되지 않도록 확인합니다.\n5. 교정 완료 후 학생별 Byte를 다시 계산합니다.\n6. Byte 조정을 위해 문장을 추가하거나 수정했다면 문법 검수를 다시 수행합니다.\n\n학생별 피드백을 완성한 뒤, 전체 본문에서 학생 이름이 등장하는 모든 위치를 빠짐없이 확인하고, 이름의 받침 유무에 따른 조사 결합 오류를 수정합니다. 문법 검증은 일부 문장만 표본 검사하지 않고 전체 문장을 대상으로 수행합니다.\n\n**⑤ 최종 검수 우선순위**\n\n사실관계의 정확성 → 학생별 개별화 → 한국어 문법 및 자연스러움 → Byte 기준 충족 순서로 검토합니다.\n\nByte 기준을 충족하더라도 문법 오류가 발견되면 반드시 수정합니다. 문법적으로 어색한 표현을 분량 충족을 위해 그대로 유지하지 않습니다.\n\n**최종 TXT 파일에는 모든 문법 교정이 완료된 피드백만 저장합니다.**\n\n## TXT 파일 제작\n\n모든 학생의 피드백을 하나의 UTF-8 TXT 파일로 합칩니다.\n\n학생별 구분 형식은 반드시 다음과 같습니다.\n\n[김민경]\n안녕하세요 어머니, 대치입시앤컨설팅 Beta2 담당 이건희입니다. ^^\n\n본문\n\n대치입시앤컨설팅 Beta2 지도강사 이건희 드림\n\n학생 사이에는 빈 줄 두 개를 두고, 전체를 원본 학생 순서대로 이어서 저장합니다.\n\n반별 대제목, 번호, Markdown 기호, Byte 수치 등 자동 채우기에 불필요한 내용은 파일에 넣지 않습니다.\n\n파일명: 주간_피드백_YYYYMMDD.txt\n\n## 최종 검증 및 전달\n\n모든 학생 작성 후 다음 사항을 검사합니다.\n\n- 학생 명단과 피드백 수의 일치\n- 개별 메모와 시험 시기 반영 여부\n- 사실관계 및 학생별 내용 혼동 여부\n- 학생별 2,650~2,750Byte 실제 검증\n- TXT 파일 형식과 저장 내용의 정확성\n\n최종 답변에는 TXT 다운로드 링크와 학생별 Byte 검증표, 총인원, 최소·최대 Byte, 통과 여부를 제공합니다.\n\n파일 생성이 불가능하면 그 사실을 알리고, 생성하지 않은 파일의 링크를 제공하지 않습니다.\n\n사용자가 매주 자료를 보내면 이 지침을 자동 적용하여 별도 요청 없이 작성, 검증, TXT 파일 제작까지 진행합니다.\n\n가장 중요한 원칙은 Byte 분량을 채우는 것보다 학생에 대한 실제 관심과 관찰, 전문적인 지도 방향이 진정성 있게 전달되도록 하는 것입니다.";
+
+let fbWeekStart = '';
+let fbModel = null;
+let fbEditing = false;
+let fbLastSig = '';
+let fbSaveTimer = null;
+const fbDirtyKeys = new Set();
+
+// ---------- 날짜 도우미 ----------
+function fbParseDate(dateStr) {
+  const p = String(dateStr || '').split('-').map(Number);
+  return new Date(p[0], (p[1] || 1) - 1, p[2] || 1, 12, 0, 0, 0);
+}
+function fbFmtDate(d) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+function fbAddDays(dateStr, n) {
+  const d = fbParseDate(dateStr);
+  d.setDate(d.getDate() + n);
+  return fbFmtDate(d);
+}
+function fbMondayOf(dateStr) {
+  const d = fbParseDate(dateStr || todayStr());
+  const dow = (d.getDay() + 6) % 7; // 월요일 = 0
+  d.setDate(d.getDate() - dow);
+  return fbFmtDate(d);
+}
+function fbWeekEndOf(start) { return fbAddDays(start, 6); }
+function fbWeekShort(dateStr) {
+  const d = fbParseDate(dateStr);
+  return `${d.getMonth() + 1}월 ${d.getDate()}일`;
+}
+function fbWeekLabel(start) { return `${fbWeekShort(start)} ~ ${fbWeekShort(fbWeekEndOf(start))}`; }
+function fbWeekTitle(start) {
+  const d = fbParseDate(start);
+  return `${d.getFullYear()}년 ${fbWeekLabel(start)}`;
+}
+function fbKeyOf(start) { return FB_PREFIX + start; }
+
+// ---------- Byte 계산 (지침 공식) ----------
+// 한글·비ASCII = 2Byte, 영문·숫자·공백·ASCII 특수문자 = 1Byte, 줄바꿈 = 2Byte
+function fbByteLen(text) {
+  let n = 0;
+  const s = String(text || '').replace(/\r\n?/g, '\n');
+  for (const ch of s) {
+    if (ch === '\n') n += 2;
+    else if (ch.codePointAt(0) > 127) n += 2;
+    else n += 1;
+  }
+  return n;
+}
+function fbByteInfo(text, model) {
+  const n = fbByteLen(text);
+  const min = Number(model && model.byteMin) || FB_BYTE_MIN_DEFAULT;
+  const max = Number(model && model.byteMax) || FB_BYTE_MAX_DEFAULT;
+  if (!String(text || '').trim()) return { n, cls: 'badge-muted', label: '0 Byte' };
+  if (n < min) return { n, cls: 'badge-amber', label: `⚠️ ${n.toLocaleString()} Byte · 부족` };
+  if (n > max) return { n, cls: 'badge-red', label: `⚠️ ${n.toLocaleString()} Byte · 초과` };
+  return { n, cls: 'badge-green', label: `✅ ${n.toLocaleString()} Byte (통과)` };
+}
+
+// ---------- 데이터 ----------
+function fbDefaultModel(start) {
+  const excluded = getClasses().filter(c => FB_EXCLUDE_CLASS_PATTERN.test(c.name || '')).map(c => c.id);
+  return {
+    weekKey: start,
+    weekStart: start,
+    weekEnd: fbWeekEndOf(start),
+    updatedAt: '',
+    byteMin: FB_BYTE_MIN_DEFAULT,
+    byteMax: FB_BYTE_MAX_DEFAULT,
+    excludedClassIds: excluded,
+    commonComment: '',
+    classComments: {},
+    studentMemos: {},
+    generated: {},
+    people: [],
+    status: 'draft'
+  };
+}
+
+function fbModelFor(start) {
+  const raw = localStorage.getItem(fbKeyOf(start));
+  if (!raw) return fbDefaultModel(start);
+  try {
+    const saved = JSON.parse(raw);
+    const base = fbDefaultModel(start);
+    return {
+      ...base,
+      ...saved,
+      weekKey: start,
+      weekStart: start,
+      weekEnd: fbWeekEndOf(start),
+      excludedClassIds: Array.isArray(saved.excludedClassIds) ? saved.excludedClassIds : base.excludedClassIds,
+      classComments: saved.classComments || {},
+      studentMemos: saved.studentMemos || {},
+      generated: saved.generated || {}
+    };
+  } catch (e) {
+    return fbDefaultModel(start);
+  }
+}
+
+// 반 선택 · 종료/시작 전 학생 제외 · 연락처가 같은 동명 학생은 한 명으로 묶는다
+function fbBuildPeople(model) {
+  if (!model) return [];
+  const classes = getClasses();
+  const order = new Map(classes.map((c, i) => [c.id, i]));
+  const excluded = new Set(model.excludedClassIds || []);
+  const includedIds = new Set(classes.filter(c => !excluded.has(c.id)).map(c => c.id));
+  const weekStart = model.weekStart || model.weekKey;
+  const weekEnd = model.weekEnd || fbWeekEndOf(weekStart);
+  const groups = new Map();
+  getStudents().forEach(stu => {
+    if (!stu || !includedIds.has(stu.classId)) return;
+    if (stu.endDate && stu.endDate < weekStart) return;   // 이미 수강 종료
+    if (stu.startDate && stu.startDate > weekEnd) return;  // 아직 수강 시작 전
+    const phone = String(stu.phone || '').replace(/[^0-9]/g, '');
+    const gkey = (phone && stu.name) ? `n:${stu.name}|${phone}` : `s:${stu.id}`;
+    if (!groups.has(gkey)) {
+      groups.set(gkey, {
+        name: stu.name, classIds: [], studentIds: [], phone, parentPhone: stu.parentPhone || '',
+        grade: stu.grade || '', school: stu.school || ''
+      });
+    }
+    const g = groups.get(gkey);
+    if (!g.classIds.includes(stu.classId)) g.classIds.push(stu.classId);
+    if (!g.studentIds.includes(stu.id)) g.studentIds.push(stu.id);
+    if (!g.school && stu.school) g.school = stu.school;
+    if (!g.grade && stu.grade) g.grade = stu.grade;
+    if (!g.parentPhone && stu.parentPhone) g.parentPhone = stu.parentPhone;
+  });
+  const people = [...groups.values()].map(g => {
+    g.classIds.sort((a, b) => (order.get(a) ?? 99) - (order.get(b) ?? 99));
+    const primary = g.classIds[0] || '';
+    return {
+      key: g.studentIds.slice().sort()[0],
+      name: g.name,
+      classId: primary,
+      classIds: g.classIds,
+      classNames: g.classIds.map(id => (classes.find(c => c.id === id) || {}).name || '반 미배정'),
+      studentIds: g.studentIds,
+      grade: g.grade,
+      school: g.school,
+      phone: g.phone,
+      parentPhone: g.parentPhone
+    };
+  });
+  people.sort((a, b) => ((order.get(a.classId) ?? 99) - (order.get(b.classId) ?? 99)) || String(a.name).localeCompare(String(b.name), 'ko'));
+  return people;
+}
+
+// 대상에서 빠진 반까지 포함한 그 반 재원생 수 (칩에 표시)
+function fbClassRosterCount(classId, model) {
+  const weekStart = model.weekStart || model.weekKey;
+  const weekEnd = model.weekEnd || fbWeekEndOf(weekStart);
+  return getStudents().filter(stu => {
+    if (!stu || stu.classId !== classId) return false;
+    if (stu.endDate && stu.endDate < weekStart) return false;
+    if (stu.startDate && stu.startDate > weekEnd) return false;
+    return true;
+  }).length;
+}
+
+function fbSnapshotPeople(people) {
+  return people.map(p => ({
+    key: p.key, name: p.name, classIds: p.classIds, classNames: p.classNames,
+    grade: p.grade, school: p.school, phone: p.phone, parentPhone: p.parentPhone
+  }));
+}
+
+// ---------- 저장 ----------
+function fbIsDirtyKey(k) {
+  return fbDirtyKeys.has(k);
+}
+
+function fbPersistLocal() {
+  if (!fbModel) return;
+  const key = fbKeyOf(fbModel.weekKey);
+  fbModel.updatedAt = new Date().toISOString();
+  fbModel.people = fbSnapshotPeople(fbBuildPeople(fbModel));
+  localStorage.setItem(key, JSON.stringify(fbModel));
+  fbDirtyKeys.add(key);
+}
+
+function fbScheduleSave() {
+  fbPersistLocal();
+  clearTimeout(fbSaveTimer);
+  fbSaveTimer = setTimeout(() => { fbFlush(); }, 800);
+}
+
+async function fbFlush() {
+  if (!fbModel) return;
+  const key = fbKeyOf(fbModel.weekKey);
+  const raw = JSON.stringify(fbModel);
+  localStorage.setItem(key, raw);
+  await sbUpsertRaw(key, raw);
+  fbDirtyKeys.delete(key);
+}
+
+// ---------- 입력 이벤트 ----------
+function fbFocusIn() { fbEditing = true; }
+function fbFocusOut() {
+  setTimeout(() => {
+    const ae = document.activeElement;
+    if (ae && ae.closest && ae.closest('#tab-feedback')) { fbEditing = true; return; }
+    fbEditing = false;
+    if (fbSaveTimer) { clearTimeout(fbSaveTimer); fbSaveTimer = null; }
+    fbFlush();
+    if (fbModel) fbModel = fbModelFor(fbWeekStart || fbModel.weekKey);
+    renderFeedback();
+  }, 150);
+}
+
+function fbOnCommonInput(v) {
+  if (!fbModel) return;
+  fbModel.commonComment = v;
+  fbScheduleSave();
+}
+function fbOnClassCommentInput(classId, v) {
+  if (!fbModel) return;
+  fbModel.classComments = fbModel.classComments || {};
+  fbModel.classComments[classId] = v;
+  fbScheduleSave();
+}
+function fbOnMemoInput(key, v) {
+  if (!fbModel) return;
+  fbModel.studentMemos = fbModel.studentMemos || {};
+  fbModel.studentMemos[key] = v;
+  fbScheduleSave();
+}
+function fbOnGenInput(key, v) {
+  if (!fbModel) return;
+  fbModel.generated = fbModel.generated || {};
+  const g = fbModel.generated[key] || { text: '', checked: false, sent: false, sentAt: null, updatedAt: '' };
+  g.text = v;
+  g.updatedAt = new Date().toISOString();
+  fbModel.generated[key] = g;
+  fbScheduleSave();
+  fbUpdateByte(key);
+  fbRefreshCounts();
+}
+
+function fbToggleCheck(key) {
+  if (!fbModel || !fbModel.generated || !fbModel.generated[key]) return;
+  const g = fbModel.generated[key];
+  g.checked = !g.checked;
+  g.updatedAt = new Date().toISOString();
+  fbScheduleSave();
+  const card = document.getElementById('fbCard_' + key);
+  if (card) card.classList.toggle('checked', !!g.checked);
+  fbRefreshCounts();
+}
+
+function fbUpdateByte(key) {
+  const el = document.getElementById('fbByte_' + key);
+  if (!el || !fbModel) return;
+  const info = fbByteInfo((fbModel.generated && fbModel.generated[key] ? fbModel.generated[key].text : '') || '', fbModel);
+  el.className = 'badge ' + info.cls;
+  el.textContent = info.label;
+}
+
+function fbUpdateAllBytes() {
+  if (!fbModel || !fbModel.generated) return;
+  Object.keys(fbModel.generated).forEach(k => fbUpdateByte(k));
+}
+
+function fbSetByteLimit(kind, value) {
+  if (!fbModel) return;
+  const v = parseInt(String(value || '').replace(/[^0-9]/g, ''), 10);
+  if (!Number.isFinite(v) || v <= 0) return;
+  if (kind === 'min') fbModel.byteMin = v;
+  else fbModel.byteMax = v;
+  fbScheduleSave();
+  fbUpdateAllBytes();
+}
+
+// ---------- 주차 · 반 선택 ----------
+function fbGoWeek(delta) {
+  const base = fbWeekStart || fbMondayOf(todayStr());
+  fbWeekStart = fbAddDays(base, delta * 7);
+  fbModel = fbModelFor(fbWeekStart);
+  fbLastSig = '';
+  renderFeedback(true);
+}
+function fbGoThisWeek() {
+  fbWeekStart = fbMondayOf(todayStr());
+  fbModel = fbModelFor(fbWeekStart);
+  fbLastSig = '';
+  renderFeedback(true);
+}
+function fbToggleClass(classId) {
+  if (!fbModel) return;
+  const set = new Set(fbModel.excludedClassIds || []);
+  if (set.has(classId)) set.delete(classId);
+  else set.add(classId);
+  fbModel.excludedClassIds = [...set];
+  fbScheduleSave();
+  fbLastSig = '';
+  renderFeedback(true);
+}
+
+// ---------- 복사 · 다운로드 ----------
+function fbCopyText(text, okMsg) {
+  const done = () => showToast(okMsg || '복사했어요');
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done).catch(() => prompt('복사할 내용', text));
+      return;
+    }
+  } catch (e) {}
+  prompt('복사할 내용', text);
+}
+
+function fbRequestMessage() {
+  const start = fbModel ? (fbModel.weekStart || fbModel.weekKey) : fbMondayOf(todayStr());
+  return `빵돌이 주간 피드백 만들어줘 (${fbWeekLabel(start)})`;
+}
+function fbSendRequestMessage() {
+  const start = fbModel ? (fbModel.weekStart || fbModel.weekKey) : fbMondayOf(todayStr());
+  const people = fbBuildPeople(fbModel);
+  const checked = people.filter(p => fbModel.generated && fbModel.generated[p.key] && fbModel.generated[p.key].checked);
+  return `빵돌이 확인된 주간 피드백 맥가이로 보내줘 (${fbWeekLabel(start)}, ${checked.length}명)`;
+}
+
+function fbCopyRequestMessage() {
+  fbCopyText(fbRequestMessage(), "요청 문구를 복사했어요. 피클 채팅방에 붙여 넣어 주세요!");
+}
+function fbCopySendMessage() {
+  fbCopyText(fbSendRequestMessage(), '전송 요청 문구를 복사했어요. 피클 채팅방에 붙여 넣어 주세요!');
+}
+function fbCopyPerson(key) {
+  if (!fbModel || !fbModel.generated || !fbModel.generated[key]) return showToast('복사할 내용이 없어요');
+  const text = (fbModel.generated[key].text || '').trim();
+  if (!text) return showToast('복사할 내용이 없어요');
+  fbCopyText(text, '이 학생 피드백을 복사했어요');
+}
+function fbCopyGuideline() {
+  fbCopyText(FB_GUIDELINE, '지침 프롬프트를 복사했어요');
+}
+function fbShowGuideline() {
+  openModal(`
+    <div class="modal-head">
+      <h3 class="modal-title">📄 지침 프롬프트</h3>
+      <button class="btn btn-soft btn-sm" onclick="closeModal()">닫기</button>
+    </div>
+    <div class="stu-meta" style="margin-bottom:8px;">피클 채팅방에 그대로 붙여 넣으면 이 지침대로 만들어 드려요.</div>
+    <textarea id="fbGuidelineBox" readonly style="min-height:300px; font-size:12px; line-height:1.5;">${esc(FB_GUIDELINE)}</textarea>
+    <button class="btn btn-primary btn-block" style="margin-top:10px;" onclick="fbCopyGuideline()">📋 지침 프롬프트 복사</button>
+  `);
+}
+
+function fbDownloadTxt() {
+  if (!fbModel) return;
+  const people = fbBuildPeople(fbModel);
+  const gen = fbModel.generated || {};
+  const filled = people.filter(p => String((gen[p.key] || {}).text || '').trim());
+  const checked = filled.filter(p => gen[p.key].checked);
+  const list = checked.length ? checked : filled;
+  if (!list.length) return showToast('다운로드할 피드백이 없어요');
+  const body = list.map(p => `[${p.name}]\n${String(gen[p.key].text || '').trim()}`).join('\n\n\n') + '\n';
+  const blob = new Blob([body], { type: 'text/plain;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `주간_피드백_${todayStr().replace(/-/g, '')}.txt`;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 2000);
+  showToast(`${list.length}명 TXT 파일을 내려받았어요`);
+}
+
+// ---------- 2단계: 내용 만들기 요청 / 3단계: 전송 요청 ----------
+async function fbRequestGenerate() {
+  if (!fbModel) return;
+  const people = fbBuildPeople(fbModel);
+  if (!people.length) return showToast('대상 학생이 없어요. 반을 선택해 주세요');
+  fbModel.status = 'requested';
+  fbModel.requestedAt = new Date().toISOString();
+  fbPersistLocal();
+  await fbFlush();
+  fbLastSig = '';
+  renderFeedback(true);
+  showToast('요청 내용을 저장했어요. 채팅방에 요청 문구를 보내 주세요!');
+}
+
+async function fbRequestSend() {
+  if (!fbModel) return;
+  const people = fbBuildPeople(fbModel);
+  const checked = people.filter(p => fbModel.generated && fbModel.generated[p.key] && fbModel.generated[p.key].checked);
+  if (!checked.length) return showToast('확인 완료한 학생이 없어요');
+  fbModel.status = 'send_requested';
+  fbModel.sendRequestedAt = new Date().toISOString();
+  fbPersistLocal();
+  await fbFlush();
+  fbLastSig = '';
+  renderFeedback(true);
+  showToast(`${checked.length}명 전송 요청을 저장했어요. 채팅방에 요청 문구를 보내 주세요!`);
+}
+
+// ---------- 화면 ----------
+function fbSummaryValues() {
+  const people = fbBuildPeople(fbModel);
+  const gen = (fbModel && fbModel.generated) || {};
+  const doneN = people.filter(p => gen[p.key] && gen[p.key].checked).length;
+  const madeN = people.filter(p => String((gen[p.key] || {}).text || '').trim()).length;
+  return { people, doneN, madeN };
+}
+
+function fbRefreshCounts() {
+  if (!fbModel) return;
+  const { people, doneN, madeN } = fbSummaryValues();
+  const total = document.getElementById('fbTotalCount');
+  if (total) total.textContent = `${people.length}명`;
+  const done = document.getElementById('fbDoneCount');
+  if (done) done.textContent = `${doneN}/${people.length}명`;
+  const made = document.getElementById('fbMadeCount');
+  if (made) made.textContent = `${madeN}/${people.length}명`;
+  const btn = document.getElementById('fbSendBtn');
+  if (btn) {
+    btn.textContent = `📤 확인된 학생 문자 전송 요청 (${doneN}명)`;
+    btn.disabled = doneN === 0;
+    btn.style.opacity = doneN ? '1' : '0.45';
+  }
+}
+
+function fbHtmlTopCard(model, people, doneN, madeN) {
+  const start = model.weekStart || model.weekKey;
+  const isThis = start === fbMondayOf(todayStr());
+  return `
+  <div class="card" style="padding:12px 14px;">
+    <div style="display:flex;align-items:center;gap:8px;">
+      <button class="btn btn-soft btn-sm" style="min-width:40px;" onclick="fbGoWeek(-1)">‹</button>
+      <div style="flex:1;text-align:center;min-width:0;">
+        <div style="font-size:15px;font-weight:800;">${esc(fbWeekTitle(start))}</div>
+        <div class="stu-meta">${isThis ? '이번 주' : '다른 주'} · 월~일</div>
+      </div>
+      <button class="btn btn-soft btn-sm" style="min-width:40px;" onclick="fbGoWeek(1)">›</button>
+    </div>
+    ${isThis ? '' : '<button class="btn btn-soft btn-sm btn-block" style="margin-top:8px;" onclick="fbGoThisWeek()">이번 주로 돌아가기</button>'}
+    <div class="fb-sum-row">
+      <div class="fb-sum-box"><div class="fb-sum-label">대상 학생</div><div class="fb-sum-val" id="fbTotalCount">${people.length}명</div></div>
+      <div class="fb-sum-box"><div class="fb-sum-label">확인 완료</div><div class="fb-sum-val" id="fbDoneCount">${doneN}/${people.length}명</div></div>
+      <div class="fb-sum-box"><div class="fb-sum-label">내용 있음</div><div class="fb-sum-val" id="fbMadeCount">${madeN}/${people.length}명</div></div>
+    </div>
+  </div>`;
+}
+
+function fbHtmlSettingsCard(model, people) {
+  const classes = getClasses();
+  const excluded = new Set(model.excludedClassIds || []);
+  const chips = classes.map(c => {
+    const on = !excluded.has(c.id);
+    const cnt = fbClassRosterCount(c.id, model);
+    return `<button class="chip ${on ? 'active' : ''}" style="font-size:13px;padding:8px 12px;" onclick="fbToggleClass('${c.id}')">${on ? '✓ ' : ''}${esc(c.name)} <span style="opacity:.65;font-size:11px;">${cnt}</span></button>`;
+  }).join('');
+  const onN = classes.filter(c => !excluded.has(c.id)).length;
+  return `
+  <div class="card" style="padding:12px 14px;">
+    <div class="card-head" style="margin-bottom:8px;">
+      <h2 class="card-title" style="font-size:15px;">🎯 대상 반 · 목표 Byte</h2>
+      <span class="stu-meta">${onN}개 반</span>
+    </div>
+    <div class="chip-strip-wrap" style="margin-bottom:10px;"><div class="chip-strip">${chips}</div></div>
+    <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px;font-weight:700;">
+      <span>목표</span>
+      <input class="input" type="number" inputmode="numeric" id="fbByteMin" value="${model.byteMin}" onchange="fbSetByteLimit('min', this.value)" style="width:88px;min-height:38px;padding:6px 8px;font-size:14px;">
+      <span>~</span>
+      <input class="input" type="number" inputmode="numeric" id="fbByteMax" value="${model.byteMax}" onchange="fbSetByteLimit('max', this.value)" style="width:88px;min-height:38px;padding:6px 8px;font-size:14px;">
+      <span>Byte</span>
+    </div>
+    <div class="stu-meta" style="margin-top:6px;">한글 2Byte · 영문/숫자/공백 1Byte · 줄바꿈 2Byte</div>
+    <div class="stu-meta" style="margin-top:2px;">고3 · 수능특강 · 과외 반은 기본으로 빠져 있어요. 칩을 눌러 넣고 뺄 수 있어요.</div>
+  </div>`;
+}
+
+function fbHtmlMemoRow(model, p) {
+  const meta = [p.grade, p.school].filter(Boolean).join(' · ');
+  const multi = p.classNames.length > 1;
+  return `
+  <div class="fb-memo-row">
+    <div class="fb-memo-head">
+      <span class="fb-name">${esc(p.name)}</span>
+      ${meta ? `<span class="stu-meta">${esc(meta)}</span>` : ''}
+      ${multi ? `<span class="badge badge-muted" style="font-size:10px;">${esc(p.classNames.join(' · '))}</span>` : ''}
+    </div>
+    <textarea id="fbMemo_${p.key}" style="min-height:60px;font-size:14px;" placeholder="개별 피드백 메모 (시험 일정 · 수업 태도 · 보완점 등)" oninput="fbOnMemoInput('${p.key}', this.value)" onfocus="fbFocusIn()" onblur="fbFocusOut()">${esc(model.studentMemos && model.studentMemos[p.key] ? model.studentMemos[p.key] : '')}</textarea>
+  </div>`;
+}
+
+function fbHtmlStep1Card(model, people) {
+  const classes = getClasses();
+  const excluded = new Set(model.excludedClassIds || []);
+  const included = classes.filter(c => !excluded.has(c.id));
+  const blocks = included.map(c => {
+    const plist = people.filter(p => p.classId === c.id);
+    return `
+    <div class="fb-class-block">
+      <div class="fb-class-head">${esc(c.name)} <span class="stu-meta" style="font-weight:600;">${plist.length}명</span></div>
+      <div class="field">
+        <label>&lt; ${esc(c.name)} 공통 멘트 &gt;</label>
+        <textarea id="fbCls_${c.id}" style="min-height:72px;font-size:14px;" placeholder="이번 주 수업 진도 · 과제 · 클리닉 · 시험 대비 내용" oninput="fbOnClassCommentInput('${c.id}', this.value)" onfocus="fbFocusIn()" onblur="fbFocusOut()">${esc(model.classComments && model.classComments[c.id] ? model.classComments[c.id] : '')}</textarea>
+      </div>
+      ${plist.length ? plist.map(p => fbHtmlMemoRow(model, p)).join('') : '<div class="stu-meta">이 반에 재원 중인 학생이 없어요.</div>'}
+    </div>`;
+  }).join('');
+  return `
+  <div class="card">
+    <div class="card-head" style="margin-bottom:8px;">
+      <h2 class="card-title" style="font-size:15px;">1️⃣ 입력 · 공동 멘트와 학생별 메모</h2>
+    </div>
+    <div class="field">
+      <label>&lt; 공동 멘트 &gt;</label>
+      <textarea id="fbCommon" style="min-height:78px;font-size:14px;" placeholder="전체 공통 학습 상황 및 인사" oninput="fbOnCommonInput(this.value)" onfocus="fbFocusIn()" onblur="fbFocusOut()">${esc(model.commonComment || '')}</textarea>
+    </div>
+    ${blocks || '<div class="empty-state">선택된 반이 없어요. 위에서 반을 골라 주세요.</div>'}
+  </div>`;
+}
+
+function fbHtmlStep2Card(model, people) {
+  const st = model.status || 'draft';
+  const gen = model.generated || {};
+  const madeN = people.filter(p => String((gen[p.key] || {}).text || '').trim()).length;
+  const banner = (st === 'requested' || st === 'ready')
+    ? `<div class="fb-banner" style="margin-top:10px;">
+         <div style="font-weight:800;margin-bottom:4px;">저장됐어요! 피클이 내용을 만들 수 있어요</div>
+         <div>피클 채팅방에 <b>'빵돌이 주간 피드백 만들어줘'</b>라고 보내 주시면 지침(Byte · 조사 · 4~5문단)에 맞춰 생성해서 여기에 채워 드려요.</div>
+         <button class="btn btn-primary btn-sm btn-block" style="margin-top:8px;" onclick="fbCopyRequestMessage()">📋 요청 문구 복사</button>
+       </div>`
+    : '';
+  const doneBanner = madeN > 0
+    ? `<div class="stu-meta" style="margin-top:8px;">지금 ${madeN}명분 내용이 들어와 있어요. 아래 3단계에서 확인 · 수정해 주세요.</div>`
+    : '';
+  return `
+  <div class="card">
+    <div class="card-head" style="margin-bottom:8px;">
+      <h2 class="card-title" style="font-size:15px;">2️⃣ 내용 만들기</h2>
+      <span class="badge ${st === 'draft' ? 'badge-muted' : 'badge-primary'}">${esc(fbStatusLabel(st))}</span>
+    </div>
+    <div class="stu-meta" style="margin-bottom:10px;">입력한 멘트와 메모, 목표 Byte를 저장한 뒤 피클에게 생성을 요청해요.</div>
+    <button class="btn btn-primary btn-block" onclick="fbRequestGenerate()">✨ 내용 만들기 (피클에게 요청)</button>
+    <button class="btn btn-soft btn-block" style="margin-top:8px;" onclick="fbShowGuideline()">📄 지침 프롬프트 보기 / 복사</button>
+    ${banner}
+    ${doneBanner}
+  </div>`;
+}
+
+function fbStatusLabel(st) {
+  return ({
+    draft: '작성 전',
+    requested: '생성 요청',
+    ready: '생성 완료',
+    send_requested: '전송 요청',
+    sent: '전송 완료'
+  })[st] || '작성 전';
+}
+
+function fbHtmlGenCard(model, p, g) {
+  const text = g.text || '';
+  const info = fbByteInfo(text, model);
+  const meta = [p.grade, p.school].filter(Boolean).join(' · ');
+  const memo = String((model.studentMemos && model.studentMemos[p.key]) || '').trim();
+  const clsN = text.trim() ? 'fb-gen-card' : 'fb-gen-card';
+  return `
+  <div class="${clsN} ${g.checked ? 'checked' : ''}" id="fbCard_${p.key}">
+    <div class="fb-gen-head">
+      <div style="min-width:0;">
+        <div class="fb-name">${esc(p.name)}${g.sent ? '<span class="badge badge-green" style="margin-left:6px;">📨 전송 완료</span>' : ''}</div>
+        <div class="stu-meta">${esc(p.classNames.join(' · '))}${meta ? ' · ' + esc(meta) : ''}</div>
+      </div>
+      <span class="badge ${info.cls}" id="fbByte_${p.key}" style="flex-shrink:0;">${esc(info.label)}</span>
+    </div>
+    <textarea id="fbGen_${p.key}" style="min-height:160px;font-size:13.5px;line-height:1.55;" placeholder="아직 내용이 없어요. ✨ 내용 만들기로 피클에게 요청하거나 직접 입력해 주세요." oninput="fbOnGenInput('${p.key}', this.value)" onfocus="fbFocusIn()" onblur="fbFocusOut()">${esc(text)}</textarea>
+    <div class="fb-gen-foot">
+      <label class="fb-check"><input type="checkbox" ${g.checked ? 'checked' : ''} onchange="fbToggleCheck('${p.key}')"> ✅ 확인 완료</label>
+      <button class="btn btn-soft btn-sm" onclick="fbCopyPerson('${p.key}')">📋 복사</button>
+    </div>
+    ${memo ? `<details class="fb-memo-ref"><summary>메모 보기</summary><div style="margin-top:4px;white-space:pre-wrap;">${esc(memo)}</div></details>` : ''}
+  </div>`;
+}
+
+function fbHtmlStep3Card(model, people) {
+  const st = model.status || 'draft';
+  const gen = model.generated || {};
+  const madeN = people.filter(p => String((gen[p.key] || {}).text || '').trim()).length;
+  if (!madeN && st === 'draft') {
+    return `
+    <div class="card">
+      <div class="card-head" style="margin-bottom:8px;">
+        <h2 class="card-title" style="font-size:15px;">3️⃣ 확인 · 수정 · 전송</h2>
+      </div>
+      <div class="empty-state">아직 만든 내용이 없어요. 2단계에서 <b>✨ 내용 만들기</b>를 누른 뒤 피클 채팅방에 요청 문구를 보내 주세요.</div>
+    </div>`;
+  }
+  const cards = people.map(p => {
+    const g = gen[p.key] || { text: '', checked: false, sent: false, sentAt: null };
+    return fbHtmlGenCard(model, p, g);
+  }).join('');
+  const sendBanner = st === 'send_requested'
+    ? `<div class="fb-banner" style="margin-bottom:12px;">
+         <div style="font-weight:800;margin-bottom:4px;">전송 요청을 저장했어요!</div>
+         <div>피클 채팅방에 <b>'빵돌이 확인된 주간 피드백 맥가이로 보내줘'</b>라고 보내 주시면 확인 완료한 학생에게 문자를 보내 드려요.</div>
+         <button class="btn btn-primary btn-sm btn-block" style="margin-top:8px;" onclick="fbCopySendMessage()">📋 요청 문구 복사</button>
+       </div>`
+    : '';
+  return `
+  <div class="card">
+    <div class="card-head" style="margin-bottom:8px;">
+      <h2 class="card-title" style="font-size:15px;">3️⃣ 확인 · 수정 · 전송</h2>
+      <span class="stu-meta">${madeN}/${people.length}명</span>
+    </div>
+    <div class="stu-meta">내용을 다듬고 Byte를 확인한 뒤 <b>확인 완료</b>를 체크해 주세요. 체크한 학생만 전송 요청에 담겨요.</div>
+    ${sendBanner ? '<div style="margin-top:10px;">' + sendBanner + '</div>' : ''}
+  </div>
+  ${cards}`;
+}
+
+function fbHtmlActionBar(model, people, doneN) {
+  return `
+  <div class="fb-action-bar">
+    <button class="btn btn-soft" style="flex:1;" onclick="fbDownloadTxt()">📄 TXT 다운로드</button>
+    <button class="btn btn-green" id="fbSendBtn" style="flex:1.5;${doneN ? '' : 'opacity:.45;'}" ${doneN ? '' : 'disabled'} onclick="fbRequestSend()">📤 확인된 학생 문자 전송 요청 (${doneN}명)</button>
+  </div>`;
+}
+
+function renderFeedback(force) {
+  const body = document.getElementById('fbBody');
+  if (!body) return;
+  if (!fbWeekStart) fbWeekStart = fbMondayOf(todayStr());
+  if (!fbModel || fbModel.weekKey !== fbWeekStart) fbModel = fbModelFor(fbWeekStart);
+  if (fbEditing && !force) return;
+  const sig = fbWeekStart + '|' + JSON.stringify(fbModel);
+  if (!force && sig === fbLastSig) return;
+  fbLastSig = sig;
+  const people = fbBuildPeople(fbModel);
+  const gen = fbModel.generated || {};
+  const doneN = people.filter(p => gen[p.key] && gen[p.key].checked).length;
+  const madeN = people.filter(p => String((gen[p.key] || {}).text || '').trim()).length;
+  body.innerHTML = `
+    ${fbHtmlTopCard(fbModel, people, doneN, madeN)}
+    ${fbHtmlSettingsCard(fbModel, people)}
+    ${fbHtmlStep1Card(fbModel, people)}
+    ${fbHtmlStep2Card(fbModel, people)}
+    ${fbHtmlStep3Card(fbModel, people)}
+    ${fbHtmlActionBar(fbModel, people, doneN)}
+  `;
+}
+
+window.fbGoWeek = fbGoWeek;
+window.fbGoThisWeek = fbGoThisWeek;
+window.fbToggleClass = fbToggleClass;
+window.fbSetByteLimit = fbSetByteLimit;
+window.fbOnCommonInput = fbOnCommonInput;
+window.fbOnClassCommentInput = fbOnClassCommentInput;
+window.fbOnMemoInput = fbOnMemoInput;
+window.fbOnGenInput = fbOnGenInput;
+window.fbToggleCheck = fbToggleCheck;
+window.fbFocusIn = fbFocusIn;
+window.fbFocusOut = fbFocusOut;
+window.fbRequestGenerate = fbRequestGenerate;
+window.fbRequestSend = fbRequestSend;
+window.fbCopyRequestMessage = fbCopyRequestMessage;
+window.fbCopySendMessage = fbCopySendMessage;
+window.fbCopyPerson = fbCopyPerson;
+window.fbShowGuideline = fbShowGuideline;
+window.fbCopyGuideline = fbCopyGuideline;
+window.fbDownloadTxt = fbDownloadTxt;
+
 
 document.addEventListener('gesturestart', e => e.preventDefault(), { passive: false });
 document.addEventListener('gesturechange', e => e.preventDefault(), { passive: false });
