@@ -2062,7 +2062,7 @@ function renderTeacherPushCard() {
   const status = document.getElementById('teacherPushStatus');
   if (status) {
     const perm = ('Notification' in window) ? Notification.permission : 'unsupported';
-    let msg = '보강 인증 · 새 질문 · 공지 확인 · 입장 승인 요청을 이 기기로 알려 드려요.';
+    let msg = '보강 인증 · 성적 입력 · 새 질문 · 공지 확인 · 입장 승인 요청을 이 기기로 알려 드려요.';
     if (perm === 'granted' && hasLocalPushSub()) msg = '이 기기로 알림이 오고 있어요. 앱을 꺼 둬도 울려요';
     else if (perm === 'granted') msg = '알림은 허용됐지만 이 기기 연결이 아직이에요. 🔔 강사 알림 켜기를 눌러 주세요';
     else if (perm === 'denied') msg = '브라우저 설정에서 알림을 허용해야 받을 수 있어요';
@@ -2104,6 +2104,29 @@ async function sendTeacherPushNotification(opts) {
   } catch (e) {
     console.warn('[teacher-push] 오류', e);
   }
+}
+
+// 학생이 직접 성적을 입력·수정했을 때 강사 기기로 알린다.
+// 학생 모드에서만 울린다 — 강사 모드에서 강사가 직접 입력하거나 체험(미리보기) 모드일 때는 보내지 않는다.
+function scoreLabelOf(sc) {
+  const term = String(sc?.term || '').trim();
+  const subject = String(sc?.subject || '').trim();
+  return subject ? `${term} ${subject}` : term;
+}
+
+function notifyTeacherScoreChanged(stuId, kind, sc) {
+  const a = getAuthSession();
+  if (!a || a.role !== 'student' || a.preview === true) return;
+  if (!sc) return;
+  const name = findStudentName(stuId);
+  const label = scoreLabelOf(sc) || '시험';
+  const scoreTxt = (sc.score === null || sc.score === undefined || sc.score === '') ? '' : ` (${sc.score}점)`;
+  const isEdit = kind === 'edit';
+  sendTeacherPushNotification({
+    title: isEdit ? '✏️ 성적 수정' : '📝 성적 입력',
+    body: `${name} 학생이 ${label} 성적을 ${isEdit ? '수정' : '입력'}했어요${scoreTxt}`,
+    tag: `score-${sc.id || stuId}`
+  });
 }
 
 function toggleExpiredNotices() {
@@ -5848,8 +5871,10 @@ function addStudentSelfScore(stuId) {
     return;
   }
   const list = getStudentScores(stuId);
-  list.push({ id: uid('sc'), term, subject, score: Number(valRaw), memo, updatedAt: todayStr() });
+  const entry = { id: uid('sc'), term, subject, score: Number(valRaw), memo, updatedAt: todayStr() };
+  list.push(entry);
   saveStudentScores(stuId, list);
+  notifyTeacherScoreChanged(stuId, 'add', entry);
   showToast('내 시험 성적을 저장했어요!');
   renderAll();
 }
@@ -5922,6 +5947,7 @@ function saveEditedStudentScore(stuId, scoreId, isSelf = false) {
     x.id === scoreId ? { ...x, term, subject, score: Number(valRaw), memo, updatedAt: todayStr() } : x
   );
   saveStudentScores(stuId, list);
+  if (isSelf) notifyTeacherScoreChanged(stuId, 'edit', list.find(x => x.id === scoreId));
   showToast('성적을 수정했어요!');
   if (isSelf) {
     closeModal();
