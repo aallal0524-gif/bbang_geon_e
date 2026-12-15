@@ -1886,7 +1886,30 @@ function findProgressFor(date, classId) {
 
 // ---------- Notices ----------
 function getNotices() {
-  return lsGetAll('notice:').map(x => x.val).filter(Boolean).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  return lsGetAll('notice:')
+    .map(x => x.val)
+    .filter(Boolean)
+    .sort((a, b) => (Number(!!b.pinned) - Number(!!a.pinned)) || ((b.createdAt || 0) - (a.createdAt || 0)));
+}
+
+// 공지 대상: 'all'(학생+학부모) | 'parent'(학부모만) | 'student'(학생만). 옛 공지는 'all'로 본다.
+function getNoticeAudience(n) {
+  const a = String((n && n.targetAudience) || '').toLowerCase();
+  return (a === 'parent' || a === 'student') ? a : 'all';
+}
+
+function noticeAudienceBadgeHtml(n) {
+  const a = getNoticeAudience(n);
+  if (a === 'parent') return '<span class="badge" style="background:#FCE7F3; color:#BE185D; border:1px solid #FBCFE8;">👨‍👩‍👧 학부모만</span>';
+  if (a === 'student') return '<span class="badge" style="background:#EEF2FF; color:#4338CA; border:1px solid #C7D2FE;">🎓 학생만</span>';
+  return '';
+}
+
+function noticeAudienceLabel(n) {
+  const a = getNoticeAudience(n);
+  if (a === 'parent') return '👨‍👩‍👧 학부모만';
+  if (a === 'student') return '🎓 학생만';
+  return '전체 (학생+학부모)';
 }
 
 function isNoticeActiveOn(n, dateStr = todayStr()) {
@@ -1910,7 +1933,13 @@ function getActiveNoticesForClass(classId, forParent = false) {
   const t = todayStr();
   return getNotices().filter(n => {
     if (!isNoticeActiveOn(n, t)) return false;
-    if (forParent && n.showToParent === false) return false;
+    const aud = getNoticeAudience(n);
+    if (forParent) {
+      if (aud === 'student') return false;
+      if (n.showToParent === false) return false;
+    } else if (aud === 'parent') {
+      return false;
+    }
     const targets = Array.isArray(n.targetClassIds) && n.targetClassIds.length ? n.targetClassIds : ['all'];
     return targets.includes('all') || targets.includes(classId);
   });
@@ -1978,7 +2007,12 @@ function maybeNotifyNewNotices(notices) {
   const t = todayStr();
   notices.forEach(n => {
     if (!isNoticeActiveOn(n, t)) return;
-    if (auth.role === 'parent' && n.showToParent === false) return;
+    const aud = getNoticeAudience(n);
+    if (auth.role === 'parent') {
+      if (aud === 'student' || n.showToParent === false) return;
+    } else if (aud === 'parent') {
+      return;
+    }
     const targets = Array.isArray(n.targetClassIds) && n.targetClassIds.length ? n.targetClassIds : ['all'];
     if (!targets.includes('all') && !targets.includes(stu.classId)) return;
     try {
@@ -2369,15 +2403,20 @@ function getNoticeReadAudience(notice) {
 }
 
 function getNoticeReadStats(notice) {
-  const audience = getNoticeReadAudience(notice);
+  const aud = getNoticeAudience(notice);
+  const audience = getNoticeReadAudience(notice).map(a => ({
+    ...a,
+    effAt: aud === 'parent' ? (a.parentAt || 0) : (a.readAt || 0)
+  }));
   const total = audience.length;
-  const read = audience.filter(a => a.readAt).length;
+  const read = audience.filter(a => a.effAt).length;
   return {
     audience,
+    audienceType: aud,
     total,
     read,
     unread: total - read,
-    parentOnly: audience.filter(a => !a.readAt && a.parentAt).length
+    parentOnly: aud === 'all' ? audience.filter(a => !a.readAt && a.parentAt).length : 0
   };
 }
 
@@ -2388,9 +2427,13 @@ function openNoticeReadModal(noticeId) {
   const total = stats.total;
   const read = stats.read;
   const unread = stats.unread;
+  const aud = stats.audienceType;
+  const whoLabel = aud === 'parent' ? '학부모' : '학생';
+  const readLabel = aud === 'parent' ? '확인한 학부모' : '읽은 학생';
+  const unreadLabel = aud === 'parent' ? '미확인 학부모' : '안 읽은 학생';
   const pct = total ? Math.round(read / total * 100) : 0;
-  const readList = stats.audience.filter(a => a.readAt).sort((a, b) => b.readAt - a.readAt);
-  const unreadList = stats.audience.filter(a => !a.readAt)
+  const readList = stats.audience.filter(a => a.effAt).sort((a, b) => b.effAt - a.effAt);
+  const unreadList = stats.audience.filter(a => !a.effAt)
     .sort((a, b) => a.sortCls - b.sortCls || a.name.localeCompare(b.name, 'ko'));
 
   const whoLine = (a) => {
@@ -2406,9 +2449,9 @@ function openNoticeReadModal(noticeId) {
         <div style="font-weight:800; font-size:13.5px; color:#166534;">${esc(a.name)}</div>
         <div class="stu-meta">${whoLine(a)}</div>
       </div>
-      <span class="badge badge-green" style="flex-shrink:0; white-space:nowrap;">${formatDateTimeShort(a.readAt)}</span>
+      <span class="badge badge-green" style="flex-shrink:0; white-space:nowrap;">${formatDateTimeShort(a.effAt)}</span>
     </div>
-  `).join('') : '<div class="empty-state" style="padding:14px;">아직 확인한 학생이 없어요.</div>';
+  `).join('') : '<div class="empty-state" style="padding:14px;">아직 확인한 학부모님이 없어요.</div>';
 
   const unreadHtml = unreadList.length ? unreadList.map(a => `
     <div class="list-row" style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; padding:10px 12px; margin-bottom:6px; background:#FFFBEB; border-color:#FDE68A;">
@@ -2416,11 +2459,11 @@ function openNoticeReadModal(noticeId) {
         <div style="font-weight:800; font-size:13.5px; color:#92400E;">${esc(a.name)}</div>
         <div class="stu-meta">${whoLine(a)}</div>
       </div>
-      ${a.parentAt
+      ${aud === 'all' && a.parentAt
         ? `<span class="badge badge-primary" style="flex-shrink:0; white-space:nowrap;">👪 학부모 확인 ${formatDateTimeShort(a.parentAt)}</span>`
         : '<span class="badge badge-amber" style="flex-shrink:0; white-space:nowrap;">⏳ 미확인</span>'}
     </div>
-  `).join('') : '<div class="empty-state" style="padding:14px;">🎉 대상 학생 모두 확인했어요!</div>';
+  `).join('') : `<div class="empty-state" style="padding:14px;">🎉 대상 ${whoLabel} 모두 확인했어요!</div>`;
 
   openModal(`
     <div class="modal-head">
@@ -2431,11 +2474,11 @@ function openNoticeReadModal(noticeId) {
       </div>
     </div>
     <div style="font-weight:800; font-size:15px; margin-bottom:3px;">${esc(n.title)}</div>
-    <div class="stu-meta" style="margin-bottom:12px;">${esc(getNoticeTargetLabel(n))} · ${formatKorDate(n.startDate)} ~ ${formatKorDate(n.endDate)}</div>
+    <div class="stu-meta" style="margin-bottom:12px;">${noticeAudienceLabel(n)} · ${esc(getNoticeTargetLabel(n))} · ${formatKorDate(n.startDate)} ~ ${formatKorDate(n.endDate)}</div>
 
     <div style="padding:12px 14px; border-radius:12px; background:#F8FAFF; border:1px solid #DBEAFE; margin-bottom:14px;">
       <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
-        <div style="font-weight:800; font-size:14px; color:#1E3A8A;">✅ 읽은 학생 ${read} / ${total}명</div>
+        <div style="font-weight:800; font-size:14px; color:#1E3A8A;">✅ ${readLabel} ${read} / ${total}명</div>
         <span class="badge ${total && read === total ? 'badge-green' : 'badge-primary'}">${pct}%</span>
       </div>
       <div style="height:8px; border-radius:999px; background:#E2E8F0; margin-top:9px; overflow:hidden;">
@@ -2450,28 +2493,29 @@ function openNoticeReadModal(noticeId) {
     </div>
 
     <div style="max-height:52vh; overflow-y:auto; padding-right:2px;">
-      <div style="font-weight:800; font-size:13px; color:#166534; margin-bottom:6px;">✅ 읽은 학생 ${read}명</div>
+      <div style="font-weight:800; font-size:13px; color:#166534; margin-bottom:6px;">✅ ${readLabel} ${read}명</div>
       ${readHtml}
       <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin:14px 0 6px;">
-        <div style="font-weight:800; font-size:13px; color:#92400E;">⏳ 안 읽은 학생 ${unread}명</div>
+        <div style="font-weight:800; font-size:13px; color:#92400E;">⏳ ${unreadLabel} ${unread}명</div>
         ${unreadList.length ? `<button class="btn btn-soft btn-sm" style="padding:3px 8px; font-size:11.5px;" onclick="copyNoticeUnreadNames('${esc(n.id)}')">📋 이름 복사</button>` : ''}
       </div>
       ${unreadHtml}
     </div>
-    <div class="stu-meta" style="margin-top:10px;">학생이 공지를 확인하면 바로 반영돼요. 🔄 를 누르면 최신 상태로 다시 불러와요.</div>
+    <div class="stu-meta" style="margin-top:10px;">${aud === 'parent' ? '학부모님이 공지를 확인하면 바로 반영돼요.' : '학생이 공지를 확인하면 바로 반영돼요.'} 🔄 를 누르면 최신 상태로 다시 불러와요.</div>
   `);
 }
 
 function copyNoticeUnreadNames(noticeId) {
   const n = getNotices().find(x => x.id === noticeId);
   if (!n) return;
-  const names = getNoticeReadStats(n).audience
-    .filter(a => !a.readAt)
+  const stats = getNoticeReadStats(n);
+  const names = stats.audience
+    .filter(a => !a.effAt)
     .sort((a, b) => a.sortCls - b.sortCls || a.name.localeCompare(b.name, 'ko'))
     .map(a => a.name)
     .join(', ');
-  if (!names) { showToast('안 읽은 학생이 없어요'); return; }
-  const done = () => showToast('안 읽은 학생 이름을 복사했어요');
+  if (!names) { showToast('미확인 대상이 없어요'); return; }
+  const done = () => showToast(stats.audienceType === 'parent' ? '미확인 학부모(학생) 이름을 복사했어요' : '안 읽은 학생 이름을 복사했어요');
   try {
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(names).then(done).catch(() => prompt('안 읽은 학생', names));
@@ -2525,10 +2569,12 @@ function renderHomeNotices() {
           <div style="min-width:0; flex:1;">
             <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
               ${badgeHtml}
+              ${noticeAudienceBadgeHtml(n)}
+              ${n.pinned ? '<span class="badge badge-amber">📌 상단 고정</span>' : ''}
               <span style="font-weight:800; font-size:14px;">${esc(n.title)}</span>
             </div>
             <div class="stu-meta" style="margin-top:4px;">
-              ${esc(targetTxt)} · ${formatKorDate(n.startDate)} ~ ${formatKorDate(n.endDate)}${n.showToParent !== false ? ' · 학부모 포함' : ''}
+              ${esc(targetTxt)} · ${formatKorDate(n.startDate)} ~ ${formatKorDate(n.endDate)}${getNoticeAudience(n) === 'parent' ? ' · 👨‍👩‍👧 학부모 화면에만' : (getNoticeAudience(n) === 'student' ? ' · 🎓 학생 화면에만' : (n.showToParent !== false ? ' · 학부모 포함' : ' · 학생 화면에만'))}
             </div>
             ${n.content ? `<div style="font-size:13px; color:var(--text-main); margin-top:6px; white-space:pre-line; line-height:1.45;">${esc(n.content)}</div>` : ''}
             <div style="margin-top:8px;">
@@ -2613,16 +2659,29 @@ function openNoticeModal(noticeId = '') {
         `).join('')}
       </div>
     </div>
+    <div class="form-group">
+      <label class="form-label">공지 대상</label>
+      <input type="hidden" id="ntcAudienceInp" value="${getNoticeAudience(existing)}">
+      <div style="display:flex; flex-wrap:wrap; gap:6px;">
+        <button type="button" class="chip chip-mode ntc-aud-chip" data-aud="all" style="padding:7px 12px; font-size:12.5px;" onclick="setNoticeAudience('all')">전체 (학생+학부모)</button>
+        <button type="button" class="chip chip-mode ntc-aud-chip" data-aud="parent" style="padding:7px 12px; font-size:12.5px;" onclick="setNoticeAudience('parent')">👨‍👩‍👧 학부모만</button>
+        <button type="button" class="chip chip-mode ntc-aud-chip" data-aud="student" style="padding:7px 12px; font-size:12.5px;" onclick="setNoticeAudience('student')">🎓 학생만</button>
+      </div>
+      <div class="stu-meta" id="ntcAudienceHint" style="margin-top:6px; line-height:1.5;"></div>
+    </div>
     <div class="form-group" style="display:flex; flex-direction:column; gap:8px;">
       <label style="display:flex; align-items:center; gap:7px; font-size:13.5px; cursor:pointer;">
         <input type="checkbox" id="ntcParentChk" ${existing ? (existing.showToParent !== false ? 'checked' : '') : 'checked'}> 학부모 화면에도 함께 표시
       </label>
       <label style="display:flex; align-items:center; gap:7px; font-size:13.5px; cursor:pointer;">
-        <input type="checkbox" id="ntcPopupChk" ${existing ? (existing.popupAlert !== false ? 'checked' : '') : 'checked'}> 학생 첫 입장 시 공지 알람 팝업 띄우기
+        <input type="checkbox" id="ntcPopupChk" ${existing ? (existing.popupAlert !== false ? 'checked' : '') : 'checked'}> <span id="ntcPopupLabel">학생 첫 입장 시 공지 알람 팝업 띄우기</span>
+      </label>
+      <label style="display:flex; align-items:center; gap:7px; font-size:13.5px; cursor:pointer;">
+        <input type="checkbox" id="ntcPinnedChk" ${existing && existing.pinned ? 'checked' : ''}> 📌 공지 목록 맨 위에 고정
       </label>
       <label style="display:flex; align-items:flex-start; gap:7px; font-size:13.5px; cursor:pointer; background:#F0F7FF; border:1px solid #BFDBFE; border-radius:10px; padding:8px 10px;">
         <input type="checkbox" id="ntcPushChk" style="margin-top:2px;" ${existing ? '' : 'checked'}>
-        <span>🔔 저장하면 <strong>학생·학부모 기기로 알림 보내기</strong>
+        <span>🔔 저장하면 <strong id="ntcPushTargetLabel">학생·학부모 기기로</strong> 알림 보내기
           <span class="stu-meta" style="display:block; margin-top:2px;">앱을 꺼 둬도 기기 알림이 가요. 기기 알림을 켠 학생만 받아요.</span>
         </span>
       </label>
@@ -2632,6 +2691,33 @@ function openNoticeModal(noticeId = '') {
       <button class="btn btn-primary" style="flex:2;" onclick="saveNotice('${esc(existing?.id || '')}')">${existing ? '수정 저장' : '공지 올리기'}</button>
     </div>
   `);
+  setNoticeAudience(getNoticeAudience(existing));
+}
+
+// 공지 대상 칩 선택 — 학부모만/학생만이면 표시·팝업 체크박스를 그에 맞춰 고정한다.
+function setNoticeAudience(aud) {
+  const val = (aud === 'parent' || aud === 'student') ? aud : 'all';
+  const hidden = document.getElementById('ntcAudienceInp');
+  if (hidden) hidden.value = val;
+  document.querySelectorAll('.ntc-aud-chip').forEach(el => el.classList.toggle('active', el.dataset.aud === val));
+  const parentChk = document.getElementById('ntcParentChk');
+  if (parentChk) {
+    if (val === 'parent') { parentChk.checked = true; parentChk.disabled = true; }
+    else if (val === 'student') { parentChk.checked = false; parentChk.disabled = true; }
+    else { parentChk.disabled = false; }
+  }
+  const popupLabel = document.getElementById('ntcPopupLabel');
+  if (popupLabel) popupLabel.textContent = val === 'parent' ? '학부모 첫 입장 시 공지 알람 팝업 띄우기' : '학생 첫 입장 시 공지 알람 팝업 띄우기';
+  const pushLabel = document.getElementById('ntcPushTargetLabel');
+  if (pushLabel) pushLabel.textContent = val === 'parent' ? '학부모 기기로' : (val === 'student' ? '학생 기기로' : '학생·학부모 기기로');
+  const hint = document.getElementById('ntcAudienceHint');
+  if (hint) {
+    hint.innerHTML = val === 'parent'
+      ? '👨‍👩‍👧 학부모 화면에만 보이고, <strong>학생 화면에는 보이지 않아요</strong>. 기기 알림도 학부모님 기기로만 가요.'
+      : (val === 'student'
+        ? '🎓 학생 화면에만 보이고, <strong>학부모 화면에는 보이지 않아요</strong>. 기기 알림도 학생 기기로만 가요.'
+        : '학생·학부모 화면에 모두 보여요. 학부모님 기기 알림은 아래 체크에 따라 결정돼요.');
+  }
 }
 
 function onNoticeAllTargetToggle(checked) {
@@ -2651,9 +2737,15 @@ function saveNotice(noticeId) {
   const content = (document.getElementById('ntcContentInp')?.value || '').trim();
   const startDate = (document.getElementById('ntcStartInp')?.value || '').trim();
   const endDate = (document.getElementById('ntcEndInp')?.value || '').trim();
-  const showToParent = !!document.getElementById('ntcParentChk')?.checked;
+  const showToParentChk = !!document.getElementById('ntcParentChk')?.checked;
   const popupAlert = !!document.getElementById('ntcPopupChk')?.checked;
   const sendPush = !!document.getElementById('ntcPushChk')?.checked;
+  const pinned = !!document.getElementById('ntcPinnedChk')?.checked;
+  const targetAudience = (() => {
+    const v = document.getElementById('ntcAudienceInp')?.value || 'all';
+    return (v === 'parent' || v === 'student') ? v : 'all';
+  })();
+  const showToParent = targetAudience === 'student' ? false : (targetAudience === 'parent' ? true : showToParentChk);
 
   if (!title) { showToast('공지 제목을 입력해 주세요'); return; }
   if (!startDate || !endDate) { showToast('게시 시작일과 종료일을 선택해 주세요'); return; }
@@ -2672,8 +2764,10 @@ function saveNotice(noticeId) {
     startDate,
     endDate,
     targetClassIds,
+    targetAudience,
     showToParent,
     popupAlert,
+    pinned,
     readBy: existing?.readBy || {},
     createdAt: existing?.createdAt || Date.now(),
     updatedAt: Date.now()
@@ -2682,13 +2776,15 @@ function saveNotice(noticeId) {
   logActivity(existing ? '공지 수정' : '공지 등록', title);
   closeModal();
   renderAll();
-  showToast(existing ? '공지를 수정했어요' : '공지를 올렸어요! 기간 동안 학생들에게 표시돼요');
+  showToast(existing ? '공지를 수정했어요' : '공지를 올렸어요! 기간 동안 대상 화면에 표시돼요');
   if (sendPush) sendNoticePush(obj, showToParent);
 }
 
 async function sendNoticePush(notice, includeParent) {
   try {
     showToast('🔔 기기 알림을 보내는 중...');
+    const aud = getNoticeAudience(notice);
+    const withParent = aud === 'student' ? false : (aud === 'parent' ? true : includeParent !== false);
     const res = await fetch(PUSH_FN_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'apikey': SB_KEY },
@@ -2696,7 +2792,8 @@ async function sendNoticePush(notice, includeParent) {
         title: notice.title || '',
         body: notice.content || '',
         targetClassIds: notice.targetClassIds || ['all'],
-        includeParent: includeParent !== false,
+        includeParent: withParent,
+        targetRole: aud === 'parent' ? 'parent' : (aud === 'student' ? 'student' : ''),
         url: location.origin + location.pathname
       })
     });
@@ -2766,29 +2863,34 @@ function deleteNotice(noticeId) {
   showToast('공지를 삭제했어요');
 }
 
-function openStudentNoticePopup(stuId, noticeIds) {
-  const active = getActiveNoticesForClass(getStudents().find(s => s.id === stuId)?.classId || '', false);
+function openStudentNoticePopup(stuId, noticeIds, asParent = false) {
+  const stu = getStudents().find(s => s.id === stuId);
+  const active = getActiveNoticesForClass(stu?.classId || '', !!asParent);
+  const readerKey = asParent ? `parent:${stuId}` : stuId;
   const list = noticeIds && noticeIds.length
     ? active.filter(n => noticeIds.includes(n.id))
-    : active.filter(n => !(n.readBy && n.readBy[stuId]));
+    : active.filter(n => !(n.readBy && n.readBy[readerKey]));
   if (!list.length) return;
   const idsJson = esc(JSON.stringify(list.map(n => n.id)));
   openModal(`
     <div class="modal-head">
-      <div class="modal-title">🔔 선생님 공지사항</div>
+      <div class="modal-title">${asParent ? '👨‍👩‍👧 학부모님께 드리는 공지' : '🔔 선생님 공지사항'}</div>
       <button class="btn btn-soft btn-sm" onclick="closeModal()">닫기</button>
     </div>
     <div style="display:flex; flex-direction:column; gap:10px; max-height:60vh; overflow-y:auto;">
       ${list.map(n => `
-        <div style="padding:12px 14px; border-radius:12px; background:#EFF6FF; border:1px solid #BFDBFE;">
-          <div style="font-weight:800; font-size:15px; color:#1E3A8A;">📢 ${esc(n.title)}</div>
+        <div style="padding:12px 14px; border-radius:12px; background:${asParent ? '#FDF2F8' : '#EFF6FF'}; border:1px solid ${asParent ? '#FBCFE8' : '#BFDBFE'};">
+          <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+            ${noticeAudienceBadgeHtml(n)}
+            <span style="font-weight:800; font-size:15px; color:${asParent ? '#9D174D' : '#1E3A8A'};">📢 ${esc(n.title)}</span>
+          </div>
           <div class="stu-meta" style="margin-top:3px;">게시 기간: ${formatKorDate(n.startDate)} ~ ${formatKorDate(n.endDate)}</div>
           ${n.content ? `<div style="margin-top:8px; font-size:13.5px; color:#1E293B; white-space:pre-line; line-height:1.5;">${esc(n.content)}</div>` : ''}
         </div>
       `).join('')}
     </div>
     <div style="margin-top:14px;">
-      <button class="btn btn-primary" style="width:100%;" onclick='markAllNoticesRead(${idsJson}, "${esc(stuId)}"); closeModal();'>확인했어요</button>
+      <button class="btn btn-primary" style="width:100%;" onclick='markAllNoticesRead(${idsJson}, "${esc(readerKey)}"); closeModal();'>확인했어요</button>
     </div>
   `);
 }
@@ -4492,6 +4594,107 @@ function onProgTextbookChange() {
   custom.style.display = sel.value === '__custom__' ? 'block' : 'none';
 }
 
+// ---------- 진도 단원 폴더(대단원) 이름 ----------
+// 단원명에서 대단원(폴더) 이름을 뽑는다. 예) '1단원-01-01 과학의 기본량' → '1단원'
+function getMajorUnitForUnit(unitStr) {
+  const s = String(unitStr || '').trim();
+  const m = s.match(/^(\d+\s*단원|[ⅠⅡⅢⅣⅤⅥⅦⅧⅨIVX]+\s*(?:단원|\.)?|\d+\s*장)/i);
+  if (m) return m[1].replace(/\s+/g, '');
+  return '기타 · 일반';
+}
+
+// 폴더 이름은 강사가 바꿔 둔 unitGroup 이 있으면 그걸 쓴다.
+function getProgUnitGroup(p) {
+  const custom = String((p && p.unitGroup) || '').trim();
+  return custom || getMajorUnitForUnit(p && p.unit);
+}
+
+let _progUnitFolders = [];
+let _unitRenameCtx = null;
+
+function getProgItemsForUnit(subject, unitName, classFilter) {
+  const target = String(unitName || '').trim();
+  return getProgressList().filter(p => {
+    if (classFilter && classFilter !== 'all' && p.classId !== classFilter) return false;
+    if (subject && subject !== '__all_flat__' && normalizeReviewSubject(p) !== subject) return false;
+    return getProgUnitGroup(p) === target;
+  });
+}
+
+// 바꾼 이름을 단원명 앞부분에도 그대로 반영한다(앞에 있던 '1단원'·'II' 표기를 새 이름으로).
+function replaceUnitNamePrefix(unit, oldName, newName) {
+  const s = String(unit || '');
+  const old = String(oldName || '').trim();
+  if (!s.trim()) return s;
+  if (old && s.trim().toLowerCase().startsWith(old.toLowerCase())) {
+    const idx = s.indexOf(old);
+    return s.slice(0, idx) + newName + s.slice(idx + old.length);
+  }
+  if (old === '기타 · 일반') return s;
+  const m = s.trim().match(/^(\d+\s*단원|[ⅠⅡⅢⅣⅤⅥⅦⅧⅨIVX]+\.?|\d+\s*장)/i);
+  if (m) {
+    const idx = s.indexOf(m[0]);
+    return s.slice(0, idx) + newName + s.slice(idx + m[0].length);
+  }
+  return s;
+}
+
+function openUnitRenameFolder(idx) {
+  const folder = _progUnitFolders[idx];
+  if (!folder) return;
+  const classFilter = state.progFilterClassId || 'all';
+  const items = getProgItemsForUnit(folder.subject, folder.name, classFilter);
+  _unitRenameCtx = { subject: folder.subject, oldName: folder.name, classFilter };
+  const subjectLabel = (folder.subject && folder.subject !== '__all_flat__') ? folder.subject : '전체 과목';
+  openModal(`
+    <div class="modal-head">
+      <div class="modal-title">✏️ 단원 폴더 이름 바꾸기</div>
+      <button class="btn btn-soft btn-sm" onclick="closeModal()">닫기</button>
+    </div>
+    <div class="stu-meta" style="margin-bottom:10px;">${esc(subjectLabel)} · 📁 ${esc(folder.name)} · 진도·영상 ${items.length}개 항목</div>
+    <div class="field">
+      <label>새 단원명</label>
+      <input class="input" id="unitRenameInp" value="${esc(folder.name)}" placeholder="예: 1단원 화학 반응">
+      <div class="stu-meta" style="margin-top:6px; line-height:1.5;">‘1단원’, ‘2단원’ 처럼 숫자로 쓰거나 원하는 이름으로 바꿀 수 있어요.</div>
+    </div>
+    <div class="stu-meta" style="margin:10px 0 0; line-height:1.5;">저장하면 이 폴더의 진도·복습영상 ${items.length}개 항목 단원명이 한꺼번에 바뀌고 모든 기기에 반영돼요.</div>
+    <div style="display:flex; gap:8px; margin-top:14px;">
+      <button class="btn btn-soft" style="flex:1;" onclick="closeModal()">취소</button>
+      <button class="btn btn-primary" style="flex:2;" onclick="saveUnitRename()">저장</button>
+    </div>
+  `);
+  const inp = document.getElementById('unitRenameInp');
+  if (inp) { inp.focus(); try { inp.select(); } catch (e) {} }
+}
+
+function saveUnitRename() {
+  const ctx = _unitRenameCtx;
+  if (!ctx) return;
+  const newName = (document.getElementById('unitRenameInp')?.value || '').trim().replace(/\s+/g, ' ');
+  if (!newName) { showToast('새 단원명을 입력해 주세요'); return; }
+  if (newName === ctx.oldName) { closeModal(); return; }
+  const items = getProgItemsForUnit(ctx.subject, ctx.oldName, ctx.classFilter);
+  if (!items.length) { showToast('바꿀 진도·영상 항목이 없어요'); closeModal(); return; }
+  let changed = 0;
+  items.forEach(p => {
+    const raw = localStorage.getItem(`prog:${p.id}`);
+    if (!raw) return;
+    let obj = null;
+    try { obj = JSON.parse(raw); } catch (e) { return; }
+    if (!obj) return;
+    obj.unit = replaceUnitNamePrefix(obj.unit, ctx.oldName, newName);
+    obj.unitGroup = newName;
+    obj.updatedAt = Date.now();
+    lsSet(`prog:${p.id}`, obj);
+    changed++;
+  });
+  logActivity('단원명 수정', `${ctx.oldName} → ${newName} · ${changed}개`);
+  _unitRenameCtx = null;
+  closeModal();
+  renderAll();
+  showToast(`단원 폴더 이름을 바꿨어요 · ${changed}개 항목`);
+}
+
 function renderProgressTab() {
   const classes = getClasses();
 
@@ -4587,13 +4790,6 @@ function renderProgressTab() {
     </div>
   ` : '';
 
-  const getMajorUnit = (unitStr) => {
-    const s = String(unitStr || '').trim();
-    const m = s.match(/^(\d+\s*단원|[ⅠⅡⅢⅣⅤIVX]+\s*(?:단원|\.)|\d+\s*장)/i);
-    if (m) return m[1].replace(/\s+/g, '');
-    return '기타 · 일반';
-  };
-
   const renderCompactVideoBtns = (rawUrl) => {
     const links = parseVideoLinks(rawUrl);
     if (!links.length) return '';
@@ -4653,17 +4849,22 @@ function renderProgressTab() {
 
   const unitBuckets = new Map();
   grouped.forEach(g => {
-    const mu = getMajorUnit(g.rep.unit);
+    const mu = getProgUnitGroup(g.rep);
     if (!unitBuckets.has(mu)) unitBuckets.set(mu, []);
     unitBuckets.get(mu).push(g);
   });
   const unitEntries = [...unitBuckets.entries()];
+  // 폴더 ✏️ 버튼이 참조하는 목록 (이름을 onclick 문자열에 직접 넣지 않기 위해 인덱스로 넘긴다)
+  _progUnitFolders = unitEntries.map(([mu]) => ({ name: mu, subject: state.progFilterSubject }));
 
   timelineEl.innerHTML = backBarHtml + unitEntries.map(([mu, items], idx) => `
     <details style="margin-bottom:10px; background:#F8FAFC; border:1px solid var(--border); border-radius:14px; padding:8px 10px;" ${unitEntries.length === 1 || idx === 0 ? 'open' : ''}>
-      <summary style="cursor:pointer; font-size:14px; font-weight:800; color:var(--text); list-style:none; display:flex; align-items:center; justify-content:space-between; padding:2px 2px 4px;">
-        <span>📁 ${esc(mu)}</span>
-        <span class="badge badge-primary">${items.length}개 ▾</span>
+      <summary style="cursor:pointer; font-size:14px; font-weight:800; color:var(--text); list-style:none; display:flex; align-items:center; justify-content:space-between; gap:6px; padding:2px 2px 4px;">
+        <span style="min-width:0; overflow:hidden; text-overflow:ellipsis;">📁 ${esc(mu)}</span>
+        <span style="display:flex; align-items:center; gap:5px; flex-shrink:0;">
+          <button type="button" class="btn btn-soft btn-sm" title="단원 폴더 이름 바꾸기" style="padding:3px 8px; font-size:11.5px;" onclick="event.preventDefault(); event.stopPropagation(); openUnitRenameFolder(${idx});">✏️</button>
+          <span class="badge badge-primary">${items.length}개 ▾</span>
+        </span>
       </summary>
       <div style="margin-top:6px;">
         ${items.map(renderSlimProgressCard).join('')}
@@ -4715,7 +4916,7 @@ function saveProgress() {
   const customVal = (document.getElementById('progSubjectCustom')?.value || '').trim();
   const subject = tbVal === '__custom__' ? customVal : tbVal;
   const pages = document.getElementById('progPages').value.trim();
-  const unit = document.getElementById('progUnit').value.trim();
+  const unit = mergeUnitNumber(document.getElementById('progUnit').value, 'prog');
   const memo = document.getElementById('progMemo').value.trim();
   const videoUrl = document.getElementById('progVideoUrl').value.trim();
 
@@ -4989,6 +5190,10 @@ function openProgressEditModal(id) {
     </div>
     <div class="field">
       <label>단원명</label>
+      ${unitNumberSelectsHtml('mEditProg')}
+      <div style="display:flex; gap:5px; margin-bottom:6px;">
+        <button type="button" class="btn btn-soft btn-sm" style="flex:1; padding:7px 6px; font-size:12px;" onclick="applyUnitNumberToInput('mEditProg', 'mEditProgUnit')">⬇ 단원명 앞에 넣기</button>
+      </div>
       <input type="text" class="input" id="mEditProgUnit" value="${esc(p.unit || '')}">
     </div>
     <div class="field">
@@ -5005,6 +5210,7 @@ function openProgressEditModal(id) {
     </label>
     <button class="btn btn-primary btn-block" onclick="saveProgressEdit('${esc(id)}')" style="margin-top:10px;">수정 저장하기</button>
   `);
+  setUnitNumberSelects('mEditProg', unitNumberFromText(p.unit));
 }
 
 function saveProgressEdit(id) {
@@ -5014,7 +5220,7 @@ function saveProgressEdit(id) {
   const selectedClassIds = [...document.querySelectorAll('input[name="mEditProgClassMulti"]:checked')].map(el => el.value).filter(Boolean);
   const tb = document.getElementById('mEditProgTb').value;
   const custom = (document.getElementById('mEditProgSubCustom')?.value || '').trim();
-  const unit = document.getElementById('mEditProgUnit').value.trim();
+  const unit = mergeUnitNumber(document.getElementById('mEditProgUnit').value, 'mEditProg');
   if (!selectedClassIds.length || !unit) {
     showToast('반을 1개 이상 선택하고 단원명을 입력해 주세요');
     return;
@@ -7030,7 +7236,12 @@ function renderParentHome(stu) {
           <div class="list-row" style="background:#fff;">
             <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:8px;">
               <div style="min-width:0; flex:1;">
-                <div style="font-weight:800; font-size:14px;">${esc(n.title)}</div>
+                <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                  ${!isRead ? '<span class="badge badge-red">NEW</span>' : ''}
+                  ${noticeAudienceBadgeHtml(n)}
+                  ${n.pinned ? '<span class="badge badge-amber">📌</span>' : ''}
+                  <span style="font-weight:800; font-size:14px;">${esc(n.title)}</span>
+                </div>
                 ${n.content ? `<div style="font-size:13px; color:var(--text-main); margin-top:5px; white-space:pre-line; line-height:1.45;">${esc(n.content)}</div>` : ''}
                 <div class="stu-meta" style="margin-top:4px;">${formatKorDate(n.endDate)}까지 안내</div>
               </div>
@@ -7161,6 +7372,21 @@ function renderParentHome(stu) {
       ${parentQs.length ? parentQs.map(q => renderQuestionCard(q, stuMap, clsMap, false)).join('') : '<div class="empty-state" style="padding:12px;">아직 남기신 질문이 없어요.</div>'}
     </div>
   `;
+
+  // 학부모 첫 로그인(또는 미확인 공지가 있을 때) 공지를 팝업으로 바로 보여 준다.
+  const popupNotices = activeParentNotices.filter(n => !(n.readBy && n.readBy[`parent:${stu.id}`]) && n.popupAlert !== false);
+  if (popupNotices.length) {
+    const popupKey = `parent:${stu.id}:${popupNotices.map(n => n.id).join(',')}`;
+    const modalOpen = document.getElementById('modalBackdrop')?.classList.contains('open');
+    if (state._shownNoticePopupKey !== popupKey && !modalOpen) {
+      state._shownNoticePopupKey = popupKey;
+      setTimeout(() => {
+        if (!document.getElementById('modalBackdrop')?.classList.contains('open')) {
+          openStudentNoticePopup(stu.id, popupNotices.map(n => n.id), true);
+        }
+      }, 150);
+    }
+  }
 }
 
 function switchParentStudent(studentId) {
@@ -7843,7 +8069,12 @@ function openNewProgressModal() {
     </div>
     <div class="field">
       <label>단원명</label>
-      <input type="text" class="input" id="progUnit" placeholder="예: Ⅱ. 물질과 규칙성 - 화학 결합">
+      ${unitNumberSelectsHtml('prog')}
+      <div style="display:flex; gap:5px; margin-bottom:6px;">
+        <button type="button" class="btn btn-soft btn-sm" style="flex:1; padding:7px 6px; font-size:12px;" onclick="applyUnitNumberToInput('prog', 'progUnit')">⬇ 단원명 앞에 넣기</button>
+      </div>
+      <input type="text" class="input" id="progUnit" placeholder="예: 1단원-02-01 화학 결합">
+      <div class="stu-meta" style="margin-top:5px; font-size:11px; line-height:1.45;">대단원·중단원·소단원을 고르면 <strong>1단원-02-01</strong> 처럼 앞에 붙어요.</div>
     </div>
     <div class="field">
       <label>수업 내용 메모</label>
@@ -8331,72 +8562,72 @@ function openImageViewer(src) {
 const DEFAULT_CURRICULUMS = {
   c1: [
     // 통합과학1 (1~12주차)
-    { id: 'c1_1_1', section: '통합과학1', week: '1주차', subject: '통합과학1', title: 'I-01-01 과학의 기본량 / I-01-02 측정 표준과 정보', note: '', done: false },
-    { id: 'c1_1_2', section: '통합과학1', week: '2주차', subject: '통합과학1', title: 'II-01-01 우주 초기 원소의 생성', note: '', done: false },
-    { id: 'c1_1_3', section: '통합과학1', week: '3주차', subject: '통합과학1', title: 'II-01-02 지구와 생명체를 구성하는 원소의 생성', note: '', done: false },
-    { id: 'c1_1_4', section: '통합과학1', week: '4주차', subject: '통합과학1', title: 'II-02-01 원소의 주기성 / II-02-02 화학 결합과 물질의 성질', note: '', done: false },
-    { id: 'c1_1_5', section: '통합과학1', week: '5주차', subject: '통합과학1', title: 'II-02-03 지각과 생명체 구성 물질의 규칙성(1) / II-02-04 지각과 생명체 구성 물질의 규칙성(2)', note: '', done: false },
-    { id: 'c1_1_6', section: '통합과학1', week: '6주차', subject: '통합과학1', title: 'II-02-05 물질의 전기적 성질 / III-01-01 지구시스템의 구성과 상호작용', note: '', done: false },
-    { id: 'c1_1_7', section: '통합과학1', week: '7주차', subject: '통합과학1', title: 'III-01-02 지권의 변화와 영향', note: '', done: false },
-    { id: 'c1_1_8', section: '통합과학1', week: '8주차', subject: '통합과학1', title: 'III-02-01 중력을 받는 물체의 운동 / III-02-02 운동과 충돌', note: '', done: false },
-    { id: 'c1_1_9', section: '통합과학1', week: '9주차', subject: '통합과학1', title: 'III-03-01 생명 시스템의 기본 단위', note: '', done: false },
-    { id: 'c1_1_10', section: '통합과학1', week: '10주차', subject: '통합과학1', title: 'III-03-02 생명 시스템에서의 화학 반응 / III-03-03 생명 시스템에서 정보의 흐름', note: '', done: false },
+    { id: 'c1_1_1', section: '통합과학1', week: '1주차', subject: '통합과학1', title: '1단원-01-01 과학의 기본량 / 1단원-01-02 측정 표준과 정보', note: '', done: false },
+    { id: 'c1_1_2', section: '통합과학1', week: '2주차', subject: '통합과학1', title: '2단원-01-01 우주 초기 원소의 생성', note: '', done: false },
+    { id: 'c1_1_3', section: '통합과학1', week: '3주차', subject: '통합과학1', title: '2단원-01-02 지구와 생명체를 구성하는 원소의 생성', note: '', done: false },
+    { id: 'c1_1_4', section: '통합과학1', week: '4주차', subject: '통합과학1', title: '2단원-02-01 원소의 주기성 / 2단원-02-02 화학 결합과 물질의 성질', note: '', done: false },
+    { id: 'c1_1_5', section: '통합과학1', week: '5주차', subject: '통합과학1', title: '2단원-02-03 지각과 생명체 구성 물질의 규칙성(1) / 2단원-02-04 지각과 생명체 구성 물질의 규칙성(2)', note: '', done: false },
+    { id: 'c1_1_6', section: '통합과학1', week: '6주차', subject: '통합과학1', title: '2단원-02-05 물질의 전기적 성질 / 3단원-01-01 지구시스템의 구성과 상호작용', note: '', done: false },
+    { id: 'c1_1_7', section: '통합과학1', week: '7주차', subject: '통합과학1', title: '3단원-01-02 지권의 변화와 영향', note: '', done: false },
+    { id: 'c1_1_8', section: '통합과학1', week: '8주차', subject: '통합과학1', title: '3단원-02-01 중력을 받는 물체의 운동 / 3단원-02-02 운동과 충돌', note: '', done: false },
+    { id: 'c1_1_9', section: '통합과학1', week: '9주차', subject: '통합과학1', title: '3단원-03-01 생명 시스템의 기본 단위', note: '', done: false },
+    { id: 'c1_1_10', section: '통합과학1', week: '10주차', subject: '통합과학1', title: '3단원-03-02 생명 시스템에서의 화학 반응 / 3단원-03-03 생명 시스템에서 정보의 흐름', note: '', done: false },
     { id: 'c1_1_11', section: '통합과학1', week: '11주차', subject: '통합과학1', title: '마지막 평가', note: '', done: false },
     { id: 'c1_1_12', section: '통합과학1', week: '12주차', subject: '통합과학1', title: '마지막 평가', note: '', done: false },
     // 통합과학2 (1~12주차)
-    { id: 'c1_2_1', section: '통합과학2', week: '1주차', subject: '통합과학2', title: 'I-01-01 지구 환경 변화(기출픽 1~2) / I-01-02 진화와 생물다양성(기출픽 3)', note: '', done: false },
-    { id: 'c1_2_2', section: '통합과학2', week: '2주차', subject: '통합과학2', title: 'I-02-01 산화와 환원(기출픽 4~5)', note: '', done: false },
-    { id: 'c1_2_3', section: '통합과학2', week: '3주차', subject: '통합과학2', title: 'I-02-02 산, 염기와 중화 반응(기출픽 6~7)', note: '두정고', done: false },
-    { id: 'c1_2_4', section: '통합과학2', week: '4주차', subject: '통합과학2', title: 'I-02-03 물질 변화에서의 에너지 출입(기출픽 8)', note: '', done: false },
-    { id: 'c1_2_5', section: '통합과학2', week: '5주차', subject: '통합과학2', title: 'II-01-01 생물과 환경(기출픽 9) / II-01-02 생태계평형(기출픽 10)', note: '', done: false },
-    { id: 'c1_2_6', section: '통합과학2', week: '6주차', subject: '통합과학2', title: 'II-01-03 지구 환경 변화와 인간 생활(기출픽 11~12)', note: '', done: false },
-    { id: 'c1_2_7', section: '통합과학2', week: '7주차', subject: '통합과학2', title: 'II-02-01 태양 에너지의 생성과 전환(기출픽 13)', note: '', done: false },
-    { id: 'c1_2_8', section: '통합과학2', week: '8주차', subject: '통합과학2', title: 'II-02-02 발전과 에너지원(기출픽 14) / II-02-03 에너지 효율과 신재생 에너지(기출픽 15)', note: '', done: false },
-    { id: 'c1_2_9', section: '통합과학2', week: '9주차', subject: '통합과학2', title: 'III-01-01 과학 기술의 활용(기출픽 16) / III-01-02 과학 기술의 발전과 쟁점(기출픽 17)', note: '', done: false },
+    { id: 'c1_2_1', section: '통합과학2', week: '1주차', subject: '통합과학2', title: '1단원-01-01 지구 환경 변화(기출픽 1~2) / 1단원-01-02 진화와 생물다양성(기출픽 3)', note: '', done: false },
+    { id: 'c1_2_2', section: '통합과학2', week: '2주차', subject: '통합과학2', title: '1단원-02-01 산화와 환원(기출픽 4~5)', note: '', done: false },
+    { id: 'c1_2_3', section: '통합과학2', week: '3주차', subject: '통합과학2', title: '1단원-02-02 산, 염기와 중화 반응(기출픽 6~7)', note: '두정고', done: false },
+    { id: 'c1_2_4', section: '통합과학2', week: '4주차', subject: '통합과학2', title: '1단원-02-03 물질 변화에서의 에너지 출입(기출픽 8)', note: '', done: false },
+    { id: 'c1_2_5', section: '통합과학2', week: '5주차', subject: '통합과학2', title: '2단원-01-01 생물과 환경(기출픽 9) / 2단원-01-02 생태계평형(기출픽 10)', note: '', done: false },
+    { id: 'c1_2_6', section: '통합과학2', week: '6주차', subject: '통합과학2', title: '2단원-01-03 지구 환경 변화와 인간 생활(기출픽 11~12)', note: '', done: false },
+    { id: 'c1_2_7', section: '통합과학2', week: '7주차', subject: '통합과학2', title: '2단원-02-01 태양 에너지의 생성과 전환(기출픽 13)', note: '', done: false },
+    { id: 'c1_2_8', section: '통합과학2', week: '8주차', subject: '통합과학2', title: '2단원-02-02 발전과 에너지원(기출픽 14) / 2단원-02-03 에너지 효율과 신재생 에너지(기출픽 15)', note: '', done: false },
+    { id: 'c1_2_9', section: '통합과학2', week: '9주차', subject: '통합과학2', title: '3단원-01-01 과학 기술의 활용(기출픽 16) / 3단원-01-02 과학 기술의 발전과 쟁점(기출픽 17)', note: '', done: false },
     { id: 'c1_2_10', section: '통합과학2', week: '10주차', subject: '통합과학2', title: '마지막 평가', note: '', done: false },
     { id: 'c1_2_11', section: '통합과학2', week: '11주차', subject: '통합과학2', title: '마지막 평가', note: '', done: false },
     { id: 'c1_2_12', section: '통합과학2', week: '12주차', subject: '통합과학2', title: '마지막 평가', note: '', done: false }
   ],
   c2: [
     // 1주차
-    { id: 'c2_1_p', section: '물리', week: '1주차', subject: '1교시 · 물리', title: 'I-01-01 평형과 안정성', note: '', done: false },
-    { id: 'c2_1_c', section: '화학', week: '1주차', subject: '2교시 · 화학', title: 'I-01-01 화학과 우리 생활 / I-02-01 몰', note: '', done: false },
-    { id: 'c2_1_b', section: '생명과학', week: '1주차', subject: '3교시 · 생명', title: 'I-01-01 생물의 특성 / I-01-02 생명과학의 특성과 생명 시스템의 구성', note: '', done: false },
+    { id: 'c2_1_p', section: '물리', week: '1주차', subject: '1교시 · 물리', title: '1단원-01-01 평형과 안정성', note: '', done: false },
+    { id: 'c2_1_c', section: '화학', week: '1주차', subject: '2교시 · 화학', title: '1단원-01-01 화학과 우리 생활 / 1단원-02-01 몰', note: '', done: false },
+    { id: 'c2_1_b', section: '생명과학', week: '1주차', subject: '3교시 · 생명', title: '1단원-01-01 생물의 특성 / 1단원-01-02 생명과학의 특성과 생명 시스템의 구성', note: '', done: false },
     // 2주차
-    { id: 'c2_2_p', section: '물리', week: '2주차', subject: '1교시 · 물리', title: 'I-01-02 가속도 법칙\nI-01-03 등가속도 운동', note: '', done: false },
-    { id: 'c2_2_c', section: '화학', week: '2주차', subject: '2교시 · 화학', title: 'I-02-02 화학 반응식\nII-01-01 화학 결합의 전기적 성질', note: '', done: false },
-    { id: 'c2_2_b', section: '생명과학', week: '2주차', subject: '3교시 · 생명', title: 'I-02-01 물질대사와 에너지\nI-02-02 기관계의 통합적 작용', note: '', done: false },
+    { id: 'c2_2_p', section: '물리', week: '2주차', subject: '1교시 · 물리', title: '1단원-01-02 가속도 법칙\nI-01-03 등가속도 운동', note: '', done: false },
+    { id: 'c2_2_c', section: '화학', week: '2주차', subject: '2교시 · 화학', title: '1단원-02-02 화학 반응식\nII-01-01 화학 결합의 전기적 성질', note: '', done: false },
+    { id: 'c2_2_b', section: '생명과학', week: '2주차', subject: '3교시 · 생명', title: '1단원-02-01 물질대사와 에너지\nI-02-02 기관계의 통합적 작용', note: '', done: false },
     // 3주차
-    { id: 'c2_3_p', section: '물리', week: '3주차', subject: '1교시 · 물리', title: 'I-01-04 작용 반작용과 운동량 보존', note: '', done: false },
-    { id: 'c2_3_c', section: '화학', week: '3주차', subject: '2교시 · 화학', title: 'II-01-02 결합의 극성\nII-02-01 분자의 구조', note: '', done: false },
-    { id: 'c2_3_b', section: '생명과학', week: '3주차', subject: '3교시 · 생명', title: 'I-02-03 물질대사와 건강\nI-03-01 생태계의 구조와 기능', note: '', done: false },
+    { id: 'c2_3_p', section: '물리', week: '3주차', subject: '1교시 · 물리', title: '1단원-01-04 작용 반작용과 운동량 보존', note: '', done: false },
+    { id: 'c2_3_c', section: '화학', week: '3주차', subject: '2교시 · 화학', title: '2단원-01-02 결합의 극성\nII-02-01 분자의 구조', note: '', done: false },
+    { id: 'c2_3_b', section: '생명과학', week: '3주차', subject: '3교시 · 생명', title: '1단원-02-03 물질대사와 건강\nI-03-01 생태계의 구조와 기능', note: '', done: false },
     // 4주차
-    { id: 'c2_4_p', section: '물리', week: '4주차', subject: '1교시 · 물리', title: 'I-02-01 역학적 에너지 보존', note: '', done: false },
-    { id: 'c2_4_c', section: '화학', week: '4주차', subject: '2교시 · 화학', title: 'II-02-01 분자의 구조\nII-02-02 분자의 극성과 물질의 성질', note: '', done: false },
-    { id: 'c2_4_b', section: '생명과학', week: '4주차', subject: '3교시 · 생명', title: 'I-03-02 개체군\nI-03-03 군집', note: '', done: false },
+    { id: 'c2_4_p', section: '물리', week: '4주차', subject: '1교시 · 물리', title: '1단원-02-01 역학적 에너지 보존', note: '', done: false },
+    { id: 'c2_4_c', section: '화학', week: '4주차', subject: '2교시 · 화학', title: '2단원-02-01 분자의 구조\nII-02-02 분자의 극성과 물질의 성질', note: '', done: false },
+    { id: 'c2_4_b', section: '생명과학', week: '4주차', subject: '3교시 · 생명', title: '1단원-03-02 개체군\nI-03-03 군집', note: '', done: false },
     // 5주차
-    { id: 'c2_5_p', section: '물리', week: '5주차', subject: '1교시 · 물리', title: 'I-02-02 열과 에너지\nI-02-03 열효율', note: '', done: false },
-    { id: 'c2_5_c', section: '화학', week: '5주차', subject: '2교시 · 화학', title: 'III-01-01 화학평형\nIII-01-02 평형 상수와 반응의 진행 방향', note: '', done: false },
-    { id: 'c2_5_b', section: '생명과학', week: '5주차', subject: '3교시 · 생명', title: 'II-01-01 신경자극전도와 시냅스전달\nII-01-02 신경계의 구조와 기능', note: '', done: false },
+    { id: 'c2_5_p', section: '물리', week: '5주차', subject: '1교시 · 물리', title: '1단원-02-02 열과 에너지\nI-02-03 열효율', note: '', done: false },
+    { id: 'c2_5_c', section: '화학', week: '5주차', subject: '2교시 · 화학', title: '3단원-01-01 화학평형\nIII-01-02 평형 상수와 반응의 진행 방향', note: '', done: false },
+    { id: 'c2_5_b', section: '생명과학', week: '5주차', subject: '3교시 · 생명', title: '2단원-01-01 신경자극전도와 시냅스전달\nII-01-02 신경계의 구조와 기능', note: '', done: false },
     // 6주차
-    { id: 'c2_6_p', section: '물리', week: '6주차', subject: '1교시 · 물리', title: 'II-01-01 전기장과 전위차\nII-01-02 저항의 연결과 소비 전력', note: '', done: false },
-    { id: 'c2_6_c', section: '화학', week: '6주차', subject: '2교시 · 화학', title: 'III-02-01 화학 평형 이동\nIV-01-01 몰농도', note: '', done: false },
-    { id: 'c2_6_b', section: '생명과학', week: '6주차', subject: '3교시 · 생명', title: 'II-01-03 항상성 유지\nII-02-01 병원체와 방어작용', note: '', done: false },
+    { id: 'c2_6_p', section: '물리', week: '6주차', subject: '1교시 · 물리', title: '2단원-01-01 전기장과 전위차\nII-01-02 저항의 연결과 소비 전력', note: '', done: false },
+    { id: 'c2_6_c', section: '화학', week: '6주차', subject: '2교시 · 화학', title: '3단원-02-01 화학 평형 이동\nIV-01-01 몰농도', note: '', done: false },
+    { id: 'c2_6_b', section: '생명과학', week: '6주차', subject: '3교시 · 생명', title: '2단원-01-03 항상성 유지\nII-02-01 병원체와 방어작용', note: '', done: false },
     // 7주차
-    { id: 'c2_7_p', section: '물리', week: '7주차', subject: '1교시 · 물리', title: 'II-01-03 축전기', note: '', done: false },
-    { id: 'c2_7_c', section: '화학', week: '7주차', subject: '2교시 · 화학', title: 'IV-01-02 물의 자동 이온화와 pH', note: '', done: false },
-    { id: 'c2_7_b', section: '생명과학', week: '7주차', subject: '3교시 · 생명', title: 'II-02-02 항원항체반응과 백신\nIII-01-01 염색체와 유전자', note: '', done: false },
+    { id: 'c2_7_p', section: '물리', week: '7주차', subject: '1교시 · 물리', title: '2단원-01-03 축전기', note: '', done: false },
+    { id: 'c2_7_c', section: '화학', week: '7주차', subject: '2교시 · 화학', title: '4단원-01-02 물의 자동 이온화와 pH', note: '', done: false },
+    { id: 'c2_7_b', section: '생명과학', week: '7주차', subject: '3교시 · 생명', title: '2단원-02-02 항원항체반응과 백신\nIII-01-01 염색체와 유전자', note: '', done: false },
     // 8주차
-    { id: 'c2_8_p', section: '물리', week: '8주차', subject: '1교시 · 물리', title: 'II-02-01 물질의 자성\nII-02-02 전류의 자기 작용', note: '', done: false },
-    { id: 'c2_8_c', section: '화학', week: '8주차', subject: '2교시 · 화학', title: 'IV-01-02 물의 자동 이온화와 pH\nIV-02-01 중화 반응', note: '', done: false },
-    { id: 'c2_8_b', section: '생명과학', week: '8주차', subject: '3교시 · 생명', title: 'III-01-02 생식세포의 형성과 유전적 다양성\nIII-02-01 생물의 진화', note: '', done: false },
+    { id: 'c2_8_p', section: '물리', week: '8주차', subject: '1교시 · 물리', title: '2단원-02-01 물질의 자성\nII-02-02 전류의 자기 작용', note: '', done: false },
+    { id: 'c2_8_c', section: '화학', week: '8주차', subject: '2교시 · 화학', title: '4단원-01-02 물의 자동 이온화와 pH\nIV-02-01 중화 반응', note: '', done: false },
+    { id: 'c2_8_b', section: '생명과학', week: '8주차', subject: '3교시 · 생명', title: '3단원-01-02 생식세포의 형성과 유전적 다양성\nIII-02-01 생물의 진화', note: '', done: false },
     // 9주차
-    { id: 'c2_9_p', section: '물리', week: '9주차', subject: '1교시 · 물리', title: 'II-02-03 전자기 유도\nIII-01-01 빛의 중첩과 간섭', note: '', done: false },
-    { id: 'c2_9_c', section: '화학', week: '9주차', subject: '2교시 · 화학', title: 'IV-02-01 중화 반응\nIV-02-02 중화 적정', note: '', done: false },
-    { id: 'c2_9_b', section: '생명과학', week: '9주차', subject: '3교시 · 생명', title: 'III-02-02 생물의 분류체계\nIII-02-03 식물과 동물의 분류', note: '', done: false },
+    { id: 'c2_9_p', section: '물리', week: '9주차', subject: '1교시 · 물리', title: '2단원-02-03 전자기 유도\nIII-01-01 빛의 중첩과 간섭', note: '', done: false },
+    { id: 'c2_9_c', section: '화학', week: '9주차', subject: '2교시 · 화학', title: '4단원-02-01 중화 반응\nIV-02-02 중화 적정', note: '', done: false },
+    { id: 'c2_9_b', section: '생명과학', week: '9주차', subject: '3교시 · 생명', title: '3단원-02-02 생물의 분류체계\nIII-02-03 식물과 동물의 분류', note: '', done: false },
     // 10~12주차
-    { id: 'c2_10_p', section: '물리', week: '10주차', subject: '물리', title: 'III-01-02 빛의 굴절\nIII-01-03 빛의 이중성\nIII-01-04 물질의 이중성', note: '', done: false },
-    { id: 'c2_11_p', section: '물리', week: '11주차', subject: '물리', title: 'III-02-01 에너지 준위\nIII-02-02 에너지띠와 반도체\nIII-02-03 특수 상대성 이론', note: '', done: false },
+    { id: 'c2_10_p', section: '물리', week: '10주차', subject: '물리', title: '3단원-01-02 빛의 굴절\nIII-01-03 빛의 이중성\nIII-01-04 물질의 이중성', note: '', done: false },
+    { id: 'c2_11_p', section: '물리', week: '11주차', subject: '물리', title: '3단원-02-01 에너지 준위\nIII-02-02 에너지띠와 반도체\nIII-02-03 특수 상대성 이론', note: '', done: false },
     { id: 'c2_12_p', section: '물리', week: '12주차', subject: '물리', title: '마지막 평가', note: '', done: false },
     { id: 'c2_10_c', section: '화학', week: '10주차', subject: '화학', title: '화학 전단원 핵심 정리 및 문제풀이', note: '', done: false },
     { id: 'c2_11_c', section: '화학', week: '11주차', subject: '화학', title: '마지막 평가', note: '', done: false },
@@ -8407,54 +8638,54 @@ const DEFAULT_CURRICULUMS = {
   ],
   c3: [
     // 물질과 에너지(화학) - 12주
-    { id: 'c3_me_1', section: '물질과 에너지(화학)', week: '1주차', subject: '물질과 에너지', title: 'I-01 기체\nI-01-01 기체의 성질\nI-01-02 혼합 기체', note: '', done: false },
-    { id: 'c3_me_2', section: '물질과 에너지(화학)', week: '2주차', subject: '물질과 에너지', title: 'I-02 액체와 고체\nI-02-01 액체\nI-02-02 고체', note: '', done: false },
-    { id: 'c3_me_3', section: '물질과 에너지(화학)', week: '3주차', subject: '물질과 에너지', title: 'II-01 물의 성질\nII-01-01 물의 성질', note: '', done: false },
-    { id: 'c3_me_4', section: '물질과 에너지(화학)', week: '4주차', subject: '물질과 에너지', title: 'II-02 용액의 성질\nII-02-01 용액의 성질', note: '', done: false },
-    { id: 'c3_me_5', section: '물질과 에너지(화학)', week: '5주차', subject: '물질과 에너지', title: 'III-01 화학 반응과 엔탈피\nIII-01-01 엔탈피와 열화학 반응식', note: '', done: false },
-    { id: 'c3_me_6', section: '물질과 에너지(화학)', week: '6주차', subject: '물질과 에너지', title: 'III-01 화학 반응과 엔탈피\nIII-01-02 헤스 법칙', note: '', done: false },
-    { id: 'c3_me_7', section: '물질과 에너지(화학)', week: '7주차', subject: '물질과 에너지', title: 'III-02 화학 변화의 자발성\nIII-02-01 화학 변화의 자발성', note: '', done: false },
-    { id: 'c3_me_8', section: '물질과 에너지(화학)', week: '8주차', subject: '물질과 에너지', title: 'IV-01 화학 반응 속도\nIV-01-01 화학 반응 속도\nIV-01-02 유효 충돌과 활성화 에너지', note: '', done: false },
-    { id: 'c3_me_9', section: '물질과 에너지(화학)', week: '9주차', subject: '물질과 에너지', title: 'IV-02 반응 속도에 영향을 주는 요인\nIV-02-01 반응 속도에 영향을 주는 요인', note: '', done: false },
+    { id: 'c3_me_1', section: '물질과 에너지(화학)', week: '1주차', subject: '물질과 에너지', title: '1단원-01 기체\nI-01-01 기체의 성질\nI-01-02 혼합 기체', note: '', done: false },
+    { id: 'c3_me_2', section: '물질과 에너지(화학)', week: '2주차', subject: '물질과 에너지', title: '1단원-02 액체와 고체\nI-02-01 액체\nI-02-02 고체', note: '', done: false },
+    { id: 'c3_me_3', section: '물질과 에너지(화학)', week: '3주차', subject: '물질과 에너지', title: '2단원-01 물의 성질\nII-01-01 물의 성질', note: '', done: false },
+    { id: 'c3_me_4', section: '물질과 에너지(화학)', week: '4주차', subject: '물질과 에너지', title: '2단원-02 용액의 성질\nII-02-01 용액의 성질', note: '', done: false },
+    { id: 'c3_me_5', section: '물질과 에너지(화학)', week: '5주차', subject: '물질과 에너지', title: '3단원-01 화학 반응과 엔탈피\nIII-01-01 엔탈피와 열화학 반응식', note: '', done: false },
+    { id: 'c3_me_6', section: '물질과 에너지(화학)', week: '6주차', subject: '물질과 에너지', title: '3단원-01 화학 반응과 엔탈피\nIII-01-02 헤스 법칙', note: '', done: false },
+    { id: 'c3_me_7', section: '물질과 에너지(화학)', week: '7주차', subject: '물질과 에너지', title: '3단원-02 화학 변화의 자발성\nIII-02-01 화학 변화의 자발성', note: '', done: false },
+    { id: 'c3_me_8', section: '물질과 에너지(화학)', week: '8주차', subject: '물질과 에너지', title: '4단원-01 화학 반응 속도\nIV-01-01 화학 반응 속도\nIV-01-02 유효 충돌과 활성화 에너지', note: '', done: false },
+    { id: 'c3_me_9', section: '물질과 에너지(화학)', week: '9주차', subject: '물질과 에너지', title: '4단원-02 반응 속도에 영향을 주는 요인\nIV-02-01 반응 속도에 영향을 주는 요인', note: '', done: false },
     { id: 'c3_me_10', section: '물질과 에너지(화학)', week: '10주차', subject: '물질과 에너지', title: '전단원 종합 정리 및 문제풀이', note: '', done: false },
     { id: 'c3_me_11', section: '물질과 에너지(화학)', week: '11주차', subject: '물질과 에너지', title: '마지막 평가', note: '', done: false },
     { id: 'c3_me_12', section: '물질과 에너지(화학)', week: '12주차', subject: '물질과 에너지', title: '마지막 평가', note: '', done: false },
     // 화학반응의 세계(화학) - 12주
-    { id: 'c3_cr_1', section: '화학반응의 세계(화학)', week: '1주차', subject: '화학반응의 세계', title: 'I-01 산과 염기의 성질\nI-01-01 산과 염기의 성질', note: '', done: false },
-    { id: 'c3_cr_2', section: '화학반응의 세계(화학)', week: '2주차', subject: '화학반응의 세계', title: 'I-02 중화 적정과 염의 가수 분해\nI-02-01 중화 적정', note: '', done: false },
-    { id: 'c3_cr_3', section: '화학반응의 세계(화학)', week: '3주차', subject: '화학반응의 세계', title: 'I-02 중화 적정과 염의 가수 분해\nI-02-02 염의 가수 분해와 완충 작용', note: '', done: false },
-    { id: 'c3_cr_4', section: '화학반응의 세계(화학)', week: '4주차', subject: '화학반응의 세계', title: 'II-01 산화와 환원\nII-01-01 산화와 환원', note: '', done: false },
-    { id: 'c3_cr_5', section: '화학반응의 세계(화학)', week: '5주차', subject: '화학반응의 세계', title: 'II-02 화학 전지와 전기 분해\nII-02-01 화학 전지', note: '', done: false },
-    { id: 'c3_cr_6', section: '화학반응의 세계(화학)', week: '6주차', subject: '화학반응의 세계', title: 'II-02 화학 전지와 전기 분해\nII-02-02 전기 분해', note: '', done: false },
-    { id: 'c3_cr_7', section: '화학반응의 세계(화학)', week: '7주차', subject: '화학반응의 세계', title: 'III-01 탄소 화합물\nIII-01-01 탄소 화합물', note: '', done: false },
-    { id: 'c3_cr_8', section: '화학반응의 세계(화학)', week: '8주차', subject: '화학반응의 세계', title: 'III-02 탄소 화합물의 응용\nIII-02-01 고분자 화합물\nIII-02-02 탄소 화합물의 유용성', note: '', done: false },
+    { id: 'c3_cr_1', section: '화학반응의 세계(화학)', week: '1주차', subject: '화학반응의 세계', title: '1단원-01 산과 염기의 성질\nI-01-01 산과 염기의 성질', note: '', done: false },
+    { id: 'c3_cr_2', section: '화학반응의 세계(화학)', week: '2주차', subject: '화학반응의 세계', title: '1단원-02 중화 적정과 염의 가수 분해\nI-02-01 중화 적정', note: '', done: false },
+    { id: 'c3_cr_3', section: '화학반응의 세계(화학)', week: '3주차', subject: '화학반응의 세계', title: '1단원-02 중화 적정과 염의 가수 분해\nI-02-02 염의 가수 분해와 완충 작용', note: '', done: false },
+    { id: 'c3_cr_4', section: '화학반응의 세계(화학)', week: '4주차', subject: '화학반응의 세계', title: '2단원-01 산화와 환원\nII-01-01 산화와 환원', note: '', done: false },
+    { id: 'c3_cr_5', section: '화학반응의 세계(화학)', week: '5주차', subject: '화학반응의 세계', title: '2단원-02 화학 전지와 전기 분해\nII-02-01 화학 전지', note: '', done: false },
+    { id: 'c3_cr_6', section: '화학반응의 세계(화학)', week: '6주차', subject: '화학반응의 세계', title: '2단원-02 화학 전지와 전기 분해\nII-02-02 전기 분해', note: '', done: false },
+    { id: 'c3_cr_7', section: '화학반응의 세계(화학)', week: '7주차', subject: '화학반응의 세계', title: '3단원-01 탄소 화합물\nIII-01-01 탄소 화합물', note: '', done: false },
+    { id: 'c3_cr_8', section: '화학반응의 세계(화학)', week: '8주차', subject: '화학반응의 세계', title: '3단원-02 탄소 화합물의 응용\nIII-02-01 고분자 화합물\nIII-02-02 탄소 화합물의 유용성', note: '', done: false },
     { id: 'c3_cr_9', section: '화학반응의 세계(화학)', week: '9주차', subject: '화학반응의 세계', title: '중화 적정 · 산화 환원 집중 문제풀이', note: '', done: false },
     { id: 'c3_cr_10', section: '화학반응의 세계(화학)', week: '10주차', subject: '화학반응의 세계', title: '전단원 종합 정리 및 문제풀이', note: '', done: false },
     { id: 'c3_cr_11', section: '화학반응의 세계(화학)', week: '11주차', subject: '화학반응의 세계', title: '마지막 평가', note: '', done: false },
     { id: 'c3_cr_12', section: '화학반응의 세계(화학)', week: '12주차', subject: '화학반응의 세계', title: '마지막 평가', note: '', done: false },
     // 세포와 물질대사(생명과학) - 12주
-    { id: 'c3_cm_1', section: '세포와 물질대사(생명과학)', week: '1주차', subject: '세포와 물질대사', title: 'I-01 생물체의 구성 물질\nI-01-01 생물체의 구성 물질', note: '', done: false },
-    { id: 'c3_cm_2', section: '세포와 물질대사(생명과학)', week: '2주차', subject: '세포와 물질대사', title: 'I-02 세포의 구조와 기능\nI-02-01 세포의 연구 방법\nI-02-02 세포소기관의 구조와 기능', note: '', done: false },
-    { id: 'c3_cm_3', section: '세포와 물질대사(생명과학)', week: '3주차', subject: '세포와 물질대사', title: 'I-02 세포의 구조와 기능\nI-02-03 세포막을 통한 물질 이동', note: '', done: false },
-    { id: 'c3_cm_4', section: '세포와 물질대사(생명과학)', week: '4주차', subject: '세포와 물질대사', title: 'II-01 물질대사와 에너지\nII-01-01 물질대사와 에너지 균형\nII-01-02 생명활동과 에너지', note: '', done: false },
-    { id: 'c3_cm_5', section: '세포와 물질대사(생명과학)', week: '5주차', subject: '세포와 물질대사', title: 'II-02 효소\nII-02-01 효소의 작용 원리\nII-02-02 효소의 작용에 영향을 미치는 요인', note: '', done: false },
-    { id: 'c3_cm_6', section: '세포와 물질대사(생명과학)', week: '6주차', subject: '세포와 물질대사', title: 'III-01 세포호흡과 발효\nIII-01-01 세포호흡', note: '', done: false },
-    { id: 'c3_cm_7', section: '세포와 물질대사(생명과학)', week: '7주차', subject: '세포와 물질대사', title: 'III-01 세포호흡과 발효\nIII-01-02 발효', note: '', done: false },
-    { id: 'c3_cm_8', section: '세포와 물질대사(생명과학)', week: '8주차', subject: '세포와 물질대사', title: 'III-02 광합성\nIII-02-01 광합성(1)', note: '', done: false },
-    { id: 'c3_cm_9', section: '세포와 물질대사(생명과학)', week: '9주차', subject: '세포와 물질대사', title: 'III-02 광합성\nIII-02-02 광합성(2)', note: '', done: false },
+    { id: 'c3_cm_1', section: '세포와 물질대사(생명과학)', week: '1주차', subject: '세포와 물질대사', title: '1단원-01 생물체의 구성 물질\nI-01-01 생물체의 구성 물질', note: '', done: false },
+    { id: 'c3_cm_2', section: '세포와 물질대사(생명과학)', week: '2주차', subject: '세포와 물질대사', title: '1단원-02 세포의 구조와 기능\nI-02-01 세포의 연구 방법\nI-02-02 세포소기관의 구조와 기능', note: '', done: false },
+    { id: 'c3_cm_3', section: '세포와 물질대사(생명과학)', week: '3주차', subject: '세포와 물질대사', title: '1단원-02 세포의 구조와 기능\nI-02-03 세포막을 통한 물질 이동', note: '', done: false },
+    { id: 'c3_cm_4', section: '세포와 물질대사(생명과학)', week: '4주차', subject: '세포와 물질대사', title: '2단원-01 물질대사와 에너지\nII-01-01 물질대사와 에너지 균형\nII-01-02 생명활동과 에너지', note: '', done: false },
+    { id: 'c3_cm_5', section: '세포와 물질대사(생명과학)', week: '5주차', subject: '세포와 물질대사', title: '2단원-02 효소\nII-02-01 효소의 작용 원리\nII-02-02 효소의 작용에 영향을 미치는 요인', note: '', done: false },
+    { id: 'c3_cm_6', section: '세포와 물질대사(생명과학)', week: '6주차', subject: '세포와 물질대사', title: '3단원-01 세포호흡과 발효\nIII-01-01 세포호흡', note: '', done: false },
+    { id: 'c3_cm_7', section: '세포와 물질대사(생명과학)', week: '7주차', subject: '세포와 물질대사', title: '3단원-01 세포호흡과 발효\nIII-01-02 발효', note: '', done: false },
+    { id: 'c3_cm_8', section: '세포와 물질대사(생명과학)', week: '8주차', subject: '세포와 물질대사', title: '3단원-02 광합성\nIII-02-01 광합성(1)', note: '', done: false },
+    { id: 'c3_cm_9', section: '세포와 물질대사(생명과학)', week: '9주차', subject: '세포와 물질대사', title: '3단원-02 광합성\nIII-02-02 광합성(2)', note: '', done: false },
     { id: 'c3_cm_10', section: '세포와 물질대사(생명과학)', week: '10주차', subject: '세포와 물질대사', title: '전단원 종합 정리 및 문제풀이', note: '', done: false },
     { id: 'c3_cm_11', section: '세포와 물질대사(생명과학)', week: '11주차', subject: '세포와 물질대사', title: '마지막 평가', note: '', done: false },
     { id: 'c3_cm_12', section: '세포와 물질대사(생명과학)', week: '12주차', subject: '세포와 물질대사', title: '마지막 평가', note: '', done: false },
     // 생물의 유전(생명과학) - 12주
-    { id: 'c3_ge_1', section: '생물의 유전(생명과학)', week: '1주차', subject: '생물의 유전', title: 'I-01 사람의 유전과 유전병\nI-01-01 사람의 유전', note: '', done: false },
-    { id: 'c3_ge_2', section: '생물의 유전(생명과학)', week: '2주차', subject: '생물의 유전', title: 'I-01 사람의 유전과 유전병\nI-01-02 사람의 유전병', note: '', done: false },
-    { id: 'c3_ge_3', section: '생물의 유전(생명과학)', week: '3주차', subject: '생물의 유전', title: 'I-02 유전물질\nI-02-01 유전물질\nI-02-02 DNA의 복제', note: '', done: false },
-    { id: 'c3_ge_4', section: '생물의 유전(생명과학)', week: '4주차', subject: '생물의 유전', title: 'II-01 유전자발현 과정\nII-01-01 유전정보의 흐름', note: '', done: false },
-    { id: 'c3_ge_5', section: '생물의 유전(생명과학)', week: '5주차', subject: '생물의 유전', title: 'II-01 유전자발현 과정\nII-01-02 전사와 번역', note: '', done: false },
-    { id: 'c3_ge_6', section: '생물의 유전(생명과학)', week: '6주차', subject: '생물의 유전', title: 'II-02 유전자발현 조절\nII-02-01 전사에서의 유전자발현 조절\nII-02-02 발생에서의 유전자발현 조절', note: '', done: false },
-    { id: 'c3_ge_7', section: '생물의 유전(생명과학)', week: '7주차', subject: '생물의 유전', title: 'III-01 생명공학기술의 발달과 활용\nIII-01-01 생명공학기술의 발달', note: '', done: false },
-    { id: 'c3_ge_8', section: '생물의 유전(생명과학)', week: '8주차', subject: '생물의 유전', title: 'III-01 생명공학기술의 발달과 활용\nIII-01-02 생명공학기술의 활용', note: '', done: false },
-    { id: 'c3_ge_9', section: '생물의 유전(생명과학)', week: '9주차', subject: '생물의 유전', title: 'III-02 생명공학기술의 영향과 생명윤리\nIII-02-01 생명공학기술의 영향과 생명윤리', note: '', done: false },
+    { id: 'c3_ge_1', section: '생물의 유전(생명과학)', week: '1주차', subject: '생물의 유전', title: '1단원-01 사람의 유전과 유전병\nI-01-01 사람의 유전', note: '', done: false },
+    { id: 'c3_ge_2', section: '생물의 유전(생명과학)', week: '2주차', subject: '생물의 유전', title: '1단원-01 사람의 유전과 유전병\nI-01-02 사람의 유전병', note: '', done: false },
+    { id: 'c3_ge_3', section: '생물의 유전(생명과학)', week: '3주차', subject: '생물의 유전', title: '1단원-02 유전물질\nI-02-01 유전물질\nI-02-02 DNA의 복제', note: '', done: false },
+    { id: 'c3_ge_4', section: '생물의 유전(생명과학)', week: '4주차', subject: '생물의 유전', title: '2단원-01 유전자발현 과정\nII-01-01 유전정보의 흐름', note: '', done: false },
+    { id: 'c3_ge_5', section: '생물의 유전(생명과학)', week: '5주차', subject: '생물의 유전', title: '2단원-01 유전자발현 과정\nII-01-02 전사와 번역', note: '', done: false },
+    { id: 'c3_ge_6', section: '생물의 유전(생명과학)', week: '6주차', subject: '생물의 유전', title: '2단원-02 유전자발현 조절\nII-02-01 전사에서의 유전자발현 조절\nII-02-02 발생에서의 유전자발현 조절', note: '', done: false },
+    { id: 'c3_ge_7', section: '생물의 유전(생명과학)', week: '7주차', subject: '생물의 유전', title: '3단원-01 생명공학기술의 발달과 활용\nIII-01-01 생명공학기술의 발달', note: '', done: false },
+    { id: 'c3_ge_8', section: '생물의 유전(생명과학)', week: '8주차', subject: '생물의 유전', title: '3단원-01 생명공학기술의 발달과 활용\nIII-01-02 생명공학기술의 활용', note: '', done: false },
+    { id: 'c3_ge_9', section: '생물의 유전(생명과학)', week: '9주차', subject: '생물의 유전', title: '3단원-02 생명공학기술의 영향과 생명윤리\nIII-02-01 생명공학기술의 영향과 생명윤리', note: '', done: false },
     { id: 'c3_ge_10', section: '생물의 유전(생명과학)', week: '10주차', subject: '생물의 유전', title: '전단원 종합 정리 및 유전 문제풀이', note: '', done: false },
     { id: 'c3_ge_11', section: '생물의 유전(생명과학)', week: '11주차', subject: '생물의 유전', title: '마지막 평가', note: '', done: false },
     { id: 'c3_ge_12', section: '생물의 유전(생명과학)', week: '12주차', subject: '생물의 유전', title: '마지막 평가', note: '', done: false }
@@ -8530,20 +8761,13 @@ function openCurriculumModal(grp) {
         <input class="input" id="currSubjInp" placeholder="세부 과목/교시 (선택)">
       </div>
       <input class="input" id="currSecInp" placeholder="과목 탭 이름 (예: 통합과학1)" style="margin-bottom:6px;">
-      <div style="display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:5px; margin-bottom:3px; font-size:10.5px; color:var(--text-sub); font-weight:700; text-align:center; min-width:0;">
-        <span>대단원</span><span>중단원</span><span>소단원</span>
-      </div>
-      <div style="display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:5px; margin-bottom:6px; min-width:0;">
-        <select class="input" id="currNumA" style="min-width:0; width:100%; max-width:100%; box-sizing:border-box; min-height:38px; padding:6px 8px; font-size:13.5px;">${currNumOptionsHtml('')}</select>
-        <select class="input" id="currNumB" style="min-width:0; width:100%; max-width:100%; box-sizing:border-box; min-height:38px; padding:6px 8px; font-size:13.5px;">${currSubOptionsHtml(15, '')}</select>
-        <select class="input" id="currNumC" style="min-width:0; width:100%; max-width:100%; box-sizing:border-box; min-height:38px; padding:6px 8px; font-size:13.5px;">${currSubOptionsHtml(20, '')}</select>
-      </div>
+      ${unitNumberSelectsHtml('curr')}
       <div style="display:flex; gap:5px; margin-bottom:6px;">
         <button type="button" class="btn btn-soft btn-sm" style="flex:1; padding:7px 6px; font-size:12px;" onclick="applyCurrNumber(false)">⬇ 번호 넣기</button>
         <button type="button" class="btn btn-soft btn-sm" style="flex:1; padding:7px 6px; font-size:12px;" onclick="applyCurrNumber(true)">번호 없이</button>
       </div>
       <textarea class="input" id="currTitleInp" rows="2" placeholder="단원 및 진도 내용 (줄바꿈 가능)" style="margin-bottom:6px; resize:vertical;"></textarea>
-      <div class="stu-meta" style="margin:-2px 0 6px; font-size:11px; line-height:1.45;">대단원은 로마자(I·II·III…) · 번호를 고르고 누르면 커서 줄 앞에 붙어요 · 여러 줄을 선택하면 01·02… 순서로</div>
+      <div class="stu-meta" style="margin:-2px 0 6px; font-size:11px; line-height:1.45;">대단원은 <strong>1단원·2단원…</strong> · 번호를 고르고 누르면 커서 줄 앞에 붙어요 · 여러 줄을 선택하면 01·02… 순서로</div>
       <div style="display:flex; gap:6px;">
         <input class="input" id="currNoteInp" placeholder="메모 (선택)">
         <button type="button" class="btn btn-primary btn-sm" onclick="saveCurrForm()">저장</button>
@@ -8553,12 +8777,14 @@ function openCurriculumModal(grp) {
   `);
 }
 
-const CURR_MAJORS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'];
-function currNumToRoman(n) {
-  return CURR_MAJORS[parseInt(n, 10) - 1] || '';
+const CURR_MAJORS = ['1단원', '2단원', '3단원', '4단원', '5단원', '6단원', '7단원', '8단원', '9단원'];
+const CURR_ROMANS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX']; // 옛 로마자 표기(받아 주기만 한다)
+function currNumToLabel(n) {
+  const i = parseInt(n, 10);
+  return (i >= 1 && i <= 9) ? `${i}단원` : '';
 }
 function currNumOptionsHtml(sel) {
-  const pick = String(sel === undefined || sel === null ? '' : sel).toUpperCase();
+  const pick = String(sel === undefined || sel === null ? '' : sel).replace(/\s+/g, '');
   return `<option value="">없음</option>` +
     CURR_MAJORS.map(v => `<option value="${v}"${pick === v ? ' selected' : ''}>${v}</option>`).join('');
 }
@@ -8571,44 +8797,83 @@ function currSubOptionsHtml(max, sel) {
   }
   return html;
 }
-// 'II-02-03' 같은 번호를 대단원(로마자)·중단원·소단원으로 나눈다. 예전 숫자 표기(2-02-03)도 받아 준다.
+// '1단원-02-03' 을 대단원·중단원·소단원으로 나눈다. 옛 표기('II-02-03', '2-02-03')도 받아 준다.
 function parseCurrNumber(numStr) {
-  const s = String(numStr || '').trim();
+  const s = String(numStr || '').replace(/\s+/g, '').trim();
   const pad2 = v => (v === undefined || v === null || v === '') ? '' : String(parseInt(v, 10)).padStart(2, '0');
-  let m = s.match(/^([IVX]{1,4})(?:-(\d{1,2}))?(?:-(\d{1,2}))?$/i);
+  let m = s.match(/^(\d{1,2})단원(?:-(\d{1,2}))?(?:-(\d{1,2}))?$/);
   if (m) {
-    const major = m[1].toUpperCase();
-    return { a: CURR_MAJORS.includes(major) ? major : '', b: pad2(m[2]), c: pad2(m[3]) };
+    const n = parseInt(m[1], 10);
+    return { a: (n >= 1 && n <= 9) ? `${n}단원` : '', b: pad2(m[2]), c: pad2(m[3]) };
+  }
+  m = s.match(/^([IVX]{1,4})(?:-(\d{1,2}))?(?:-(\d{1,2}))?$/i);
+  if (m) {
+    const idx = CURR_ROMANS.indexOf(m[1].toUpperCase());
+    return { a: idx >= 0 ? CURR_MAJORS[idx] : '', b: pad2(m[2]), c: pad2(m[3]) };
   }
   m = s.match(/^(\d{1,2})(?:-(\d{1,2}))?(?:-(\d{1,2}))?$/);
   if (m) {
     const n = parseInt(m[1], 10);
-    return { a: (n >= 1 && n <= CURR_MAJORS.length) ? CURR_MAJORS[n - 1] : '', b: pad2(m[2]), c: pad2(m[3]) };
+    return { a: (n >= 1 && n <= 9) ? `${n}단원` : '', b: pad2(m[2]), c: pad2(m[3]) };
   }
   return { a: '', b: '', c: '' };
 }
-function setCurrNumberSelects(numStr) {
-  const p = parseCurrNumber(numStr);
-  const a = document.getElementById('currNumA');
-  const b = document.getElementById('currNumB');
-  const c = document.getElementById('currNumC');
-  if (!a || !b || !c) return;
-  a.innerHTML = currNumOptionsHtml(p.a);
-  b.innerHTML = currSubOptionsHtml(15, p.b);
-  c.innerHTML = currSubOptionsHtml(20, p.c);
+
+// 진도표·진도·영상 입력창에서 같이 쓰는 대단원(1단원~9단원)·중단원(01~20)·소단원(01~20) 선택기
+function unitNumberSelectsHtml(prefix) {
+  const selStyle = 'min-width:0; width:100%; max-width:100%; box-sizing:border-box; min-height:38px; padding:6px 8px; font-size:13.5px;';
+  return `
+    <div style="display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:5px; margin-bottom:3px; font-size:10.5px; color:var(--text-sub); font-weight:700; text-align:center; min-width:0;">
+      <span>대단원</span><span>중단원</span><span>소단원</span>
+    </div>
+    <div style="display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:5px; margin-bottom:6px; min-width:0;">
+      <select class="input" id="${prefix}NumA" style="${selStyle}">${currNumOptionsHtml('')}</select>
+      <select class="input" id="${prefix}NumB" style="${selStyle}">${currSubOptionsHtml(20, '')}</select>
+      <select class="input" id="${prefix}NumC" style="${selStyle}">${currSubOptionsHtml(20, '')}</select>
+    </div>`;
 }
-function currentCurrNumber() {
-  const a = document.getElementById('currNumA');
-  const b = document.getElementById('currNumB');
-  const c = document.getElementById('currNumC');
+
+function currentUnitNumber(prefix) {
+  const a = document.getElementById(`${prefix}NumA`);
+  const b = document.getElementById(`${prefix}NumB`);
+  const c = document.getElementById(`${prefix}NumC`);
   if (!a || !b || !c) return '';
   const parts = [a.value, b.value, c.value].filter(v => v !== '');
   return parts.length ? parts.join('-') : '';
 }
+
+function setUnitNumberSelects(prefix, numStr) {
+  const p = parseCurrNumber(numStr);
+  const a = document.getElementById(`${prefix}NumA`);
+  const b = document.getElementById(`${prefix}NumB`);
+  const c = document.getElementById(`${prefix}NumC`);
+  if (!a || !b || !c) return;
+  a.innerHTML = currNumOptionsHtml(p.a);
+  b.innerHTML = currSubOptionsHtml(20, p.b);
+  c.innerHTML = currSubOptionsHtml(20, p.c);
+}
+
+// 진도·영상 입력창: 고른 번호를 단원명 앞에 붙인다(이미 번호가 있으면 바뀐다).
+function applyUnitNumberToInput(prefix, targetId) {
+  const inp = document.getElementById(targetId);
+  if (!inp) return;
+  const num = currentUnitNumber(prefix);
+  const stripped = String(inp.value || '').replace(CURR_NUM_PREFIX_RE, '');
+  inp.value = num ? `${num} ${stripped}` : stripped;
+  try { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); } catch (e) {}
+  showToast(num ? `${num} 번호를 단원명 앞에 넣었어요` : '번호를 지웠어요');
+}
+
+function setCurrNumberSelects(numStr) {
+  setUnitNumberSelects('curr', numStr);
+}
+function currentCurrNumber() {
+  return currentUnitNumber('curr');
+}
 function normalizeCurrTitleText(t) {
   return String(t || '').replace(/\s+\/\s+/g, '\n');
 }
-const CURR_NUM_PREFIX_RE = /^(?:[IVX]{1,4}|\d{1,2})(?:-\d{1,2}){0,2}(?=\s|$)\s*/i;
+const CURR_NUM_PREFIX_RE = /^(?:\d{1,2}\s*단원|[IVX]{1,4}|\d{1,2})(?:\s*-\s*\d{1,2}){0,2}(?=\s|$)\s*/i;
 function applyCurrNumber(clearNumber) {
   const ta = document.getElementById('currTitleInp');
   if (!ta) return;
@@ -8629,12 +8894,13 @@ function applyCurrNumber(clearNumber) {
     if (lines.length > 1) {
       const cs = chosen.split('-');
       const lastIdx = cs.length - 1;
+      const firstNo = parseInt(String(cs[0]).replace(/[^0-9]/g, ''), 10) || 0;
       const base = lastIdx === 0
-        ? Math.max(1, CURR_MAJORS.indexOf(String(cs[0]).toUpperCase()) + 1)
+        ? Math.max(1, firstNo)
         : (parseInt(cs[lastIdx], 10) || 1);
       if (seq === null) seq = base;
       else seq = seq + 1;
-      cs[lastIdx] = lastIdx === 0 ? (currNumToRoman(seq) || String(seq)) : String(seq).padStart(2, '0');
+      cs[lastIdx] = lastIdx === 0 ? (currNumToLabel(seq) || String(seq)) : String(seq).padStart(2, '0');
       num = cs.join('-');
     }
     return `${num} ${stripped}`.trimEnd();
@@ -8646,9 +8912,23 @@ function applyCurrNumber(clearNumber) {
   ta.focus();
   if (!val.trim()) showToast('단원명을 먼저 적고 번호를 누르면 앞에 붙어요');
 }
+function unitNumberFromText(text) {
+  const m = String(text || '').match(/(?:^|\n)\s*((?:\d{1,2}\s*단원|[IVX]{1,4}|\d{1,2})(?:\s*-\s*\d{1,2}){0,2})(?=\s|$)/i);
+  return m ? m[1] : '';
+}
+
+// 입력창의 단원명과 선택기를 맞춤다. 번호를 골랐는데 단원명 앞에 없으면(또는 다르면) 고른 번호로 바꿔 준다.
+function mergeUnitNumber(unitText, pickerPrefix) {
+  const unit = String(unitText || '').trim();
+  const picked = currentUnitNumber(pickerPrefix);
+  if (!picked) return unit;
+  if (unitNumberFromText(unit) === picked) return unit;
+  const stripped = unit.replace(CURR_NUM_PREFIX_RE, '').trim();
+  return `${picked} ${stripped}`.trim();
+}
+
 function syncCurrNumberFromText(text) {
-  const m = String(text || '').match(/(?:^|\n)\s*((?:[IVX]{1,4}|\d{1,2})(?:-\d{1,2}){0,2})(?=\s)/i);
-  setCurrNumberSelects(m ? m[1] : '');
+  setCurrNumberSelects(unitNumberFromText(text));
 }
 
 function toggleCurrAddForm() {
