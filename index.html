@@ -521,6 +521,23 @@
     gap: 10px;
   }
 
+  /* Recent activity log rows */
+  .act-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 9px 10px;
+    border-radius: 10px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    margin-bottom: 6px;
+  }
+
+  .act-row:last-child {
+    margin-bottom: 0;
+  }
+
   .progress-timeline-item {
     position: relative;
     padding: 14px;
@@ -1082,6 +1099,18 @@ input, select, textarea { font-size: 16px; }
         <div id="teacherPushBtnBox" style="flex-shrink:0;"></div>
       </div>
 
+      <div class="card" id="homeActivityCard" style="margin-bottom:12px;">
+        <div class="card-head">
+          <h2 class="card-title">📝 최근 변경·수정 내역</h2>
+          <div style="display:flex; gap:6px; align-items:center; flex-shrink:0;">
+            <button class="btn btn-soft btn-sm" id="actLogMoreBtn" onclick="toggleAllActivities()" style="display:none;">전체 보기</button>
+            <button class="btn btn-soft btn-sm" onclick="clearAllActivities()">모두 지우기</button>
+          </div>
+        </div>
+        <div id="homeActivityList"></div>
+        <div class="stu-meta" style="margin-top:7px; font-size:10.5px;">✕ · 모두 지우기는 이 목록에서만 지워지며, 성적·학생 정보·진도·출결 같은 실제 데이터는 유지됩니다.</div>
+      </div>
+
       <div class="grid-2">
         <div>
           <div class="card">
@@ -1415,7 +1444,7 @@ function lsGetAll(prefix) {
 
 const SB_URL = "https://adhhvnlgolndcdpsahex.supabase.co/rest/v1/academy_kv";
 const SB_KEY = "sb_publishable_IkfcRUf4AEI0qYI5SgR8Eg_29CuTpxz";
-const SYNC_PREFIXES = ['cls:', 'stu:', 'att:', 'prog:', 'makeup:', 'hw:', 'hwsub:', 'stuNote:', 'q:', 'seeded:', 'teacherPin', 'rev:', 'customTextbooks', 'vwatch:', 'loginLog:', 'parentLoginLog:', 'scores:', 'scoresByPhone:', 'joinReq:', 'curr:', 'notice:', 'pushsub:', 'daily:schoolExams', 'feedback:'];
+const SYNC_PREFIXES = ['cls:', 'stu:', 'att:', 'prog:', 'makeup:', 'hw:', 'hwsub:', 'stuNote:', 'q:', 'seeded:', 'teacherPin', 'rev:', 'customTextbooks', 'vwatch:', 'loginLog:', 'parentLoginLog:', 'scores:', 'scoresByPhone:', 'joinReq:', 'curr:', 'notice:', 'pushsub:', 'daily:schoolExams', 'feedback:', 'actlog:'];
 
 // ---------- 기기 알림 (Web Push) ----------
 // VAPID 공개키는 공개 정보이고, 비공개키는 Supabase Edge Function Secret 에만 있다.
@@ -1516,6 +1545,123 @@ function lsDel(key) {
   sbDeleteKey(key);
 }
 
+// ---------- 최근 변경·수정 내역 (활동 로그) ----------
+// 학생·강사의 주요 변경을 actlog:<id> 한 건씩 academy_kv 에 남긴다.
+// 목록에서 지우는 것은 이 기록만 지우는 것이고, 성적·학생·진도·출결 같은 실제 데이터는 건드리지 않는다.
+const ACTLOG_PREFIX = 'actlog:';
+const ACTLOG_MAX = 50;
+
+function actLogActor() {
+  const a = getAuthSession();
+  if (!a || a.preview === true) return null;
+  if (a.role === 'teacher') return { actorRole: 'teacher', actorName: '선생님' };
+  if ((a.role === 'student' || a.role === 'parent') && a.studentId) {
+    const stu = JSON.parse(localStorage.getItem(`stu:${a.studentId}`) || 'null');
+    return { actorRole: 'student', actorName: (stu && stu.name) || '학생' };
+  }
+  return null;
+}
+
+function getActivities() {
+  return lsGetAll(ACTLOG_PREFIX)
+    .map(x => {
+      const v = (x.val && typeof x.val === 'object') ? x.val : null;
+      if (!v || !v.id || !v.createdAt) return null;
+      return { ...v, key: x.key };
+    })
+    .filter(Boolean)
+    .sort((a, b) => Number(b.createdAt) - Number(a.createdAt));
+}
+
+function logActivity(category, summary, targetStuName) {
+  try {
+    const act = actLogActor();
+    if (!act) return;
+    const target = String(targetStuName || '').trim();
+    let text = String(summary || '').trim();
+    if (target && !(act.actorRole === 'student' && act.actorName === target)) text = `${target} · ${text}`;
+    const createdAt = Date.now();
+    const id = `${createdAt}_${Math.random().toString(36).slice(2, 7)}`;
+    const item = {
+      id,
+      actorRole: act.actorRole,
+      actorName: act.actorName,
+      category: String(category || '변경'),
+      summary: text,
+      createdAt
+    };
+    lsSet(`${ACTLOG_PREFIX}${id}`, item);
+    const all = getActivities();
+    if (all.length > ACTLOG_MAX) all.slice(ACTLOG_MAX).forEach(x => lsDel(x.key || `${ACTLOG_PREFIX}${x.id}`));
+  } catch (e) {}
+}
+
+function hideActivity(id) {
+  if (!id) return;
+  lsDel(`${ACTLOG_PREFIX}${id}`);
+  renderActivityList();
+}
+
+function clearAllActivities() {
+  const all = getActivities();
+  if (!all.length) { showToast('지울 변경 내역이 없어요'); return; }
+  if (!confirm('홈 화면의 변경 내역 목록을 모두 지울까요?\n\n성적·학생 정보·진도·출결 같은 실제 데이터는 그대로 남아요.')) return;
+  all.forEach(x => lsDel(x.key || `${ACTLOG_PREFIX}${x.id}`));
+  state.actLogAll = false;
+  renderActivityList();
+  showToast('변경 내역 목록만 지웠어요 · 실제 데이터는 그대로예요');
+}
+
+function toggleAllActivities() {
+  state.actLogAll = !state.actLogAll;
+  renderActivityList();
+}
+
+function renderActivityList() {
+  const listEl = document.getElementById('homeActivityList');
+  if (!listEl) return;
+  const all = getActivities();
+  const shown = state.actLogAll ? all : all.slice(0, 6);
+  const moreBtn = document.getElementById('actLogMoreBtn');
+  if (moreBtn) {
+    moreBtn.style.display = all.length > 6 ? 'inline-flex' : 'none';
+    moreBtn.textContent = state.actLogAll ? '접기' : `전체 보기 (${all.length})`;
+  }
+  if (!all.length) {
+    listEl.innerHTML = `<div class="empty-state" style="padding:14px 0;">아직 기록된 변경 내역이 없어요.<br><span style="font-size:11.5px;">성적·출결·진도·학생 정보를 수정하면 여기에 쌓여요.</span></div>`;
+    return;
+  }
+  const catIcon = (cat) => {
+    const c = String(cat || '');
+    if (c.includes('성적')) return '📊';
+    if (c.includes('출결') || c.includes('출석')) return '✅';
+    if (c.includes('보강')) return '📚';
+    if (c.includes('진도')) return '📈';
+    if (c.includes('영상')) return '🎬';
+    if (c.includes('과제')) return '📝';
+    if (c.includes('공지')) return '📢';
+    if (c.includes('학생') || c.includes('연락처') || c.includes('정보')) return '👤';
+    return '🔔';
+  };
+  listEl.innerHTML = shown.map(a => {
+    const who = a.actorRole === 'teacher' ? '선생님' : `${esc(a.actorName)} 학생`;
+    const whoColor = a.actorRole === 'teacher' ? 'var(--primary)' : 'var(--green)';
+    return `
+      <div class="act-row">
+        <div style="min-width:0; flex:1;">
+          <div style="font-size:12.5px; font-weight:800; color:var(--text); line-height:1.35; word-break:keep-all;">
+            <span style="color:${whoColor};">${who}</span> · ${catIcon(a.category)} ${esc(a.category)}
+          </div>
+          <div class="stu-meta" style="margin-top:2px; font-size:11.5px; word-break:break-all;">${esc(a.summary || '')}</div>
+        </div>
+        <div style="display:flex; flex-direction:column; align-items:flex-end; gap:4px; flex-shrink:0;">
+          <span class="stu-meta" style="font-size:10.5px; white-space:nowrap;">${esc(formatDateTimeShort(a.createdAt))}</span>
+          <button title="목록에서만 숨기기" onclick="hideActivity('${esc(a.id)}')" style="border:none; background:#F1F5F9; color:#64748B; width:24px; height:24px; border-radius:8px; font-size:12px; font-weight:800; line-height:1; cursor:pointer;">✕</button>
+        </div>
+      </div>`;
+  }).join('');
+}
+
 // ---------- Initial Seed (runs once) ----------
 function seedIfNeeded() {
   if (localStorage.getItem('seeded:v3')) return;
@@ -1578,7 +1724,8 @@ let state = {
   stuStatusFilter: 'active',
   stuGradeFilter: 'all',
   reportPeriod: 'all',
-  showCompletedMakeup: false
+  showCompletedMakeup: false,
+  actLogAll: false
 };
 
 function getAuthSession() {
@@ -2508,6 +2655,7 @@ function saveNotice(noticeId) {
     updatedAt: Date.now()
   };
   lsSet(`notice:${id}`, obj);
+  logActivity(existing ? '공지 수정' : '공지 등록', title);
   closeModal();
   renderAll();
   showToast(existing ? '공지를 수정했어요' : '공지를 올렸어요! 기간 동안 학생들에게 표시돼요');
@@ -2870,6 +3018,7 @@ function studentCheckInAttendance(studentId) {
         checkedAt: hhmm
       });
       showToast(`✅ 출석 완료! (학원 반경 ${dist}m 이내)`);
+      logActivity('출석 체크', `${formatKorDate(today)} ${hhmm} 위치 출석 (학원 ${dist}m)`, stu.name);
       renderStudentHome(stu);
     },
     (err) => {
@@ -2939,20 +3088,29 @@ function renderScoreTrendChartHtml(stuId, prefix) {
   }
 
   const terms = [...new Set(filtered.map(s => s.term))];
-  const W = 360, H = 185, padL = 32, padR = 18, padT = 20, padB = 34;
+
+  // 점수대에 맞춰 Y축을 좁혀 크게 펼친다 — 50점 이상이면 50~100,
+  // 50점 미만 점수가 있으면 그 아래 10단위까지 내려 어떤 점수도 잘리지 않게 한다.
+  const scoreVals = filtered.map(s => Math.max(0, Math.min(100, Number(s.score) || 0)));
+  const minScore = scoreVals.length ? Math.min(...scoreVals) : 0;
+  const axisMin = minScore >= 50 ? 50 : Math.max(0, Math.floor((minScore - 5) / 10) * 10);
+  const axisMax = 100;
+  const W = 360, H = 210, padL = 48, padR = 22, padT = 26, padB = 38;
   const plotW = W - padL - padR;
   const plotH = H - padT - padB;
   const xForTerm = (tIdx) => terms.length <= 1 ? padL + plotW / 2 : padL + (tIdx / (terms.length - 1)) * plotW;
   const yForScore = (val) => {
-    const v = Math.max(0, Math.min(100, Number(val) || 0));
-    return padT + ((100 - v) / 100) * plotH;
+    const v = Math.max(axisMin, Math.min(axisMax, Number(val) || 0));
+    return padT + ((axisMax - v) / (axisMax - axisMin)) * plotH;
   };
 
   const activeSubjects = st.subj === 'all' ? subjects : [st.subj];
-  const gridLines = [0, 25, 50, 75, 100].map(v => {
+  const tickVals = [];
+  for (let v = axisMin; v <= axisMax; v += 10) tickVals.push(v);
+  const gridLines = tickVals.map(v => {
     const y = yForScore(v).toFixed(1);
     return `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#E2E8F0" stroke-dasharray="3,3" stroke-width="1"/>
-      <text x="${padL - 5}" y="${Number(y) + 3.5}" text-anchor="end" font-size="9.5" fill="#94A3B8" font-weight="600">${v}</text>`;
+      <text x="${padL - 7}" y="${Number(y) + 3.5}" text-anchor="end" font-size="9.5" fill="#94A3B8" font-weight="600">${v}</text>`;
   }).join('');
 
   const xLabels = terms.map((t, i) => {
@@ -2960,27 +3118,71 @@ function renderScoreTrendChartHtml(stuId, prefix) {
     return `<text x="${x}" y="${H - 10}" text-anchor="middle" font-size="9.5" fill="#64748B" font-weight="600">${esc(shortTermLabel(t))}</text>`;
   }).join('');
 
-  const seriesSvg = activeSubjects.map((subjName, sIdx) => {
+  const series = activeSubjects.map(subjName => {
     const color = SCORE_CHART_PALETTE[subjects.indexOf(subjName) % SCORE_CHART_PALETTE.length];
     const pts = filtered
       .filter(s => ((s.subject || '전체').trim() || '전체') === subjName)
       .map(s => ({
         sc: s,
         x: xForTerm(terms.indexOf(s.term)),
-        y: yForScore(s.score)
+        y: yForScore(s.score),
+        color
       }));
-    if (!pts.length) return '';
+    return { subjName, color, pts };
+  }).filter(sr => sr.pts.length);
+
+  // 같은 시험(같은 x)에 찍힌 점수 숫자 라벨이 서로 겹치지 않게 위/아래로 밀어 배치한다.
+  // 첫 칸·마지막 칸 라벨은 좌우로 벌려 Y축 숫자·그래프 밖으로 넘치지 않게 한다.
+  const LABEL_GAP = 13;
+  const labelInfo = new Map();
+  const labelTop = 13;
+  const labelBottom = padT + plotH - 2;
+  terms.forEach((t, ti) => {
+    const items = [];
+    series.forEach(sr => sr.pts.forEach(p => { if (terms.indexOf(p.sc.term) === ti) items.push(p); }));
+    if (!items.length) return;
+    items.sort((a, b) => a.y - b.y);
+    const gap = items.length > 1 && (items.length - 1) * LABEL_GAP > (labelBottom - labelTop)
+      ? (labelBottom - labelTop) / (items.length - 1)
+      : LABEL_GAP;
+    let lastY = null;
+    items.forEach(p => {
+      let ly = Math.max(labelTop, Math.min(labelBottom, p.y - 9));
+      if (lastY !== null && ly < lastY + gap) ly = lastY + gap;
+      p.ly = ly;
+      lastY = ly;
+    });
+    if (lastY !== null && lastY > labelBottom) {
+      const shift = lastY - labelBottom;
+      items.forEach(p => { p.ly -= shift; });
+      let prev = null;
+      items.forEach(p => {
+        if (p.ly < labelTop) p.ly = labelTop;
+        if (prev !== null && p.ly < prev + gap) p.ly = prev + gap;
+        prev = p.ly;
+      });
+    }
+    const x = xForTerm(ti);
+    const anchor = terms.length <= 1 ? 'middle' : (ti === 0 ? 'start' : (ti === terms.length - 1 ? 'end' : 'middle'));
+    const lx = anchor === 'start' ? x + 7 : (anchor === 'end' ? x - 7 : x);
+    items.forEach(p => labelInfo.set(p.sc.id, { lx, ly: p.ly, anchor }));
+  });
+
+  const seriesSvg = series.map(sr => {
+    const color = sr.color;
+    const pts = sr.pts;
     const poly = pts.length > 1
       ? `<polyline fill="none" stroke="${color}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="${pts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ')}"/>`
       : '';
     const nodes = pts.map(p => {
       const isSel = p.sc.id === st.selectedId;
+      const lb = labelInfo.get(p.sc.id) || { lx: p.x, ly: p.y - 9, anchor: 'middle' };
       return `
         <g style="cursor:pointer;" onclick="selectScorePoint('${esc(prefix)}','${esc(stuId)}','${esc(p.sc.id)}')">
           ${isSel ? `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="10" fill="${color}" fill-opacity="0.18"/>` : ''}
-          <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${isSel ? '6.5' : '5'}" fill="${color}" stroke="#FFFFFF" stroke-width="2"/>
+          <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${isSel ? '6.2' : '4.8'}" fill="${color}" stroke="#FFFFFF" stroke-width="2"/>
           <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="15" fill="transparent"/>
-          <text x="${p.x.toFixed(1)}" y="${Math.max(12, p.y - 9).toFixed(1)}" text-anchor="middle" font-size="10" font-weight="800" fill="${color}">${esc(String(p.sc.score))}</text>
+          <text x="${lb.lx.toFixed(1)}" y="${lb.ly.toFixed(1)}" text-anchor="${lb.anchor}" font-size="10" font-weight="800" fill="${color}" stroke="#FFFFFF" stroke-width="2.6" stroke-linejoin="round" style="paint-order:stroke;">${esc(String(p.sc.score))}</text>
         </g>`;
     }).join('');
     return poly + nodes;
@@ -3085,6 +3287,7 @@ function saveStudentScores(stuId, list) {
 
 function renderHome() {
   renderTeacherPushCard();
+  renderActivityList();
   const classes = getClasses();
   const students = getStudents();
   const stuById = Object.fromEntries(students.map(s => [s.id, s]));
@@ -3413,6 +3616,7 @@ function toggleMakeupDone(id, reopenStuId = '') {
     item.doneDate = '';
     item.makeupType = '';
     lsSet(key, item);
+    logActivity('보강 되돌림', `${formatKorDate(item.date)} 결석 보강을 미보강으로`, findStudentName(item.studentId));
     showToast('미보강 상태로 되돌렸어요');
     if (reopenStuId) openStudentDetail(reopenStuId);
     else renderAll();
@@ -3452,6 +3656,7 @@ function confirmCompleteMakeup(id, makeupType, reopenStuId = '') {
     item.doneDate = pickedDate;
   }
   lsSet(key, item);
+  logActivity('보강 완료', `${formatKorDate(item.date)} 결석 · ${makeupType === 'video' ? '영상' : '대면'} 보강 ${formatKorDate(item.doneDate)} 완료`, findStudentName(item.studentId));
   closeModal();
   showToast(makeupType === 'video' ? '영상 보강으로 완료 처리했어요' : `${formatKorDate(item.doneDate)} 대면 보강 완료로 처리했어요`);
   if (reopenStuId) openStudentDetail(reopenStuId);
@@ -3703,6 +3908,7 @@ function setAttendance(studentId, status) {
   if (existingAttRaw && prev.status === status) {
     lsDel(attKey);
     if (status === 'absent' && localStorage.getItem(mkKey)) lsDel(mkKey);
+    logActivity('출결 삭제', `${formatKorDate(state.attDate)} ${attStatusLabel(prev.status)} 기록 삭제${attClassName(state.attClassId)}`, findStudentName(studentId));
     showToast('출결 기록을 삭제했어요');
     renderHome();
     renderAttendance();
@@ -3751,8 +3957,18 @@ function setAttendance(studentId, status) {
       if (!parsed.done) lsDel(mkKey);
     }
   }
+  logActivity('출결 변경', `${formatKorDate(state.attDate)} ${attStatusLabel(status)}${attClassName(state.attClassId)}`, findStudentName(studentId));
   renderHome();
   renderAttendance();
+}
+
+function attStatusLabel(status) {
+  return { present: '출석', absent: '결석', late: '지각', makeup: '보강' }[status] || '출결';
+}
+
+function attClassName(classId) {
+  const nm = (getClasses().find(c => c.id === classId) || {}).name || '';
+  return nm ? ` · ${nm}` : '';
 }
 
 function updateAbsentMemo(studentId, memo) {
@@ -3783,6 +3999,7 @@ function markAllPresent() {
     changed++;
   });
   showToast(changed ? `미지정 ${changed}명을 출석으로 체크했어요` : '이미 모든 학생의 출결이 지정되어 있어요');
+  if (changed) logActivity('출결 일괄 출석', `${formatKorDate(state.attDate)} ${changed}명 출석 처리${attClassName(state.attClassId)}`);
   renderAll();
 }
 
@@ -4459,6 +4676,7 @@ function saveQuickTodayProgress(cid) {
   }
   const id = uid('p');
   lsSet(`prog:${id}`, { id, date: todayStr(), classId: cid, subject: subject || '수업', pages: '', unit, memo: '', videoUrl });
+  logActivity('진도 등록', `${subject || '수업'} · ${unit}${videoUrl ? ' · 영상' : ''}${attClassName(cid)}`);
   const notify = !!document.getElementById(`qpPush_${cid}`)?.checked;
   showToast('오늘 수업 진도를 저장했어요');
   renderAll();
@@ -4488,6 +4706,8 @@ function saveProgress() {
   });
 
   if (subject) sessionStorage.setItem('lastTextbook', subject);
+  const classNames = classIds.map(cid => attClassName(cid).replace(' · ', '')).filter(Boolean).join(', ');
+  logActivity('진도 등록', `${subject || '수업'} · ${unit}${videoUrl ? ' · 영상' : ''}${classNames ? ` · ${classNames}` : ''}`);
   const notify = !!document.getElementById('progPushChk')?.checked;
   closeModal();
   showToast(classIds.length > 1 ? `${classIds.length}개 반에 진도를 저장했어요` : '진도를 저장했어요');
@@ -4686,6 +4906,7 @@ function saveReviewItem(id) {
   }
   const finalId = id || uid('r');
   lsSet(`rev:${finalId}`, { id: finalId, subject: subject || '복습 영상', title, url, classId, date, memo });
+  logActivity(id ? '복습영상 수정' : '복습영상 등록', `${subject || '복습 영상'} · ${title}`);
   closeModal();
   showToast(id ? '복습영상을 수정했어요' : '복습영상을 추가했어요');
   renderAll();
@@ -4807,6 +5028,7 @@ function saveProgressEdit(id) {
 
   closeModal();
   showToast(extraCids.length ? `수정 저장 완료 (${selectedClassIds.length}개 반에 반영)` : '진도를 수정했어요');
+  logActivity('진도 수정', `${p.subject || '수업'} · ${p.unit}`);
   renderAll();
   if (notify) sendProgressPushNotification({ classIds: selectedClassIds, subject: p.subject, unit: p.unit, hasVideo: !!p.videoUrl, isOnline: !p.date });
 }
@@ -4845,6 +5067,7 @@ function saveProgressVideo(id, clear) {
   delete p.reviewVideoUrl;
   const notify = !clear && !!document.getElementById('mProgVideoPushChk')?.checked;
   lsSet(`prog:${id}`, p);
+  logActivity(clear ? '복습영상 삭제' : '복습영상 등록', `${p.subject || '수업'} · ${p.unit}`);
   closeModal();
   showToast(clear ? '영상 링크를 지웠어요' : '영상 링크를 저장했어요');
   renderAll();
@@ -4884,7 +5107,10 @@ function saveMakeupVideo(id, clear) {
 }
 
 function deleteProgress(id) {
+  const raw = localStorage.getItem(`prog:${id}`);
+  const p = raw ? JSON.parse(raw) : null;
   lsDel(`prog:${id}`);
+  if (p) logActivity('진도 삭제', `${p.subject || '수업'} · ${p.unit}`);
   showToast('진도 기록을 삭제했어요');
   renderAll();
 }
@@ -5034,13 +5260,17 @@ function saveHomework() {
 
   const id = uid('hw');
   lsSet(`hw:${id}`, { id, date: todayStr(), dueDate, classId, title, memo });
+  logActivity('과제 등록', `${title}${attClassName(classId)}`);
   closeModal();
   showToast('과제를 등록했어요');
   renderAll();
 }
 
 function deleteHomework(id) {
+  const raw = localStorage.getItem(`hw:${id}`);
+  const hw = raw ? JSON.parse(raw) : null;
   lsDel(`hw:${id}`);
+  if (hw) logActivity('과제 삭제', `${hw.title}${attClassName(hw.classId)}`);
   showToast('과제를 삭제했어요');
   renderAll();
 }
@@ -5598,7 +5828,22 @@ function saveStudent(editId) {
     return;
   }
   const id = editId || uid('s');
+  const before = editId ? JSON.parse(localStorage.getItem(`stu:${id}`) || 'null') : null;
   lsSet(`stu:${id}`, { id, name, grade, school, classId, phone, parentPhone, startDate, endDate });
+  const clsName = (getClasses().find(c => c.id === classId) || {}).name || '반 미배정';
+  if (!before) {
+    logActivity('학생 등록', `${normalizeStudentGrade(grade)} · ${clsName}`, name);
+  } else {
+    const ch = [];
+    if ((before.name || '') !== name) ch.push('이름');
+    if (normalizeStudentGrade(before.grade) !== normalizeStudentGrade(grade)) ch.push(`학년 ${normalizeStudentGrade(grade)}`);
+    if ((before.school || '') !== school) ch.push('학교');
+    if ((before.classId || '') !== classId) ch.push(`반 ${clsName}`);
+    if (normalizePhone(before.phone) !== normalizePhone(phone)) ch.push('본인 연락처');
+    if (normalizePhone(before.parentPhone) !== normalizePhone(parentPhone)) ch.push('학부모 연락처');
+    if ((before.startDate || '') !== startDate || (before.endDate || '') !== endDate) ch.push('수강 기간');
+    logActivity('학생 정보 수정', ch.length ? `${ch.join(' · ')} 변경` : '정보 저장', name);
+  }
   closeModal();
   showToast(editId ? '학생 정보를 수정했어요' : '학생을 등록했어요');
   renderAll();
@@ -5847,13 +6092,17 @@ function addStudentScore(stuId) {
   const list = getStudentScores(stuId);
   list.push({ id: uid('sc'), term, subject, score: Number(valRaw), memo, updatedAt: todayStr() });
   saveStudentScores(stuId, list);
+  const added = list[list.length - 1];
+  logActivity('성적 입력', `${scoreLabelOf(added)} ${added.score}점`, findStudentName(stuId));
   showToast('시험 점수를 저장했어요');
   openStudentDetail(stuId);
 }
 
 function deleteStudentScore(stuId, scoreId) {
+  const target = getStudentScores(stuId).find(x => x.id === scoreId);
   const list = getStudentScores(stuId).filter(x => x.id !== scoreId);
   saveStudentScores(stuId, list);
+  if (target) logActivity('성적 삭제', `${scoreLabelOf(target)} ${target.score}점`, findStudentName(stuId));
   showToast('점수를 삭제했어요');
   openStudentDetail(stuId);
 }
@@ -5874,14 +6123,17 @@ function addStudentSelfScore(stuId) {
   const entry = { id: uid('sc'), term, subject, score: Number(valRaw), memo, updatedAt: todayStr() };
   list.push(entry);
   saveStudentScores(stuId, list);
+  logActivity('성적 입력', `${scoreLabelOf(entry)} ${entry.score}점`, findStudentName(stuId));
   notifyTeacherScoreChanged(stuId, 'add', entry);
   showToast('내 시험 성적을 저장했어요!');
   renderAll();
 }
 
 function deleteStudentSelfScore(stuId, scoreId) {
+  const target = getStudentScores(stuId).find(x => x.id === scoreId);
   const list = getStudentScores(stuId).filter(x => x.id !== scoreId);
   saveStudentScores(stuId, list);
+  if (target) logActivity('성적 삭제', `${scoreLabelOf(target)} ${target.score}점`, findStudentName(stuId));
   showToast('성적을 삭제했어요');
   renderAll();
 }
@@ -5947,6 +6199,8 @@ function saveEditedStudentScore(stuId, scoreId, isSelf = false) {
     x.id === scoreId ? { ...x, term, subject, score: Number(valRaw), memo, updatedAt: todayStr() } : x
   );
   saveStudentScores(stuId, list);
+  const edited = list.find(x => x.id === scoreId);
+  if (edited) logActivity('성적 수정', `${scoreLabelOf(edited)} ${edited.score}점`, findStudentName(stuId));
   if (isSelf) notifyTeacherScoreChanged(stuId, 'edit', list.find(x => x.id === scoreId));
   showToast('성적을 수정했어요!');
   if (isSelf) {
@@ -7195,6 +7449,7 @@ function saveStudentContactGate(stuId) {
   stu.phone = phone;
   stu.parentPhone = parentPhone;
   lsSet(`stu:${stu.id}`, stu);
+  logActivity('연락처 등록', '본인·학부모 연락처 등록', stu.name);
   recordStudentLogin(stu.id);
   getStudents().forEach(other => {
     if (other.id !== stu.id && other.name === stu.name && !normalizePhone(other.phone)) {
@@ -7255,6 +7510,7 @@ function saveStudentSelfProfile(stuId) {
   stu.phone = phone;
   stu.parentPhone = parentPhone;
   lsSet(`stu:${stu.id}`, stu);
+  logActivity('내 정보 수정', `${normalizeStudentGrade(grade)}${school ? ` · ${school}` : ''}${normalizePhone(phone) !== oldPhone ? ' · 연락처' : ''}`, stu.name);
   if (oldPhone.length >= 9) {
     getStudents().forEach(m => {
       if (m.id !== stu.id && normalizePhone(m.phone) === oldPhone) {
