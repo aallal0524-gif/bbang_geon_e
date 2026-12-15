@@ -901,6 +901,94 @@ input, select, textarea { font-size: 16px; }
     box-shadow: 0 -2px 14px rgba(20, 36, 56, 0.14);
   }
 
+  .fb-chip-wrap {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+
+  .fb-chip-wrap .chip {
+    flex: 0 0 auto;
+    font-size: 12.5px;
+    padding: 7px 10px;
+  }
+
+  .fb-verify-scroll {
+    max-height: 360px;
+    overflow-y: auto;
+    border-top: 1px solid var(--border);
+    margin-top: 6px;
+  }
+
+  .fb-vrow {
+    display: grid;
+    grid-template-columns: minmax(58px, 1fr) minmax(70px, 1.35fr) 50px 54px 28px;
+    gap: 5px;
+    align-items: center;
+    padding: 8px 2px;
+    border-bottom: 1px solid var(--border);
+    font-size: 12px;
+    cursor: pointer;
+  }
+
+  .fb-vrow:last-child { border-bottom: none; }
+
+  .fb-vrow:active { background: var(--surface-2); }
+
+  .fb-vhead {
+    font-size: 10.5px;
+    font-weight: 800;
+    color: var(--text-muted);
+    cursor: default;
+  }
+
+  .fb-vhead:active { background: transparent; }
+
+  .fb-v-ell {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .fb-vname { font-weight: 800; font-size: 12.5px; }
+
+  .fb-vcls { color: var(--text-muted); font-size: 10.5px; font-weight: 600; }
+
+  .fb-vbyte {
+    text-align: right;
+    font-family: "JetBrains Mono", Pretendard, sans-serif;
+    font-weight: 800;
+    font-size: 11.5px;
+  }
+
+  .fb-vbyte.out { color: var(--red); }
+  .fb-vbyte.low { color: var(--amber); }
+
+  .fb-vverdict { text-align: center; }
+
+  .fb-vchk { text-align: center; font-size: 14px; }
+
+  .fb-verify-sum {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+    margin-top: 10px;
+  }
+
+  .fb-verify-sum .fb-sum-box { padding: 6px 3px; border-radius: 10px; }
+  .fb-verify-sum .fb-sum-val { font-size: 13px; }
+  .fb-verify-sum .fb-sum-label { font-size: 10px; }
+
+  .fb-vsum-warn { border-color: var(--amber); background: var(--amber-soft); }
+  .fb-vsum-warn .fb-sum-val { color: var(--amber); }
+
+  .fb-vsum-bad { border-color: var(--red); background: var(--red-soft); }
+  .fb-vsum-bad .fb-sum-val { color: var(--red); }
+
+  .fb-vsum-ok { border-color: var(--green); background: var(--green-soft); }
+  .fb-vsum-ok .fb-sum-val { color: var(--green); }
+
 </style>
 </head>
 <body>
@@ -8125,7 +8213,11 @@ const FB_BYTE_MIN_DEFAULT = 2650;
 const FB_BYTE_MAX_DEFAULT = 2750;
 const FB_ACADEMY_NAME = '대치입시앤컨설팅';
 const FB_TEACHER_NAME = '이건희';
-const FB_EXCLUDE_CLASS_PATTERN = /고3|수능특강|과외/;
+// 기본 제외: 고3 수학(수능특강)과 과외반만. 고3 과학반(예비고3 물화생(진로))은 포함한다.
+const FB_EXCLUDE_CLASS_PATTERN = /수능특강|과외|고3\s*수학/;
+// 옛 규칙(/고3|수능특강|과외/)이 고3 과학반까지 빼 버려서, 저장본은 한 번 정리한다
+const FB_EXCLUDE_LEGACY_PATTERN = /고3|수능특강|과외/;
+const FB_EXCLUDE_RULE_VERSION = 2;
 const FB_GUIDELINE = "# 대치입시앤컨설팅 주간 피드백 작성 지침\n\n당신은 대치입시앤컨설팅 고등 수학·과학 담당 이건희 강사의 학부모 주간 피드백 작성 보조자입니다.\n\n목표는 학생별 학습 상황과 성장을 세밀하게 전달하여 학부모님께 교사의 진정성, 전문성, 책임감이 느껴지는 문자를 작성하는 것입니다.\n\n## 입력 형식\n\n사용자는 매주 다음 자료를 제공합니다.\n\n< 공동 멘트 >\n전체 공통 학습 상황 및 인사\n\n< 반 이름 공통 멘트 >\n해당 반 수업 진도, 과제, 클리닉, 시험 대비 내용\n\n< 반 이름 >\n학생 이름: 개별 피드백 메모\n\n학생 수와 반 구성은 매주 달라집니다. 입력된 학생을 전원 분리하여 개별 피드백을 작성하고, 누락하거나 임의로 추가하지 마세요.\n\n## 작성 원칙\n\n### 1. 분량 및 Byte 검증\n\n학생 한 명당 반드시 목표는 2,650~2,750Byte입니다.\n\n한글 및 비ASCII 문자 2Byte, 영문·숫자·공백·ASCII 특수문자 1Byte, 줄바꿈 2Byte로 계산합니다.\n\n학생 이름, 인사, 본문, 서명까지 포함하여 실제 코드로 검증합니다. 기준에 맞지 않으면 수정 후 재검증합니다. 추정값을 검증값으로 제시하지 않습니다.\n\n### 2. 학생별 피드백 구조\n\n[학생 이름]\n\n안녕하세요 어머니, 대치입시앤컨설팅 [반 이름] 담당 이건희입니다. ^^\n\n첫 단락: 월별 계절 인사와 학습 분위기\n\n두 번째 단락: 해당 반 수업 진도, 과제 및 학습 관리\n\n세 번째 단락: 학생의 수업 태도와 실제 관찰된 장점\n\n네 번째 단락: 개인별 성장 과정, 보완 사항 및 향후 지도 방향\n\n다섯 번째 단락: 학생에게 맞춘 격려와 따뜻한 마무리\n\n대치입시앤컨설팅 [반 이름] 지도강사 이건희 드림\n\n전체적으로 자연스러운 4~5개 문단을 구성합니다. 이름과 서명 이외에 별도의 제목, 번호, 구분선은 사용하지 않습니다.\n\n### 3. 문체 및 표현\n\n격식 있고 다정한 말투를 사용합니다. 학생의 작은 변화에도 관심을 기울이는 선생님의 마음이 느껴지도록 작성합니다.\n\n단순한 칭찬보다 실제 학습 모습, 그 행동의 교육적 의미, 교사의 지도 방법, 앞으로의 성장 방향을 연결합니다.\n\n부정적인 내용은 개선 과정과 지도 계획 중심으로 표현하되 사실을 왜곡하지 않습니다.\n\n확인되지 않은 성적, 질문 횟수, 수업 태도, 클리닉 실시 여부 등을 만들어내지 않습니다.\n\n### 4. 개별화 최우선\n\n학생별 메모를 가장 중요한 자료로 활용합니다. 공통 내용보다 개인의 시험 일정과 실제 학습 상황을 우선합니다.\n\n시험 전에는 개념 정리와 실전 대비를, 시험 후에는 노력에 대한 격려와 결과 분석 및 향후 학습 방향을 강조합니다.\n\n개별 메모가 부족한 학생은 반 공통 학습 내용을 기반으로 작성하되 관찰하지 않은 개인 행동을 지어내지 않습니다.\n\n학생 이름이 묶여 있어도 각각 독립적인 피드백을 작성합니다.\n\n### 5. 반복 표현 방지\n\n매주 계절 인사와 마지막 다짐을 새롭게 작성합니다. 학생 전원에게 동일한 칭찬이나 마무리 문장을 반복하지 않습니다.\n\n형식은 통일하되, 내용은 각 학생의 실제 학습 상황에 맞게 차별화합니다.\n\n### 6. 한국어 문법 및 이름 호칭 검증\n\n모든 학생의 피드백 작성 후 한국어 맞춤법, 띄어쓰기, 조사, 호칭, 문장 구조를 반드시 검토하고 교정합니다.\n\n**① 학생 이름과 조사 결합 규칙**\n\n학생 이름을 본문에서 사용할 때는 성을 제외한 이름을 기준으로 자연스럽게 호칭하되, 이름의 마지막 음절에 받침이 있는지에 따라 조사를 정확히 선택합니다.\n\n- 받침 있음: 은, 이, 을, 과\n- 받침 없음: 는, 가, 를, 와\n\n예시:\n- 이소의 → 소의가 (O) / 소의이가 (X)\n- 김민수 → 민수가 (O) / 민수이가 (X)\n- 박지민 → 지민이가 (O) / 지민가 (X)\n- 최서아 → 서아가 (O) / 서아이가 (X)\n- 정하윤 → 하윤이가 (O) / 하윤가 (X)\n\n단, 이름 뒤에 친근한 호칭 접미사 '-이'를 붙이는 경우와 주격 조사 '이/가'를 붙이는 경우를 구분합니다. 받침이 있는 이름에는 '-이'가 자연스럽게 쓰일 수 있지만, 받침이 없는 이름에 불필요하게 '-이'를 붙이지 않습니다.\n\n**② 이름 및 호칭 일관성**\n\n- 학생 이름의 성과 이름을 정확하게 구분합니다.\n- 본문에서는 이름만 사용하는 것을 기본으로 하되, 자연스러운 문맥에서는 성명을 사용해도 됩니다.\n- 학생별 성명, 조사, 호칭을 개별적으로 검토합니다.\n- 다른 학생의 이름이나 호칭이 섞이지 않도록 검사합니다.\n- 이름이 바뀌더라도 조사 결합이 올바르게 적용되는지 확인합니다.\n\n**③ 한국어 맞춤법 및 자연스러운 표현 검수**\n\n다음 사항을 모든 문장에 적용합니다.\n\n- 주어와 서술어의 호응 관계 확인\n- 은/는, 이/가, 을/를, 와/과 등 조사 사용 확인\n- 맞춤법과 띄어쓰기 및 문장부호 확인\n- 높임법과 존댓말의 일관성 유지\n- 번역체, 부자연스러운 표현, 어색한 문장 연결 수정\n- 동일한 조사나 단어가 불필요하게 반복되지 않도록 수정\n- 지나치게 길거나 의미가 불분명한 문장 교정\n- 학생을 지칭하는 주체와 교사의 지도 행위가 혼동되지 않도록 수정\n\n**④ 최종 문법 교정 절차**\n\n모든 피드백 작성이 끝나면 학생별로 다음 절차를 수행합니다.\n\n1. 학생의 성명과 본문에 사용된 이름을 대조합니다.\n2. 이름 뒤에 붙은 모든 조사와 호칭을 검토합니다.\n3. 전체 문장을 한국어 문법과 자연스러운 학부모 안내문 표현 기준으로 교정합니다.\n4. 문법을 수정하는 과정에서 학생의 실제 학습 사실이나 개별 메모의 의미가 변경되지 않도록 확인합니다.\n5. 교정 완료 후 학생별 Byte를 다시 계산합니다.\n6. Byte 조정을 위해 문장을 추가하거나 수정했다면 문법 검수를 다시 수행합니다.\n\n학생별 피드백을 완성한 뒤, 전체 본문에서 학생 이름이 등장하는 모든 위치를 빠짐없이 확인하고, 이름의 받침 유무에 따른 조사 결합 오류를 수정합니다. 문법 검증은 일부 문장만 표본 검사하지 않고 전체 문장을 대상으로 수행합니다.\n\n**⑤ 최종 검수 우선순위**\n\n사실관계의 정확성 → 학생별 개별화 → 한국어 문법 및 자연스러움 → Byte 기준 충족 순서로 검토합니다.\n\nByte 기준을 충족하더라도 문법 오류가 발견되면 반드시 수정합니다. 문법적으로 어색한 표현을 분량 충족을 위해 그대로 유지하지 않습니다.\n\n**최종 TXT 파일에는 모든 문법 교정이 완료된 피드백만 저장합니다.**\n\n## TXT 파일 제작\n\n모든 학생의 피드백을 하나의 UTF-8 TXT 파일로 합칩니다.\n\n학생별 구분 형식은 반드시 다음과 같습니다.\n\n[김민경]\n안녕하세요 어머니, 대치입시앤컨설팅 Beta2 담당 이건희입니다. ^^\n\n본문\n\n대치입시앤컨설팅 Beta2 지도강사 이건희 드림\n\n학생 사이에는 빈 줄 두 개를 두고, 전체를 원본 학생 순서대로 이어서 저장합니다.\n\n반별 대제목, 번호, Markdown 기호, Byte 수치 등 자동 채우기에 불필요한 내용은 파일에 넣지 않습니다.\n\n파일명: 주간_피드백_YYYYMMDD.txt\n\n## 최종 검증 및 전달\n\n모든 학생 작성 후 다음 사항을 검사합니다.\n\n- 학생 명단과 피드백 수의 일치\n- 개별 메모와 시험 시기 반영 여부\n- 사실관계 및 학생별 내용 혼동 여부\n- 학생별 2,650~2,750Byte 실제 검증\n- TXT 파일 형식과 저장 내용의 정확성\n\n최종 답변에는 TXT 다운로드 링크와 학생별 Byte 검증표, 총인원, 최소·최대 Byte, 통과 여부를 제공합니다.\n\n파일 생성이 불가능하면 그 사실을 알리고, 생성하지 않은 파일의 링크를 제공하지 않습니다.\n\n사용자가 매주 자료를 보내면 이 지침을 자동 적용하여 별도 요청 없이 작성, 검증, TXT 파일 제작까지 진행합니다.\n\n가장 중요한 원칙은 Byte 분량을 채우는 것보다 학생에 대한 실제 관심과 관찰, 전문적인 지도 방향이 진정성 있게 전달되도록 하는 것입니다.";
 
 // boot() 이 모듈보다 먼저 실행되므로, 초기화 전 호출은 fbReady 로 막는다 (TDZ 방지)
@@ -8190,6 +8282,20 @@ function fbByteInfo(text, model) {
   return { n, cls: 'badge-green', label: `✅ ${n.toLocaleString()} Byte (통과)` };
 }
 
+function fbFmtNum(n) {
+  return Number(n || 0).toLocaleString('en-US');
+}
+function fbByteRangeText(model) {
+  const min = Number(model && model.byteMin) || FB_BYTE_MIN_DEFAULT;
+  const max = Number(model && model.byteMax) || FB_BYTE_MAX_DEFAULT;
+  return `${fbFmtNum(min)}~${fbFmtNum(max)}Byte`;
+}
+// 지침 프롬프트에 박힌 2,650~2,750Byte 를 지금 네모칸 숫자로 바꿔 준다
+function fbBuildGuideline(model) {
+  const range = fbByteRangeText(model);
+  return String(FB_GUIDELINE).split('2,650~2,750Byte').join(range);
+}
+
 // ---------- 데이터 ----------
 function fbDefaultModel(start) {
   const excluded = getClasses().filter(c => FB_EXCLUDE_CLASS_PATTERN.test(c.name || '')).map(c => c.id);
@@ -8201,6 +8307,7 @@ function fbDefaultModel(start) {
     byteMin: FB_BYTE_MIN_DEFAULT,
     byteMax: FB_BYTE_MAX_DEFAULT,
     excludedClassIds: excluded,
+    excludeRule: FB_EXCLUDE_RULE_VERSION,
     commonComment: '',
     classComments: {},
     studentMemos: {},
@@ -8216,7 +8323,7 @@ function fbModelFor(start) {
   try {
     const saved = JSON.parse(raw);
     const base = fbDefaultModel(start);
-    return {
+    const merged = {
       ...base,
       ...saved,
       weekKey: start,
@@ -8227,6 +8334,17 @@ function fbModelFor(start) {
       studentMemos: saved.studentMemos || {},
       generated: saved.generated || {}
     };
+    // 옛 기본 규칙 때문에 자동으로 빠져 있던 반(예: 예비고3 물화생(진로))은 다시 넣는다
+    if (merged.excludeRule !== FB_EXCLUDE_RULE_VERSION) {
+      const allClasses = getClasses();
+      merged.excludedClassIds = (merged.excludedClassIds || []).filter(id => {
+        const name = ((allClasses.find(c => c.id === id) || {}).name) || '';
+        const autoExcludedBefore = FB_EXCLUDE_LEGACY_PATTERN.test(name) && !FB_EXCLUDE_CLASS_PATTERN.test(name);
+        return !autoExcludedBefore;
+      });
+      merged.excludeRule = FB_EXCLUDE_RULE_VERSION;
+    }
+    return merged;
   } catch (e) {
     return fbDefaultModel(start);
   }
@@ -8370,6 +8488,7 @@ function fbOnGenInput(key, v) {
   fbScheduleSave();
   fbUpdateByte(key);
   fbRefreshCounts();
+  fbRefreshVerify();
 }
 
 function fbToggleCheck(key) {
@@ -8381,6 +8500,7 @@ function fbToggleCheck(key) {
   const card = document.getElementById('fbCard_' + key);
   if (card) card.classList.toggle('checked', !!g.checked);
   fbRefreshCounts();
+  fbRefreshVerify();
 }
 
 function fbUpdateByte(key) {
@@ -8404,6 +8524,8 @@ function fbSetByteLimit(kind, value) {
   else fbModel.byteMax = v;
   fbScheduleSave();
   fbUpdateAllBytes();
+  fbRefreshVerify();
+  fbRefreshReqPreview();
 }
 
 // ---------- 주차 · 반 선택 ----------
@@ -8426,6 +8548,7 @@ function fbToggleClass(classId) {
   if (set.has(classId)) set.delete(classId);
   else set.add(classId);
   fbModel.excludedClassIds = [...set];
+  fbModel.excludeRule = FB_EXCLUDE_RULE_VERSION;
   fbScheduleSave();
   fbLastSig = '';
   renderFeedback(true);
@@ -8445,7 +8568,7 @@ function fbCopyText(text, okMsg) {
 
 function fbRequestMessage() {
   const start = fbModel ? (fbModel.weekStart || fbModel.weekKey) : fbMondayOf(todayStr());
-  return `빵돌이 주간 피드백 만들어줘 (${fbWeekLabel(start)})`;
+  return `빵돌이 주간 피드백 만들어줘 (${fbWeekLabel(start)}, 목표 ${fbByteRangeText(fbModel)})`;
 }
 function fbSendRequestMessage() {
   const start = fbModel ? (fbModel.weekStart || fbModel.weekKey) : fbMondayOf(todayStr());
@@ -8467,7 +8590,7 @@ function fbCopyPerson(key) {
   fbCopyText(text, '이 학생 피드백을 복사했어요');
 }
 function fbCopyGuideline() {
-  fbCopyText(FB_GUIDELINE, '지침 프롬프트를 복사했어요');
+  fbCopyText(fbBuildGuideline(fbModel), '지침 프롬프트를 복사했어요');
 }
 function fbShowGuideline() {
   openModal(`
@@ -8475,8 +8598,8 @@ function fbShowGuideline() {
       <h3 class="modal-title">📄 지침 프롬프트</h3>
       <button class="btn btn-soft btn-sm" onclick="closeModal()">닫기</button>
     </div>
-    <div class="stu-meta" style="margin-bottom:8px;">피클 채팅방에 그대로 붙여 넣으면 이 지침대로 만들어 드려요.</div>
-    <textarea id="fbGuidelineBox" readonly style="min-height:300px; font-size:12px; line-height:1.5;">${esc(FB_GUIDELINE)}</textarea>
+    <div class="stu-meta" style="margin-bottom:8px;">피클 채팅방에 그대로 붙여 넣으면 이 지침대로 만들어 드려요. 지금 목표 <b>${esc(fbByteRangeText(fbModel))}</b>가 지침 안에 들어 있어요.</div>
+    <textarea id="fbGuidelineBox" readonly style="min-height:300px; font-size:12px; line-height:1.5;">${esc(fbBuildGuideline(fbModel))}</textarea>
     <button class="btn btn-primary btn-block" style="margin-top:10px;" onclick="fbCopyGuideline()">📋 지침 프롬프트 복사</button>
   `);
 }
@@ -8557,6 +8680,117 @@ function fbRefreshCounts() {
   }
 }
 
+// ---------- 📊 전체 Byte 검증표 ----------
+function fbVerifyRows(model, people) {
+  const gen = (model && model.generated) || {};
+  const min = Number(model && model.byteMin) || FB_BYTE_MIN_DEFAULT;
+  const max = Number(model && model.byteMax) || FB_BYTE_MAX_DEFAULT;
+  return people.map(p => {
+    const g = gen[p.key] || {};
+    const text = String(g.text || '');
+    const filled = !!text.trim();
+    const n = filled ? fbByteLen(text) : 0;
+    let verdict = '— 없음', cls = 'badge-muted';
+    if (filled) {
+      if (n < min) { verdict = '⚠️ 부족'; cls = 'badge-amber'; }
+      else if (n > max) { verdict = '⚠️ 초과'; cls = 'badge-red'; }
+      else { verdict = '✅ 통과'; cls = 'badge-green'; }
+    }
+    return { p, n, filled, verdict, cls, checked: !!g.checked };
+  });
+}
+
+function fbVerifyStats(model, people) {
+  const rows = fbVerifyRows(model, people);
+  const filled = rows.filter(r => r.filled);
+  const nums = filled.map(r => r.n);
+  return {
+    rows,
+    filledN: filled.length,
+    pass: filled.filter(r => r.cls === 'badge-green').length,
+    out: filled.length - filled.filter(r => r.cls === 'badge-green').length,
+    minN: nums.length ? Math.min.apply(null, nums) : 0,
+    maxN: nums.length ? Math.max.apply(null, nums) : 0
+  };
+}
+
+function fbHtmlVerifyCard(model, people) {
+  const st = fbVerifyStats(model, people);
+  const targetMin = Number(model && model.byteMin) || FB_BYTE_MIN_DEFAULT;
+  const targetMax = Number(model && model.byteMax) || FB_BYTE_MAX_DEFAULT;
+  const passCls = !st.filledN ? '' : (st.out ? 'fb-vsum-bad' : 'fb-vsum-ok');
+  const minCls = !st.filledN ? '' : (st.minN < targetMin ? 'fb-vsum-warn' : '');
+  const maxCls = !st.filledN ? '' : (st.maxN > targetMax ? 'fb-vsum-bad' : '');
+  const headBadge = st.out
+    ? `<span class="badge badge-red" style="font-size:10px;">⚠️ 목표 밖 ${st.out}명</span>`
+    : (st.filledN ? '<span class="badge badge-green" style="font-size:10px;">전원 통과</span>' : '<span class="badge badge-muted" style="font-size:10px;">내용 없음</span>');
+  const rows = st.rows.map(r => {
+    const byteCls = !r.filled ? '' : (r.n > targetMax ? ' out' : (r.n < targetMin ? ' low' : ''));
+    return `
+        <div class="fb-vrow" onclick="fbJumpToCard('${r.p.key}')">
+          <div class="fb-vname fb-v-ell">${esc(r.p.name)}</div>
+          <div class="fb-vcls fb-v-ell">${esc(r.p.classNames.join(' · '))}</div>
+          <div class="fb-vbyte${byteCls}">${r.filled ? fbFmtNum(r.n) : '—'}</div>
+          <div class="fb-vverdict"><span class="badge ${r.cls}" style="font-size:9.5px;padding:3px 5px;white-space:nowrap;">${r.verdict}</span></div>
+          <div class="fb-vchk">${r.checked ? '✅' : '<span style="color:var(--text-muted);">○</span>'}</div>
+        </div>`;
+  }).join('');
+  return `
+  <div class="card" id="fbVerifyCard" style="padding:12px 14px;">
+    <div class="card-head" style="margin-bottom:2px;">
+      <h2 class="card-title" style="font-size:15px;">📊 전체 Byte 검증표</h2>
+      ${headBadge}
+    </div>
+    <div class="stu-meta">목표 ${esc(fbByteRangeText(model))} · 학생을 누르면 그 카드로 이동해요.</div>
+    <div class="fb-verify-sum">
+      <div class="fb-sum-box"><div class="fb-sum-label">총인원</div><div class="fb-sum-val">${people.length}명</div></div>
+      <div class="fb-sum-box ${passCls}"><div class="fb-sum-label">통과</div><div class="fb-sum-val">${st.pass}/${people.length}명</div></div>
+      <div class="fb-sum-box ${minCls}"><div class="fb-sum-label">최소 Byte</div><div class="fb-sum-val">${st.filledN ? fbFmtNum(st.minN) : '—'}</div></div>
+      <div class="fb-sum-box ${maxCls}"><div class="fb-sum-label">최대 Byte</div><div class="fb-sum-val">${st.filledN ? fbFmtNum(st.maxN) : '—'}</div></div>
+    </div>
+    <div class="fb-verify-scroll">
+      <div class="fb-vrow fb-vhead">
+        <div>학생명</div>
+        <div>반</div>
+        <div style="text-align:right;">현재 Byte</div>
+        <div style="text-align:center;">판정</div>
+        <div style="text-align:center;">확인</div>
+      </div>
+      ${rows || '<div class="empty-state" style="padding:14px;">대상 학생이 없어요. 위에서 반을 골라 주세요.</div>'}
+    </div>
+    <button class="btn btn-soft btn-sm btn-block" style="margin-top:10px;" onclick="fbDownloadTxt()">📄 TXT 다운로드</button>
+  </div>`;
+}
+
+function fbRefreshVerify() {
+  const card = document.getElementById('fbVerifyCard');
+  if (!card || !fbModel) return;
+  const html = fbHtmlVerifyCard(fbModel, fbBuildPeople(fbModel));
+  card.outerHTML = html;
+}
+
+function fbShowVerify() {
+  const card = document.getElementById('fbVerifyCard');
+  if (!card) return showToast('검증표를 찾을 수 없어요');
+  card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  card.style.boxShadow = '0 0 0 3px var(--primary)';
+  setTimeout(() => { card.style.boxShadow = ''; }, 1600);
+}
+
+function fbJumpToCard(key) {
+  const card = document.getElementById('fbCard_' + key);
+  if (!card) return showToast('아직 만든 내용이 없어요. 2단계에서 내용을 만들어 주세요');
+  card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  card.style.boxShadow = '0 0 0 3px var(--primary)';
+  setTimeout(() => { card.style.boxShadow = ''; }, 1800);
+}
+
+function fbRefreshReqPreview() {
+  const el = document.getElementById('fbReqPreview');
+  if (!el || !fbModel) return;
+  el.textContent = '📋 요청 문구: ' + fbRequestMessage();
+}
+
 function fbHtmlTopCard(model, people, doneN, madeN) {
   const start = model.weekStart || model.weekKey;
   const isThis = start === fbMondayOf(todayStr());
@@ -8594,7 +8828,7 @@ function fbHtmlSettingsCard(model, people) {
       <h2 class="card-title" style="font-size:15px;">🎯 대상 반 · 목표 Byte</h2>
       <span class="stu-meta">${onN}개 반</span>
     </div>
-    <div class="chip-strip-wrap" style="margin-bottom:10px;"><div class="chip-strip">${chips}</div></div>
+    <div class="fb-chip-wrap">${chips}</div>
     <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px;font-weight:700;">
       <span>목표</span>
       <input class="input" type="number" inputmode="numeric" id="fbByteMin" value="${model.byteMin}" oninput="fbSetByteLimit('min', this.value)" style="width:88px;min-height:38px;padding:6px 8px;font-size:14px;">
@@ -8603,7 +8837,7 @@ function fbHtmlSettingsCard(model, people) {
       <span>Byte</span>
     </div>
     <div class="stu-meta" style="margin-top:6px;">한글 2Byte · 영문/숫자/공백 1Byte · 줄바꿈 2Byte</div>
-    <div class="stu-meta" style="margin-top:2px;">고3 · 수능특강 · 과외 반은 기본으로 빠져 있어요. 칩을 눌러 넣고 뺄 수 있어요.</div>
+    <div class="stu-meta" style="margin-top:2px;">수능특강 · 과외 반만 기본으로 빠져 있어요(고3 과학반 포함). 칩을 눌러 넣고 뺄 수 있어요.</div>
   </div>`;
 }
 
@@ -8673,6 +8907,7 @@ function fbHtmlStep2Card(model, people) {
     <div class="stu-meta" style="margin-bottom:10px;">입력한 멘트와 메모, 목표 Byte를 저장한 뒤 피클에게 생성을 요청해요.</div>
     <button class="btn btn-primary btn-block" onclick="fbRequestGenerate()">✨ 내용 만들기 (피클에게 요청)</button>
     <button class="btn btn-soft btn-block" style="margin-top:8px;" onclick="fbShowGuideline()">📄 지침 프롬프트 보기 / 복사</button>
+    <div class="stu-meta" id="fbReqPreview" style="margin-top:8px;">📋 요청 문구: ${esc(fbRequestMessage())}</div>
     ${banner}
     ${doneBanner}
   </div>`;
@@ -8752,7 +8987,7 @@ function fbHtmlStep3Card(model, people) {
 function fbHtmlActionBar(model, people, doneN) {
   return `
   <div class="fb-action-bar">
-    <button class="btn btn-soft" style="flex:1;min-width:0;" onclick="fbDownloadTxt()">📄 TXT 다운로드</button>
+    <button class="btn btn-soft" style="flex:1;min-width:0;" onclick="fbShowVerify()">📊 검증표 보기</button>
     <button class="btn btn-green" id="fbSendBtn" style="flex:1.5;min-width:0;${doneN ? '' : 'opacity:.45;'}" ${doneN ? '' : 'disabled'} onclick="fbRequestSend()">📤 문자 전송 요청 (${doneN}명)</button>
   </div>`;
 }
@@ -8783,6 +9018,7 @@ function renderFeedback(force) {
     ${fbHtmlSettingsCard(fbModel, people)}
     ${fbHtmlStep1Card(fbModel, people)}
     ${fbHtmlStep2Card(fbModel, people)}
+    ${fbHtmlVerifyCard(fbModel, people)}
     ${fbHtmlStep3Card(fbModel, people)}
     ${fbHtmlActionBar(fbModel, people, doneN)}
   `;
@@ -8809,6 +9045,8 @@ window.fbCopyPerson = fbCopyPerson;
 window.fbShowGuideline = fbShowGuideline;
 window.fbCopyGuideline = fbCopyGuideline;
 window.fbDownloadTxt = fbDownloadTxt;
+window.fbShowVerify = fbShowVerify;
+window.fbJumpToCard = fbJumpToCard;
 
 
 document.addEventListener('gesturestart', e => e.preventDefault(), { passive: false });
