@@ -1415,7 +1415,7 @@ function lsGetAll(prefix) {
 
 const SB_URL = "https://adhhvnlgolndcdpsahex.supabase.co/rest/v1/academy_kv";
 const SB_KEY = "sb_publishable_IkfcRUf4AEI0qYI5SgR8Eg_29CuTpxz";
-const SYNC_PREFIXES = ['cls:', 'stu:', 'att:', 'prog:', 'makeup:', 'hw:', 'hwsub:', 'stuNote:', 'q:', 'seeded:', 'teacherPin', 'rev:', 'customTextbooks', 'vwatch:', 'loginLog:', 'scores:', 'scoresByPhone:', 'joinReq:', 'curr:', 'notice:', 'pushsub:', 'daily:schoolExams', 'feedback:'];
+const SYNC_PREFIXES = ['cls:', 'stu:', 'att:', 'prog:', 'makeup:', 'hw:', 'hwsub:', 'stuNote:', 'q:', 'seeded:', 'teacherPin', 'rev:', 'customTextbooks', 'vwatch:', 'loginLog:', 'parentLoginLog:', 'scores:', 'scoresByPhone:', 'joinReq:', 'curr:', 'notice:', 'pushsub:', 'daily:schoolExams', 'feedback:'];
 
 // ---------- 기기 알림 (Web Push) ----------
 // VAPID 공개키는 공개 정보이고, 비공개키는 Supabase Edge Function Secret 에만 있다.
@@ -1947,6 +1947,8 @@ async function subscribeNoticePush(silent = false) {
       userAgent: (navigator.userAgent || '').slice(0, 120),
       savedAt: Date.now()
     });
+    // 학부모가 앱 안에서 알림을 켰다면 그 자체가 학부모 로그인 사용 기록이다(체험 모드 제외).
+    if (auth && auth.role === 'parent' && auth.studentId && !auth.preview) recordParentLogin(auth.studentId);
     if (!silent) {
       showToast(auth && auth.role === 'teacher'
         ? '🔔 강사 기기 알림을 켰어요! 보강 인증·질문·공지 확인·입장 요청을 알려 드려요'
@@ -5387,13 +5389,24 @@ function renderStudents() {
   const el = document.getElementById('stuList');
   const activeGrouped = groupStudentsByPhone(allStudents.filter(s => !isStudentEnded(s)));
   const loggedInAll = activeGrouped.filter(g => g.members.some(m => isStudentLoginComplete(m))).length;
+  const parentInAll = activeGrouped.filter(g => g.members.some(m => isParentLoginComplete(m))).length;
   const loginBanner = `
-    <div class="card" style="padding:11px 14px; margin-bottom:10px; display:flex; align-items:center; justify-content:space-between; gap:8px; cursor:pointer;" onclick="openStudentLoginStatusModal('${esc(state.stuFilterClassId)}')">
-      <div>
-        <div style="font-size:13px; font-weight:800;">📱 학생 로그인 확인 <span class="badge ${loggedInAll === activeGrouped.length && activeGrouped.length ? 'badge-green' : 'badge-primary'}">${loggedInAll} / ${activeGrouped.length}명</span></div>
-        <div class="stu-meta" style="margin-top:2px;">한 번이라도 로그인했는지 블럭으로 확인</div>
+    <div class="card" style="padding:11px 14px; margin-bottom:10px;">
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; cursor:pointer;" onclick="openStudentLoginStatusModal('${esc(state.stuFilterClassId)}','student')">
+        <div>
+          <div style="font-size:13px; font-weight:800;">📱 학생 로그인 확인 <span class="badge ${loggedInAll === activeGrouped.length && activeGrouped.length ? 'badge-green' : 'badge-primary'}">${loggedInAll} / ${activeGrouped.length}명</span></div>
+          <div class="stu-meta" style="margin-top:2px;">한 번이라도 로그인했는지 블럭으로 확인</div>
+        </div>
+        <span class="btn btn-soft btn-sm">현황 보기</span>
       </div>
-      <span class="btn btn-soft btn-sm">현황 보기</span>
+      <div style="border-top:1px solid var(--border); margin:9px 0;"></div>
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; cursor:pointer;" onclick="openStudentLoginStatusModal('${esc(state.stuFilterClassId)}','parent')">
+        <div>
+          <div style="font-size:13px; font-weight:800;">👨‍👩‍👧 학부모 로그인 확인 <span class="badge ${parentInAll === activeGrouped.length && activeGrouped.length ? 'badge-green' : 'badge-primary'}">${parentInAll} / ${activeGrouped.length}명</span></div>
+          <div class="stu-meta" style="margin-top:2px;">학부모님이 들어온 학생만 자동 체크</div>
+        </div>
+        <span class="btn btn-soft btn-sm">현황 보기</span>
+      </div>
     </div>
   `;
   const groupedList = groupStudentsByPhone(list);
@@ -5417,6 +5430,8 @@ function renderStudents() {
     const hwRate = hwTotal ? Math.round((hwDone / hwTotal) * 100) : 0;
     const ended = members.every(m => isStudentEnded(m));
     const complete = members.some(m => isStudentLoginComplete(m));
+    const parentAt = getParentActivityAt(g);
+    const parentIn = !!parentAt;
     const periodLine = members.length === 1 && (s.startDate || s.endDate)
       ? `📅 ${s.startDate ? formatKorDate(s.startDate) : '처음'} ~ ${s.endDate ? formatKorDate(s.endDate) : '수강 중'}`
       : '';
@@ -5431,7 +5446,7 @@ function renderStudents() {
       <div class="card" style="padding:14px; margin-bottom:10px; cursor:pointer; ${ended ? 'opacity:0.7;' : ''}" onclick="openStudentDetail('${esc(s.id)}')">
         <div class="list-row-top">
           <div style="min-width:0; flex:1;">
-            <div style="font-size:16px; font-weight:800;">${esc(s.name)}${complete ? ' <span title="로그인 완료" style="color:#16a34a;">✅</span>' : ''} <span class="stu-meta" style="font-weight:600;">${esc(normalizeStudentGrade(s.grade))}${stuSchool ? ` · ${esc(stuSchool)}` : ''}</span> ${ended ? `<span class="badge badge-red">수강 종료${s.endDate ? ` · ${formatKorDate(s.endDate)}` : ''}</span>` : ''}</div>
+            <div style="font-size:16px; font-weight:800;">${esc(s.name)}${complete ? ' <span title="학생 로그인 완료" style="color:#16a34a;">✅</span>' : ''}${parentIn ? ` <span title="학부모 로그인 완료 ${esc(formatLoginTime(parentAt))}" style="font-size:11px; font-weight:800; color:#6d28d9; background:#f5f3ff; border:1px solid #ddd6fe; border-radius:999px; padding:1px 6px; white-space:nowrap; vertical-align:middle;">👨‍👩‍👧 ✅</span>` : ''} <span class="stu-meta" style="font-weight:600;">${esc(normalizeStudentGrade(s.grade))}${stuSchool ? ` · ${esc(stuSchool)}` : ''}</span> ${ended ? `<span class="badge badge-red">수강 종료${s.endDate ? ` · ${formatKorDate(s.endDate)}` : ''}</span>` : ''}</div>
           </div>
           <div style="display:flex; gap:5px; align-items:center; flex-wrap:wrap; justify-content:flex-end;">
             <span class="badge badge-primary">과제 ${hwTotal ? hwRate + '%' : '-'}</span>
@@ -6846,6 +6861,7 @@ function renderParentHome(stu) {
 
 function switchParentStudent(studentId) {
   const auth = getAuthSession() || {};
+  if (!auth.preview) recordParentLogin(studentId, 60000);
   setAuthSession({ ...auth, role: 'parent', studentId });
   renderAll();
 }
@@ -6893,6 +6909,8 @@ function gateParentLogin() {
     showToast('일치하는 학생·학부모 연락처가 없어요. 학생이 먼저 등록했는지 확인해 주세요.');
     return;
   }
+  // 학부모 로그인 성공 기록(두 반 기록 모두). 강사 체험 모드에서는 기록하지 않는다.
+  matches.forEach(m => recordParentLogin(m.id));
   setAuthSession({ role: 'parent', studentId: matches[0].id, parentPhone: phone, studentName: name });
   showToast(`${matches[0].name} 학부모님으로 입장했어요`);
   renderAll();
@@ -7004,6 +7022,52 @@ function recordStudentLogin(studentId, throttleMs = 0) {
     loginCount: (prev.loginCount || 0) + 1
   });
 }
+function getParentLoginLog(studentId) {
+  return lsGet(`parentLoginLog:${studentId}`, null);
+}
+function recordParentLogin(studentId, throttleMs = 0) {
+  if (!studentId) return;
+  const prev = getParentLoginLog(studentId) || { studentId, loginCount: 0, lastLoginAt: '' };
+  if (throttleMs > 0 && prev.lastLoginAt) {
+    const diff = Date.now() - new Date(prev.lastLoginAt).getTime();
+    if (!Number.isNaN(diff) && diff < throttleMs) return;
+  }
+  lsSet(`parentLoginLog:${studentId}`, {
+    studentId,
+    lastLoginAt: new Date().toISOString(),
+    loginCount: (prev.loginCount || 0) + 1
+  });
+}
+// 학생 로그인 최근 시각(같은 연락처로 묶인 두 반 기록까지 함께 본다)
+function getStudentActivityAt(target) {
+  const members = Array.isArray(target && target.members) ? target.members : [target];
+  let latest = '';
+  members.forEach(m => {
+    const log = m ? getStudentLoginLog(m.id) : null;
+    if (log && log.lastLoginAt && log.lastLoginAt > latest) latest = log.lastLoginAt;
+  });
+  return latest;
+}
+// 학부모 최근 접속 시각: 학부모 로그인 기록 + 학부모가 켠 기기 알림 구독(pushsub:parent_<stuId>:*)까지 인정
+function getParentActivityAt(target) {
+  const members = Array.isArray(target && target.members) ? target.members : [target];
+  let latest = '';
+  members.forEach(m => {
+    if (!m) return;
+    const log = getParentLoginLog(m.id);
+    if (log && log.lastLoginAt && log.lastLoginAt > latest) latest = log.lastLoginAt;
+    lsGetAll(`pushsub:parent_${m.id}:`).forEach(x => {
+      const saved = Number(x.val && x.val.savedAt);
+      if (!saved) return;
+      const iso = new Date(saved).toISOString();
+      if (iso > latest) latest = iso;
+    });
+  });
+  return latest;
+}
+function isParentLoginComplete(target) {
+  return !!target && !!getParentActivityAt(target);
+}
 function formatLoginTime(iso) {
   if (!iso) return '';
   const d = new Date(iso);
@@ -7014,37 +7078,49 @@ function formatLoginTime(iso) {
   const mi = String(d.getMinutes()).padStart(2, '0');
   return `${mm}/${dd} ${hh}:${mi}`;
 }
-function openStudentLoginStatusModal(filterClassId = 'all') {
+function openStudentLoginStatusModal(filterClassId = 'all', view = 'student') {
   const classes = getClasses();
   const activeStudents = getStudents().filter(s => !isStudentEnded(s));
   const filtered = filterClassId === 'all' ? activeStudents : activeStudents.filter(s => s.classId === filterClassId);
   const grouped = groupStudentsByPhone(filtered);
-  const loggedInCount = grouped.filter(g => g.members.some(m => isStudentLoginComplete(m))).length;
+  const studentCount = grouped.filter(g => g.members.some(m => isStudentLoginComplete(m))).length;
+  const parentCount = grouped.filter(g => g.members.some(m => isParentLoginComplete(m))).length;
+  const isParentView = view === 'parent';
+  const mainCount = isParentView ? parentCount : studentCount;
   const chips = [
-    `<button class="chip chip-class ${filterClassId === 'all' ? 'active' : ''}" onclick="openStudentLoginStatusModal('all')">전체 (${groupStudentsByPhone(activeStudents).length})</button>`,
-    ...classes.map(c => `<button class="chip chip-class ${filterClassId === c.id ? 'active' : ''}" onclick="openStudentLoginStatusModal('${esc(c.id)}')">${esc(c.name)}</button>`)
+    `<button class="chip chip-class ${filterClassId === 'all' ? 'active' : ''}" onclick="openStudentLoginStatusModal('all','${view}')">전체 (${groupStudentsByPhone(activeStudents).length})</button>`,
+    ...classes.map(c => `<button class="chip chip-class ${filterClassId === c.id ? 'active' : ''}" onclick="openStudentLoginStatusModal('${esc(c.id)}','${view}')">${esc(c.name)}</button>`)
   ].join('');
+  const tiles = grouped.map(g => {
+    const ok = g.members.some(m => isParentView ? isParentLoginComplete(m) : isStudentLoginComplete(m));
+    const at = isParentView ? getParentActivityAt(g) : getStudentActivityAt(g);
+    const otherOk = g.members.some(m => isParentView ? isStudentLoginComplete(m) : isParentLoginComplete(m));
+    const sub = isParentView
+      ? (ok ? `${formatLoginTime(at)} 접속` : '학부모 미로그인')
+      : (ok ? `${formatLoginTime(at)} 로그인` : '미로그인');
+    return `
+      <div class="watch-tile ${ok ? 'done' : 'todo'}" style="cursor:default;">
+        <div class="watch-tile-name">${ok ? '✓ ' : ''}${esc(g.primary.name)}</div>
+        <div class="watch-tile-sub">${esc(sub)}</div>
+        <div class="watch-tile-sub" style="font-size:10px; opacity:0.72; margin-top:2px;">${isParentView ? `학생 ${otherOk ? '✅' : '—'}` : `👨‍👩‍👧 ${otherOk ? '✅' : '—'}`}</div>
+      </div>
+    `;
+  }).join('');
   openModal(`
     <div class="modal-head">
-      <h3 class="modal-title">📱 학생 로그인 확인</h3>
+      <h3 class="modal-title">${isParentView ? '👨‍👩‍👧 학부모 로그인 확인' : '📱 학생 로그인 확인'}</h3>
       <button class="btn btn-soft btn-sm" onclick="closeModal()">닫기</button>
+    </div>
+    <div style="display:flex; gap:8px; margin-bottom:10px;">
+      <button class="btn ${isParentView ? 'btn-soft' : 'btn-primary'} btn-sm" style="flex:1;" onclick="openStudentLoginStatusModal('${esc(filterClassId)}','student')">📱 학생 ${studentCount}/${grouped.length}</button>
+      <button class="btn ${isParentView ? 'btn-primary' : 'btn-soft'} btn-sm" style="flex:1;" onclick="openStudentLoginStatusModal('${esc(filterClassId)}','parent')">👨‍👩‍👧 학부모 ${parentCount}/${grouped.length}</button>
     </div>
     <div class="chips" style="margin-bottom:10px;">${chips}</div>
     <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;">
-      <span class="stu-meta">학생이 한 번이라도 로그인하면 자동 체크돼요</span>
-      <span class="badge ${loggedInCount === grouped.length && grouped.length ? 'badge-green' : 'badge-primary'}">로그인 ${loggedInCount} / ${grouped.length}명</span>
+      <span class="stu-meta">${isParentView ? '학부모님이 한 번이라도 들어오면 자동 체크돼요' : '학생이 한 번이라도 로그인하면 자동 체크돼요'}</span>
+      <span class="badge ${mainCount === grouped.length && grouped.length ? 'badge-green' : 'badge-primary'}">${isParentView ? '학부모' : '로그인'} ${mainCount} / ${grouped.length}명</span>
     </div>
-    <div class="watch-tile-grid">
-      ${grouped.map(g => {
-        const ok = g.members.some(m => isStudentLoginComplete(m));
-        return `
-          <div class="watch-tile ${ok ? 'done' : 'pending'}" style="cursor:default;">
-            <span class="wt-name">${ok ? '✓ ' : ''}${esc(g.primary.name)}</span>
-            <span class="wt-sub">${ok ? '로그인 완료' : '미로그인'}</span>
-          </div>
-        `;
-      }).join('')}
-    </div>
+    ${grouped.length ? `<div class="watch-tile-grid">${tiles}</div>` : '<div class="empty-state">조건에 맞는 학생이 없어요.</div>'}
   `);
 }
 
@@ -7907,8 +7983,11 @@ function openImageViewer(src) {
   }
   await sbSyncAll(true);
   const bootAuth = getAuthSession();
-  if (bootAuth.role === 'student' && bootAuth.studentId) {
+  if (bootAuth && bootAuth.role === 'student' && bootAuth.studentId) {
     recordStudentLogin(bootAuth.studentId, 10 * 60 * 1000);
+  }
+  if (bootAuth && bootAuth.role === 'parent' && bootAuth.studentId && !bootAuth.preview) {
+    recordParentLogin(bootAuth.studentId, 10 * 60 * 1000);
   }
   if (!lsGetAll('cls:').length) {
     seedIfNeeded();
