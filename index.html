@@ -8543,6 +8543,8 @@ function fbRefreshCounts() {
   if (done) done.textContent = `${doneN}/${people.length}명`;
   const made = document.getElementById('fbMadeCount');
   if (made) made.textContent = `${madeN}/${people.length}명`;
+  const step3 = document.getElementById('fbStep3Count');
+  if (step3) step3.textContent = `확인 ${doneN}/${people.length}명`;
   const btn = document.getElementById('fbSendBtn');
   if (btn) {
     btn.textContent = `📤 확인된 학생 문자 전송 요청 (${doneN}명)`;
@@ -8591,9 +8593,9 @@ function fbHtmlSettingsCard(model, people) {
     <div class="chip-strip-wrap" style="margin-bottom:10px;"><div class="chip-strip">${chips}</div></div>
     <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px;font-weight:700;">
       <span>목표</span>
-      <input class="input" type="number" inputmode="numeric" id="fbByteMin" value="${model.byteMin}" onchange="fbSetByteLimit('min', this.value)" style="width:88px;min-height:38px;padding:6px 8px;font-size:14px;">
+      <input class="input" type="number" inputmode="numeric" id="fbByteMin" value="${model.byteMin}" oninput="fbSetByteLimit('min', this.value)" style="width:88px;min-height:38px;padding:6px 8px;font-size:14px;">
       <span>~</span>
-      <input class="input" type="number" inputmode="numeric" id="fbByteMax" value="${model.byteMax}" onchange="fbSetByteLimit('max', this.value)" style="width:88px;min-height:38px;padding:6px 8px;font-size:14px;">
+      <input class="input" type="number" inputmode="numeric" id="fbByteMax" value="${model.byteMax}" oninput="fbSetByteLimit('max', this.value)" style="width:88px;min-height:38px;padding:6px 8px;font-size:14px;">
       <span>Byte</span>
     </div>
     <div class="stu-meta" style="margin-top:6px;">한글 2Byte · 영문/숫자/공백 1Byte · 줄바꿈 2Byte</div>
@@ -8645,9 +8647,9 @@ function fbHtmlStep1Card(model, people) {
 }
 
 function fbHtmlStep2Card(model, people) {
-  const st = model.status || 'draft';
   const gen = model.generated || {};
   const madeN = people.filter(p => String((gen[p.key] || {}).text || '').trim()).length;
+  const st = (model.status === 'requested' && madeN > 0) ? 'ready' : (model.status || 'draft');
   const banner = (st === 'requested' || st === 'ready')
     ? `<div class="fb-banner" style="margin-top:10px;">
          <div style="font-weight:800;margin-bottom:4px;">저장됐어요! 피클이 내용을 만들 수 있어요</div>
@@ -8710,6 +8712,7 @@ function fbHtmlStep3Card(model, people) {
   const st = model.status || 'draft';
   const gen = model.generated || {};
   const madeN = people.filter(p => String((gen[p.key] || {}).text || '').trim()).length;
+  const donePeek = people.filter(p => gen[p.key] && gen[p.key].checked).length;
   if (!madeN && st === 'draft') {
     return `
     <div class="card">
@@ -8734,7 +8737,7 @@ function fbHtmlStep3Card(model, people) {
   <div class="card">
     <div class="card-head" style="margin-bottom:8px;">
       <h2 class="card-title" style="font-size:15px;">3️⃣ 확인 · 수정 · 전송</h2>
-      <span class="stu-meta">${madeN}/${people.length}명</span>
+      <span class="stu-meta" id="fbStep3Count">확인 ${donePeek}/${people.length}명</span>
     </div>
     <div class="stu-meta">내용을 다듬고 Byte를 확인한 뒤 <b>확인 완료</b>를 체크해 주세요. 체크한 학생만 전송 요청에 담겨요.</div>
     ${sendBanner ? '<div style="margin-top:10px;">' + sendBanner + '</div>' : ''}
