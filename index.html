@@ -7270,20 +7270,17 @@ function renderExamAnalysis() {
   if (state.eaStudentId !== 'all' && !students.some(s => s.id === state.eaStudentId)) state.eaStudentId = 'all';
 
   let list = all.slice();
-  if (state.eaStudentId !== 'all') list = list.filter(a => a.studentId === state.eaStudentId);
+  if (state.eaStudentId !== 'all') {
+    const ids = eaPersonStudentIds(state.eaStudentId);
+    list = list.filter(a => ids.includes(a.studentId));
+  }
   if (state.eaStatus === 'pending') list = list.filter(a => a.status !== 'done');
   else if (state.eaStatus === 'done') list = list.filter(a => a.status === 'done');
   const subjects = [...new Set(all.map(a => String(a.subject || '').trim()).filter(Boolean))];
   if (state.eaSubject !== 'all' && !subjects.includes(state.eaSubject)) state.eaSubject = 'all';
   if (state.eaSubject !== 'all') list = list.filter(a => String(a.subject || '').trim() === state.eaSubject);
 
-  const groups = classes.map(c => {
-    const members = students.filter(s => s.classId === c.id);
-    if (!members.length) return '';
-    return `<optgroup label="${esc(c.name)}">${members.map(s => `<option value="${esc(s.id)}" ${state.eaStudentId === s.id ? 'selected' : ''}>${esc(s.name)} · ${esc(normalizeStudentGrade(s.grade))}</option>`).join('')}</optgroup>`;
-  }).join('');
-  const loose = students.filter(s => !classes.some(c => c.id === s.classId));
-  const looseHtml = loose.length ? `<optgroup label="반 미배정">${loose.map(s => `<option value="${esc(s.id)}" ${state.eaStudentId === s.id ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</optgroup>` : '';
+  const picker = eaStudentOptionsHtml(state.eaStudentId);
 
   const statusChips = [['all', `전체 ${all.length}`], ['pending', `분석 대기 ${pendingN}`], ['done', `분석 완료 ${all.length - pendingN}`]]
     .map(([k, lbl]) => `<button class="chip chip-status ${state.eaStatus === k ? 'active' : ''}" onclick="setEAStatusFilter('${k}')">${lbl}</button>`).join('');
@@ -7308,7 +7305,7 @@ function renderExamAnalysis() {
       <div class="field" style="margin-top:2px;">
         <select onchange="setEAStudentFilter(this.value)">
           <option value="all" ${state.eaStudentId === 'all' ? 'selected' : ''}>전체 학생 (${students.length}명)</option>
-          ${groups}${looseHtml}
+          ${picker.html}
         </select>
       </div>
       <div class="chip-strip" style="margin-bottom:8px;">${statusChips}</div>
@@ -7379,11 +7376,8 @@ function openExamAnalysisForm(id) {
   const auth = getAuthSession();
   if (!auth || auth.role !== 'teacher') return; // 강사 전용
   const rec = id ? getExamAnalysis(id) : null;
-  const classes = getClasses();
-  const students = getStudents();
-  const activeStudents = students.filter(s => !isStudentEnded(s));
-  const list = activeStudents.length ? activeStudents : students;
-  if (!list.length) { showToast('먼저 👥 학생 탭에서 학생을 등록해 주세요'); return; }
+  const picker = eaStudentOptionsHtml(rec ? rec.studentId : (state.eaStudentId !== 'all' ? state.eaStudentId : ''));
+  if (!picker.persons.length) { showToast('먼저 👥 학생 탭에서 학생을 등록해 주세요'); return; }
 
   _eaFormId = rec ? rec.id : '';
   const dataUrls = rec ? getExamAnalysisFiles(rec.id) : [];
@@ -7391,14 +7385,9 @@ function openExamAnalysisForm(id) {
     .map((f, i) => ({ name: f.name, type: f.type, dataUrl: dataUrls[i] || '' }))
     .filter(f => f.dataUrl);
 
-  const defStu = rec ? rec.studentId : (state.eaStudentId !== 'all' ? state.eaStudentId : (list[0] && list[0].id) || '');
-  const groups = classes.map(c => {
-    const members = list.filter(s => s.classId === c.id);
-    if (!members.length) return '';
-    return `<optgroup label="${esc(c.name)}">${members.map(s => `<option value="${esc(s.id)}" ${defStu === s.id ? 'selected' : ''}>${esc(s.name)} · ${esc(normalizeStudentGrade(s.grade))}</option>`).join('')}</optgroup>`;
-  }).join('');
-  const loose = list.filter(s => !classes.some(c => c.id === s.classId));
-  const looseHtml = loose.length ? `<optgroup label="반 미배정">${loose.map(s => `<option value="${esc(s.id)}" ${defStu === s.id ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</optgroup>` : '';
+  const missingStu = rec && !picker.selPerson
+    ? `<option value="${esc(rec.studentId)}" selected>${esc(rec.studentName || '학생')} (현재 명단에 없음)</option>`
+    : '';
   const subject = rec ? String(rec.subject || '') : '';
   const customSel = Boolean(subject) && !EXAM_SUBJECTS.includes(subject);
   const subjOpts = EXAM_SUBJECTS.filter(s => s !== '직접 입력').map(s => `<option value="${esc(s)}" ${subject === s ? 'selected' : ''}>${esc(s)}</option>`).join('');
@@ -7410,7 +7399,7 @@ function openExamAnalysisForm(id) {
     </div>
     <div class="field">
       <label>학생</label>
-      <select id="eaStu">${groups}${looseHtml}</select>
+      <select id="eaStu">${missingStu}${picker.html}</select>
     </div>
     <div class="field">
       <label>시험명</label>
@@ -7651,6 +7640,41 @@ function eaPersonStudentIds(studentId) {
   if (phone.length < 9) return [studentId];
   const ids = getStudents().filter(s => normalizePhone(s.phone || '') === phone).map(s => s.id);
   return ids.includes(studentId) ? ids : [studentId, ...ids];
+}
+
+// 학생 고르는 목록 — 두 반을 듣는 학생은 한 번만, 처음 등록된 반 자리에 둔다.
+function eaStudentPicker() {
+  const classes = getClasses();
+  const all = getStudents();
+  const active = all.filter(s => !isStudentEnded(s));
+  const pool = active.length ? active : all;
+  const seen = new Set();
+  const persons = [];
+  pool.forEach(s => {
+    const phone = normalizePhone(s.phone || '');
+    const key = phone.length >= 9 ? `p:${phone}` : `id:${s.id}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    const ids = phone.length >= 9 ? pool.filter(x => normalizePhone(x.phone || '') === phone).map(x => x.id) : [s.id];
+    const clsNames = [...new Set(pool.filter(x => ids.includes(x.id)).map(x => (classes.find(c => c.id === x.classId) || {}).name).filter(Boolean))];
+    persons.push({ id: s.id, ids, name: s.name, grade: s.grade, classId: s.classId, extra: clsNames.length > 1 ? ` 외 ${clsNames.length - 1}반` : '', phone });
+  });
+  return { classes, persons, total: all.length };
+}
+
+function eaStudentOptionsHtml(selectedId) {
+  const { classes, persons } = eaStudentPicker();
+  const selPerson = persons.find(p => p.ids.includes(selectedId)) || null;
+  const label = p => `${esc(p.name)} · ${esc(normalizeStudentGrade(p.grade))}${p.extra ? esc(p.extra) : ''}`;
+  const opt = p => `<option value="${esc(p.id)}" ${selPerson && selPerson.id === p.id ? 'selected' : ''}>${label(p)}</option>`;
+  const groups = classes.map(c => {
+    const members = persons.filter(p => p.classId === c.id);
+    if (!members.length) return '';
+    return `<optgroup label="${esc(c.name)}">${members.map(opt).join('')}</optgroup>`;
+  }).join('');
+  const loose = persons.filter(p => !classes.some(c => c.id === p.classId));
+  const looseHtml = loose.length ? `<optgroup label="반 미배정">${loose.map(opt).join('')}</optgroup>` : '';
+  return { html: groups + looseHtml, persons, selPerson };
 }
 
 function applyExamAnalysisToMemo(id) {
