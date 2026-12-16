@@ -1971,6 +1971,7 @@ function renderActivityList() {
     if (c.includes('진도')) return '📈';
     if (c.includes('영상')) return '🎬';
     if (c.includes('과제')) return '📝';
+    if (c.includes('기출')) return '📝';
     if (c.includes('공지')) return '📢';
     if (c.includes('학생') || c.includes('연락처') || c.includes('정보')) return '👤';
     return '🔔';
@@ -1978,20 +1979,37 @@ function renderActivityList() {
   listEl.innerHTML = shown.map(a => {
     const who = a.actorRole === 'teacher' ? '선생님' : `${esc(a.actorName)} 학생`;
     const whoColor = a.actorRole === 'teacher' ? 'var(--primary)' : 'var(--green)';
+    const canJump = !!(a.examId && getExamPaper(a.examId));
+    const jumpPage = Number(a.pageIdx) || 0;
+    const jumpAttrs = canJump
+      ? ` role="button" tabindex="0" style="cursor:pointer;" onclick="jumpToExamLog('${esc(a.examId)}', ${jumpPage})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();jumpToExamLog('${esc(a.examId)}', ${jumpPage});}"`
+      : '';
+    const jumpHint = canJump ? `<div style="margin-top:4px; font-size:11px; font-weight:800; color:var(--primary);">📝 ${esc(a.examLabel || '기출 시험지')} · ${jumpPage + 1}쪽 보기 →</div>` : '';
     return `
-      <div class="act-row">
+      <div class="act-row"${jumpAttrs}>
         <div style="min-width:0; flex:1;">
           <div style="font-size:12.5px; font-weight:800; color:var(--text); line-height:1.35; word-break:keep-all;">
             <span style="color:${whoColor};">${who}</span> · ${catIcon(a.category)} ${esc(a.category)}
           </div>
           <div class="stu-meta" style="margin-top:2px; font-size:11.5px; word-break:break-all;">${esc(a.summary || '')}</div>
+          ${jumpHint}
         </div>
         <div style="display:flex; align-items:center; gap:7px; flex-shrink:0;">
           <span class="stu-meta" style="font-size:10.5px; white-space:nowrap;">${esc(formatDateTimeShort(a.createdAt))}</span>
-          <button type="button" aria-label="이 내역을 목록에서 숨기기" title="목록에서만 숨기기" onclick="hideActivity('${esc(a.id)}')" style="border:none; background:#E7EEF7; color:#64748B; width:26px; height:26px; border-radius:9px; font-size:12px; font-weight:800; line-height:1; cursor:pointer; flex-shrink:0;">✕</button>
+          <button type="button" aria-label="이 내역을 목록에서 숨기기" title="목록에서만 숨기기" onclick="event.stopPropagation(); hideActivity('${esc(a.id)}')" style="border:none; background:#E7EEF7; color:#64748B; width:26px; height:26px; border-radius:9px; font-size:12px; font-weight:800; line-height:1; cursor:pointer; flex-shrink:0;">✕</button>
         </div>
       </div>`;
   }).join('');
+}
+
+// 최근 변경·수정 내역에서 기출 시험지 수정 건을 누르면 해당 시험지 뷰어로 바로 이동한다.
+function jumpToExamLog(examId, pageIdx) {
+  if (!examId) return;
+  const paper = getExamPaper(examId);
+  if (!paper) { showToast('시험지를 찾을 수 없어요'); return; }
+  const pages = examPaperPages(paper);
+  if (!pages.length) { showToast('등록된 페이지가 없어요'); return; }
+  openExamPaperViewer(examId, Math.max(0, Math.min(pages.length - 1, Number(pageIdx) || 0)));
 }
 
 // ---------- Initial Seed (runs once) ----------
