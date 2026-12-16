@@ -7643,6 +7643,16 @@ function eaMemoBlock(rec) {
   return lines.join('\n');
 }
 
+// 같은 연락처로 두 반을 듣는 학생은 앱에서 한 사람으로 묶이므로, 메모도 모든 반 레코드에 같이 넣는다.
+function eaPersonStudentIds(studentId) {
+  const stu = JSON.parse(localStorage.getItem(`stu:${studentId}`) || 'null');
+  if (!stu) return [studentId];
+  const phone = normalizePhone(stu.phone || '');
+  if (phone.length < 9) return [studentId];
+  const ids = getStudents().filter(s => normalizePhone(s.phone || '') === phone).map(s => s.id);
+  return ids.includes(studentId) ? ids : [studentId, ...ids];
+}
+
 function applyExamAnalysisToMemo(id) {
   const rec = getExamAnalysis(id);
   if (!rec) return;
@@ -7652,34 +7662,50 @@ function applyExamAnalysisToMemo(id) {
     showToast('학생 정보를 찾을 수 없어 메모에 넣지 못했어요');
     return;
   }
-  const prev = lsGet(`stuNote:${rec.studentId}`, null) || { note: '', updatedAt: '' };
-  let note = String(prev.note || '');
-  const oldBlock = String(rec.appliedBlock || '');
-  if (oldBlock && note.includes(oldBlock)) note = note.replace(oldBlock, '').trim(); // 다시 반영하면 앞서 넣은 블럭은 걷어낸다
   const block = eaMemoBlock(rec);
-  note = note ? `${note}\n\n${block}` : block;
-  lsSet(`stuNote:${rec.studentId}`, { note, updatedAt: todayStr() });
+  const oldBlock = String(rec.appliedBlock || '');
+  const targets = eaPersonStudentIds(rec.studentId).filter(sid => localStorage.getItem(`stu:${sid}`));
+  if (!targets.length) { showToast('학생 정보를 찾을 수 없어 메모에 넣지 못했어요'); return; }
+  const done = [];
+  try {
+    targets.forEach(sid => {
+      const prev = lsGet(`stuNote:${sid}`, null) || { note: '', updatedAt: '' };
+      let note = String(prev.note || '');
+      if (oldBlock && note.includes(oldBlock)) note = note.replace(oldBlock, '').trim(); // 다시 반영하면 앞서 넣은 블록은 걷어낸다
+      note = note ? `${note}\n\n${block}` : block;
+      lsSet(`stuNote:${sid}`, { note, updatedAt: todayStr() });
+      done.push(sid);
+    });
+  } catch (e) {
+    showToast('메모를 저장하지 못했어요 · 기기 저장공간을 확인해 주세요');
+    return;
+  }
   rec.memoApplied = true;
   rec.appliedBlock = block;
+  rec.memoStudentIds = done;
   rec.memoAt = Date.now();
   upsertExamAnalysis(rec);
   logActivity('시험 분석', `${rec.examName} · 상담 메모에 반영`, rec.studentName);
   renderQuestionsTab();
-  if (window._openStuDetailId === rec.studentId) openStudentDetail(rec.studentId);
+  if (window._openStuDetailId && done.includes(window._openStuDetailId)) openStudentDetail(window._openStuDetailId);
   showToast(`${rec.studentName || '학생'} 학생 메모에 시험 분석을 넣었어요`);
 }
 
 function removeExamAnalysisFromMemo(id) {
   const rec = getExamAnalysis(id);
   if (!rec || !rec.appliedBlock) return;
-  const prev = lsGet(`stuNote:${rec.studentId}`, null);
-  if (prev && String(prev.note || '').includes(rec.appliedBlock)) {
-    const note = String(prev.note).split(rec.appliedBlock).join('').replace(/\n{3,}/g, '\n\n').trim();
-    lsSet(`stuNote:${rec.studentId}`, { note, updatedAt: todayStr() });
-    logActivity('시험 분석', `${rec.examName} · 메모에서 뺌`, rec.studentName);
-  }
+  const ids = (Array.isArray(rec.memoStudentIds) && rec.memoStudentIds.length) ? rec.memoStudentIds : eaPersonStudentIds(rec.studentId);
+  ids.forEach(sid => {
+    const prev = lsGet(`stuNote:${sid}`, null);
+    if (prev && String(prev.note || '').includes(rec.appliedBlock)) {
+      const note = String(prev.note).split(rec.appliedBlock).join('').replace(/\n{3,}/g, '\n\n').trim();
+      lsSet(`stuNote:${sid}`, { note, updatedAt: todayStr() });
+    }
+  });
+  logActivity('시험 분석', `${rec.examName} · 메모에서 뺌`, rec.studentName);
   rec.memoApplied = false;
   rec.appliedBlock = '';
+  rec.memoStudentIds = [];
   rec.updatedAt = Date.now();
   upsertExamAnalysis(rec);
   closeModal();
