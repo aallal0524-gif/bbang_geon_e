@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- v155 · 2026-12-16 · 교재 PDF 세부 과목 칩 묶음: 통합과학1·통합과학2·통합과학1·2(개념완성·유형노트 포함) → '통합과학' / 수학1 → '대수' / 수학2 → '미적분1'(Beta2 괄호 포함) (강사·학생 화면) -->
+<!-- v156 · 2026-12-17 · 학생 화면 '교재 PDF'는 자기 반 과목 교재만: 통합과학반→통합과학 계열, 물화생(일반)→과학 일반선택, 물화생(진로)→과학 진로선택, 공통수학2/미적분1·물리/화학/생명과학→적힌 과목만, 수능특강→교재명 일치. 필터 칩이 하나뿐인 줄은 숨김 -->
 <html lang="ko" data-wide>
 <head>
 <meta charset="UTF-8">
@@ -10961,8 +10961,62 @@ function matRoleLabel(m) { return (m && m.role === 'teacher') ? '교사용' : '�
 // 교사용 교재는 강사만 본다 — 학생·학부모 화면과 학생용 경로에서는 걸러 낸다.
 function materialIsTeacherOnly(m) { return Boolean(m && m.role === 'teacher'); }
 
+// ---------- 학생 화면: 내 반 과목 교재만 ----------
+// 반에 적어 둔 과목(cls.subject)을 교재 과목으로 풀어 낸다.
+//   '통합과학'           → 통합과학 계열 (통합과학 · 통합과학1 · 통합과학2 · 통합과학1·2)
+//   '물화생(일반)'       → 과학 일반선택 (물리학 · 화학 · 생명과학 …)
+//   '물화생(진로)'       → 과학 진로선택 (역학과 에너지 · 물질과 에너지 …)
+//   '공통수학2/미적분1'  → 적어 둔 그 과목들
+//   '물리/화학/생명과학' → 적어 둔 그 과목들
+//   '수능특강'처럼 과목 이름이 아니면 교재명으로 본다.
+function matSubjectFamily(subject) {
+  const base = matSubjectBase(subject);
+  if (!base) return '';
+  return base.startsWith('통합과학') ? '통합과학' : base;
+}
+
+function matClassSubjectSpec(cls) {
+  const raw = String((cls && cls.subject) || '').trim();
+  const spec = { raw, subjects: [], books: [], domain: '', tier: '' };
+  if (!raw) return spec;
+  const whole = raw.replace(/\s+/g, '');
+  // 물화생 = 물리 · 화학 · 생명과학을 한 묶음으로 적은 말. '(진로)'면 진로선택 교재.
+  if (/물화생|물리.?화학.?생명/.test(whole)) {
+    spec.domain = '과학';
+    spec.tier = /진로/.test(whole) ? '진로선택' : '일반선택';
+    return spec;
+  }
+  raw.split(/[\/,+|;]/).map(t => t.trim()).filter(Boolean).forEach(token => {
+    const base = matSubjectBase(token);
+    if (!base) return;
+    const hit = matSubjectMatch(base);
+    const name = hit ? hit[0] : base;
+    if (!MAT_SUBJECTS.some(s => s[0] === name)) { spec.books.push(name); return; }
+    const fam = matSubjectFamily(name);
+    if (fam && !spec.subjects.includes(fam)) spec.subjects.push(fam);
+  });
+  return spec;
+}
+
+// '전체' 교재는 그 반 과목과 맞을 때만 학생에게 보인다.
+// 선생님이 특정 반으로 지정해 둔 교재는 그 반 학생에게는 과목과 상관없이 보인다.
+function materialIsForStudentSubject(m, cls) {
+  const ids = materialClassIds(m);
+  if (!ids.includes('all')) return Boolean(cls && ids.includes(cls.id));
+  if (!cls) return true;          // 반을 아직 못 찾으면 예전처럼 다 보여 준다
+  const spec = matClassSubjectSpec(cls);
+  if (!spec.raw) return true;     // 반에 과목이 안 적혀 있으면 거르지 않는다
+  if (spec.domain) return materialDomain(m) === spec.domain && materialTier(m) === spec.tier;
+  if (spec.subjects.length) return spec.subjects.includes(matSubjectFamily(m.subject));
+  if (spec.books.length) return spec.books.includes(String(matBookNameOf(m) || '').trim());
+  return false;
+}
+
 function getStudentMaterials(stu) {
-  return getMaterials().filter(m => !materialIsTeacherOnly(m) && materialIsForClass(m, stu.classId));
+  const cls = getClasses().find(c => c.id === (stu && stu.classId)) || null;
+  return getMaterials().filter(m => !materialIsTeacherOnly(m)
+    && materialIsForClass(m, stu.classId)
+    && materialIsForStudentSubject(m, cls));
 }
 
 function setMatRole(role) {
@@ -11164,7 +11218,15 @@ function buildMatFilterRows(all, pick, setter, extraRow) {
       + subjKeys.map(k => chip(`${esc(k)} ${subjN.get(k)}`, pick.subject === k, `${setter}('subject','${esc(k)}')`, 'chip-unit')).join('')
     : '';
 
-  return `<div class="chip-groups mat-filters" style="margin-bottom:9px;">${row('과목', domainChips)}${row('과정', tierChips, 'mat-row-tier')}${row('세부', subjectChips)}${extraRow ? row('용도', extraRow) : ''}</div>`;
+  // 칩이 하나도 없는 줄은 그리지 않는다. (학생 화면처럼 과목이 하나뿐이면 필터 줄이 통째로 사라져 깔끔하다)
+  const parts = [
+    row('과목', domainChips),
+    row('과정', tierChips, 'mat-row-tier'),
+    row('세부', subjectChips),
+    extraRow ? row('용도', extraRow) : ''
+  ].filter(Boolean);
+  if (!parts.length) return '';
+  return `<div class="chip-groups mat-filters" style="margin-bottom:9px;">${parts.join('')}</div>`;
 }
 
 // 강사 자료실 필터 — 과목 / 과정 / 세부 / 용도
@@ -11532,6 +11594,7 @@ function setStudentMatFilter(dim, v) {
 }
 
 function renderMaterialsCard(stu) {
+  const cls = getClasses().find(c => c.id === (stu && stu.classId)) || null;
   const mine = getStudentMaterials(stu);
   const pick = matFixPick(mine, {
     domain: state.studentMatDomain || '전체',
@@ -11567,7 +11630,14 @@ function renderMaterialsCard(stu) {
 
   const emptyMsg = mine.length
     ? '이 조건의 교재가 아직 없어요.<br>위의 <strong>과목 · 과정 · 세부</strong>를 <strong>전체</strong>로 눌러 보세요.'
-    : '선생님이 올려 둔 교재 PDF가 아직 없어요.';
+    : (cls && cls.subject
+      ? `내 반(${esc(cls.subject)}) 과목 교재가 아직 없어요.`
+      : '선생님이 올려 둔 교재 PDF가 아직 없어요.');
+
+  // 학생 화면에는 자기 반 과목 교재만 나오므로, 무엇을 보고 있는지 한 줄로 알려 준다.
+  const mySubjectLine = (cls && cls.subject)
+    ? `<div class="stu-meta" style="margin:-2px 0 8px;">📘 내 반 과목 · ${esc(String(cls.subject).replace(/\//g, ' · '))} 교재</div>`
+    : '';
 
   return `
     <div class="card">
@@ -11575,6 +11645,7 @@ function renderMaterialsCard(stu) {
         <h2 class="card-title">📚 교재 PDF <span class="badge badge-primary">${list.length}</span></h2>
         ${groups.length > 3 ? `<button type="button" class="btn btn-soft btn-sm" data-matfoldall onclick="toggleAllMatFolders()">모두 펼치기</button>` : ''}
       </div>
+      ${mySubjectLine}
       ${filterRows}
       ${rows || `<div class="empty-state" style="padding:16px;">${emptyMsg}</div>`}
     </div>`;
