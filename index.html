@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- v154 · 2026-12-16 · 교재 PDF 자료실 필터를 과목군(과학·수학) → 교육과정(통합과학·공통/일반선택/진로선택) → 세부 과목 3단계로 정리(강사·학생 화면) · 수학 공통수학1·2는 공통으로 분류 · 교재 카드에 과목군 배지 -->
+<!-- v155 · 2026-12-16 · 교재 PDF 세부 과목 칩 묶음: 통합과학1·통합과학2·통합과학1·2(개념완성·유형노트 포함) → '통합과학' / 수학1 → '대수' / 수학2 → '미적분1'(Beta2 괄호 포함) (강사·학생 화면) -->
 <html lang="ko" data-wide>
 <head>
 <meta charset="UTF-8">
@@ -10613,10 +10613,19 @@ function matSubjectBase(text) {
   return matCanonicalSubject(s) || s;
 }
 
+// 세부 과목 칩에서 하나로 묶을 이름
+//  - 통합과학1 · 통합과학2 · 통합과학1·2(개념완성·유형노트 포함) → '통합과학'
+//  - 수학1(15개정) → '대수', 수학2(15개정) → '미적분1' (미적분1 (Beta2 …)는 괄호를 걷어 이미 '미적분1')
+// (저장된 과목 값과 교재 제목은 그대로 두어 목록 안에서 구분할 수 있게 한다)
+const MAT_SUBJECT_KEY_ALIAS = {
+  '통합과학1': '통합과학', '통합과학2': '통합과학', '통합과학1·2': '통합과학',
+  '수학1': '대수', '수학2': '미적분1'
+};
+
 // 세부 과목 칩에 쓸 이름 — 과목 칸이 비어 있으면 교재명을 그대로 쓴다.
 function materialSubjectKey(m) {
   const base = matSubjectBase(m && m.subject);
-  if (base) return base;
+  if (base) return MAT_SUBJECT_KEY_ALIAS[base] || base;
   return String((m && m.title) || '').trim() || '기타';
 }
 
