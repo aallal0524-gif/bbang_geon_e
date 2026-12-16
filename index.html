@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- v144 · 2026-12-16 · 질문/분석 탭(시험 분석 → 학생 메모 연동) -->
+<!-- v145 · 2026-12-16 · 진도/자료 탭(교재 PDF 자료실) · 시험 분석 시험지 출처 3종 선택 -->
 <html lang="ko" data-wide>
 <head>
 <meta charset="UTF-8">
@@ -879,6 +879,56 @@
     font-weight: 700;
   }
 
+  /* 시험 분석 — 시험지 출처 3종(교재 · 자체 시험지 · 학교 시험지) 선택 */
+  .ea-src-toggle { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+
+  .ea-src-btn {
+    min-width: 0;
+    min-height: 38px;
+    padding: 6px 3px;
+    border-radius: 11px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-muted);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: -0.05em;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .ea-src-btn.active {
+    background: var(--primary-soft);
+    border-color: var(--primary);
+    color: var(--primary);
+  }
+
+  .ea-src-panel { margin-top: 8px; }
+  .ea-src-panel .input, .ea-src-panel select { font-size: 13px; }
+
+  /* 접어 두는 선택 첨부칸 */
+  .ea-attach {
+    margin: 2px 0 12px;
+    padding: 8px 11px;
+    border: 1px dashed var(--border);
+    border-radius: 11px;
+    background: var(--surface-2);
+  }
+
+  .ea-attach > summary {
+    cursor: pointer;
+    font-size: 12.5px;
+    font-weight: 800;
+    color: var(--text-muted);
+    list-style: none;
+  }
+
+  .ea-attach > summary::-webkit-details-marker { display: none; }
+
+  /* 교재 PDF 자료실 */
+  .mat-title { font-size: 14px; font-weight: 800; word-break: break-word; }
+
   .ans-summary {
     display: flex;
     align-items: center;
@@ -1556,8 +1606,9 @@ input, select, textarea { font-size: 16px; }
           <button class="btn btn-soft btn-sm" style="width:100%; justify-content:center; white-space:nowrap;" onclick="openCurriculumModal()">📋 진도표</button>
           <button class="btn btn-soft btn-sm" style="width:100%; justify-content:center; white-space:nowrap;" onclick="openTextbookManagerModal()">📚 교과서</button>
           <button class="btn btn-soft btn-sm" style="width:100%; justify-content:center; white-space:nowrap;" onclick="openExamPaperBankModal()">📝 기출 시험지</button>
-          <button class="btn btn-primary btn-sm" style="width:100%; justify-content:center; white-space:nowrap;" onclick="openNewProgressModal()">+ 진도 · 영상</button>
+          <button class="btn btn-soft btn-sm" style="width:100%; justify-content:center; white-space:nowrap;" onclick="openMaterialBankModal()">📚 교재 PDF</button>
         </div>
+        <button class="btn btn-primary btn-sm" style="width:100%; justify-content:center; white-space:nowrap; margin-top:6px;" onclick="openNewProgressModal()">+ 진도 · 영상</button>
       </div>
 
       <div class="chip-groups">
@@ -1694,7 +1745,7 @@ input, select, textarea { font-size: 16px; }
     </button>
     <button class="nav-btn" data-tab="progress" onclick="switchTab('progress')">
       <span class="nav-icon">📖</span>
-      <span>진도</span>
+      <span style="font-size:9px; white-space:nowrap; letter-spacing:-0.04em;">진도/자료</span>
     </button>
     <button class="nav-btn" data-tab="homework" onclick="switchTab('homework')">
       <span class="nav-icon">📝</span>
@@ -1825,7 +1876,9 @@ function lsGetAll(prefix) {
 
 const SB_URL = "https://adhhvnlgolndcdpsahex.supabase.co/rest/v1/academy_kv";
 const SB_KEY = "sb_publishable_IkfcRUf4AEI0qYI5SgR8Eg_29CuTpxz";
-const SYNC_PREFIXES = ['cls:', 'stu:', 'att:', 'prog:', 'makeup:', 'hw:', 'hwsub:', 'stuNote:', 'q:', 'seeded:', 'teacherPin', 'rev:', 'customTextbooks', 'vwatch:', 'loginLog:', 'parentLoginLog:', 'scores:', 'scoresByPhone:', 'joinReq:', 'curr:', 'notice:', 'pushsub:', 'daily:schoolExams', 'feedback:', 'actlog:', 'exampapers:', 'exampaper_img:', 'examan:', 'examanfile:'];
+const SYNC_PREFIXES = ['cls:', 'stu:', 'att:', 'prog:', 'makeup:', 'hw:', 'hwsub:', 'stuNote:', 'q:', 'seeded:', 'teacherPin', 'rev:', 'customTextbooks', 'vwatch:', 'loginLog:', 'parentLoginLog:', 'scores:', 'scoresByPhone:', 'joinReq:', 'curr:', 'notice:', 'pushsub:', 'daily:schoolExams', 'feedback:', 'actlog:', 'exampapers:', 'exampaper_img:', 'examan:', 'examanfile:', 'materials:'];
+// 교재 PDF 본문(materials:file:<id>)은 몇 MB라서 통째로 동기화하지 않고, 열 때 그때 받아 온다.
+const MAT_FILE_KEY_PREFIX = 'materials:file:';
 
 // ---------- 기기 알림 (Web Push) ----------
 // VAPID 공개키는 공개 정보이고, 비공개키는 Supabase Edge Function Secret 에만 있다.
@@ -1854,8 +1907,10 @@ async function sbUpsertRaw(key, rawVal) {
       body: JSON.stringify([{ k: key, v: rawVal }])
     });
     setSyncBadge(res.ok ? '☁️' : '⚠️');
+    return res.ok;
   } catch (e) {
     setSyncBadge('⚠️');
+    return false;
   }
 }
 
@@ -1873,12 +1928,15 @@ async function sbDeleteKey(key) {
 }
 
 let _syncInFlight = false;
+// 방금 이 기기에서 저장한 키 — 서버 반영이 끝나기 전에 15초 동기화가 예전 값으로 되돌리지 않게 한다.
+const _localWriteAt = new Map();
+
 async function sbSyncAll(silent = true) {
   if (_syncInFlight) return false;
   _syncInFlight = true;
   if (!silent) setSyncBadge('🔄');
   try {
-    const res = await fetch(`${SB_URL}?select=k,v&limit=5000`, {
+    const res = await fetch(`${SB_URL}?select=k,v&limit=5000&k=not.like.${encodeURIComponent(MAT_FILE_KEY_PREFIX)}*`, {
       headers: { 'apikey': SB_KEY }
     });
     if (!res.ok) {
@@ -1893,10 +1951,14 @@ async function sbSyncAll(silent = true) {
       const toRemove = [];
       for (let i = 0; i < localStorage.length; i++) {
         const k = localStorage.key(i);
-        if (k && isSyncKey(k) && !serverMap.has(k)) toRemove.push(k);
+        if (k && isSyncKey(k) && !serverMap.has(k) && !k.startsWith(MAT_FILE_KEY_PREFIX) && !_isRecentLocalWrite(k)) toRemove.push(k);
       }
       toRemove.forEach(k => { if (typeof fbIsDirtyKey === 'function' && fbIsDirtyKey(k)) return; localStorage.removeItem(k); });
-      rows.forEach(r => { if (typeof fbIsDirtyKey === 'function' && fbIsDirtyKey(r.k)) return; localStorage.setItem(r.k, r.v); });
+      rows.forEach(r => {
+        if (typeof fbIsDirtyKey === 'function' && fbIsDirtyKey(r.k)) return;
+        if (_isRecentLocalWrite(r.k)) return; // 내가 방금 저장한 키는 서버 응답이 올 때까지 그대로 둔다
+        localStorage.setItem(r.k, r.v);
+      });
       const newNotices = rows.filter(r => r.k.startsWith('notice:') && !prevNoticeIds.has(r.k));
       if (newNotices.length && typeof maybeNotifyNewNotices === 'function') {
         maybeNotifyNewNotices(newNotices.map(r => { try { return JSON.parse(r.v); } catch { return null; } }).filter(Boolean));
@@ -1918,7 +1980,13 @@ async function sbSyncAll(silent = true) {
 function lsSet(key, val) {
   const raw = JSON.stringify(val);
   localStorage.setItem(key, raw);
+  _localWriteAt.set(key, Date.now());
   sbUpsertRaw(key, raw);
+}
+
+function _isRecentLocalWrite(key) {
+  const at = Number(_localWriteAt.get(key) || 0);
+  return at > 0 && Date.now() - at < 20000;
 }
 
 function lsDel(key) {
@@ -7193,9 +7261,20 @@ const EA_SECTIONS = [
   { key: 'fix', title: '🧭 보완 방향', ph: '다음 수업에서 다룰 내용, 연습 계획' }
 ];
 const EA_MEMO_LABELS = { intent: '🎯 출제 의도', weak: '📉 취약 단원', cause: '🔍 오답 원인', fix: '🧭 보완 방향' };
+// 시험지 출처 3종 — 매번 파일을 올리지 않고 골라서 쓴다.
+const EA_SOURCES = [
+  { key: 'textbook', badge: '📚 교재' },
+  { key: 'own', badge: '📝 자체 시험지' },
+  { key: 'school', badge: '🏫 학교 시험지' }
+];
+function eaSourceBadge(key) {
+  const s = EA_SOURCES.find(x => x.key === key);
+  return s ? s.badge : '';
+}
 
 let _eaFiles = [];   // 새 분석·수정 중인 첨부
 let _eaFormId = '';  // 지금 열려 있는 분석 id
+let _eaSource = 'school';   // 지금 고른 시험지 출처
 
 function getExamAnalyses() {
   const list = lsGet(EA_KEY, []);
@@ -7304,7 +7383,7 @@ function renderExamAnalysis() {
     <div class="card" style="padding:13px 15px; display:flex; align-items:center; gap:10px;">
       <div style="flex:1; min-width:0;">
         <div style="font-size:14px; font-weight:800;">📊 시험 분석 ${all.length ? `<span class="badge badge-amber">대기 ${pendingN}</span>` : ''}</div>
-        <div class="stu-meta" style="margin-top:2px;">시험지·오답 번호를 모아 단원별 원인 → 보완 방향까지 학생 메모에 정리</div>
+        <div class="stu-meta" style="margin-top:2px;">교재 · 자체 시험지 · 학교 시험지 중 골라 오답 번호만 적으면 단원별 원인 → 보완 방향까지</div>
       </div>
       <button class="btn btn-primary btn-sm" style="flex-shrink:0;" onclick="openExamAnalysisForm()">+ 새 분석</button>
     </div>
@@ -7319,7 +7398,7 @@ function renderExamAnalysis() {
       ${subjectChips}
     ` : ''}
     ${all.length ? (cards || '<div class="card"><div class="empty-state">해당 조건의 시험 분석이 없어요.</div></div>')
-      : '<div class="card"><div class="empty-state" style="padding:22px 10px;">아직 등록된 시험 분석이 없어요.<br><strong>+ 새 분석</strong>으로 시험지를 올리고 오답 번호를 적어 보세요!</div></div>'}
+      : '<div class="card"><div class="empty-state" style="padding:22px 10px;">아직 등록된 시험 분석이 없어요.<br><strong>+ 새 분석</strong>에서 교재·자체 시험지·학교 시험지를 고르고 오답 번호만 적어 보세요!</div></div>'}
   `;
 }
 
@@ -7338,19 +7417,29 @@ function renderExamAnalysisCard(rec, stuMap, clsMap) {
   const imgFiles = files.map((f, i) => ({ ...f, i, src: dataUrls[i] || '' })).filter(f => String(f.type || '').startsWith('image/') && f.src);
   const pdfFiles = files.map((f, i) => ({ ...f, i })).filter(f => !String(f.type || '').startsWith('image/'));
   const when = /^\d{4}-\d{2}-\d{2}$/.test(String(rec.examDate || '')) ? formatKorDate(rec.examDate) : formatDateTimeShort(rec.createdAt);
+  const srcBadge = eaSourceBadge(rec.source);
+  const paperLinked = rec.source === 'school' && rec.examPaperId && getExamPaper(rec.examPaperId);
+  const nameLine = [rec.examName || '시험명 미입력', rec.subject].filter(Boolean).join(' · ');
+  // 출처 줄은 시험명과 겹치는 부분을 덜어 같은 글자가 두 번 나오지 않게 한다.
+  let detailLine = String(rec.sourceDetail || '').trim();
+  const nm = String(rec.examName || '').trim();
+  if (detailLine === nameLine.trim()) detailLine = '';
+  else if (nm && detailLine.startsWith(`${nm} · `)) detailLine = detailLine.slice(nm.length + 3).trim();
 
   return `
     <div class="card" style="padding:13px 15px;">
       <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
         <strong style="font-size:15px;">${esc(name)}</strong>
         ${clsName ? `<span class="badge badge-primary">${esc(clsName)}</span>` : ''}
+        ${srcBadge ? `<span class="badge badge-muted">${srcBadge}</span>` : ''}
         ${done ? '<span class="badge badge-green">분석 완료</span>' : '<span class="badge badge-amber">분석 대기</span>'}
         ${rec.memoApplied ? '<span class="badge badge-purple">메모 반영됨 ✓</span>' : ''}
         <span class="stu-meta" style="margin-left:auto;">${esc(when)}</span>
       </div>
       <div style="font-size:13px; font-weight:700; color:var(--primary); margin-top:6px;">
-        ${esc(rec.examName || '시험명 미입력')}${rec.subject ? ` · ${esc(rec.subject)}` : ''}
+        ${esc(nameLine)}
       </div>
+      ${detailLine ? `<div class="stu-meta" style="margin-top:2px; word-break:break-word;">${esc(detailLine)}</div>` : ''}
       ${rec.wrongInput ? `<div style="font-size:12.5px; margin-top:5px; white-space:pre-wrap; word-break:break-word;">✍️ ${esc(rec.wrongInput)}</div>` : ''}
       ${imgFiles.length ? `
         <div class="img-thumb-grid">
@@ -7374,6 +7463,7 @@ function renderExamAnalysisCard(rec, stuMap, clsMap) {
         <button class="btn btn-primary btn-sm" onclick="openExamAnalysisEditor('${rid}')">✍️ 분석 ${done ? '수정' : '작성'}</button>
         <button class="btn btn-green btn-sm" style="${secs.length ? '' : 'opacity:.45;'}" ${secs.length ? '' : 'disabled'} onclick="applyExamAnalysisToMemo('${rid}')">${rec.memoApplied ? '📝 메모 다시 반영' : '📝 메모에 반영'}</button>
         <button class="btn btn-soft btn-sm" onclick="copyExamAnalysisRequest('${rid}')">🤖 피클에 요청</button>
+        ${paperLinked ? `<button class="btn btn-soft btn-sm" onclick="openExamPaperViewer('${esc(rec.examPaperId)}', 0)">📝 시험지 보기</button>` : ''}
         <button class="btn btn-soft btn-sm" onclick="openExamAnalysisForm('${rid}')">✏️ 정보 수정</button>
         <button class="btn btn-danger-soft btn-sm" onclick="deleteExamAnalysis('${rid}')">삭제</button>
       </div>
@@ -7400,7 +7490,17 @@ function openExamAnalysisForm(id) {
     : '';
   const subject = rec ? String(rec.subject || '') : '';
   const customSel = Boolean(subject) && !EXAM_SUBJECTS.includes(subject);
-  const subjOpts = EXAM_SUBJECTS.filter(s => s !== '직접 입력').map(s => `<option value="${esc(s)}" ${subject === s ? 'selected' : ''}>${esc(s)}</option>`).join('');
+  const subjOpts = `<option value="" ${subject ? '' : 'selected'}>과목 선택 (선택)</option>`
+    + EXAM_SUBJECTS.filter(s => s !== '직접 입력').map(s => `<option value="${esc(s)}" ${subject === s ? 'selected' : ''}>${esc(s)}</option>`).join('');
+  const papers = getExamPapers();
+  const paperHint = rec && rec.examPaperId ? eaExamPaperHintText(getExamPaper(rec.examPaperId)) : '';
+
+  // 예전 기록(출처 없음)은 붙어 있는 자료로 출처를 짐작해 연다.
+  _eaSource = (rec && EA_SOURCES.some(s => s.key === rec.source)) ? rec.source
+    : (rec && rec.examPaperId) ? 'school'
+    : (rec && (rec.materialId || rec.textbookName)) ? 'textbook'
+    : rec ? 'own'
+    : (papers.length ? 'school' : 'own');
 
   openModal(`
     <div class="modal-head">
@@ -7412,7 +7512,35 @@ function openExamAnalysisForm(id) {
       <select id="eaStu">${missingStu}${picker.html}</select>
     </div>
     <div class="field">
-      <label>시험명</label>
+      <label>시험지 출처</label>
+      <div class="ea-src-toggle">
+        ${EA_SOURCES.map(s => `<button type="button" class="ea-src-btn" id="eaSrcBtn_${s.key}" onclick="setEASource('${s.key}')">${s.badge}</button>`).join('')}
+      </div>
+      <div class="ea-src-panel" id="eaSrcPanel_textbook">
+        <select id="eaMaterial" onchange="onEAMaterialPick(this.value)">${eaMaterialOptionsHtml(rec?.materialId || '')}</select>
+        <input type="text" class="input" id="eaTextbookTitle" placeholder="교재명 (예: 완자 통합과학1)" value="${esc(rec?.textbookName || '')}" style="margin-top:6px;">
+        <div style="display:flex; gap:6px; margin-top:6px;">
+          <input type="text" class="input" id="eaTextbookUnit" placeholder="단원 (선택)" value="${esc(rec?.textbookUnit || '')}" style="flex:1; min-width:0;">
+          <input type="text" class="input" id="eaTextbookPages" placeholder="쪽수 (선택)" value="${esc(rec?.textbookPages || '')}" style="flex:1; min-width:0;">
+        </div>
+        <div class="stu-meta" style="margin-top:4px;">자료실에 올린 교재를 고르면 교재명이 채워져요 · 이름만 적어도 돼요</div>
+      </div>
+      <div class="ea-src-panel" id="eaSrcPanel_own">
+        <input type="text" class="input" id="eaOwnName" placeholder="예: 직접 만든 3단원 확인 시험지 (20문항)" value="${esc(rec?.ownName || '')}">
+        <div class="stu-meta" style="margin-top:4px;">파일을 올리지 않아도 돼요 · 이름만 적어 두면 돼요</div>
+      </div>
+      <div class="ea-src-panel" id="eaSrcPanel_school">
+        ${papers.length ? `
+          <select id="eaExamPaper" onchange="onEAExamPaperPick(this.value)">
+            <option value="">학교 시험지 고르기 (${papers.length}건)</option>
+            ${eaExamPaperOptionsHtml(rec?.examPaperId || '')}
+          </select>
+          <div class="stu-meta" id="eaExamPaperHint" style="margin-top:4px;">${esc(paperHint)}</div>
+        ` : `<div class="empty-state" style="padding:12px;">기출 시험지 보관함에 올린 학교 시험지가 아직 없어요.<br>진도/자료 → <strong>📝 기출 시험지</strong>에서 먼저 올려 주세요</div>`}
+      </div>
+    </div>
+    <div class="field">
+      <label>시험명 <span class="stu-meta">(비워 두면 위에서 고른 시험지 이름으로 채워져요)</span></label>
       <input type="text" class="input" id="eaName" placeholder="예: 2026-2학기 기말 수학" value="${esc(rec?.examName || '')}">
     </div>
     <div class="field">
@@ -7425,21 +7553,112 @@ function openExamAnalysisForm(id) {
     </div>
     <div class="field">
       <label>시험 본 날짜</label>
-      <input type="date" id="eaDate" value="${esc(rec?.examDate || todayStr())}">
+      <input type="date" class="input" id="eaDate" value="${esc(rec?.examDate || todayStr())}">
     </div>
-    <div class="field">
-      <label>시험지 (PDF · 사진 여러 장)</label>
-      <input type="file" accept=".pdf,image/*" multiple onchange="handleEAFilePick(this)" style="font-size:12.5px;">
-      <div class="stu-meta" style="margin-top:4px;">PDF는 1.8MB까지 · 사진은 자동으로 줄여 저장해요 (최대 ${EA_MAX_FILES}개)</div>
-      <div id="eaFileList" class="img-thumb-grid" style="margin-top:8px;"></div>
-    </div>
+    <details class="ea-attach" ${_eaFiles.length ? 'open' : ''}>
+      <summary>＋ 파일 직접 첨부 (선택)</summary>
+      <div style="margin-top:8px;">
+        <input type="file" accept=".pdf,image/*" multiple onchange="handleEAFilePick(this)" style="font-size:12.5px;">
+        <div class="stu-meta" style="margin-top:4px;">PDF는 1.8MB까지 · 사진은 자동으로 줄여 저장해요 (최대 ${EA_MAX_FILES}개)</div>
+        <div id="eaFileList" class="img-thumb-grid" style="margin-top:8px;"></div>
+      </div>
+    </details>
     <div class="field">
       <label>오답 · 찍은 번호</label>
       <textarea id="eaWrong" placeholder="예: 3번→②, 7번→④, 서답2 오답">${esc(rec?.wrongInput || '')}</textarea>
     </div>
     <button class="btn btn-primary btn-block" onclick="saveExamAnalysisForm()">${rec ? '저장' : '분석 요청 저장'}</button>
   `);
+  syncEASourceUi();
   renderEAFileList();
+}
+
+// ---------- 시험지 출처 3종 선택 ----------
+function setEASource(key) {
+  _eaSource = EA_SOURCES.some(s => s.key === key) ? key : 'own';
+  syncEASourceUi();
+}
+
+function syncEASourceUi() {
+  EA_SOURCES.forEach(s => {
+    document.getElementById(`eaSrcBtn_${s.key}`)?.classList.toggle('active', _eaSource === s.key);
+    const panel = document.getElementById(`eaSrcPanel_${s.key}`);
+    if (panel) panel.style.display = _eaSource === s.key ? '' : 'none';
+  });
+}
+
+function eaMaterialOptionsHtml(selectedId) {
+  const list = getMaterials().slice().sort((a, b) => Number(a.role === 'teacher') - Number(b.role === 'teacher') || String(a.subject || '').localeCompare(String(b.subject || ''), 'ko') || String(a.title || '').localeCompare(String(b.title || ''), 'ko'));
+  const head = list.length
+    ? '<option value="">교재 고르기 (선택)</option>'
+    : '<option value="">아직 올린 교재 PDF가 없어요 (아래에 교재명을 직접 적어 주세요)</option>';
+  return head + list.map(m => `<option value="${esc(m.id)}" ${m.id === selectedId ? 'selected' : ''}>${materialIsTeacherOnly(m) ? '👩‍🏫 교사용 · ' : ''}${esc(m.subject ? `${m.subject} · ` : '')}${esc(m.title || '교재')}</option>`).join('');
+}
+
+function onEAMaterialPick(id) {
+  const m = id ? getMaterial(id) : null;
+  if (!m) return;
+  const titleEl = document.getElementById('eaTextbookTitle');
+  if (titleEl) titleEl.value = m.title || '';
+  const nameEl = document.getElementById('eaName');
+  if (nameEl && !nameEl.value.trim()) nameEl.value = m.title || '';
+  // 교재 과목이 비어 있는 과목 칸을 채워 준다(이미 고른 과목은 건드리지 않는다).
+  const sel = document.getElementById('eaSubject');
+  const customEl = document.getElementById('eaSubjectCustom');
+  if (sel && !sel.value && m.subject) {
+    if ([...sel.options].some(o => o.value === m.subject)) sel.value = m.subject;
+    else if (customEl) {
+      sel.value = '직접 입력';
+      customEl.value = m.subject;
+      customEl.style.display = 'block';
+    }
+  }
+}
+
+function eaExamPaperOptionsHtml(selectedId) {
+  const papers = getExamPapers();
+  if (!papers.length) return '';
+  const bySchool = new Map();
+  papers.forEach(p => {
+    const k = String(p.school || '학교 미정').trim() || '학교 미정';
+    if (!bySchool.has(k)) bySchool.set(k, []);
+    bySchool.get(k).push(p);
+  });
+  return [...bySchool.entries()].map(([school, arr]) => `
+    <optgroup label="${esc(school)}">
+      ${arr.slice().sort((a, b) => String(b.examDate || '').localeCompare(String(a.examDate || ''))).map(p => `
+        <option value="${esc(p.id)}" ${p.id === selectedId ? 'selected' : ''}>${esc(p.subject || '과목 미정')} · ${esc(p.examName || '시험명 없음')} (${esc(examDateLabel(p.examDate))})</option>
+      `).join('')}
+    </optgroup>`).join('');
+}
+
+function eaExamPaperHintText(p) {
+  if (!p) return '';
+  const pages = examPaperPages(p).length;
+  return `${p.school || ''} · ${pages}쪽 · 기출 시험지 보관함에 있어요 (분석 카드에서 바로 볼 수 있어요)`;
+}
+
+function onEAExamPaperPick(id) {
+  const p = id ? getExamPaper(id) : null;
+  const hint = document.getElementById('eaExamPaperHint');
+  if (hint) hint.textContent = eaExamPaperHintText(p);
+  if (!p) return;
+  const nameEl = document.getElementById('eaName');
+  if (nameEl) nameEl.value = `${p.school || ''} ${p.examName || ''}`.trim();
+  const sel = document.getElementById('eaSubject');
+  const customEl = document.getElementById('eaSubjectCustom');
+  if (sel && p.subject) {
+    if ([...sel.options].some(o => o.value === p.subject)) {
+      sel.value = p.subject;
+      if (customEl) { customEl.value = ''; customEl.style.display = 'none'; }
+    } else if (customEl) {
+      sel.value = '직접 입력';
+      customEl.value = p.subject;
+      customEl.style.display = 'block';
+    }
+  }
+  const dateEl = document.getElementById('eaDate');
+  if (dateEl && /^\d{4}-\d{2}-\d{2}$/.test(String(p.examDate || ''))) dateEl.value = p.examDate;
 }
 
 function renderEAFileList() {
@@ -7534,12 +7753,42 @@ function saveExamAnalysisForm() {
   const auth = getAuthSession();
   if (!auth || auth.role !== 'teacher') return;
   const studentId = document.getElementById('eaStu')?.value || '';
-  const examName = (document.getElementById('eaName')?.value || '').trim();
+  let examName = (document.getElementById('eaName')?.value || '').trim();
   let subject = document.getElementById('eaSubject')?.value || '';
   if (subject === '직접 입력') subject = (document.getElementById('eaSubjectCustom')?.value || '').trim();
   const examDate = document.getElementById('eaDate')?.value || '';
   const wrongInput = (document.getElementById('eaWrong')?.value || '').trim();
   if (!studentId) { showToast('학생을 골라 주세요'); return; }
+
+  // 시험지 출처 — 교재 / 자체 시험지 / 학교 시험지 중 고른 것만 담는다.
+  const source = EA_SOURCES.some(s => s.key === _eaSource) ? _eaSource : 'own';
+  const materialId = document.getElementById('eaMaterial')?.value || '';
+  const material = materialId ? getMaterial(materialId) : null;
+  const textbookName = (document.getElementById('eaTextbookTitle')?.value || '').trim() || (material ? String(material.title || '') : '');
+  const textbookUnit = (document.getElementById('eaTextbookUnit')?.value || '').trim();
+  const textbookPages = (document.getElementById('eaTextbookPages')?.value || '').trim();
+  const ownName = (document.getElementById('eaOwnName')?.value || '').trim();
+  const examPaperId = document.getElementById('eaExamPaper')?.value || '';
+  const paper = examPaperId ? getExamPaper(examPaperId) : null;
+
+  let sourceDetail = '';
+  if (source === 'textbook') {
+    const parts = [textbookName, textbookUnit, textbookPages].filter(Boolean);
+    if (!parts.length) { showToast('교재명이나 단원을 적어 주세요'); return; }
+    sourceDetail = parts.join(' · ');
+    if (!examName) examName = parts.join(' ');
+  } else if (source === 'own') {
+    if (!ownName && !examName) { showToast('자체 시험지 이름을 적어 주세요'); return; }
+    sourceDetail = ownName || examName;
+    if (!examName) examName = ownName;
+  } else if (paper) {
+    sourceDetail = `${paper.school || ''} ${paper.examName || ''}`.trim() + (paper.subject ? ` · ${paper.subject}` : '');
+    if (!examName) examName = `${paper.school || ''} ${paper.examName || ''}`.trim();
+    if (!subject) subject = String(paper.subject || '');
+  } else {
+    if (!examName) { showToast('학교 시험지를 고르거나 시험명을 적어 주세요'); return; }
+    sourceDetail = examName;
+  }
   if (!examName) { showToast('시험명을 적어 주세요'); return; }
 
   const stu = JSON.parse(localStorage.getItem(`stu:${studentId}`) || 'null');
@@ -7562,6 +7811,14 @@ function saveExamAnalysisForm() {
     subject,
     examDate,
     wrongInput,
+    source,
+    sourceDetail,
+    materialId: source === 'textbook' ? materialId : '',
+    textbookName: source === 'textbook' ? textbookName : '',
+    textbookUnit: source === 'textbook' ? textbookUnit : '',
+    textbookPages: source === 'textbook' ? textbookPages : '',
+    ownName: source === 'own' ? ownName : '',
+    examPaperId: source === 'school' ? examPaperId : '',
     files: _eaFiles.map(f => ({ name: f.name, type: f.type })),
     updatedAt: Date.now()
   });
@@ -7799,14 +8056,22 @@ function copyExamAnalysisRequest(id) {
   const fileLine = files.length
     ? `- 시험지 파일: Supabase academy_kv '${EA_FILE_PREFIX}${rec.id}' (${files.map(f => f.name || '파일').join(', ')})`
     : '- 시험지 파일: 없음 (종이 시험지만 있음)';
+  // 고른 출처를 함께 넘겨야 피클이 어느 시험지로 분석할지 바로 알 수 있다.
+  const paper = rec.source === 'school' && rec.examPaperId ? getExamPaper(rec.examPaperId) : null;
+  const material = rec.source === 'textbook' && rec.materialId ? getMaterial(rec.materialId) : null;
+  let srcLine = `- 시험지 출처: ${eaSourceBadge(rec.source) || '📝 자체 시험지'}${rec.sourceDetail ? ` · ${rec.sourceDetail}` : ''}`;
+  if (paper) srcLine += ` (빵돌이 기출 시험지 보관함 id ${paper.id} · exampapers:index · ${examPaperPages(paper).length}쪽 페이지 사진 ./exams/${paper.id}/)`;
+  else if (material) srcLine += ` (빵돌이 교재 PDF 자료실 id ${material.id}${materialIsTeacherOnly(material) ? ' · 교사용(답지 포함)' : ''} · 파일 키 materials:file:${material.id})`;
+  const paperHint = paper ? ` 시험지 페이지 사진은 기출 시험지 보관함의 ${paper.id} 항목에 쪽별로 있어.` : '';
   const text = [
     `빵돌이 시험 분석 요청 (분석 id: ${rec.id})`,
     `- 학생: ${rec.studentName || '학생'}${rec.className ? ` (${rec.className})` : ''}`,
     `- 시험: ${rec.examName || ''}${rec.subject ? ` · ${rec.subject}` : ''}${/^\d{4}-\d{2}-\d{2}$/.test(String(rec.examDate || '')) ? ` · ${formatKorDate(rec.examDate)}` : ''}`,
+    srcLine,
     rec.wrongInput ? `- 오답·찍은 번호: ${rec.wrongInput}` : '- 오답·찍은 번호: 미입력',
     fileLine,
     '',
-    '시험지를 읽고 문제를 살펴 출제 의도를 파악한 뒤, ① 출제 의도 및 문항 분석 ② 취약 단원 ③ 오답 원인 ④ 보완 방향 순서로 정리해서 빵돌이 시험 분석에 채우고, 학생 상담 메모에도 반영해 줘.'
+    `시험지를 읽고 문제를 살펴 출제 의도를 파악한 뒤, ① 출제 의도 및 문항 분석 ② 취약 단원 ③ 오답 원인 ④ 보완 방향 순서로 정리해서 빵돌이 시험 분석에 채우고, 학생 상담 메모에도 반영해 줘.${paperHint}`
   ].join('\n');
   try {
     if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -8248,6 +8513,8 @@ function renderStudentHome(stu) {
             `;
           })() : `<div class="empty-state" style="padding:16px;">${activeVidSubj === 'all' ? '아직 올라온 수업 · 복습 영상이 없어요.' : `${esc(activeVidSubj)} 영상이 아직 없어요.`}</div>`)}
         </div>
+
+        ${renderMaterialsCard(stu)}
       </div>
 
       <div>
@@ -10087,6 +10354,395 @@ function deleteCurrItem(itemId) {
   openCurriculumModal(_currModalGroup);
 }
 
+
+// ================= 📚 교재 PDF 자료실 (강사 업로드 · 학생 다운로드) =================
+// 강사가 교재 PDF를 올려 두면 학생은 자기 반 교재를 내려받아 볼 수 있다.
+// 교재 한 권이 몇 MB라서 목록(materials:index)만 동기화하고,
+// 실제 PDF(materials:file:<id>)는 서버에만 두었다가 열 때 그때 받아 온다.
+// (기기에 다 받아 두면 localStorage 5MB 한도를 넘고, 15초 동기화마다 다시 받게 된다)
+const MAT_KEY = 'materials:index';
+const MAT_FILE_PREFIX = 'materials:file:';
+const MAT_PDF_MAX_BYTES = 2500000;   // PDF 한 개 최대 2.5MB
+const MAT_BIG_BYTES = 1200000;       // 이보다 크면 외부 링크(드라이브)를 권한다
+const MAT_SUBJECT_SUGGEST = ['통합과학1', '통합과학2', '물리', '화학', '생명과학', '물질과 에너지', '역학과 에너지', '세포와 물질대사', '생물의 유전', '공통수학2', '미적분1'];
+let _matFileData = '';     // 저장 전에 고른 PDF(dataUrl) — 메모리에만 둔다
+let _matFileName = '';
+let _matFileBytes = 0;
+let _matEditId = '';
+let _matPickedClassIds = ['all'];
+let _matPickedRole = 'student';   // 'student' = 학생용(공개) · 'teacher' = 교사용(답지, 강사 전용)
+const _matFileCache = new Map();   // 열 때 받아 온 교재 PDF (이번 실행 동안만)
+
+function getMaterials() {
+  const list = lsGet(MAT_KEY, []);
+  return Array.isArray(list) ? list.filter(Boolean) : [];
+}
+
+function saveMaterials(list) { lsSet(MAT_KEY, list); }
+
+function getMaterial(id) { return getMaterials().find(m => m.id === id) || null; }
+
+function materialClassIds(m) {
+  const ids = Array.isArray(m && m.classIds) ? m.classIds.filter(Boolean) : [];
+  return ids.length ? ids : ['all'];
+}
+
+// 학생 화면에는 자기 반 교재와 '전체' 교재만 보인다.
+function materialIsForClass(m, classId) {
+  const ids = materialClassIds(m);
+  return ids.includes('all') || Boolean(classId && ids.includes(classId));
+}
+
+function materialClassLabel(m) {
+  const ids = materialClassIds(m);
+  if (ids.includes('all')) return '전체 반';
+  const classes = getClasses();
+  return ids.map(id => (classes.find(c => c.id === id) || {}).name || '지난 반').join(' · ');
+}
+
+function materialSizeLabel(bytes) {
+  const n = Number(bytes || 0);
+  if (!n) return '';
+  if (n >= 1024 * 1024) return `${(n / 1024 / 1024).toFixed(1)}MB`;
+  return `${Math.max(1, Math.round(n / 1024))}KB`;
+}
+
+function matFileLabel(m) {
+  if (!m) return '';
+  if (m.fileName) return `PDF ${materialSizeLabel(m.fileBytes)}`.trim();
+  if (m.url) return '외부 링크';
+  return '';
+}
+
+function matDataUrlToBlob(dataUrl) {
+  const comma = dataUrl.indexOf(',');
+  const head = dataUrl.slice(0, comma);
+  const mime = (head.match(/data:([^;]+)/) || [])[1] || 'application/pdf';
+  const bin = atob(dataUrl.slice(comma + 1));
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new Blob([bytes], { type: mime });
+}
+
+async function fetchMaterialDataUrl(id) {
+  if (_matFileCache.has(id)) return _matFileCache.get(id);
+  try {
+    const res = await fetch(`${SB_URL}?select=v&k=eq.${encodeURIComponent(MAT_FILE_PREFIX + id)}`, {
+      headers: { 'apikey': SB_KEY }
+    });
+    if (!res.ok) return '';
+    const rows = await res.json();
+    if (!Array.isArray(rows) || !rows.length) return '';
+    let v = rows[0].v;
+    if (typeof v === 'string') { try { v = JSON.parse(v); } catch (e) {} }
+    if (typeof v !== 'string' || !v.startsWith('data:')) return '';
+    _matFileCache.set(id, v);
+    return v;
+  } catch (e) {
+    return '';
+  }
+}
+
+// ---------- 강사: 교재 PDF 자료실 ----------
+function matRoleLabel(m) { return (m && m.role === 'teacher') ? '교사용' : '학생용'; }
+
+// 교사용 교재는 강사만 본다 — 학생·학부모 화면과 학생용 경로에서는 걸러 낸다.
+function materialIsTeacherOnly(m) { return Boolean(m && m.role === 'teacher'); }
+
+function getStudentMaterials(stu) {
+  return getMaterials().filter(m => !materialIsTeacherOnly(m) && materialIsForClass(m, stu.classId));
+}
+
+function setMatRole(role) {
+  _matPickedRole = role === 'teacher' ? 'teacher' : 'student';
+  ['student', 'teacher'].forEach(r => {
+    document.getElementById(`matRoleBtn_${r}`)?.classList.toggle('active', _matPickedRole === r);
+  });
+}
+
+function openMaterialBankModal() {
+  const auth = getAuthSession();
+  if (!auth || auth.role !== 'teacher') return; // 강사 전용
+  const list = getMaterials().slice().sort((a, b) => Number(a.role === 'teacher') - Number(b.role === 'teacher') || Number(b.createdAt || 0) - Number(a.createdAt || 0));
+  const studentN = list.filter(m => !materialIsTeacherOnly(m)).length;
+  const teacherN = list.length - studentN;
+  const cards = list.map(m => {
+    const id = esc(m.id);
+    return `
+      <div class="list-row">
+        <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
+          <span class="badge ${materialIsTeacherOnly(m) ? 'badge-purple' : 'badge-green'}">${materialIsTeacherOnly(m) ? '👩‍🏫 교사용' : '👨‍🎓 학생용'}</span>
+          ${m.subject ? `<span class="badge badge-amber">${esc(m.subject)}</span>` : ''}
+          <span class="badge badge-primary">${esc(materialClassLabel(m))}</span>
+          ${matFileLabel(m) ? `<span class="badge badge-muted">${esc(matFileLabel(m))}</span>` : ''}
+          <span class="stu-meta" style="margin-left:auto;">${esc(formatKorDate(new Date(Number(m.createdAt || Date.now())).toISOString().slice(0, 10)))}</span>
+        </div>
+        <div class="mat-title" style="margin-top:5px;">${esc(m.title || '교재 이름 없음')}</div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:8px;">
+          ${m.fileName ? `<button type="button" class="btn btn-soft btn-sm" onclick="openMaterialFile('${id}')">📥 열기</button>` : ''}
+          ${m.url ? `<a class="btn btn-soft btn-sm" href="${esc(m.url)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">🔗 링크</a>` : ''}
+          <button type="button" class="btn btn-soft btn-sm" onclick="openMaterialForm('${id}')">✏️ 수정</button>
+          <button type="button" class="btn btn-danger-soft btn-sm" onclick="deleteMaterial('${id}')">✕ 지우기</button>
+        </div>
+      </div>`;
+  }).join('');
+
+  openModal(`
+    <div class="modal-head">
+      <h3 class="modal-title">📚 교재 PDF 자료실</h3>
+      <button class="btn btn-soft btn-sm" onclick="closeModal()">닫기</button>
+    </div>
+    <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px;">
+      <span class="stu-meta" style="font-weight:800;">학생용 ${studentN}종 · 교사용 ${teacherN}종<br>학생은 자기 반 <strong>학생용</strong> 교재만 내려받아요</span>
+      <button type="button" class="btn btn-primary btn-sm" onclick="openMaterialForm()">+ 교재 PDF 올리기</button>
+    </div>
+    <div style="max-height:56vh; overflow-y:auto; padding-right:2px;">
+      ${cards || `<div class="empty-state" style="padding:20px 8px;">아직 올린 교재 PDF가 없어요.<br>위의 <strong>+ 교재 PDF 올리기</strong>로 올려 보세요!</div>`}
+    </div>
+  `);
+}
+
+function openMaterialForm(id) {
+  const auth = getAuthSession();
+  if (!auth || auth.role !== 'teacher') return;
+  const m = id ? getMaterial(id) : null;
+  _matEditId = m ? m.id : '';
+  _matFileData = '';
+  _matFileName = m ? String(m.fileName || '') : '';
+  _matFileBytes = m ? Number(m.fileBytes || 0) : 0;
+  _matPickedClassIds = m ? materialClassIds(m).slice() : ['all'];
+  _matPickedRole = materialIsTeacherOnly(m) ? 'teacher' : 'student';
+  const classes = getClasses();
+
+  openModal(`
+    <div class="modal-head">
+      <h3 class="modal-title">📚 ${m ? '교재 PDF 수정' : '교재 PDF 올리기'}</h3>
+      <button class="btn btn-soft btn-sm" onclick="closeModal()">닫기</button>
+    </div>
+    <div class="field">
+      <label>구분</label>
+      <div class="ea-src-toggle" style="grid-template-columns:1fr 1fr;">
+        <button type="button" class="ea-src-btn" id="matRoleBtn_student" onclick="setMatRole('student')">👨‍🎓 학생용</button>
+        <button type="button" class="ea-src-btn" id="matRoleBtn_teacher" onclick="setMatRole('teacher')">👩‍🏫 교사용 (답지)</button>
+      </div>
+      <div class="stu-meta" style="margin-top:5px;">학생용은 학생·학부모가 내려받고, 교사용(답지)은 <strong>선생님만</strong> 보여요.</div>
+    </div>
+    <div class="field">
+      <label>교재 이름</label>
+      <input type="text" class="input" id="matTitle" placeholder="예: 완자 통합과학1" value="${esc(m?.title || '')}">
+    </div>
+    <div class="field">
+      <label>과목</label>
+      <input type="text" class="input" id="matSubject" placeholder="예: 통합과학1" value="${esc(m?.subject || '')}" list="matSubjectList">
+      <datalist id="matSubjectList">${MAT_SUBJECT_SUGGEST.map(s => `<option value="${esc(s)}"></option>`).join('')}</datalist>
+    </div>
+    <div class="field">
+      <label>대상 반</label>
+      <div class="chips">
+        <button type="button" class="chip chip-class ${_matPickedClassIds.includes('all') ? 'active' : ''}" data-matcls="all" onclick="toggleMatClass('all')">전체 반</button>
+        ${classes.map(c => `<button type="button" class="chip chip-class ${_matPickedClassIds.includes(c.id) ? 'active' : ''}" data-matcls="${esc(c.id)}" onclick="toggleMatClass('${esc(c.id)}')">${esc(c.name)}</button>`).join('')}
+      </div>
+    </div>
+    <div class="field">
+      <label>교재 PDF 파일</label>
+      <input type="file" accept="application/pdf,.pdf" onchange="handleMatFilePick(this)" style="font-size:12.5px;">
+      <div class="stu-meta" style="margin-top:4px;">PDF는 2.5MB까지 · 그보다 큰 교재는 아래 링크를 쓰는 게 좋아요</div>
+      <div id="matFileBadge" style="margin-top:6px;"></div>
+    </div>
+    <div class="field">
+      <label>또는 외부 링크 (큰 교재용)</label>
+      <input type="url" class="input" id="matUrl" placeholder="https://drive.google.com/..." value="${esc(m?.url || '')}">
+      <div class="stu-meta" style="margin-top:4px;">구글 드라이브면 <strong>링크 공유(뷰어)</strong>로 연 주소를 넣어 주세요. 학생이 누르면 바로 열려요.</div>
+    </div>
+    <button class="btn btn-primary btn-block" id="matSaveBtn" onclick="saveMaterialForm()">${m ? '저장' : '올리기'}</button>
+  `);
+  setMatRole(_matPickedRole);
+  renderMatFileBadge();
+}
+
+function renderMatFileBadge() {
+  const box = document.getElementById('matFileBadge');
+  if (!box) return;
+  if (!_matFileData && !_matFileName) { box.innerHTML = ''; return; }
+  const size = materialSizeLabel(_matFileBytes);
+  box.innerHTML = `
+    <div class="ea-file-row" style="margin-top:0;">
+      <span style="min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">📄 ${esc(_matFileName || 'PDF')}${size ? ` · ${esc(size)}` : ''}</span>
+      <span style="flex:1;"></span>
+      ${_matFileData ? `<button type="button" class="btn btn-danger-soft btn-sm" onclick="clearMatFile()">빼기</button>` : ''}
+    </div>`;
+}
+
+function toggleMatClass(id) {
+  if (id === 'all') {
+    _matPickedClassIds = ['all'];
+  } else {
+    let ids = _matPickedClassIds.filter(x => x !== 'all');
+    ids = ids.includes(id) ? ids.filter(x => x !== id) : [...ids, id];
+    _matPickedClassIds = ids.length ? ids : ['all'];
+  }
+  document.querySelectorAll('[data-matcls]').forEach(b => b.classList.toggle('active', _matPickedClassIds.includes(b.dataset.matcls)));
+}
+
+function handleMatFilePick(inputEl) {
+  const file = (inputEl.files || [])[0];
+  inputEl.value = '';
+  if (!file) return;
+  const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
+  if (!isPdf) { showToast('PDF 파일만 올릴 수 있어요'); return; }
+  if (file.size > MAT_PDF_MAX_BYTES) {
+    showToast('PDF가 너무 커요 (2.5MB까지) · 큰 교재는 외부 링크로 넣어 주세요');
+    return;
+  }
+  const r = new FileReader();
+  r.onload = ev => {
+    _matFileData = String(ev.target.result || '');
+    _matFileName = file.name;
+    _matFileBytes = file.size;
+    renderMatFileBadge();
+    if (file.size > MAT_BIG_BYTES) showToast('큰 파일이라 올리는 데 잠깐 걸릴 수 있어요');
+  };
+  r.onerror = () => showToast('파일을 읽지 못했어요 · 다시 골라 주세요');
+  r.readAsDataURL(file);
+}
+
+function clearMatFile() {
+  _matFileData = '';
+  _matFileName = '';
+  _matFileBytes = 0;
+  renderMatFileBadge();
+}
+
+function setMatSaveButtonLabel(m, txt) {
+  const btn = document.getElementById('matSaveBtn');
+  if (btn) { btn.disabled = Boolean(txt); btn.textContent = txt || (m ? '저장' : '올리기'); }
+}
+
+async function saveMaterialForm() {
+  const auth = getAuthSession();
+  if (!auth || auth.role !== 'teacher') return;
+  const title = (document.getElementById('matTitle')?.value || '').trim();
+  const subject = (document.getElementById('matSubject')?.value || '').trim();
+  const url = (document.getElementById('matUrl')?.value || '').trim();
+  if (!title) { showToast('교재 이름을 적어 주세요'); return; }
+  if (url && !/^https?:\/\//i.test(url)) { showToast('링크는 http:// 또는 https:// 로 시작해야 해요'); return; }
+  if (!url && !_matFileData && !_matFileName) { showToast('교재 PDF 파일이나 외부 링크 하나는 있어야 해요'); return; }
+
+  const existing = _matEditId ? getMaterial(_matEditId) : null;
+  const rec = existing ? { ...existing } : {
+    id: `mat_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+    createdAt: Date.now()
+  };
+  Object.assign(rec, { title, subject, url, role: _matPickedRole, classIds: _matPickedClassIds.slice(), updatedAt: Date.now() });
+  if (_matFileData) { rec.fileName = _matFileName; rec.fileBytes = _matFileBytes; }
+  if (!url && !rec.fileName) rec.fileBytes = 0;
+
+  if (_matFileData) {
+    // PDF 본문은 서버에 먼저 올리고, 성공했을 때만 목록에 넣는다.
+    setMatSaveButtonLabel(existing, '⏳ PDF 올리는 중...');
+    const ok = await sbUpsertRaw(MAT_FILE_PREFIX + rec.id, JSON.stringify(_matFileData));
+    if (!ok) {
+      setMatSaveButtonLabel(existing, '');
+      showToast('PDF를 서버에 올리지 못했어요 · 잠시 뒤 다시 시도해 주세요');
+      return;
+    }
+    _matFileCache.set(rec.id, _matFileData);
+  }
+
+  const list = getMaterials();
+  const i = list.findIndex(x => x.id === rec.id);
+  if (i === -1) list.push(rec); else list[i] = rec;
+  saveMaterials(list);
+  closeModal();
+  logActivity('교재 자료', `${rec.title}${subject ? ` · ${subject}` : ''} ${existing ? '수정' : '올림'}`, '');
+  showToast(existing ? '교재 자료를 수정했어요' : '교재 PDF를 올렸어요 · 학생 화면에 바로 보여요');
+  openMaterialBankModal();
+}
+
+async function deleteMaterial(id) {
+  const m = getMaterial(id);
+  if (!m) return;
+  if (!confirm(`'${m.title || '교재'}' 자료를 지울까요?\n학생 화면에서도 사라져요.`)) return;
+  saveMaterials(getMaterials().filter(x => x.id !== id));
+  _matFileCache.delete(id);
+  if (m.fileName) sbDeleteKey(MAT_FILE_PREFIX + id);
+  logActivity('교재 자료', `${m.title} 삭제`, '');
+  showToast('교재 자료를 지웠어요');
+  openMaterialBankModal();
+}
+
+// ---------- 교재 PDF 열기 · 내려받기 ----------
+let _matBlobUrl = '';
+
+// 폰에서는 새 창(PDF 뷰어)이 팝업으로 막히는 일이 있어, 앱 안 모달에 그대로 띄운다.
+async function openMaterialFile(id) {
+  const m = getMaterial(id);
+  if (!m) { showToast('교재를 찾을 수 없어요'); return; }
+  if (m.url && !m.fileName) { window.open(m.url, '_blank', 'noopener'); return; }
+  showToast('교재 PDF를 불러오는 중이에요…');
+  const dataUrl = await fetchMaterialDataUrl(id);
+  if (!dataUrl) { showToast('교재 파일을 받지 못했어요 · 선생님께 다시 올려 달라고 해 주세요'); return; }
+  if (_matBlobUrl) { try { URL.revokeObjectURL(_matBlobUrl); } catch (e) {} }
+  _matBlobUrl = URL.createObjectURL(matDataUrlToBlob(dataUrl));
+  const mid = esc(m.id);
+  openModal(`
+    <div class="modal-head">
+      <h3 class="modal-title" style="font-size:16px; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">📄 ${esc(m.title || '교재 PDF')}</h3>
+      <button class="btn btn-soft btn-sm" onclick="closeModal()">닫기</button>
+    </div>
+    <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px;">
+      <button type="button" class="btn btn-primary btn-sm" onclick="downloadMaterialFile('${mid}')">📥 다운로드</button>
+      <a class="btn btn-soft btn-sm" href="${_matBlobUrl}" target="_blank" rel="noopener" style="text-decoration:none;">🔗 새 탭에서 열기</a>
+    </div>
+    <iframe src="${_matBlobUrl}" title="교재 PDF 미리보기" style="width:100%; height:64vh; border:1px solid var(--border); border-radius:12px; background:#fff;"></iframe>
+    <div class="stu-meta" style="margin-top:6px;">미리보기가 비어 보이면 <strong>📥 다운로드</strong>로 저장해 열어 주세요.</div>
+  `);
+}
+
+async function downloadMaterialFile(id) {
+  const m = getMaterial(id);
+  if (!m) { showToast('교재를 찾을 수 없어요'); return; }
+  if (m.url && !m.fileName) { window.open(m.url, '_blank', 'noopener'); return; }
+  showToast('교재 PDF를 불러오는 중이에요…');
+  const dataUrl = await fetchMaterialDataUrl(id);
+  if (!dataUrl) { showToast('교재 파일을 받지 못했어요 · 선생님께 다시 올려 달라고 해 주세요'); return; }
+  const blobUrl = URL.createObjectURL(matDataUrlToBlob(dataUrl));
+  const a = document.createElement('a');
+  a.href = blobUrl;
+  a.download = m.fileName || `${m.title || '교재'}.pdf`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
+  showToast('교재 PDF를 내려받았어요');
+}
+
+// ---------- 학생 · 학부모: 내 반 교재 PDF ----------
+function renderMaterialsCard(stu) {
+  const list = getStudentMaterials(stu)
+    .sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
+  const rows = list.map(m => {
+    const id = esc(m.id);
+    const meta = [m.subject, matFileLabel(m)].filter(Boolean).join(' · ');
+    return `
+      <div class="list-row">
+        <div class="mat-title">📘 ${esc(m.title || '교재')}</div>
+        ${meta ? `<div class="stu-meta" style="margin-top:2px;">${esc(meta)}</div>` : ''}
+        <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:8px;">
+          ${m.fileName ? `<button class="btn btn-primary btn-sm" onclick="downloadMaterialFile('${id}')">📥 PDF 다운로드</button>` : ''}
+          ${m.fileName ? `<button class="btn btn-soft btn-sm" onclick="openMaterialFile('${id}')">👀 바로 보기</button>` : ''}
+          ${m.url ? `<a class="btn btn-soft btn-sm" href="${esc(m.url)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">🔗 링크 열기</a>` : ''}
+        </div>
+      </div>`;
+  }).join('');
+  return `
+    <div class="card">
+      <div class="card-head">
+        <h2 class="card-title">📚 교재 PDF <span class="badge badge-primary">${list.length}</span></h2>
+      </div>
+      ${rows || '<div class="empty-state" style="padding:16px;">선생님이 올려 둔 교재 PDF가 아직 없어요.</div>'}
+    </div>`;
+}
 
 // ================= 📝 기출 시험지 보관함 (강사 전용) =================
 // 학교·과목별로 학교 기출 시험지를 모아 두고 쪽 단위로 넘겨 본다.
