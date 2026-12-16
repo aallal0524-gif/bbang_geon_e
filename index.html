@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- v139 · 2026-12-16 · 질문/분석 탭(시험 분석 → 학생 메모 연동) -->
 <html lang="ko" data-wide>
 <head>
 <meta charset="UTF-8">
@@ -821,6 +822,63 @@
     color: var(--primary);
   }
 
+  /* 질문/분석 탭 — 💬 학생 질문 · 📊 시험 분석 전환 */
+  .qsub-toggle { display: flex; gap: 6px; margin-bottom: 10px; }
+
+  .qsub-btn {
+    flex: 1;
+    min-width: 0;
+    min-height: 40px;
+    padding: 8px 6px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-muted);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .qsub-btn.active {
+    background: var(--primary-soft);
+    border-color: var(--primary);
+    color: var(--primary);
+  }
+
+  .qsub-btn .badge { font-size: 11px; padding: 1px 6px; }
+
+  /* 시험 분석 카드의 네 칸(출제 의도·취약 단원·오답 원인·보완 방향) */
+  .ea-sec {
+    margin-top: 7px;
+    padding: 9px 11px;
+    border-radius: 11px;
+    background: var(--surface-2);
+  }
+
+  .ea-sec-title { font-size: 12px; font-weight: 800; color: var(--text-muted); margin-bottom: 3px; }
+
+  .ea-sec-body { font-size: 13px; line-height: 1.55; white-space: pre-wrap; word-break: break-word; }
+
+  .ea-file-row {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin-top: 6px;
+    padding: 7px 10px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--surface);
+    font-size: 12.5px;
+    font-weight: 700;
+  }
+
   .ans-summary {
     display: flex;
     align-items: center;
@@ -1540,28 +1598,43 @@ input, select, textarea { font-size: 16px; }
       <div id="hwListArea"></div>
     </section>
 
-    <!-- 5. 질문 (3단계) -->
+    <!-- 5. 질문/분석 (3단계) -->
     <section id="tab-questions" class="tab-panel">
-      <div class="card">
-        <div class="card-head">
-          <h2 class="card-title">📊 단원별 질문 수</h2>
-          <span class="stu-meta" id="qTotalSummary">대기 0 · 완료 0</span>
-        </div>
-        <div id="qUnitStatsArea"></div>
+      <div class="qsub-toggle">
+        <button type="button" class="qsub-btn active" id="qSubBtnQ" onclick="setQuestionsSubTab('q')">
+          💬 학생 질문 <span class="badge badge-amber" id="qSubQBadge">0</span>
+        </button>
+        <button type="button" class="qsub-btn" id="qSubBtnA" onclick="setQuestionsSubTab('analysis')">
+          📊 시험 분석
+        </button>
       </div>
 
-      <div class="chip-groups">
-        <div class="chip-group">
-          <span class="chip-group-label">상태</span>
-          <div class="chip-strip" id="qStatusChips"></div>
+      <div id="qSubQuestions">
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title">📊 단원별 질문 수</h2>
+            <span class="stu-meta" id="qTotalSummary">대기 0 · 완료 0</span>
+          </div>
+          <div id="qUnitStatsArea"></div>
         </div>
-        <div class="chip-group">
-          <span class="chip-group-label">반</span>
-          <div class="chip-strip" id="qFilterChips"></div>
+
+        <div class="chip-groups">
+          <div class="chip-group">
+            <span class="chip-group-label">상태</span>
+            <div class="chip-strip" id="qStatusChips"></div>
+          </div>
+          <div class="chip-group">
+            <span class="chip-group-label">반</span>
+            <div class="chip-strip" id="qFilterChips"></div>
+          </div>
         </div>
+
+        <div id="qListArea"></div>
       </div>
 
-      <div id="qListArea"></div>
+      <div id="qSubAnalysis" style="display:none;">
+        <div id="qaListArea"></div>
+      </div>
     </section>
 
     <!-- 6. 학생 -->
@@ -1629,7 +1702,7 @@ input, select, textarea { font-size: 16px; }
     </button>
     <button class="nav-btn" data-tab="questions" onclick="switchTab('questions')">
       <span class="nav-icon">💬</span>
-      <span>질문</span>
+      <span style="font-size:9.5px; white-space:nowrap; letter-spacing:-0.03em;">질문/분석</span>
       <span class="nav-dot" id="navQuestionDot" style="display:none;"></span>
     </button>
     <button class="nav-btn" data-tab="students" onclick="switchTab('students')">
@@ -1752,7 +1825,7 @@ function lsGetAll(prefix) {
 
 const SB_URL = "https://adhhvnlgolndcdpsahex.supabase.co/rest/v1/academy_kv";
 const SB_KEY = "sb_publishable_IkfcRUf4AEI0qYI5SgR8Eg_29CuTpxz";
-const SYNC_PREFIXES = ['cls:', 'stu:', 'att:', 'prog:', 'makeup:', 'hw:', 'hwsub:', 'stuNote:', 'q:', 'seeded:', 'teacherPin', 'rev:', 'customTextbooks', 'vwatch:', 'loginLog:', 'parentLoginLog:', 'scores:', 'scoresByPhone:', 'joinReq:', 'curr:', 'notice:', 'pushsub:', 'daily:schoolExams', 'feedback:', 'actlog:', 'exampapers:', 'exampaper_img:'];
+const SYNC_PREFIXES = ['cls:', 'stu:', 'att:', 'prog:', 'makeup:', 'hw:', 'hwsub:', 'stuNote:', 'q:', 'seeded:', 'teacherPin', 'rev:', 'customTextbooks', 'vwatch:', 'loginLog:', 'parentLoginLog:', 'scores:', 'scoresByPhone:', 'joinReq:', 'curr:', 'notice:', 'pushsub:', 'daily:schoolExams', 'feedback:', 'actlog:', 'exampapers:', 'exampaper_img:', 'examan:', 'examanfile:'];
 
 // ---------- 기기 알림 (Web Push) ----------
 // VAPID 공개키는 공개 정보이고, 비공개키는 Supabase Edge Function Secret 에만 있다.
@@ -2070,6 +2143,10 @@ let state = {
   qFilterStatus: 'pending',
   qFilterClassId: 'all',
   qFilterUnit: 'all',
+  qSubTab: sessionStorage.getItem('qSubTab') === 'analysis' ? 'analysis' : 'q',
+  eaStudentId: 'all',
+  eaStatus: 'all',
+  eaSubject: 'all',
   stuFilterClassId: 'all',
   stuStatusFilter: 'active',
   stuGradeFilter: 'all',
@@ -3755,7 +3832,7 @@ function renderHome() {
   const todayProgs = getProgressList().filter(p => p.date === t);
 
   document.getElementById('navMakeupDot').style.display = pending.length ? 'block' : 'none';
-  document.getElementById('navQuestionDot').style.display = pendingQs.length ? 'block' : 'none';
+  document.getElementById('navQuestionDot').style.display = (pendingQs.length || getExamAnalyses().some(a => a.status !== 'done')) ? 'block' : 'none';
   document.getElementById('homeMakeupCount').textContent = pending.length;
   document.getElementById('homeQuestionCount').textContent = pendingQs.length;
 
@@ -6260,6 +6337,7 @@ function renderStudents() {
           <div style="display:flex; gap:5px; align-items:center; flex-wrap:wrap; justify-content:flex-end;">
             <span class="badge badge-primary">과제 ${hwTotal ? hwRate + '%' : '-'}</span>
             ${pendingMakeups ? `<span class="badge badge-red">미보강 ${pendingMakeups}</span>` : (totalMakeups ? `<span class="badge badge-green">보강 완료 ${totalMakeups}</span>` : '<span class="badge badge-green">보강 없음</span>')}
+            ${(() => { const n = getStudentExamAnalyses(members.map(m => m.id)).length; return n ? `<span class="badge badge-purple">📊 분석 ${n}</span>` : ''; })()}
           </div>
         </div>
         <div class="stu-meta" style="margin-top:3px;">${esc(classNamesText)}</div>
@@ -6891,6 +6969,20 @@ function openStudentDetail(id) {
       </div>
     </div>
 
+    ${(() => {
+      const eas = getStudentExamAnalyses(samePhoneStudents.map(m => m.id));
+      if (!eas.length) return '';
+      const pend = eas.filter(a => a.status !== 'done').length;
+      return `
+        <div class="list-row" style="margin-bottom:12px; display:flex; align-items:center; justify-content:space-between; gap:8px;">
+          <div style="min-width:0;">
+            <div style="font-size:13px; font-weight:800;">📊 시험 분석 ${eas.length}건 ${pend ? `<span class="badge badge-amber">대기 ${pend}</span>` : ''}</div>
+            <div class="stu-meta" style="margin-top:2px;">${esc(eas.slice(0, 2).map(a => a.examName || '시험').join(' · '))}${eas.length > 2 ? ' 외' : ''}</div>
+          </div>
+          <button class="btn btn-soft btn-sm" style="flex-shrink:0;" onclick="openExamAnalysisForStudent('${esc(id)}')">분석 보기</button>
+        </div>`;
+    })()}
+
     <h4 style="margin:12px 0 6px; font-size:14px;">📝 강사 상담 메모</h4>
     <div style="display:flex; gap:6px; margin-bottom:12px;">
       <textarea id="stuReportNote" style="min-height:64px;" placeholder="수업 태도, 약점 단원, 학부모 상담 메모">${esc(noteText)}</textarea>
@@ -7011,6 +7103,8 @@ function renderQuestionsTab() {
   const answeredCnt = allQs.filter(q => q.status === 'answered').length;
   const summaryEl = document.getElementById('qTotalSummary');
   if (summaryEl) summaryEl.textContent = `대기 ${pendingCnt} · 완료 ${answeredCnt}`;
+  syncQuestionsSubTabUi(pendingCnt);
+  renderExamAnalysis();
 
   // Unit stats
   const unitCounts = {};
@@ -7078,6 +7172,603 @@ function renderQuestionsTab() {
 function setQStatusFilter(st) { state.qFilterStatus = st; renderQuestionsTab(); }
 function setQClassFilter(cid) { state.qFilterClassId = cid; renderQuestionsTab(); }
 function setQUnitFilter(u) { state.qFilterUnit = u; renderQuestionsTab(); }
+
+// 질문/분석 탭 안의 두 화면 — 💬 학생 질문 · 📊 시험 분석
+
+// ================= 📊 시험 분석 (질문/분석 탭 · 강사 전용) =================
+// 학생이 보내온 시험지(PDF·사진)와 "몇 번을 몇 번으로 찍었다"를 모아 두고,
+// 출제 의도 → 취약 단원 → 오답 원인 → 보완 방향 순서로 정리해 학생 상담 메모에 붙인다.
+// 기록은 examan:index 한 줄, 첨부 파일은 examanfile:<id> 에 dataUrl 배열로 둔다(서버 동기화).
+const EA_KEY = 'examan:index';
+const EA_FILE_PREFIX = 'examanfile:';
+const EA_FILE_BUDGET = 2200000;     // 첨부 dataUrl 글자수 합계 상한(기기 저장공간 보호)
+const EA_MAX_FILES = 6;
+const EA_PDF_MAX_BYTES = 1800000;   // PDF 한 개 최대 1.8MB
+const EA_IMG_MAX_SIDE = 1400;       // 시험지 글자가 읽히도록 긴 변 1400px
+const EA_IMG_QUALITY = 0.72;
+const EA_SECTIONS = [
+  { key: 'intent', title: '🎯 출제 의도 및 문항 분석', ph: '문항별로 무엇을 확인하려 했는지, 난이도·배점 흐름' },
+  { key: 'weak', title: '📉 취약 단원', ph: '틀린 문항이 몰린 단원·개념' },
+  { key: 'cause', title: '🔍 오답 원인', ph: '개념 누락 · 계산 실수 · 조건 놓침 · 시간 배분 등' },
+  { key: 'fix', title: '🧭 보완 방향', ph: '다음 수업에서 다룰 내용, 연습 계획' }
+];
+const EA_MEMO_LABELS = { intent: '🎯 출제 의도', weak: '📉 취약 단원', cause: '🔍 오답 원인', fix: '🧭 보완 방향' };
+
+let _eaFiles = [];   // 새 분석·수정 중인 첨부
+let _eaFormId = '';  // 지금 열려 있는 분석 id
+
+function getExamAnalyses() {
+  const list = lsGet(EA_KEY, []);
+  return Array.isArray(list) ? list.filter(Boolean) : [];
+}
+
+function saveExamAnalyses(list) { lsSet(EA_KEY, list); }
+
+function getExamAnalysis(id) { return getExamAnalyses().find(a => a.id === id) || null; }
+
+function upsertExamAnalysis(rec) {
+  const list = getExamAnalyses();
+  const i = list.findIndex(a => a.id === rec.id);
+  if (i === -1) list.push(rec); else list[i] = rec;
+  saveExamAnalyses(list);
+}
+
+function getExamAnalysisFiles(id) {
+  const arr = lsGet(EA_FILE_PREFIX + id, []);
+  return Array.isArray(arr) ? arr : [];
+}
+
+// 같은 연락처로 두 반을 듣는 학생은 한 분석에 studentIds 로 묶이기도 한다.
+function getStudentExamAnalyses(studentIds) {
+  const ids = (Array.isArray(studentIds) ? studentIds : [studentIds]).filter(Boolean);
+  return getExamAnalyses()
+    .filter(a => ids.includes(a.studentId) || ids.some(id => (a.studentIds || []).includes(id)))
+    .sort((a, b) => String(b.examDate || '').localeCompare(String(a.examDate || '')) || Number(b.createdAt || 0) - Number(a.createdAt || 0));
+}
+
+function setQuestionsSubTab(sub) {
+  state.qSubTab = sub === 'analysis' ? 'analysis' : 'q';
+  try { sessionStorage.setItem('qSubTab', state.qSubTab); } catch (e) {}
+  renderQuestionsTab();
+  if (state.qSubTab === 'analysis') window.scrollTo({ top: 0 });
+}
+
+function syncQuestionsSubTabUi(pendingCount) {
+  const isA = state.qSubTab === 'analysis';
+  const qBox = document.getElementById('qSubQuestions');
+  const aBox = document.getElementById('qSubAnalysis');
+  if (qBox) qBox.style.display = isA ? 'none' : '';
+  if (aBox) aBox.style.display = isA ? '' : 'none';
+  document.getElementById('qSubBtnQ')?.classList.toggle('active', !isA);
+  document.getElementById('qSubBtnA')?.classList.toggle('active', isA);
+  const badge = document.getElementById('qSubQBadge');
+  if (badge) {
+    const n = Number(pendingCount || 0);
+    badge.textContent = n;
+    badge.style.display = n ? '' : 'none';
+  }
+}
+
+// ---------- 시험 분석 목록 ----------
+function setEAStudentFilter(v) { state.eaStudentId = v; renderExamAnalysis(); }
+function setEAStatusFilter(v) { state.eaStatus = v; renderExamAnalysis(); }
+function setEASubjectFilter(v) { state.eaSubject = v; renderExamAnalysis(); }
+
+function renderExamAnalysis() {
+  const area = document.getElementById('qaListArea');
+  if (!area) return;
+  const auth = getAuthSession();
+  if (!auth || auth.role !== 'teacher') { area.innerHTML = ''; return; } // 시험 분석은 강사 전용
+
+  const classes = getClasses();
+  const clsMap = Object.fromEntries(classes.map(c => [c.id, c]));
+  const students = getStudents();
+  const stuMap = Object.fromEntries(students.map(s => [s.id, s]));
+  const all = getExamAnalyses().sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
+  const pendingN = all.filter(a => a.status !== 'done').length;
+
+  if (state.eaStudentId !== 'all' && !students.some(s => s.id === state.eaStudentId)) state.eaStudentId = 'all';
+
+  let list = all.slice();
+  if (state.eaStudentId !== 'all') list = list.filter(a => a.studentId === state.eaStudentId);
+  if (state.eaStatus === 'pending') list = list.filter(a => a.status !== 'done');
+  else if (state.eaStatus === 'done') list = list.filter(a => a.status === 'done');
+  const subjects = [...new Set(all.map(a => String(a.subject || '').trim()).filter(Boolean))];
+  if (state.eaSubject !== 'all' && !subjects.includes(state.eaSubject)) state.eaSubject = 'all';
+  if (state.eaSubject !== 'all') list = list.filter(a => String(a.subject || '').trim() === state.eaSubject);
+
+  const groups = classes.map(c => {
+    const members = students.filter(s => s.classId === c.id);
+    if (!members.length) return '';
+    return `<optgroup label="${esc(c.name)}">${members.map(s => `<option value="${esc(s.id)}" ${state.eaStudentId === s.id ? 'selected' : ''}>${esc(s.name)} · ${esc(normalizeStudentGrade(s.grade))}</option>`).join('')}</optgroup>`;
+  }).join('');
+  const loose = students.filter(s => !classes.some(c => c.id === s.classId));
+  const looseHtml = loose.length ? `<optgroup label="반 미배정">${loose.map(s => `<option value="${esc(s.id)}" ${state.eaStudentId === s.id ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</optgroup>` : '';
+
+  const statusChips = [['all', `전체 ${all.length}`], ['pending', `분석 대기 ${pendingN}`], ['done', `분석 완료 ${all.length - pendingN}`]]
+    .map(([k, lbl]) => `<button class="chip chip-status ${state.eaStatus === k ? 'active' : ''}" onclick="setEAStatusFilter('${k}')">${lbl}</button>`).join('');
+  const subjectChips = subjects.length > 1
+    ? `<div class="chip-strip" style="margin-bottom:8px;">
+        <button class="chip chip-unit ${state.eaSubject === 'all' ? 'active' : ''}" onclick="setEASubjectFilter('all')">전체 과목</button>
+        ${subjects.map(s => `<button class="chip chip-unit ${state.eaSubject === s ? 'active' : ''}" onclick="setEASubjectFilter('${esc(s)}')">${esc(s)}</button>`).join('')}
+      </div>`
+    : '';
+
+  const cards = list.map(rec => renderExamAnalysisCard(rec, stuMap, clsMap)).join('');
+
+  area.innerHTML = `
+    <div class="card" style="padding:13px 15px; display:flex; align-items:center; gap:10px;">
+      <div style="flex:1; min-width:0;">
+        <div style="font-size:14px; font-weight:800;">📊 시험 분석 ${all.length ? `<span class="badge badge-amber">대기 ${pendingN}</span>` : ''}</div>
+        <div class="stu-meta" style="margin-top:2px;">시험지·오답 번호를 모아 단원별 원인 → 보완 방향까지 학생 메모에 정리</div>
+      </div>
+      <button class="btn btn-primary btn-sm" style="flex-shrink:0;" onclick="openExamAnalysisForm()">+ 새 분석</button>
+    </div>
+    ${all.length ? `
+      <div class="field" style="margin-top:2px;">
+        <select onchange="setEAStudentFilter(this.value)">
+          <option value="all" ${state.eaStudentId === 'all' ? 'selected' : ''}>전체 학생 (${students.length}명)</option>
+          ${groups}${looseHtml}
+        </select>
+      </div>
+      <div class="chip-strip" style="margin-bottom:8px;">${statusChips}</div>
+      ${subjectChips}
+    ` : ''}
+    ${all.length ? (cards || '<div class="card"><div class="empty-state">해당 조건의 시험 분석이 없어요.</div></div>')
+      : '<div class="card"><div class="empty-state" style="padding:22px 10px;">아직 등록된 시험 분석이 없어요.<br><strong>+ 새 분석</strong>으로 시험지를 올리고 오답 번호를 적어 보세요!</div></div>'}
+  `;
+}
+
+function renderExamAnalysisCard(rec, stuMap, clsMap) {
+  const stu = stuMap[rec.studentId] || null;
+  const name = (stu && stu.name) || rec.studentName || '학생';
+  const clsName = (stu && clsMap[stu.classId]?.name) || rec.className || '';
+  const done = rec.status === 'done';
+  const rid = esc(rec.id);
+  const files = Array.isArray(rec.files) ? rec.files : [];
+  const dataUrls = getExamAnalysisFiles(rec.id);
+  const a = rec.analysis || {};
+  const secs = EA_SECTIONS.filter(s => String(a[s.key] || '').trim());
+  const imgFiles = files.map((f, i) => ({ ...f, i, src: dataUrls[i] || '' })).filter(f => String(f.type || '').startsWith('image/') && f.src);
+  const pdfFiles = files.map((f, i) => ({ ...f, i })).filter(f => !String(f.type || '').startsWith('image/'));
+  const when = /^\d{4}-\d{2}-\d{2}$/.test(String(rec.examDate || '')) ? formatKorDate(rec.examDate) : formatDateTimeShort(rec.createdAt);
+
+  return `
+    <div class="card" style="padding:13px 15px;">
+      <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+        <strong style="font-size:15px;">${esc(name)}</strong>
+        ${clsName ? `<span class="badge badge-primary">${esc(clsName)}</span>` : ''}
+        ${done ? '<span class="badge badge-green">분석 완료</span>' : '<span class="badge badge-amber">분석 대기</span>'}
+        ${rec.memoApplied ? '<span class="badge badge-purple">메모 반영됨 ✓</span>' : ''}
+        <span class="stu-meta" style="margin-left:auto;">${esc(when)}</span>
+      </div>
+      <div style="font-size:13px; font-weight:700; color:var(--primary); margin-top:6px;">
+        ${esc(rec.examName || '시험명 미입력')}${rec.subject ? ` · ${esc(rec.subject)}` : ''}
+      </div>
+      ${rec.wrongInput ? `<div style="font-size:12.5px; margin-top:5px; white-space:pre-wrap; word-break:break-word;">✍️ ${esc(rec.wrongInput)}</div>` : ''}
+      ${imgFiles.length ? `
+        <div class="img-thumb-grid">
+          ${imgFiles.map(f => `<div class="img-thumb-box"><img src="${f.src}" alt="시험지 사진" onclick="openImageViewer(this.src)"></div>`).join('')}
+        </div>
+      ` : ''}
+      ${pdfFiles.map(f => `
+        <div class="ea-file-row">
+          <span style="min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">📄 ${esc(f.name || 'PDF')}</span>
+          <span style="flex:1;"></span>
+          <button class="btn btn-soft btn-sm" onclick="openExamAnalysisFile('${rid}', ${f.i})">열기</button>
+        </div>
+      `).join('')}
+      ${secs.length ? secs.map(s => `
+        <div class="ea-sec">
+          <div class="ea-sec-title">${s.title}</div>
+          <div class="ea-sec-body">${esc(a[s.key])}</div>
+        </div>
+      `).join('') : `<div class="stu-meta" style="margin-top:8px;">아직 분석 내용이 없어요 · <strong>분석 작성</strong>으로 직접 채우거나 <strong>피클에 요청</strong>을 눌러 문구를 복사해 보내 주세요.</div>`}
+      <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:10px;">
+        <button class="btn btn-primary btn-sm" onclick="openExamAnalysisEditor('${rid}')">${done ? '✏️ 분석 수정' : '✏️ 분석 작성'}</button>
+        <button class="btn btn-green btn-sm" style="${secs.length ? '' : 'opacity:.45;'}" ${secs.length ? '' : 'disabled'} onclick="applyExamAnalysisToMemo('${rid}')">${rec.memoApplied ? '📝 메모 다시 반영' : '📝 학생 메모에 반영'}</button>
+        <button class="btn btn-soft btn-sm" onclick="copyExamAnalysisRequest('${rid}')">🤖 피클에 요청</button>
+        <button class="btn btn-danger-soft btn-sm" onclick="deleteExamAnalysis('${rid}')">삭제</button>
+      </div>
+    </div>
+  `;
+}
+
+// ---------- 새 분석 · 수정 ----------
+function openExamAnalysisForm(id) {
+  const auth = getAuthSession();
+  if (!auth || auth.role !== 'teacher') return; // 강사 전용
+  const rec = id ? getExamAnalysis(id) : null;
+  const classes = getClasses();
+  const students = getStudents();
+  const activeStudents = students.filter(s => !isStudentEnded(s));
+  const list = activeStudents.length ? activeStudents : students;
+  if (!list.length) { showToast('먼저 👥 학생 탭에서 학생을 등록해 주세요'); return; }
+
+  _eaFormId = rec ? rec.id : '';
+  const dataUrls = rec ? getExamAnalysisFiles(rec.id) : [];
+  _eaFiles = (rec && Array.isArray(rec.files) ? rec.files : [])
+    .map((f, i) => ({ name: f.name, type: f.type, dataUrl: dataUrls[i] || '' }))
+    .filter(f => f.dataUrl);
+
+  const defStu = rec ? rec.studentId : (state.eaStudentId !== 'all' ? state.eaStudentId : (list[0] && list[0].id) || '');
+  const groups = classes.map(c => {
+    const members = list.filter(s => s.classId === c.id);
+    if (!members.length) return '';
+    return `<optgroup label="${esc(c.name)}">${members.map(s => `<option value="${esc(s.id)}" ${defStu === s.id ? 'selected' : ''}>${esc(s.name)} · ${esc(normalizeStudentGrade(s.grade))}</option>`).join('')}</optgroup>`;
+  }).join('');
+  const loose = list.filter(s => !classes.some(c => c.id === s.classId));
+  const looseHtml = loose.length ? `<optgroup label="반 미배정">${loose.map(s => `<option value="${esc(s.id)}" ${defStu === s.id ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</optgroup>` : '';
+  const subject = rec ? String(rec.subject || '') : '';
+  const customSel = Boolean(subject) && !EXAM_SUBJECTS.includes(subject);
+  const subjOpts = EXAM_SUBJECTS.filter(s => s !== '직접 입력').map(s => `<option value="${esc(s)}" ${subject === s ? 'selected' : ''}>${esc(s)}</option>`).join('');
+
+  openModal(`
+    <div class="modal-head">
+      <h3 class="modal-title">📊 ${rec ? '시험 분석 수정' : '새 시험 분석'}</h3>
+      <button class="btn btn-soft btn-sm" onclick="closeModal()">닫기</button>
+    </div>
+    <div class="field">
+      <label>학생</label>
+      <select id="eaStu">${groups}${looseHtml}</select>
+    </div>
+    <div class="field">
+      <label>시험명</label>
+      <input type="text" class="input" id="eaName" placeholder="예: 2026-2학기 기말 수학" value="${esc(rec?.examName || '')}">
+    </div>
+    <div class="field">
+      <label>과목</label>
+      <select id="eaSubject" onchange="document.getElementById('eaSubjectCustom').style.display = this.value === '직접 입력' ? 'block' : 'none';">
+        ${subjOpts}
+        <option value="직접 입력" ${customSel ? 'selected' : ''}>직접 입력</option>
+      </select>
+      <input type="text" class="input" id="eaSubjectCustom" placeholder="과목명 직접 입력" value="${customSel ? esc(subject) : ''}" style="display:${customSel ? 'block' : 'none'}; margin-top:6px;">
+    </div>
+    <div class="field">
+      <label>시험 본 날짜</label>
+      <input type="date" id="eaDate" value="${esc(rec?.examDate || todayStr())}">
+    </div>
+    <div class="field">
+      <label>시험지 (PDF · 사진 여러 장)</label>
+      <input type="file" accept=".pdf,image/*" multiple onchange="handleEAFilePick(this)" style="font-size:12.5px;">
+      <div class="stu-meta" style="margin-top:4px;">PDF는 1.8MB까지 · 사진은 자동으로 줄여 저장해요 (최대 ${EA_MAX_FILES}개)</div>
+      <div id="eaFileList" class="img-thumb-grid" style="margin-top:8px;"></div>
+    </div>
+    <div class="field">
+      <label>오답 · 찍은 번호</label>
+      <textarea id="eaWrong" placeholder="예: 3번→②, 7번→④, 서답2 오답">${esc(rec?.wrongInput || '')}</textarea>
+    </div>
+    <button class="btn btn-primary btn-block" onclick="saveExamAnalysisForm()">${rec ? '저장' : '분석 요청 저장'}</button>
+  `);
+  renderEAFileList();
+}
+
+function renderEAFileList() {
+  const box = document.getElementById('eaFileList');
+  if (!box) return;
+  if (!_eaFiles.length) { box.innerHTML = ''; box.style.display = 'none'; return; }
+  box.style.display = '';
+  box.innerHTML = _eaFiles.map((f, i) => {
+    const isImg = String(f.type || '').startsWith('image/');
+    return `
+      <div class="img-thumb-box">
+        ${isImg
+          ? `<img src="${f.dataUrl}" alt="첨부 시험지" onclick="openImageViewer(this.src)">`
+          : `<div style="display:flex; flex-direction:column; align-items:center; justify-content:center; height:100%; gap:2px; padding:4px; font-size:9.5px; font-weight:700; text-align:center; word-break:break-all;"><span style="font-size:20px;">📄</span>${esc(String(f.name || 'PDF').slice(0, 16))}</div>`}
+        <button type="button" class="img-thumb-del" onclick="removeEAFile(${i})">×</button>
+      </div>
+    `;
+  }).join('');
+}
+
+function removeEAFile(idx) {
+  _eaFiles.splice(idx, 1);
+  renderEAFileList();
+}
+
+function eaFileBudgetUsed() {
+  return _eaFiles.reduce((sum, f) => sum + String(f.dataUrl || '').length, 0);
+}
+
+function handleEAFilePick(inputEl) {
+  const files = Array.from(inputEl.files || []);
+  inputEl.value = '';
+  if (!files.length) return;
+  const room = EA_MAX_FILES - _eaFiles.length;
+  if (room <= 0) { showToast(`첨부는 ${EA_MAX_FILES}개까지 올릴 수 있어요`); return; }
+  const picked = files.slice(0, room);
+  if (files.length > room) showToast(`첨부는 ${EA_MAX_FILES}개까지라 ${room}장만 넣었어요`);
+  let pending = picked.length;
+  const finishOne = () => { if (--pending === 0) renderEAFileList(); };
+  const pushFile = item => {
+    if (eaFileBudgetUsed() + String(item.dataUrl || '').length > EA_FILE_BUDGET) {
+      showToast('첨부 용량이 커서 더 넣을 수 없어요 · 사진 수를 줄이거나 PDF를 나눠 주세요');
+      return;
+    }
+    _eaFiles.push(item);
+  };
+
+  picked.forEach(file => {
+    const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
+    if (isPdf) {
+      if (file.size > EA_PDF_MAX_BYTES) {
+        showToast('PDF가 너무 커요 (1.8MB까지) · 사진으로 올리거나 나눠 올려 주세요');
+        finishOne();
+        return;
+      }
+      const r = new FileReader();
+      r.onload = ev => { pushFile({ name: file.name, type: 'application/pdf', dataUrl: ev.target.result }); finishOne(); };
+      r.onerror = finishOne;
+      r.readAsDataURL(file);
+      return;
+    }
+    if (!String(file.type || '').startsWith('image/')) { showToast('PDF나 사진만 올릴 수 있어요'); finishOne(); return; }
+    const r = new FileReader();
+    r.onload = ev => {
+      const img = new Image();
+      img.onload = () => {
+        let w = img.width;
+        let h = img.height;
+        if (Math.max(w, h) > EA_IMG_MAX_SIDE) {
+          if (w >= h) { h = Math.round(h * EA_IMG_MAX_SIDE / w); w = EA_IMG_MAX_SIDE; }
+          else { w = Math.round(w * EA_IMG_MAX_SIDE / h); h = EA_IMG_MAX_SIDE; }
+        }
+        const cv = document.createElement('canvas');
+        cv.width = w;
+        cv.height = h;
+        const ctx = cv.getContext('2d');
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(img, 0, 0, w, h);
+        pushFile({ name: file.name, type: 'image/jpeg', dataUrl: cv.toDataURL('image/jpeg', EA_IMG_QUALITY) });
+        finishOne();
+      };
+      img.onerror = finishOne;
+      img.src = ev.target.result;
+    };
+    r.onerror = finishOne;
+    r.readAsDataURL(file);
+  });
+}
+
+function saveExamAnalysisForm() {
+  const auth = getAuthSession();
+  if (!auth || auth.role !== 'teacher') return;
+  const studentId = document.getElementById('eaStu')?.value || '';
+  const examName = (document.getElementById('eaName')?.value || '').trim();
+  let subject = document.getElementById('eaSubject')?.value || '';
+  if (subject === '직접 입력') subject = (document.getElementById('eaSubjectCustom')?.value || '').trim();
+  const examDate = document.getElementById('eaDate')?.value || '';
+  const wrongInput = (document.getElementById('eaWrong')?.value || '').trim();
+  if (!studentId) { showToast('학생을 골라 주세요'); return; }
+  if (!examName) { showToast('시험명을 적어 주세요'); return; }
+
+  const stu = JSON.parse(localStorage.getItem(`stu:${studentId}`) || 'null');
+  const cls = stu ? getClasses().find(c => c.id === stu.classId) : null;
+  const existing = _eaFormId ? getExamAnalysis(_eaFormId) : null;
+  const rec = existing ? { ...existing } : {
+    id: `ea_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+    analysis: {},
+    status: 'pending',
+    memoApplied: false,
+    appliedBlock: '',
+    createdAt: Date.now()
+  };
+  Object.assign(rec, {
+    studentId,
+    studentName: (stu && stu.name) || rec.studentName || '학생',
+    classId: (stu && stu.classId) || rec.classId || '',
+    className: (cls && cls.name) || rec.className || '',
+    examName,
+    subject,
+    examDate,
+    wrongInput,
+    files: _eaFiles.map(f => ({ name: f.name, type: f.type })),
+    updatedAt: Date.now()
+  });
+
+  const fileKey = EA_FILE_PREFIX + rec.id;
+  const dataUrls = _eaFiles.map(f => f.dataUrl);
+  try {
+    if (dataUrls.length) lsSet(fileKey, dataUrls);
+    else if (existing) lsDel(fileKey);
+  } catch (e) {
+    showToast('첨부가 너무 커서 저장하지 못했어요 · 사진 수를 줄이거나 PDF를 나눠 주세요');
+    return;
+  }
+  upsertExamAnalysis(rec);
+  closeModal();
+  logActivity('시험 분석', `${examName}${subject ? ` · ${subject}` : ''} 분석 ${existing ? '수정' : '요청'}`, rec.studentName);
+  showToast(existing ? '시험 분석을 저장했어요' : '분석 요청을 저장했어요 · 대기 목록에 올라갔어요');
+  renderQuestionsTab();
+}
+
+// ---------- 분석 내용 직접 작성 ----------
+function openExamAnalysisEditor(id) {
+  const rec = getExamAnalysis(id);
+  if (!rec) return;
+  _eaFormId = id;
+  const a = rec.analysis || {};
+  openModal(`
+    <div class="modal-head">
+      <h3 class="modal-title" style="font-size:16px;">✏️ ${esc(rec.studentName || '학생')} · ${esc(rec.examName || '시험 분석')}</h3>
+      <button class="btn btn-soft btn-sm" onclick="closeModal()">닫기</button>
+    </div>
+    ${rec.wrongInput ? `<div class="ea-sec" style="margin-top:0;"><div class="ea-sec-title">✍️ 입력한 오답</div><div class="ea-sec-body">${esc(rec.wrongInput)}</div></div>` : ''}
+    ${EA_SECTIONS.map(s => `
+      <div class="field" style="margin-top:10px;">
+        <label>${s.title}</label>
+        <textarea id="eaSec_${s.key}" placeholder="${esc(s.ph)}" style="min-height:72px;">${esc(a[s.key] || '')}</textarea>
+      </div>
+    `).join('')}
+    <div class="stu-meta" style="margin:8px 0 10px;">네 칸 중 하나라도 채우면 <strong>분석 완료</strong>로 바뀌어요. 피클이 정리해 준 내용을 붙여넣어도 돼요.</div>
+    <div style="display:flex; gap:8px;">
+      ${rec.memoApplied ? `<button class="btn btn-danger-soft" onclick="removeExamAnalysisFromMemo('${esc(id)}')">메모에서 빼기</button>` : ''}
+      <button class="btn btn-primary" style="flex:1;" onclick="saveExamAnalysisEditor()">저장</button>
+    </div>
+  `);
+}
+
+function saveExamAnalysisEditor() {
+  const rec = getExamAnalysis(_eaFormId);
+  if (!rec) return;
+  const next = {};
+  EA_SECTIONS.forEach(s => {
+    const el = document.getElementById(`eaSec_${s.key}`);
+    next[s.key] = el ? el.value.trim() : '';
+  });
+  const filled = EA_SECTIONS.some(s => next[s.key]);
+  rec.analysis = next;
+  rec.status = filled ? 'done' : 'pending';
+  rec.analyzedAt = filled ? Date.now() : 0;
+  rec.updatedAt = Date.now();
+  upsertExamAnalysis(rec);
+  closeModal();
+  logActivity('시험 분석', `${rec.examName} 분석 ${filled ? '완료' : '내용 비움'}`, rec.studentName);
+  showToast(filled ? '분석을 저장했어요 · 학생 메모에 반영할 수 있어요' : '분석 내용을 비웠어요 · 대기로 돌아갔어요');
+  renderQuestionsTab();
+}
+
+// ---------- 학생 상담 메모 연동 ----------
+function eaMemoBlock(rec) {
+  const a = rec.analysis || {};
+  const dateLabel = /^\d{4}-\d{2}-\d{2}$/.test(String(rec.examDate || '')) ? formatKorDate(rec.examDate) : formatKorDate(todayStr());
+  const head = ['[시험 분석]', dateLabel, rec.examName || '', rec.subject ? `· ${rec.subject}` : ''].filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
+  const lines = [head];
+  EA_SECTIONS.forEach(s => {
+    const v = String(a[s.key] || '').trim();
+    if (v) lines.push(`${EA_MEMO_LABELS[s.key]}: ${v}`);
+  });
+  if (String(rec.wrongInput || '').trim()) lines.push(`✍️ 오답: ${String(rec.wrongInput).trim()}`);
+  return lines.join('\n');
+}
+
+function applyExamAnalysisToMemo(id) {
+  const rec = getExamAnalysis(id);
+  if (!rec) return;
+  const filled = EA_SECTIONS.some(s => String((rec.analysis || {})[s.key] || '').trim());
+  if (!filled) { showToast('분석 내용을 먼저 작성해 주세요'); openExamAnalysisEditor(id); return; }
+  if (!rec.studentId || !localStorage.getItem(`stu:${rec.studentId}`)) {
+    showToast('학생 정보를 찾을 수 없어 메모에 넣지 못했어요');
+    return;
+  }
+  const prev = lsGet(`stuNote:${rec.studentId}`, null) || { note: '', updatedAt: '' };
+  let note = String(prev.note || '');
+  const oldBlock = String(rec.appliedBlock || '');
+  if (oldBlock && note.includes(oldBlock)) note = note.replace(oldBlock, '').trim(); // 다시 반영하면 앞서 넣은 블럭은 걷어낸다
+  const block = eaMemoBlock(rec);
+  note = note ? `${note}\n\n${block}` : block;
+  lsSet(`stuNote:${rec.studentId}`, { note, updatedAt: todayStr() });
+  rec.memoApplied = true;
+  rec.appliedBlock = block;
+  rec.memoAt = Date.now();
+  upsertExamAnalysis(rec);
+  logActivity('시험 분석', `${rec.examName} · 상담 메모에 반영`, rec.studentName);
+  renderQuestionsTab();
+  if (window._openStuDetailId === rec.studentId) openStudentDetail(rec.studentId);
+  showToast(`${rec.studentName || '학생'} 학생 메모에 시험 분석을 넣었어요`);
+}
+
+function removeExamAnalysisFromMemo(id) {
+  const rec = getExamAnalysis(id);
+  if (!rec || !rec.appliedBlock) return;
+  const prev = lsGet(`stuNote:${rec.studentId}`, null);
+  if (prev && String(prev.note || '').includes(rec.appliedBlock)) {
+    const note = String(prev.note).split(rec.appliedBlock).join('').replace(/\n{3,}/g, '\n\n').trim();
+    lsSet(`stuNote:${rec.studentId}`, { note, updatedAt: todayStr() });
+    logActivity('시험 분석', `${rec.examName} · 메모에서 뺌`, rec.studentName);
+  }
+  rec.memoApplied = false;
+  rec.appliedBlock = '';
+  rec.updatedAt = Date.now();
+  upsertExamAnalysis(rec);
+  closeModal();
+  renderQuestionsTab();
+  showToast('학생 메모에서 시험 분석을 뺐어요');
+}
+
+function deleteExamAnalysis(id) {
+  const rec = getExamAnalysis(id);
+  if (!rec) return;
+  if (!confirm(`${rec.studentName || '학생'} · ${rec.examName || '시험'}\n\n이 시험 분석을 지울까요?\n(학생 상담 메모에 이미 넣은 내용은 그대로 남아요)`)) return;
+  saveExamAnalyses(getExamAnalyses().filter(a => a.id !== id));
+  lsDel(EA_FILE_PREFIX + id);
+  logActivity('시험 분석', `${rec.examName} 분석 삭제`, rec.studentName);
+  showToast('시험 분석을 지웠어요');
+  renderQuestionsTab();
+}
+
+// ---------- 첨부 파일 열기 · 복사 ----------
+function openExamAnalysisFile(id, idx) {
+  const rec = getExamAnalysis(id);
+  const dataUrl = getExamAnalysisFiles(id)[Number(idx)] || '';
+  if (!dataUrl) { showToast('첨부 파일을 찾을 수 없어요'); return; }
+  if (dataUrl.startsWith('data:image/')) { openImageViewer(dataUrl); return; }
+  try {
+    const head = dataUrl.slice(0, dataUrl.indexOf(','));
+    const mime = (head.match(/data:([^;]+)/) || [])[1] || 'application/pdf';
+    const bin = atob(dataUrl.slice(dataUrl.indexOf(',') + 1));
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const blobUrl = URL.createObjectURL(new Blob([bytes], { type: mime }));
+    const w = window.open(blobUrl, '_blank');
+    if (!w) downloadExamAnalysisFile(id, idx);
+  } catch (e) {
+    downloadExamAnalysisFile(id, idx);
+  }
+}
+
+function downloadExamAnalysisFile(id, idx) {
+  const rec = getExamAnalysis(id);
+  const dataUrl = getExamAnalysisFiles(id)[Number(idx)] || '';
+  if (!dataUrl) { showToast('첨부 파일을 찾을 수 없어요'); return; }
+  const a = document.createElement('a');
+  a.href = dataUrl;
+  a.download = (rec && rec.files && rec.files[Number(idx)] && rec.files[Number(idx)].name) || 'exam.pdf';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  showToast('첨부 파일을 내려받았어요');
+}
+
+// 피클에게 분석을 부탁할 때 붙여넣을 문구 — 학생·시험·오답·파일 위치를 한 번에 전한다.
+function copyExamAnalysisRequest(id) {
+  const rec = getExamAnalysis(id);
+  if (!rec) return;
+  const files = Array.isArray(rec.files) ? rec.files : [];
+  const fileLine = files.length
+    ? `- 시험지 파일: Supabase academy_kv '${EA_FILE_PREFIX}${rec.id}' (${files.map(f => f.name || '파일').join(', ')})`
+    : '- 시험지 파일: 없음 (종이 시험지만 있음)';
+  const text = [
+    `빵돌이 시험 분석 요청 (분석 id: ${rec.id})`,
+    `- 학생: ${rec.studentName || '학생'}${rec.className ? ` (${rec.className})` : ''}`,
+    `- 시험: ${rec.examName || ''}${rec.subject ? ` · ${rec.subject}` : ''}${/^\d{4}-\d{2}-\d{2}$/.test(String(rec.examDate || '')) ? ` · ${formatKorDate(rec.examDate)}` : ''}`,
+    rec.wrongInput ? `- 오답·찍은 번호: ${rec.wrongInput}` : '- 오답·찍은 번호: 미입력',
+    fileLine,
+    '',
+    '시험지를 읽고 문제를 살펴 출제 의도를 파악한 뒤, ① 출제 의도 및 문항 분석 ② 취약 단원 ③ 오답 원인 ④ 보완 방향 순서로 정리해서 빵돌이 시험 분석에 채우고, 학생 상담 메모에도 반영해 줘.'
+  ].join('\n');
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text)
+        .then(() => showToast('분석 요청 문구를 복사했어요 · 피클 대화에 붙여넣어 주세요'))
+        .catch(() => prompt('복사할 내용', text));
+      return;
+    }
+  } catch (e) {}
+  prompt('복사할 내용', text);
+}
+
+// 학생 상세·학생 목록에서 그 학생의 분석으로 바로 이동
+function openExamAnalysisForStudent(studentId) {
+  state.qSubTab = 'analysis';
+  state.eaStudentId = studentId || 'all';
+  state.eaStatus = 'all';
+  try { sessionStorage.setItem('qSubTab', 'analysis'); } catch (e) {}
+  closeModal();
+  switchTab('questions');
+  window.scrollTo({ top: 0 });
+}
 
 function renderQuestionCard(q, stuMap, clsMap, isTeacher) {
   const stu = stuMap[q.studentId] || { name: '학생' };
