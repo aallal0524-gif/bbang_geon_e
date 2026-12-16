@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- v145 · 2026-12-16 · 진도/자료 탭(교재 PDF 자료실) · 시험 분석 시험지 출처 3종 선택 -->
+<!-- v146 · 2026-12-16 · 교재 PDF 3분류(통합과학·일반선택·진로선택) · 파일 이름에서 제목 자동 정리 -->
 <html lang="ko" data-wide>
 <head>
 <meta charset="UTF-8">
@@ -2220,7 +2220,8 @@ let state = {
   stuGradeFilter: 'all',
   reportPeriod: 'all',
   showCompletedMakeup: false,
-  actLogAll: false
+  actLogAll: false,
+  studentMatCategory: '전체'   // 학생 교재 PDF 분류 칩 (전체·통합과학·일반선택·진로선택)
 };
 
 function getAuthSession() {
@@ -7592,7 +7593,7 @@ function eaMaterialOptionsHtml(selectedId) {
   const head = list.length
     ? '<option value="">교재 고르기 (선택)</option>'
     : '<option value="">아직 올린 교재 PDF가 없어요 (아래에 교재명을 직접 적어 주세요)</option>';
-  return head + list.map(m => `<option value="${esc(m.id)}" ${m.id === selectedId ? 'selected' : ''}>${materialIsTeacherOnly(m) ? '👩‍🏫 교사용 · ' : ''}${esc(m.subject ? `${m.subject} · ` : '')}${esc(m.title || '교재')}</option>`).join('');
+  return head + list.map(m => `<option value="${esc(m.id)}" ${m.id === selectedId ? 'selected' : ''}>${materialIsTeacherOnly(m) ? '👩‍🏫 ' : '📗 '}${esc(materialDisplayTitle(m))}</option>`).join('');
 }
 
 function onEAMaterialPick(id) {
@@ -7764,7 +7765,7 @@ function saveExamAnalysisForm() {
   const source = EA_SOURCES.some(s => s.key === _eaSource) ? _eaSource : 'own';
   const materialId = document.getElementById('eaMaterial')?.value || '';
   const material = materialId ? getMaterial(materialId) : null;
-  const textbookName = (document.getElementById('eaTextbookTitle')?.value || '').trim() || (material ? String(material.title || '') : '');
+  const textbookName = (document.getElementById('eaTextbookTitle')?.value || '').trim() || (material ? materialDisplayTitle(material) : '');
   const textbookUnit = (document.getElementById('eaTextbookUnit')?.value || '').trim();
   const textbookPages = (document.getElementById('eaTextbookPages')?.value || '').trim();
   const ownName = (document.getElementById('eaOwnName')?.value || '').trim();
@@ -10364,13 +10365,65 @@ const MAT_KEY = 'materials:index';
 const MAT_FILE_PREFIX = 'materials:file:';
 const MAT_PDF_MAX_BYTES = 2500000;   // PDF 한 개 최대 2.5MB
 const MAT_BIG_BYTES = 1200000;       // 이보다 크면 외부 링크(드라이브)를 권한다
-const MAT_SUBJECT_SUGGEST = ['통합과학1', '통합과학2', '물리', '화학', '생명과학', '물질과 에너지', '역학과 에너지', '세포와 물질대사', '생물의 유전', '공통수학2', '미적분1'];
+// 교재는 통합과학 · 일반선택 · 진로선택 세 갈래로 나눠 담는다.
+const MAT_CATEGORIES = ['통합과학', '일반선택', '진로선택'];
+// [과목 이름, 분류, 파일 이름에서 알아보는 키워드] — 긴 키워드가 먼저 걸리도록 길이순으로 본다.
+const MAT_SUBJECTS = [
+  ['통합과학', '통합과학', ['통합과학', '통과']],
+  ['통합과학1', '통합과학', ['통합과학1', '통과1']],
+  ['통합과학2', '통합과학', ['통합과학2', '통과2']],
+  ['물리학1', '일반선택', ['물리학1', '물리1']],
+  ['물리학2', '일반선택', ['물리학2', '물리2']],
+  ['물리', '일반선택', ['물리']],
+  ['화학1', '일반선택', ['화학1']],
+  ['화학2', '일반선택', ['화학2']],
+  ['화학', '일반선택', ['화학']],
+  ['생명과학1', '일반선택', ['생명과학1', '생명1']],
+  ['생명과학2', '일반선택', ['생명과학2', '생명2']],
+  ['생명과학', '일반선택', ['생명과학', '생명']],
+  ['지구과학1', '일반선택', ['지구과학1', '지학1']],
+  ['지구과학2', '일반선택', ['지구과학2', '지학2']],
+  ['지구과학', '일반선택', ['지구과학', '지학']],
+  ['생활과 과학', '일반선택', ['생활과과학']],
+  ['공통수학1', '일반선택', ['공통수학1', '공수1']],
+  ['공통수학2', '일반선택', ['공통수학2', '공수2']],
+  ['대수', '일반선택', ['대수']],
+  ['미적분1', '일반선택', ['미적분1', '미적1']],
+  ['미적분2', '일반선택', ['미적분2', '미적2']],
+  ['미적분', '일반선택', ['미적분', '미적']],
+  ['수학1', '일반선택', ['수학1']],
+  ['수학2', '일반선택', ['수학2']],
+  ['확률과 통계', '일반선택', ['확률과통계', '확통']],
+  ['역학과 에너지', '진로선택', ['역학과에너지', '역학']],
+  ['전자기와 양자', '진로선택', ['전자기와양자', '전자기', '양자']],
+  ['물질과 에너지', '진로선택', ['물질과에너지']],
+  ['화학반응의 세계', '진로선택', ['화학반응의세계', '화학반응']],
+  ['세포와 물질대사', '진로선택', ['세포와물질대사', '세포', '물질대사']],
+  ['생물의 유전', '진로선택', ['생물의유전', '유전']],
+  ['지구시스템과학', '진로선택', ['지구시스템과학']],
+  ['행성우주과학', '진로선택', ['행성우주과학']],
+  ['기하', '진로선택', ['기하']],
+  ['경제수학', '진로선택', ['경제수학']],
+  ['인공지능수학', '진로선택', ['인공지능수학']],
+  ['수학과제탐구', '진로선택', ['수학과제탐구']],
+  ['과학과제연구', '진로선택', ['과학과제연구']]
+];
+const MAT_SUBJECT_SUGGEST = MAT_SUBJECTS.map(s => s[0]);
+// 파일 이름에서 학생용/교사용을 알아보는 낱말
+const MAT_ROLE_TEACHER_WORDS = ['교사용', '교사', '해설', '정답', '답지', 'teacher', 'answer', 'solution'];
+const MAT_ROLE_STUDENT_WORDS = ['학생용', '학생', '본책', '문제편', '문제집', 'student', 'problem'];
 let _matFileData = '';     // 저장 전에 고른 PDF(dataUrl) — 메모리에만 둔다
 let _matFileName = '';
 let _matFileBytes = 0;
 let _matEditId = '';
 let _matPickedClassIds = ['all'];
 let _matPickedRole = 'student';   // 'student' = 학생용(공개) · 'teacher' = 교사용(답지, 강사 전용)
+let _matPickedCategory = '통합과학';
+let _matCategoryManual = false;   // 분류를 직접 골랐으면 과목을 고쳐도 그대로 둔다
+let _matAutoBook = '';            // 파일 이름에서 자동으로 채운 교재명
+let _matAutoSubject = '';         // 파일 이름에서 자동으로 채운 과목
+let _matCategoryFilter = '전체';  // 강사 자료실 분류 필터
+let _matRoleFilter = '전체';      // 강사 자료실 학생용/교사용 필터
 const _matFileCache = new Map();   // 열 때 받아 온 교재 PDF (이번 실행 동안만)
 
 function getMaterials() {
@@ -10412,6 +10465,121 @@ function matFileLabel(m) {
   if (m.fileName) return `PDF ${materialSizeLabel(m.fileBytes)}`.trim();
   if (m.url) return '외부 링크';
   return '';
+}
+
+// ---------- 교재 분류(통합과학 / 일반선택 / 진로선택) · 제목 정리 ----------
+function matEscapeRegExp(s) { return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+
+// 낱말 사이에 띄어쓰기가 섞여 있어도 잡도록 '물 질 과' 같은 표기에도 걸리게 만든다.
+function matKeywordRegex(word) {
+  return new RegExp(Array.from(String(word)).map(c => matEscapeRegExp(c)).join('\\s*'), 'gi');
+}
+
+// 글 안에서 가장 길게 걸리는 과목을 찾는다. (화학반응의 세계 > 화학, 공통수학1 > 수학1)
+function matSubjectMatch(text) {
+  const q = String(text || '').replace(/\s+/g, '');
+  if (!q) return null;
+  let best = null, bestLen = 0;
+  MAT_SUBJECTS.forEach(s => s[2].forEach(k => {
+    if (k.length > bestLen && q.includes(k)) { best = s; bestLen = k.length; }
+  }));
+  return best;
+}
+
+// 과목 이름 → 분류. 목록에 없는 과목도 낱말로 짐작해 본다.
+function matCategoryFromSubject(subject) {
+  const hit = matSubjectMatch(subject);
+  if (hit) return hit[1];
+  const q = String(subject || '').replace(/\s+/g, '');
+  if (!q) return '';
+  if (q.includes('물질과규칙성')) return '통합과학';   // 통합과학 단원 이름이 과목 칸에 들어온 경우
+  if (/(역학|전자기|양자|물질과에너지|화학반응|세포|유전|지구시스템|행성우주|과제탐구|과제연구)/.test(q)) return '진로선택';
+  if (/(물리|화학|생명|지구과학|수학|대수|미적분|확률|통계|과학)/.test(q)) return '일반선택';
+  return '';
+}
+
+// 예전에 저장한 자료(분류 없음)도 과목·제목에서 분류를 되살린다.
+function materialCategory(m) {
+  const c = String((m && m.category) || '').trim();
+  if (MAT_CATEGORIES.includes(c)) return c;
+  return matCategoryFromSubject(m && m.subject) || matCategoryFromSubject(m && m.title) || '';
+}
+
+function matCategoryBadgeClass(cat) {
+  if (cat === '통합과학') return 'badge-primary';
+  if (cat === '일반선택') return 'badge-green';
+  if (cat === '진로선택') return 'badge-purple';
+  return 'badge-muted';
+}
+
+function matCategoryRank(cat) {
+  const i = MAT_CATEGORIES.indexOf(cat);
+  return i === -1 ? MAT_CATEGORIES.length : i;
+}
+
+// 제목은 언제나 '교재명 / 과목명 / 학생용|교사용' 모양으로 맞춰 보여 준다.
+function materialDisplayTitle(m) {
+  if (!m) return '';
+  const book = String(m.title || '').trim();
+  const subject = String(m.subject || '').trim();
+  return [book, subject, matRoleLabel(m)].filter(Boolean).join(' / ');
+}
+
+// 내려받을 때 쓰는 파일 이름도 같은 모양으로 깔끔하게.
+function materialCleanFileName(m) {
+  const book = String((m && m.title) || '').trim();
+  const subject = String((m && m.subject) || '').trim();
+  const parts = [book, subject, matRoleLabel(m)]
+    .filter(Boolean)
+    .map(s => s.replace(/[\\/:*?"<>|]/g, '').trim())
+    .filter(Boolean);
+  return `${(parts.join('_') || '교재').trim()}.pdf`;
+}
+
+// 파일 이름 한 줄에서 교재명 · 과목 · 분류 · 학생용/교사용을 뽑아낸다.
+function parseMaterialFileName(rawName) {
+  const base = String(rawName || '').replace(/\.pdf\s*$/i, '').trim();
+  const flat = base.replace(/[_\-–—·•]+/g, ' ').replace(/\s+/g, ' ').trim();
+  const lower = flat.toLowerCase();
+
+  let role = '';
+  if (MAT_ROLE_TEACHER_WORDS.some(w => lower.includes(w))) role = 'teacher';
+  else if (MAT_ROLE_STUDENT_WORDS.some(w => lower.includes(w))) role = 'student';
+
+  const hit = matSubjectMatch(flat);
+  const subject = hit ? hit[0] : '';
+  const category = hit ? hit[1] : '';
+
+  // 교재명 = 파일 이름에서 구분·과목 낱말과 자잘한 기호를 걷어 낸 나머지
+  let book = flat;
+  [...MAT_ROLE_TEACHER_WORDS, ...MAT_ROLE_STUDENT_WORDS].forEach(w => { book = book.replace(matKeywordRegex(w), ' '); });
+  if (hit) {
+    hit[2].slice().sort((a, b) => b.length - a.length).forEach(k => { book = book.replace(matKeywordRegex(k), ' '); });
+  }
+  book = book
+    .replace(/[()\[\]{}]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .replace(/^[\s.,·_\-]+|[\s.,·_\-]+$/g, '')
+    .trim();
+  // 과목 이름만 남거나(예: '통합과학2.pdf') 글자가 없으면 교재명은 비겨 둔다 — 화면에서 빼고 보여 준다.
+  if (!/[가-힣a-zA-Z0-9]/.test(book)) book = '';
+  else if (subject && book.replace(/\s+/g, '') === subject.replace(/\s+/g, '')) book = '';
+  return { book, subject, category, role };
+}
+
+// '교재명 / 과목 / 학생용'을 통째로 붙여 넣어도 두 번 겹치지 않게 나눈다.
+function matParseTitleInput(raw, subject) {
+  const rawStr = String(raw || '').trim();
+  let subj = String(subject || '').trim();
+  const parts = rawStr.split('/')
+    .map(s => s.trim())
+    .filter(Boolean)
+    .filter(s => !['학생용', '교사용', '학생용(공개)', '교사용(답지)'].includes(s));
+  let book = parts.length ? parts[0] : rawStr;
+  if (parts.length > 1 && !subj) subj = parts[1];
+  // 교재명과 과목이 같으면 한 번만 보이게 교재명은 비워 둔다.
+  if (subj && book.replace(/\s+/g, '') === subj.replace(/\s+/g, '')) book = '';
+  return { book: book.slice(0, 80), subject: subj.slice(0, 40) };
 }
 
 function matDataUrlToBlob(dataUrl) {
@@ -10458,26 +10626,116 @@ function setMatRole(role) {
   ['student', 'teacher'].forEach(r => {
     document.getElementById(`matRoleBtn_${r}`)?.classList.toggle('active', _matPickedRole === r);
   });
+  renderMatTitlePreview();
 }
+
+function setMatCategory(cat) {
+  _matPickedCategory = MAT_CATEGORIES.includes(cat) ? cat : '통합과학';
+  _matCategoryManual = true;   // 직접 골랐으면 과목을 고쳐도 이 분류를 지킨다
+  refreshMatCategoryChips();
+  renderMatTitlePreview();
+}
+
+function refreshMatCategoryChips() {
+  document.querySelectorAll('[data-matcat]').forEach(b => b.classList.toggle('active', b.dataset.matcat === _matPickedCategory));
+}
+
+function onMatSubjectInput() {
+  if (!_matCategoryManual) {
+    const c = matCategoryFromSubject(document.getElementById('matSubject')?.value || '');
+    if (c && c !== _matPickedCategory) { _matPickedCategory = c; refreshMatCategoryChips(); }
+  }
+  renderMatTitlePreview();
+}
+
+// 폼 안의 '제목' — 저장하면 이렇게 보인다는 걸 그대로 보여 준다.
+function renderMatTitlePreview() {
+  const box = document.getElementById('matTitlePreview');
+  if (!box) return;
+  const book = (document.getElementById('matTitle')?.value || '').trim();
+  const subject = (document.getElementById('matSubject')?.value || '').trim();
+  const role = _matPickedRole === 'teacher' ? '교사용' : '학생용';
+  const ph = '<span style="color:var(--text-muted); font-weight:600;">';
+  const parts = [
+    book ? esc(book) : `${ph}교재명</span>`,
+    subject ? esc(subject) : `${ph}과목명</span>`,
+    esc(role)
+  ];
+  box.innerHTML = `${parts.join(' / ')} <span class="badge ${matCategoryBadgeClass(_matPickedCategory)}" style="margin-left:4px;">${esc(_matPickedCategory)}</span>`;
+}
+
+// PDF를 고르면 파일 이름에서 교재명·과목·분류·학생용/교사용을 알아서 채운다.
+// (직접 적어 둔 값은 건드리지 않고, 앞서 자동으로 채운 값만 새 파일에 맞춰 바꾼다)
+function applyMatFileAutoFill(fileName) {
+  const p = parseMaterialFileName(fileName);
+  const titleEl = document.getElementById('matTitle');
+  const subjectEl = document.getElementById('matSubject');
+  const got = [];
+
+  if (p.role) { _matPickedRole = p.role; setMatRole(p.role); }
+
+  if (p.subject && subjectEl && (!subjectEl.value.trim() || subjectEl.value === _matAutoSubject)) {
+    subjectEl.value = p.subject;
+    _matAutoSubject = p.subject;
+    got.push(p.subject);
+  }
+  if (p.category && !_matCategoryManual) {
+    _matPickedCategory = p.category;
+    refreshMatCategoryChips();
+  }
+  if (p.book && titleEl && (!titleEl.value.trim() || titleEl.value === _matAutoBook)) {
+    titleEl.value = p.book;
+    _matAutoBook = p.book;
+    got.unshift(p.book);
+  }
+  renderMatTitlePreview();
+  return got;
+}
+
+function setMatCategoryFilter(v) { _matCategoryFilter = v || '전체'; openMaterialBankModal(); }
+
+function setMatRoleFilter(v) { _matRoleFilter = v || '전체'; openMaterialBankModal(); }
 
 function openMaterialBankModal() {
   const auth = getAuthSession();
   if (!auth || auth.role !== 'teacher') return; // 강사 전용
-  const list = getMaterials().slice().sort((a, b) => Number(a.role === 'teacher') - Number(b.role === 'teacher') || Number(b.createdAt || 0) - Number(a.createdAt || 0));
-  const studentN = list.filter(m => !materialIsTeacherOnly(m)).length;
-  const teacherN = list.length - studentN;
+  const all = getMaterials();
+  const catN = { '통합과학': 0, '일반선택': 0, '진로선택': 0 };
+  all.forEach(m => { const c = materialCategory(m); if (catN[c] != null) catN[c] += 1; });
+  const studentN = all.filter(m => !materialIsTeacherOnly(m)).length;
+  const teacherN = all.length - studentN;
+
+  const catChips = ['전체', ...MAT_CATEGORIES].map(v => {
+    const n = v === '전체' ? all.length : catN[v];
+    return `<button type="button" class="chip chip-class${_matCategoryFilter === v ? ' active' : ''}" onclick="setMatCategoryFilter('${esc(v)}')">${esc(v)} ${n}</button>`;
+  }).join('');
+  const roleChips = ['전체', '학생용', '교사용'].map(v => {
+    const label = v === '전체' ? '전체' : (v === '학생용' ? '👨‍🎓 학생용' : '👩‍🏫 교사용');
+    const n = v === '전체' ? all.length : (v === '학생용' ? studentN : teacherN);
+    return `<button type="button" class="chip chip-mode${_matRoleFilter === v ? ' active' : ''}" onclick="setMatRoleFilter('${esc(v)}')">${label} ${n}</button>`;
+  }).join('');
+
+  const list = all
+    .filter(m => _matCategoryFilter === '전체' || materialCategory(m) === _matCategoryFilter)
+    .filter(m => _matRoleFilter === '전체' || matRoleLabel(m) === _matRoleFilter)
+    .sort((a, b) => matCategoryRank(materialCategory(a)) - matCategoryRank(materialCategory(b))
+      || Number(a.role === 'teacher') - Number(b.role === 'teacher')
+      || Number(b.createdAt || 0) - Number(a.createdAt || 0));
+
   const cards = list.map(m => {
     const id = esc(m.id);
+    const cat = materialCategory(m);
+    const dateKey = new Date(Number(m.createdAt || Date.now())).toISOString().slice(0, 10);
+    const dateLabel = esc(dateKey === todayStr() ? '오늘 올림' : formatKorDate(dateKey));
     return `
       <div class="list-row">
         <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
+          ${cat ? `<span class="badge ${matCategoryBadgeClass(cat)}">${esc(cat)}</span>` : ''}
           <span class="badge ${materialIsTeacherOnly(m) ? 'badge-purple' : 'badge-green'}">${materialIsTeacherOnly(m) ? '👩‍🏫 교사용' : '👨‍🎓 학생용'}</span>
-          ${m.subject ? `<span class="badge badge-amber">${esc(m.subject)}</span>` : ''}
-          <span class="badge badge-primary">${esc(materialClassLabel(m))}</span>
           ${matFileLabel(m) ? `<span class="badge badge-muted">${esc(matFileLabel(m))}</span>` : ''}
-          <span class="stu-meta" style="margin-left:auto;">${esc(formatKorDate(new Date(Number(m.createdAt || Date.now())).toISOString().slice(0, 10)))}</span>
         </div>
-        <div class="mat-title" style="margin-top:5px;">${esc(m.title || '교재 이름 없음')}</div>
+        <div class="mat-title" style="margin-top:5px;">${esc(materialDisplayTitle(m))}</div>
+        <div class="stu-meta" style="margin-top:3px;">${esc(materialClassLabel(m))} · ${dateLabel}</div>
         <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:8px;">
           ${m.fileName ? `<button type="button" class="btn btn-soft btn-sm" onclick="openMaterialFile('${id}')">📥 열기</button>` : ''}
           ${m.url ? `<a class="btn btn-soft btn-sm" href="${esc(m.url)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">🔗 링크</a>` : ''}
@@ -10487,17 +10745,31 @@ function openMaterialBankModal() {
       </div>`;
   }).join('');
 
+  const emptyMsg = all.length
+    ? '이 분류에 맞는 교재가 없어요.<br>위의 분류·구분 칩을 <strong>전체</strong>로 눌러 보세요.'
+    : '아직 올린 교재 PDF가 없어요.<br>위의 <strong>+ 교재 PDF 올리기</strong>로 올려 보세요!';
+
   openModal(`
     <div class="modal-head">
       <h3 class="modal-title">📚 교재 PDF 자료실</h3>
       <button class="btn btn-soft btn-sm" onclick="closeModal()">닫기</button>
     </div>
+    <div class="chip-groups" style="margin-bottom:10px;">
+      <div class="chip-group">
+        <span class="chip-group-label">분류</span>
+        <div class="chip-strip">${catChips}</div>
+      </div>
+      <div class="chip-group">
+        <span class="chip-group-label">구분</span>
+        <div class="chip-strip">${roleChips}</div>
+      </div>
+    </div>
     <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px;">
-      <span class="stu-meta" style="font-weight:800;">학생용 ${studentN}종 · 교사용 ${teacherN}종<br>학생은 자기 반 <strong>학생용</strong> 교재만 내려받아요</span>
+      <span class="stu-meta" style="font-weight:800;">${_matCategoryFilter === '전체' && _matRoleFilter === '전체' ? `전체 ${all.length}종` : `${list.length}종 보기 · 전체 ${all.length}종`}</span>
       <button type="button" class="btn btn-primary btn-sm" onclick="openMaterialForm()">+ 교재 PDF 올리기</button>
     </div>
     <div style="max-height:56vh; overflow-y:auto; padding-right:2px;">
-      ${cards || `<div class="empty-state" style="padding:20px 8px;">아직 올린 교재 PDF가 없어요.<br>위의 <strong>+ 교재 PDF 올리기</strong>로 올려 보세요!</div>`}
+      ${cards || `<div class="empty-state" style="padding:20px 8px;">${emptyMsg}</div>`}
     </div>
   `);
 }
@@ -10512,12 +10784,27 @@ function openMaterialForm(id) {
   _matFileBytes = m ? Number(m.fileBytes || 0) : 0;
   _matPickedClassIds = m ? materialClassIds(m).slice() : ['all'];
   _matPickedRole = materialIsTeacherOnly(m) ? 'teacher' : 'student';
+  _matPickedCategory = (m && materialCategory(m)) || '통합과학';
+  _matCategoryManual = Boolean(m && MAT_CATEGORIES.includes(String(m.category || '').trim()));
+  _matAutoBook = '';
+  _matAutoSubject = '';
   const classes = getClasses();
 
   openModal(`
     <div class="modal-head">
       <h3 class="modal-title">📚 ${m ? '교재 PDF 수정' : '교재 PDF 올리기'}</h3>
       <button class="btn btn-soft btn-sm" onclick="closeModal()">닫기</button>
+    </div>
+    <div class="field">
+      <label>교재 PDF 파일</label>
+      <input type="file" accept="application/pdf,.pdf" onchange="handleMatFilePick(this)" style="font-size:12.5px;">
+      <div class="stu-meta" style="margin-top:4px;">PDF를 고르면 파일 이름에서 <strong>교재명 · 과목 · 분류 · 학생용/교사용</strong>을 알아서 채워요 · 2.5MB까지</div>
+      <div id="matFileBadge" style="margin-top:6px;"></div>
+    </div>
+    <div class="field">
+      <label>제목</label>
+      <div id="matTitlePreview" class="mat-title" style="padding:9px 11px; border-radius:10px; background:var(--surface-2); border:1px dashed var(--border); word-break:break-all;"></div>
+      <div class="stu-meta" style="margin-top:4px;">‘교재명 / 과목명 / 학생용·교사용’ 순서로 제목이 만들어져요</div>
     </div>
     <div class="field">
       <label>구분</label>
@@ -10528,26 +10815,27 @@ function openMaterialForm(id) {
       <div class="stu-meta" style="margin-top:5px;">학생용은 학생·학부모가 내려받고, 교사용(답지)은 <strong>선생님만</strong> 보여요.</div>
     </div>
     <div class="field">
+      <label>분류</label>
+      <div class="chips" style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:0;">
+        ${MAT_CATEGORIES.map(c => `<button type="button" class="chip ${_matPickedCategory === c ? 'active' : ''}" data-matcat="${esc(c)}" onclick="setMatCategory('${esc(c)}')">${esc(c)}</button>`).join('')}
+      </div>
+      <div class="stu-meta" style="margin-top:5px;">과목을 적으면 분류가 알아서 맞춰져요 · 직접 바꿔도 돼요</div>
+    </div>
+    <div class="field">
       <label>교재 이름</label>
-      <input type="text" class="input" id="matTitle" placeholder="예: 완자 통합과학1" value="${esc(m?.title || '')}">
+      <input type="text" class="input" id="matTitle" placeholder="예: 완자" value="${esc(m?.title || '')}" oninput="renderMatTitlePreview()">
     </div>
     <div class="field">
       <label>과목</label>
-      <input type="text" class="input" id="matSubject" placeholder="예: 통합과학1" value="${esc(m?.subject || '')}" list="matSubjectList">
+      <input type="text" class="input" id="matSubject" placeholder="예: 통합과학1" value="${esc(m?.subject || '')}" list="matSubjectList" oninput="onMatSubjectInput()">
       <datalist id="matSubjectList">${MAT_SUBJECT_SUGGEST.map(s => `<option value="${esc(s)}"></option>`).join('')}</datalist>
     </div>
     <div class="field">
       <label>대상 반</label>
-      <div class="chips">
+      <div class="chips" style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:0;">
         <button type="button" class="chip chip-class ${_matPickedClassIds.includes('all') ? 'active' : ''}" data-matcls="all" onclick="toggleMatClass('all')">전체 반</button>
         ${classes.map(c => `<button type="button" class="chip chip-class ${_matPickedClassIds.includes(c.id) ? 'active' : ''}" data-matcls="${esc(c.id)}" onclick="toggleMatClass('${esc(c.id)}')">${esc(c.name)}</button>`).join('')}
       </div>
-    </div>
-    <div class="field">
-      <label>교재 PDF 파일</label>
-      <input type="file" accept="application/pdf,.pdf" onchange="handleMatFilePick(this)" style="font-size:12.5px;">
-      <div class="stu-meta" style="margin-top:4px;">PDF는 2.5MB까지 · 그보다 큰 교재는 아래 링크를 쓰는 게 좋아요</div>
-      <div id="matFileBadge" style="margin-top:6px;"></div>
     </div>
     <div class="field">
       <label>또는 외부 링크 (큰 교재용)</label>
@@ -10558,6 +10846,8 @@ function openMaterialForm(id) {
   `);
   setMatRole(_matPickedRole);
   renderMatFileBadge();
+  refreshMatCategoryChips();
+  renderMatTitlePreview();
 }
 
 function renderMatFileBadge() {
@@ -10599,8 +10889,10 @@ function handleMatFilePick(inputEl) {
     _matFileData = String(ev.target.result || '');
     _matFileName = file.name;
     _matFileBytes = file.size;
+    const filled = applyMatFileAutoFill(file.name);
     renderMatFileBadge();
-    if (file.size > MAT_BIG_BYTES) showToast('큰 파일이라 올리는 데 잠깐 걸릴 수 있어요');
+    if (filled.length) showToast(`파일 이름에서 ‘${filled.join(' · ')}’ 채웠어요`);
+    else if (file.size > MAT_BIG_BYTES) showToast('큰 파일이라 올리는 데 잠깐 걸릴 수 있어요');
   };
   r.onerror = () => showToast('파일을 읽지 못했어요 · 다시 골라 주세요');
   r.readAsDataURL(file);
@@ -10621,10 +10913,11 @@ function setMatSaveButtonLabel(m, txt) {
 async function saveMaterialForm() {
   const auth = getAuthSession();
   if (!auth || auth.role !== 'teacher') return;
-  const title = (document.getElementById('matTitle')?.value || '').trim();
-  const subject = (document.getElementById('matSubject')?.value || '').trim();
+  const parsed = matParseTitleInput(document.getElementById('matTitle')?.value || '', document.getElementById('matSubject')?.value || '');
+  const title = parsed.book;
+  const subject = parsed.subject;
   const url = (document.getElementById('matUrl')?.value || '').trim();
-  if (!title) { showToast('교재 이름을 적어 주세요'); return; }
+  if (!title && !subject) { showToast('교재 이름이나 과목을 적어 주세요'); return; }
   if (url && !/^https?:\/\//i.test(url)) { showToast('링크는 http:// 또는 https:// 로 시작해야 해요'); return; }
   if (!url && !_matFileData && !_matFileName) { showToast('교재 PDF 파일이나 외부 링크 하나는 있어야 해요'); return; }
 
@@ -10633,7 +10926,8 @@ async function saveMaterialForm() {
     id: `mat_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
     createdAt: Date.now()
   };
-  Object.assign(rec, { title, subject, url, role: _matPickedRole, classIds: _matPickedClassIds.slice(), updatedAt: Date.now() });
+  const category = _matPickedCategory || matCategoryFromSubject(subject) || '';
+  Object.assign(rec, { title, subject, category, url, role: _matPickedRole, classIds: _matPickedClassIds.slice(), updatedAt: Date.now() });
   if (_matFileData) { rec.fileName = _matFileName; rec.fileBytes = _matFileBytes; }
   if (!url && !rec.fileName) rec.fileBytes = 0;
 
@@ -10653,8 +10947,10 @@ async function saveMaterialForm() {
   const i = list.findIndex(x => x.id === rec.id);
   if (i === -1) list.push(rec); else list[i] = rec;
   saveMaterials(list);
+  _matCategoryFilter = '전체';
+  _matRoleFilter = '전체';
   closeModal();
-  logActivity('교재 자료', `${rec.title}${subject ? ` · ${subject}` : ''} ${existing ? '수정' : '올림'}`, '');
+  logActivity('교재 자료', `${materialDisplayTitle(rec)} ${existing ? '수정' : '올림'}`, '');
   showToast(existing ? '교재 자료를 수정했어요' : '교재 PDF를 올렸어요 · 학생 화면에 바로 보여요');
   openMaterialBankModal();
 }
@@ -10662,11 +10958,11 @@ async function saveMaterialForm() {
 async function deleteMaterial(id) {
   const m = getMaterial(id);
   if (!m) return;
-  if (!confirm(`'${m.title || '교재'}' 자료를 지울까요?\n학생 화면에서도 사라져요.`)) return;
+  if (!confirm(`'${materialDisplayTitle(m)}' 자료를 지울까요?\n학생 화면에서도 사라져요.`)) return;
   saveMaterials(getMaterials().filter(x => x.id !== id));
   _matFileCache.delete(id);
   if (m.fileName) sbDeleteKey(MAT_FILE_PREFIX + id);
-  logActivity('교재 자료', `${m.title} 삭제`, '');
+  logActivity('교재 자료', `${materialDisplayTitle(m)} 삭제`, '');
   showToast('교재 자료를 지웠어요');
   openMaterialBankModal();
 }
@@ -10687,7 +10983,7 @@ async function openMaterialFile(id) {
   const mid = esc(m.id);
   openModal(`
     <div class="modal-head">
-      <h3 class="modal-title" style="font-size:16px; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">📄 ${esc(m.title || '교재 PDF')}</h3>
+      <h3 class="modal-title" style="font-size:16px; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">📄 ${esc(materialDisplayTitle(m))}</h3>
       <button class="btn btn-soft btn-sm" onclick="closeModal()">닫기</button>
     </div>
     <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px;">
@@ -10709,7 +11005,7 @@ async function downloadMaterialFile(id) {
   const blobUrl = URL.createObjectURL(matDataUrlToBlob(dataUrl));
   const a = document.createElement('a');
   a.href = blobUrl;
-  a.download = m.fileName || `${m.title || '교재'}.pdf`;
+  a.download = materialCleanFileName(m);
   document.body.appendChild(a);
   a.click();
   a.remove();
@@ -10718,16 +11014,35 @@ async function downloadMaterialFile(id) {
 }
 
 // ---------- 학생 · 학부모: 내 반 교재 PDF ----------
+// 학생 화면은 학생용 교재만, 그것도 자기 반(또는 전체) 교재만 보여 준다.
+function setStudentMatCategory(cat) {
+  state.studentMatCategory = cat || '전체';
+  renderAll();
+}
+
 function renderMaterialsCard(stu) {
-  const list = getStudentMaterials(stu)
-    .sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
+  const mine = getStudentMaterials(stu);
+  const cats = MAT_CATEGORIES.filter(c => mine.some(m => materialCategory(m) === c));
+  const tabs = ['전체', ...cats];
+  const active = tabs.includes(state.studentMatCategory) ? state.studentMatCategory : '전체';
+  if (state.studentMatCategory !== active) state.studentMatCategory = active;
+
+  const list = (active === '전체' ? mine : mine.filter(m => materialCategory(m) === active))
+    .slice()
+    .sort((a, b) => matCategoryRank(materialCategory(a)) - matCategoryRank(materialCategory(b))
+      || Number(b.createdAt || 0) - Number(a.createdAt || 0));
+
   const rows = list.map(m => {
     const id = esc(m.id);
-    const meta = [m.subject, matFileLabel(m)].filter(Boolean).join(' · ');
+    const cat = materialCategory(m);
+    const size = matFileLabel(m);
     return `
       <div class="list-row">
-        <div class="mat-title">📘 ${esc(m.title || '교재')}</div>
-        ${meta ? `<div class="stu-meta" style="margin-top:2px;">${esc(meta)}</div>` : ''}
+        <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
+          ${cat ? `<span class="badge ${matCategoryBadgeClass(cat)}">${esc(cat)}</span>` : ''}
+          ${size ? `<span class="badge badge-muted">${esc(size)}</span>` : ''}
+        </div>
+        <div class="mat-title" style="margin-top:4px;">📘 ${esc(materialDisplayTitle(m))}</div>
         <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:8px;">
           ${m.fileName ? `<button class="btn btn-primary btn-sm" onclick="downloadMaterialFile('${id}')">📥 PDF 다운로드</button>` : ''}
           ${m.fileName ? `<button class="btn btn-soft btn-sm" onclick="openMaterialFile('${id}')">👀 바로 보기</button>` : ''}
@@ -10735,12 +11050,22 @@ function renderMaterialsCard(stu) {
         </div>
       </div>`;
   }).join('');
+
+  const tabsHtml = cats.length > 1
+    ? `<div class="chip-strip" style="margin-bottom:9px;">${tabs.map(v =>
+        `<button class="chip${active === v ? ' active' : ''}" onclick="setStudentMatCategory('${esc(v)}')">${esc(v)}</button>`).join('')}</div>`
+    : '';
+  const emptyMsg = mine.length
+    ? '이 분류의 교재가 아직 없어요.<br>위에서 <strong>전체</strong>를 눌러 보세요.'
+    : '선생님이 올려 둔 교재 PDF가 아직 없어요.';
+
   return `
     <div class="card">
       <div class="card-head">
         <h2 class="card-title">📚 교재 PDF <span class="badge badge-primary">${list.length}</span></h2>
       </div>
-      ${rows || '<div class="empty-state" style="padding:16px;">선생님이 올려 둔 교재 PDF가 아직 없어요.</div>'}
+      ${tabsHtml}
+      ${rows || `<div class="empty-state" style="padding:16px;">${emptyMsg}</div>`}
     </div>`;
 }
 
