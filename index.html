@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- v148 · 2026-12-16 · 교재 PDF 3분류(통합과학·일반선택·진로선택) · 파일 이름에서 제목 자동 정리 -->
+<!-- v149 · 2026-12-16 · 교재 제목 구분자를 '_'로 통일 (완자_물리학_학생용) -->
 <html lang="ko" data-wide>
 <head>
 <meta charset="UTF-8">
@@ -10517,12 +10517,12 @@ function matCategoryRank(cat) {
   return i === -1 ? MAT_CATEGORIES.length : i;
 }
 
-// 제목은 언제나 '교재명 / 과목명 / 학생용|교사용' 모양으로 맞춰 보여 준다.
+// 제목은 언제나 '교재명_과목명_학생용|교사용' 모양으로 맞춰 보여 준다.
 function materialDisplayTitle(m) {
   if (!m) return '';
   const book = String(m.title || '').trim();
   const subject = String(m.subject || '').trim();
-  return [book, subject, matRoleLabel(m)].filter(Boolean).join(' / ');
+  return [book, subject, matRoleLabel(m)].filter(Boolean).join('_');
 }
 
 // 내려받을 때 쓰는 파일 이름도 같은 모양으로 깔끔하게.
@@ -10567,14 +10567,24 @@ function parseMaterialFileName(rawName) {
   return { book, subject, category, role };
 }
 
-// '교재명 / 과목 / 학생용'을 통째로 붙여 넣어도 두 번 겹치지 않게 나눈다.
+// '교재명_과목_학생용'이나 '교재명 / 과목 / 학생용'을 통째로 붙여 넣어도 두 번 겹치지 않게 나눈다.
 function matParseTitleInput(raw, subject) {
   const rawStr = String(raw || '').trim();
   let subj = String(subject || '').trim();
-  const parts = rawStr.split('/')
-    .map(s => s.trim())
-    .filter(Boolean)
-    .filter(s => !['학생용', '교사용', '학생용(공개)', '교사용(답지)'].includes(s));
+  const roleWords = ['학생용', '교사용', '학생용(공개)', '교사용(답지)'];
+  const tidy = arr => arr.map(s => s.trim()).filter(Boolean).filter(s => !roleWords.includes(s));
+
+  // '/'로 먼저 나누고, '/'가 없을 때만 '_'로 나눈다.
+  // '_'는 교재명 안에도 들어갈 수 있어서, 끝조각이 학생용·교사용이거나 마지막 조각이 과목 이름으로
+  // 걸릴 때만 구분자로 본다. (예: '완자_물리학_학생용', '완자_물리학')
+  let parts = tidy(rawStr.split('/'));
+  if (parts.length === 1 && rawStr.includes('_')) {
+    const seg = rawStr.split('_').map(s => s.trim()).filter(Boolean);
+    const tailIsRole = seg.length > 1 && roleWords.includes(seg[seg.length - 1]);
+    const tailIsSubject = seg.length > 1 && Boolean(matSubjectMatch(seg[seg.length - 1]));
+    const midIsSubject = seg.length > 2 && Boolean(matSubjectMatch(seg[1]));
+    if (seg.length > 1 && (tailIsRole || tailIsSubject || midIsSubject)) parts = tidy(seg);
+  }
   let book = parts.length ? parts[0] : rawStr;
   if (parts.length > 1 && !subj) subj = parts[1];
   // 교재명과 과목이 같으면 한 번만 보이게 교재명은 비워 둔다.
@@ -10661,7 +10671,7 @@ function renderMatTitlePreview() {
     subject ? esc(subject) : `${ph}과목명</span>`,
     esc(role)
   ];
-  box.innerHTML = `${parts.join(' / ')} <span class="badge ${matCategoryBadgeClass(_matPickedCategory)}" style="margin-left:4px;">${esc(_matPickedCategory)}</span>`;
+  box.innerHTML = `${parts.join('_')} <span class="badge ${matCategoryBadgeClass(_matPickedCategory)}" style="margin-left:4px;">${esc(_matPickedCategory)}</span>`;
 }
 
 // PDF를 고르면 파일 이름에서 교재명·과목·분류·학생용/교사용을 알아서 채운다.
@@ -10805,7 +10815,7 @@ function openMaterialForm(id) {
     <div class="field">
       <label>제목</label>
       <div id="matTitlePreview" class="mat-title" style="padding:9px 11px; border-radius:10px; background:var(--surface-2); border:1px dashed var(--border); word-break:break-all;"></div>
-      <div class="stu-meta" style="margin-top:4px;">‘교재명 / 과목명 / 학생용·교사용’ 순서로 제목이 만들어져요</div>
+      <div class="stu-meta" style="margin-top:4px;">‘교재명_과목명_학생용·교사용’ 순서로 제목이 만들어져요</div>
     </div>
     <div class="field">
       <label>구분</label>
