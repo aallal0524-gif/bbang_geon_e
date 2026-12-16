@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- v150 · 2026-12-16 · 교재 제목 구분자를 '_'로 통일 (완자_물리학_학생용) · 파일 이름 '물리학'도 과목으로 인식 -->
+<!-- v151 · 2026-12-16 · 학생 화면이 하얗게 멈추던 오류 수정(boot()를 스크립트 끝으로 이동) · 교재 제목 구분자 '_' 통일 · 파일 이름 '물리학'도 과목으로 인식 -->
 <html lang="ko" data-wide>
 <head>
 <meta charset="UTF-8">
@@ -9867,54 +9867,6 @@ function openImageViewer(src) {
   `);
 }
 
-// ---------- Boot ----------
-(async function boot() {
-  if (lsGetAll('cls:').length) {
-    const savedTab = sessionStorage.getItem('activeTab');
-    if (savedTab && document.getElementById(`tab-${savedTab}`)) {
-      switchTab(savedTab);
-    } else {
-      renderAll();
-    }
-  }
-  await sbSyncAll(true);
-  const bootAuth = getAuthSession();
-  if (bootAuth && bootAuth.role === 'student' && bootAuth.studentId) {
-    recordStudentLogin(bootAuth.studentId, 10 * 60 * 1000);
-  }
-  if (bootAuth && bootAuth.role === 'parent' && bootAuth.studentId && !bootAuth.preview) {
-    recordParentLogin(bootAuth.studentId, 10 * 60 * 1000);
-  }
-  if (!lsGetAll('cls:').length) {
-    seedIfNeeded();
-    seedStage2IfNeeded();
-  }
-  const savedTab = sessionStorage.getItem('activeTab');
-  if (savedTab && document.getElementById(`tab-${savedTab}`)) {
-    switchTab(savedTab);
-  } else {
-    renderAll();
-  }
-  // 기기 알림: 서비스 워커 등록 + 이미 권한이 허용된 기기는 푸시 구독을 자동으로 연결
-  try {
-    const regPromise = swRegPromiseCache();
-    if (regPromise) {
-      regPromise.then(() => {
-        try {
-          const a = getAuthSession();
-          if (a && (a.role === 'student' || a.role === 'parent' || a.role === 'teacher') &&
-              typeof Notification !== 'undefined' && Notification.permission === 'granted' && !hasLocalPushSub()) {
-            subscribeNoticePush(true);
-          }
-        } catch (e) {}
-      });
-    }
-  } catch (e) {}
-  setInterval(() => sbSyncAll(true), 15000);
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') sbSyncAll(true);
-  });
-})();
 // ---------- 강사 전용 커리큘럼 · 진도표 ----------
 const DEFAULT_CURRICULUMS = {
   c1: [
@@ -12797,6 +12749,56 @@ window.fbToggleAbsent = fbToggleAbsent;
 window.fbJumpToCard = fbJumpToCard;
 
 
+// ---------- Boot ----------
+// 주의: boot()는 스크립트 맨 끝에서 부릅니다. 위쪽에 두면 아직 초기화되지 않은 상수(materials:index 등)를
+//       읽다가 "Cannot access 'MAT_KEY' before initialization"으로 학생 화면이 멈춥니다.
+(async function boot() {
+  if (lsGetAll('cls:').length) {
+    const savedTab = sessionStorage.getItem('activeTab');
+    if (savedTab && document.getElementById(`tab-${savedTab}`)) {
+      switchTab(savedTab);
+    } else {
+      renderAll();
+    }
+  }
+  await sbSyncAll(true);
+  const bootAuth = getAuthSession();
+  if (bootAuth && bootAuth.role === 'student' && bootAuth.studentId) {
+    recordStudentLogin(bootAuth.studentId, 10 * 60 * 1000);
+  }
+  if (bootAuth && bootAuth.role === 'parent' && bootAuth.studentId && !bootAuth.preview) {
+    recordParentLogin(bootAuth.studentId, 10 * 60 * 1000);
+  }
+  if (!lsGetAll('cls:').length) {
+    seedIfNeeded();
+    seedStage2IfNeeded();
+  }
+  const savedTab = sessionStorage.getItem('activeTab');
+  if (savedTab && document.getElementById(`tab-${savedTab}`)) {
+    switchTab(savedTab);
+  } else {
+    renderAll();
+  }
+  // 기기 알림: 서비스 워커 등록 + 이미 권한이 허용된 기기는 푸시 구독을 자동으로 연결
+  try {
+    const regPromise = swRegPromiseCache();
+    if (regPromise) {
+      regPromise.then(() => {
+        try {
+          const a = getAuthSession();
+          if (a && (a.role === 'student' || a.role === 'parent' || a.role === 'teacher') &&
+              typeof Notification !== 'undefined' && Notification.permission === 'granted' && !hasLocalPushSub()) {
+            subscribeNoticePush(true);
+          }
+        } catch (e) {}
+      });
+    }
+  } catch (e) {}
+  setInterval(() => sbSyncAll(true), 15000);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') sbSyncAll(true);
+  });
+})();
 document.addEventListener('gesturestart', e => e.preventDefault(), { passive: false });
 document.addEventListener('gesturechange', e => e.preventDefault(), { passive: false });
 </script>
