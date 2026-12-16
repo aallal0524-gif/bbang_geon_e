@@ -9347,6 +9347,12 @@ const EXAM_IMG_QUALITY = 0.75;
 const EXAM_IMG_BUDGET = 3500000;    // dataUrl 글자수 합계 상한(기기 저장공간 보호)
 const EXAM_MAX_PAGES = 30;
 const EXAM_SUBJECT_SUGGEST = ['통합과학1', '통합과학2', '물리', '화학', '생명과학', '공통수학2', '미적분1', '수학1', '수학2'];
+// 기출 시험지 보관함 과목 칩·목록 순서 — 통합과학1을 맨 앞에 둔다.
+const EXAM_SUBJECT_ORDER = ['통합과학1', '통합과학2', '물질과 에너지', '역학과 에너지', '세포와 물질대사'];
+function examSubjectRank(subject) {
+  const i = EXAM_SUBJECT_ORDER.indexOf(String(subject || '').trim());
+  return i === -1 ? EXAM_SUBJECT_ORDER.length : i;
+}
 const EXAM_BANK_GRADES = ['고1', '고2', '고3', '중3', '중2', '중1'];
 let _examSchoolFilter = '전체';
 let _examSubjectFilter = '전체';
@@ -9409,14 +9415,17 @@ function openExamPaperBankModal() {
   if (!auth || auth.role !== 'teacher') return; // 강사 전용 보관함
   const papers = getExamPapers();
   const schools = [...new Set(papers.map(p => (p.school || '').trim()).filter(Boolean))];
-  const subjects = [...new Set(papers.map(p => (p.subject || '').trim()).filter(Boolean))];
+  const subjects = [...new Set(papers.map(p => (p.subject || '').trim()).filter(Boolean))]
+    .sort((a, b) => examSubjectRank(a) - examSubjectRank(b));
   if (_examSchoolFilter !== '전체' && !schools.includes(_examSchoolFilter)) _examSchoolFilter = '전체';
   if (_examSubjectFilter !== '전체' && !subjects.includes(_examSubjectFilter)) _examSubjectFilter = '전체';
 
   const filtered = papers
     .filter(p => _examSchoolFilter === '전체' || (p.school || '').trim() === _examSchoolFilter)
     .filter(p => _examSubjectFilter === '전체' || (p.subject || '').trim() === _examSubjectFilter)
-    .sort((a, b) => String(b.examDate || '').localeCompare(String(a.examDate || '')) || String(a.school || '').localeCompare(String(b.school || ''), 'ko'));
+    .sort((a, b) => examSubjectRank(a.subject) - examSubjectRank(b.subject)
+      || String(b.examDate || '').localeCompare(String(a.examDate || ''))
+      || String(a.school || '').localeCompare(String(b.school || ''), 'ko'));
 
   const schoolChips = ['전체', ...schools].map(v =>
     `<button class="chip chip-class${_examSchoolFilter === v ? ' active' : ''}" onclick="setExamSchoolFilter('${esc(v)}')">${esc(v)}</button>`
