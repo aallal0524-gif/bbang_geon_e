@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- v143 · 2026-12-16 · 질문/분석 탭(시험 분석 → 학생 메모 연동) -->
+<!-- v144 · 2026-12-16 · 질문/분석 탭(시험 분석 → 학생 메모 연동) -->
 <html lang="ko" data-wide>
 <head>
 <meta charset="UTF-8">
@@ -1489,7 +1489,7 @@ input, select, textarea { font-size: 16px; }
           <div class="card">
             <div class="card-head">
               <h2 class="card-title">💬 미답변 질문 <span class="badge badge-amber" id="homeQuestionCount">0</span></h2>
-              <button class="btn btn-soft btn-sm" onclick="switchTab('questions')">질문함</button>
+              <button class="btn btn-soft btn-sm" onclick="openQuestionInbox()">질문함</button>
             </div>
             <div id="homeQuestionList"></div>
           </div>
@@ -3845,7 +3845,7 @@ function renderHome() {
       <div class="stat-label">미보강 학생</div>
       <div class="stat-val" style="color:${pending.length ? 'var(--red)' : 'var(--green)'}">${pending.length}<span style="font-size:14px; font-weight:600; color:var(--text-muted)">건</span></div>
     </div>
-    <div class="stat-box" style="cursor:pointer;" onclick="switchTab('questions')">
+    <div class="stat-box" style="cursor:pointer;" onclick="openQuestionInbox()">
       <div class="stat-label">미답변 질문</div>
       <div class="stat-val" style="color:${pendingQs.length ? 'var(--amber)' : 'var(--green)'}">${pendingQs.length}<span style="font-size:14px; font-weight:600; color:var(--text-muted)">건</span></div>
     </div>
@@ -7224,6 +7224,13 @@ function getStudentExamAnalyses(studentIds) {
   return getExamAnalyses()
     .filter(a => ids.includes(a.studentId) || ids.some(id => (a.studentIds || []).includes(id)))
     .sort((a, b) => String(b.examDate || '').localeCompare(String(a.examDate || '')) || Number(b.createdAt || 0) - Number(a.createdAt || 0));
+}
+
+// 홈의 질문함·미답변 질문 카드는 늘 💬 학생 질문 화면으로 들어간다.
+function openQuestionInbox() {
+  state.qSubTab = 'q';
+  try { sessionStorage.setItem('qSubTab', 'q'); } catch (e) {}
+  switchTab('questions');
 }
 
 function setQuestionsSubTab(sub) {
