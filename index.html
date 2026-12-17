@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- v161 · 2026-12-17 · 학생 화면 복습·보강 영상에 🔒 비밀번호 0524 안내 추가: 🎬 수업 · 복습 영상 카드 상단 앰버 배너(영상 있을 때만) + 🚨 내 놓친 수업의 🎬 보강 영상 칩. 학부모 화면은 그대로 -->
 <!-- v160 · 2026-12-17 · 강사 홈 활동 카드를 '📝 학생·학부모 최근 변경 내역'으로 바꾸고 학생·학부모 기록만 보이게: 선생님 편집(교재 자료 PDF 올리기/내리기, 진도·공지 등록 등)은 actlog 에 남기지 않고, 예전에 쌓인 선생님 기록도 화면에서만 감춘다(서버 기록 유지). 학부모는 '{이름} 학부모'로 표시 -->
 <!-- v159 · 2026-12-17 · 학생 위치 출석 체크(studentCheckInAttendance) 시 강사 기기로 푸시 알림(📍 이름 학생 출석 체크 · 반 · 시각 · 거리) 추가 — 학생 모드에서만 발송, 출석 체크는 강사 홈 최근 변경·수정 내역에 그대로 기록 -->
 <!-- v158 · 2026-12-17 · 학생 홈 순서 정리: 내 수강 반 → 수강 종료 안내 → 📍 오늘 출석 체크 → 새 공지 배너·📢 학원 공지사항 → 읽지 않은 답변 알림·🚨 내 놓친 수업. 위치 출석은 수강 기간 안 + 그 요일 정규 시간표가 있는 날에만 카드·기능 모두 동작(이미 기록된 날은 상태 배지만) -->
@@ -230,6 +231,19 @@
   .badge-amber { background: var(--amber-soft); color: var(--amber); }
   .badge-muted { background: var(--surface-2); color: var(--text-muted); }
   .badge-purple { background: #F3E8FF; color: #7C3AED; }
+  /* 복습·보강 영상 비밀번호 안내 */
+  .vid-pw-banner {
+    display: flex; align-items: center; gap: 6px;
+    margin: 2px 0 10px; padding: 7px 10px; border-radius: 10px;
+    background: #FEF3C7; color: #92400E; border: 1px solid #FDE68A;
+    font-size: 12.5px; font-weight: 800;
+  }
+  .vid-pw-banner .pw { font-size: 13.5px; font-weight: 900; letter-spacing: 1.5px; }
+  .vid-pw-chip {
+    display: inline-block; padding: 2px 8px; border-radius: 999px;
+    background: #FEF3C7; color: #92400E; border: 1px solid #FDE68A;
+    font-size: 11.5px; font-weight: 800; white-space: nowrap;
+  }
 
   /* Summary stats row */
   .stats-row {
@@ -8526,7 +8540,10 @@ function renderStudentHome(stu) {
             ${hwText ? `<div style="font-size:13px; margin-top:3px;"><strong>놓친 과제:</strong> ${hwText}</div>` : ''}
             ${vLinks.length ? vLinks.map(u => `
               <div style="margin-top:8px; padding:8px 10px; border-radius:10px; background:var(--primary-soft);">
-                <div style="font-size:12px; font-weight:700; color:var(--primary); margin-bottom:4px;">🎬 보강 영상</div>
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap; margin-bottom:4px;">
+                  <span style="font-size:12px; font-weight:700; color:var(--primary);">🎬 보강 영상</span>
+                  <span class="vid-pw-chip">🔒 비밀번호 0524</span>
+                </div>
                 ${parseVideoLinks(u).map(l => `
                   <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:4px;">
                     <span style="font-size:12px; word-break:break-all; user-select:text; -webkit-user-select:text;">${esc(l.url)}</span>
@@ -8565,6 +8582,7 @@ function renderStudentHome(stu) {
         <h2 class="card-title">🎬 수업 · 복습 영상 <span class="badge badge-green">${myReviewProgs.length}</span></h2>
         ${dynamicSubjs.length >= 1 && activeVidSubj !== 'all' ? `<button class="btn btn-soft btn-sm" onclick="setStudentVideoSubjFilter('all')">‹ 과목 목록</button>` : ''}
       </div>
+      ${myReviewProgs.length ? `<div class="vid-pw-banner">🔒 영상 비밀번호 <span class="pw">0524</span></div>` : ''}
       ${dynamicSubjs.length >= 1 && activeVidSubj === 'all' ? `
         <div>
           ${dynamicSubjs.map(sj => {
