@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- v160 · 2026-12-17 · 강사 홈 활동 카드를 '📝 학생·학부모 최근 변경 내역'으로 바꾸고 학생·학부모 기록만 보이게: 선생님 편집(교재 자료 PDF 올리기/내리기, 진도·공지 등록 등)은 actlog 에 남기지 않고, 예전에 쌓인 선생님 기록도 화면에서만 감춘다(서버 기록 유지). 학부모는 '{이름} 학부모'로 표시 -->
 <!-- v159 · 2026-12-17 · 학생 위치 출석 체크(studentCheckInAttendance) 시 강사 기기로 푸시 알림(📍 이름 학생 출석 체크 · 반 · 시각 · 거리) 추가 — 학생 모드에서만 발송, 출석 체크는 강사 홈 최근 변경·수정 내역에 그대로 기록 -->
 <!-- v158 · 2026-12-17 · 학생 홈 순서 정리: 내 수강 반 → 수강 종료 안내 → 📍 오늘 출석 체크 → 새 공지 배너·📢 학원 공지사항 → 읽지 않은 답변 알림·🚨 내 놓친 수업. 위치 출석은 수강 기간 안 + 그 요일 정규 시간표가 있는 날에만 카드·기능 모두 동작(이미 기록된 날은 상태 배지만) -->
 <html lang="ko" data-wide>
@@ -1579,21 +1580,21 @@ input, select, textarea { font-size: 16px; }
       <div class="card" style="margin-bottom:12px; padding:12px 14px; display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; border:1.5px solid #BFDBFE; background:#F8FAFF;">
         <div style="min-width:0; flex:1;">
           <div style="font-weight:800; font-size:14px;">🔔 선생님 기기 알림</div>
-          <div class="stu-meta" id="teacherPushStatus" style="margin-top:2px;">보강 인증 · 새 질문 · 공지 확인 · 입장 승인 요청을 이 기기로 알려 드려요.</div>
+          <div class="stu-meta" id="teacherPushStatus" style="margin-top:2px;">출석 체크 · 보강 인증 · 새 질문 · 공지 확인 · 입장 승인 요청을 이 기기로 알려 드려요.</div>
         </div>
         <div id="teacherPushBtnBox" style="flex-shrink:0;"></div>
       </div>
 
       <div class="card" id="homeActivityCard" style="margin-bottom:12px;">
         <div class="card-head">
-          <h2 class="card-title">📝 최근 변경·수정 내역</h2>
+          <h2 class="card-title">📝 학생·학부모 최근 변경 내역</h2>
           <div style="display:flex; gap:6px; align-items:center; flex-shrink:0;">
             <button class="btn btn-soft btn-sm" id="actLogMoreBtn" onclick="toggleAllActivities()" style="display:none;">전체 보기</button>
             <button class="btn btn-soft btn-sm" onclick="clearAllActivities()">모두 지우기</button>
           </div>
         </div>
         <div id="homeActivityList"></div>
-        <div class="stu-meta" style="margin-top:7px; font-size:10.5px;">✕ · 모두 지우기는 이 목록에서만 지워지며, 성적·학생 정보·진도·출결 같은 실제 데이터는 유지됩니다.</div>
+        <div class="stu-meta" style="margin-top:7px; font-size:10.5px;">학생·학부모가 바꾼 것만 보여요(선생님 수정은 나오지 않아요). ✕ · 모두 지우기는 이 목록에서만 지워지며, 성적·학생 정보·진도·출결 같은 실제 데이터는 유지됩니다.</div>
       </div>
 
       <div class="grid-2">
@@ -2106,7 +2107,7 @@ function lsDel(key) {
 }
 
 // ---------- 최근 변경·수정 내역 (활동 로그) ----------
-// 학생·강사의 주요 변경을 actlog:<id> 한 건씩 academy_kv 에 남긴다.
+// 학생·학부모의 주요 변경을 actlog:<id> 한 건씩 academy_kv 에 남긴다. 선생님 편집은 남기지 않는다.
 // 목록에서 지우는 것은 이 기록만 지우는 것이고, 성적·학생·진도·출결 같은 실제 데이터는 건드리지 않는다.
 const ACTLOG_PREFIX = 'actlog:';
 const ACTLOG_MAX = 50;
@@ -2114,10 +2115,16 @@ const ACTLOG_MAX = 50;
 function actLogActor() {
   const a = getAuthSession();
   if (!a || a.preview === true) return null;
-  if (a.role === 'teacher') return { actorRole: 'teacher', actorName: '선생님' };
-  if ((a.role === 'student' || a.role === 'parent') && a.studentId) {
+  // 선생님 편집(교재 자료 PDF 올리기·내리기, 진도·공지·시험지 등록 등)은 이 목록에 남기지 않는다.
+  // 이 카드는 학생·학부모가 바꾼 것만 보여 주는 자리다.
+  if (a.role === 'teacher') return null;
+  if (a.role === 'student' && a.studentId) {
     const stu = JSON.parse(localStorage.getItem(`stu:${a.studentId}`) || 'null');
     return { actorRole: 'student', actorName: (stu && stu.name) || '학생' };
+  }
+  if (a.role === 'parent' && a.studentId) {
+    const stu = JSON.parse(localStorage.getItem(`stu:${a.studentId}`) || 'null');
+    return { actorRole: 'parent', actorName: `${(stu && stu.name) || '학생'} 학부모` };
   }
   return null;
 }
@@ -2129,6 +2136,8 @@ function getActivities() {
       const v = (x.val && typeof x.val === 'object') ? x.val : null;
       if (!v || !v.id || !v.createdAt) return null;
       if (hidden.has(v.id)) return null;
+      // 예전에 쌓인 선생님 기록(교재 자료·진도·공지 등)은 화면에서만 감춘다. 서버 actlog:* 기록은 그대로 둔다.
+      if (v.actorRole === 'teacher') return null;
       return { ...v, key: x.key };
     })
     .filter(Boolean)
@@ -2161,7 +2170,9 @@ function logActivity(category, summary, targetStuName) {
     if (!act) return;
     const target = String(targetStuName || '').trim();
     let text = String(summary || '').trim();
-    if (target && !(act.actorRole === 'student' && act.actorName === target)) text = `${target} · ${text}`;
+    // 이름이 이미 앞에 붙는 경우(학생 본인·`{이름} 학부모`)에는 한 번 더 붙이지 않는다.
+    const nameHasTarget = !!(act.actorName && target && act.actorName.startsWith(target));
+    if (target && !nameHasTarget) text = `${target} · ${text}`;
     const createdAt = Date.now();
     const id = `${createdAt}_${Math.random().toString(36).slice(2, 7)}`;
     const item = {
@@ -2212,7 +2223,7 @@ function renderActivityList() {
     moreBtn.textContent = state.actLogAll ? '접기' : `전체 보기 (${all.length})`;
   }
   if (!all.length) {
-    listEl.innerHTML = `<div class="empty-state" style="padding:14px 0;">아직 기록된 변경 내역이 없어요.<br><span style="font-size:11.5px;">성적·출결·진도·학생 정보를 수정하면 여기에 쌓여요.</span></div>`;
+    listEl.innerHTML = `<div class="empty-state" style="padding:14px 0;">아직 학생·학부모 변경 내역이 없어요.<br><span style="font-size:11.5px;">학생이 출석 체크·성적·연락처를 바꾸면 여기에 쌓여요.</span></div>`;
     return;
   }
   const catIcon = (cat) => {
@@ -2229,8 +2240,9 @@ function renderActivityList() {
     return '🔔';
   };
   listEl.innerHTML = shown.map(a => {
-    const who = a.actorRole === 'teacher' ? '선생님' : `${esc(a.actorName)} 학생`;
-    const whoColor = a.actorRole === 'teacher' ? 'var(--primary)' : 'var(--green)';
+    const isParentLog = a.actorRole === 'parent';
+    const who = a.actorRole === 'teacher' ? '선생님' : (isParentLog ? esc(a.actorName) : `${esc(a.actorName)} 학생`);
+    const whoColor = a.actorRole === 'teacher' ? 'var(--primary)' : (isParentLog ? 'var(--purple, #7C3AED)' : 'var(--green)');
     const canJump = !!(a.examId && getExamPaper(a.examId));
     const jumpPage = Number(a.pageIdx) || 0;
     const jumpAttrs = canJump
@@ -2743,7 +2755,7 @@ async function subscribeNoticePush(silent = false) {
     if (auth && auth.role === 'parent' && auth.studentId && !auth.preview) recordParentLogin(auth.studentId);
     if (!silent) {
       showToast(auth && auth.role === 'teacher'
-        ? '🔔 강사 기기 알림을 켰어요! 보강 인증·질문·공지 확인·입장 요청을 알려 드려요'
+        ? '🔔 강사 기기 알림을 켰어요! 출석 체크·보강 인증·질문·공지 확인·입장 요청을 알려 드려요'
         : '🔔 공지 기기 알림을 켰어요! 앱을 꺼 둬도 알림이 와요');
       renderAll();
     }
@@ -2854,7 +2866,7 @@ function renderTeacherPushCard() {
   const status = document.getElementById('teacherPushStatus');
   if (status) {
     const perm = ('Notification' in window) ? Notification.permission : 'unsupported';
-    let msg = '보강 인증 · 성적 입력 · 새 질문 · 공지 확인 · 입장 승인 요청을 이 기기로 알려 드려요.';
+    let msg = '출석 체크 · 보강 인증 · 성적 입력 · 새 질문 · 공지 확인 · 입장 승인 요청을 이 기기로 알려 드려요.';
     if (perm === 'granted' && hasLocalPushSub()) msg = '이 기기로 알림이 오고 있어요. 앱을 꺼 둬도 울려요';
     else if (perm === 'granted') msg = '알림은 허용됐지만 이 기기 연결이 아직이에요. 🔔 강사 알림 켜기를 눌러 주세요';
     else if (perm === 'denied') msg = '브라우저 설정에서 알림을 허용해야 받을 수 있어요';
