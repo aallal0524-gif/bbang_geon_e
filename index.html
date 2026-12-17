@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- v157 · 2026-12-17 · 학생·학부모 화면을 하단 4탭으로 분리. 학생: 홈·수업/과제·자료/질문·내정보 / 학부모: 홈·출결·과제·성적·질문. 강사 화면에는 강사 탭만, 학생·학부모 화면(체험 포함)에는 해당 역할 탭만 표시 -->
+<!-- v158 · 2026-12-17 · 학생 홈 순서 정리: 내 수강 반 → 수강 종료 안내 → 📍 오늘 출석 체크 → 새 공지 배너·📢 학원 공지사항 → 읽지 않은 답변 알림·🚨 내 놓친 수업. 위치 출석은 수강 기간 안 + 그 요일 정규 시간표가 있는 날에만 카드·기능 모두 동작(이미 기록된 날은 상태 배지만) -->
 <html lang="ko" data-wide>
 <head>
 <meta charset="UTF-8">
@@ -3705,6 +3705,20 @@ function calcDistanceMeters(lat1, lon1, lat2, lon2) {
 function studentCheckInAttendance(studentId) {
   const stu = getStudents().find(s => s.id === studentId);
   if (!stu) return;
+  // 정규 수업일(수강 기간 안 + 오늘 요일 시간표 있음)에만 위치 출석을 허용한다.
+  // 보강·특강으로 온 날이나 시간표가 없는 반은 눌려도 아무것도 하지 않는다.
+  const checkDate = todayStr();
+  const checkCls = getClasses().find(c => c.id === stu.classId);
+  const isRegularClassDay = isStudentActiveOn(stu, checkDate) && !!(checkCls && getClassTimeForDate(checkCls, checkDate));
+  if (!isRegularClassDay) {
+    const btnNow = document.getElementById('stuCheckInBtn');
+    if (btnNow) {
+      btnNow.disabled = true;
+      btnNow.textContent = '오늘은 정규 수업일이 아니에요';
+    }
+    showToast('오늘은 이 반 정규 수업이 있는 날이 아니에요');
+    return;
+  }
   if (!navigator.geolocation) {
     alert('이 기기/브라우저에서는 위치 기능을 지원하지 않아요.');
     return;
@@ -8363,7 +8377,7 @@ function renderStudentHome(stu) {
   state.studentTab = tab;
   const el = document.getElementById('studentMain');
 
-  // 🏠 홈 — 수강 반 전환 · 공지 · 출석 체크 · 놓친 수업 · 새 답변 알림
+  // 🏠 홈 — 수강 반 전환 · 수강 종료 · 출석 체크 · 공지 · 새 답변 알림 · 놓친 수업
   const homeHtml = `
     ${siblingStudents.length > 1 ? `
       <div class="card" style="padding:12px 14px; margin-bottom:12px;">
@@ -8377,6 +8391,40 @@ function renderStudentHome(stu) {
         </div>
       </div>
     ` : ''}
+
+    ${ended ? `
+      <div class="card" style="padding:11px 14px; margin-bottom:12px; background:#FEF2F2; border-color:#FECACA;">
+        <div style="font-size:13px; font-weight:700; color:#991B1B;">📌 수강 종료${cutoffDate ? ` (${formatKorDate(cutoffDate)})` : ''} · 종료일까지의 수업·영상만 열람할 수 있어요.</div>
+      </div>
+    ` : ''}
+
+    ${!ended ? (() => {
+      const today = todayStr();
+      const todayAtt = getAttendance(today, stu.classId, stu.id);
+      const todayTime = myClass && myClass.id ? getClassTimeForDate(myClass, today) : '';
+      const isDone = todayAtt && todayAtt.status !== 'none';
+      // 정규 수업이 없는 날(시간표 없는 요일·수강 기간 밖)에는 출석 체크 카드를 띄우지 않는다.
+      const isRegularClassDay = isStudentActiveOn(stu, today) && !!todayTime;
+      if (!isDone && !isRegularClassDay) return '';
+      const statusLabel = todayAtt.status === 'present' ? '출석 완료' : (todayAtt.status === 'late' ? '지각' : (todayAtt.status === 'absent' ? '결석' : (todayAtt.status === 'makeup' ? '보강' : '')));
+      return `
+        <div class="card" style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; border-left:4px solid ${isDone ? 'var(--green)' : 'var(--primary)'};">
+          <div style="min-width:0; flex:1;">
+            <div style="font-size:16px; font-weight:800;">📍 오늘 출석 체크</div>
+            <div class="stu-meta" style="margin-top:3px;">
+              ${isDone
+                ? `✅ <strong>${statusLabel}</strong>${todayAtt.checkedAt ? ` · ${esc(todayAtt.checkedAt)}` : ''}${todayAtt.distanceM != null ? ` (학원 ${todayAtt.distanceM}m)` : ''}`
+                : `${todayTime ? `오늘 수업 ${esc(todayTime)} · ` : ''}학원(검은들3길 60) 반경 100m 이내에서 누르면 자동 출석돼요`
+              }
+            </div>
+          </div>
+          ${isDone
+            ? `<span class="badge badge-green" style="font-size:13px; padding:6px 12px;">✓ ${statusLabel}</span>`
+            : `<button id="stuCheckInBtn" class="btn btn-primary" onclick="studentCheckInAttendance('${esc(stu.id)}')">📍 출석 체크</button>`
+          }
+        </div>
+      `;
+    })() : ''}
 
     ${unreadNotices.length ? `
       <div class="student-alert-banner" style="background:linear-gradient(135deg, #2563EB, #1D4ED8); margin-bottom:12px;">
@@ -8429,37 +8477,6 @@ function renderStudentHome(stu) {
         <button class="btn btn-sm" style="background:rgba(255,255,255,0.22); color:#fff; flex-shrink:0;" onclick="event.stopPropagation(); switchStudentTab('materials')">💬 질문 보기</button>
       </div>
     ` : ''}
-
-    ${ended ? `
-      <div class="card" style="padding:11px 14px; margin-bottom:12px; background:#FEF2F2; border-color:#FECACA;">
-        <div style="font-size:13px; font-weight:700; color:#991B1B;">📌 수강 종료${cutoffDate ? ` (${formatKorDate(cutoffDate)})` : ''} · 종료일까지의 수업·영상만 열람할 수 있어요.</div>
-      </div>
-    ` : ''}
-
-    ${!ended ? (() => {
-      const today = todayStr();
-      const todayAtt = getAttendance(today, stu.classId, stu.id);
-      const todayTime = myClass && myClass.id ? getClassTimeForDate(myClass, today) : '';
-      const isDone = todayAtt && todayAtt.status !== 'none';
-      const statusLabel = todayAtt.status === 'present' ? '출석 완료' : (todayAtt.status === 'late' ? '지각' : (todayAtt.status === 'absent' ? '결석' : (todayAtt.status === 'makeup' ? '보강' : '')));
-      return `
-        <div class="card" style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; border-left:4px solid ${isDone ? 'var(--green)' : 'var(--primary)'};">
-          <div style="min-width:0; flex:1;">
-            <div style="font-size:16px; font-weight:800;">📍 오늘 출석 체크</div>
-            <div class="stu-meta" style="margin-top:3px;">
-              ${isDone
-                ? `✅ <strong>${statusLabel}</strong>${todayAtt.checkedAt ? ` · ${esc(todayAtt.checkedAt)}` : ''}${todayAtt.distanceM != null ? ` (학원 ${todayAtt.distanceM}m)` : ''}`
-                : `${todayTime ? `오늘 수업 ${esc(todayTime)} · ` : ''}학원(검은들3길 60) 반경 100m 이내에서 누르면 자동 출석돼요`
-              }
-            </div>
-          </div>
-          ${isDone
-            ? `<span class="badge badge-green" style="font-size:13px; padding:6px 12px;">✓ ${statusLabel}</span>`
-            : `<button id="stuCheckInBtn" class="btn btn-primary" onclick="studentCheckInAttendance('${esc(stu.id)}')">📍 출석 체크</button>`
-          }
-        </div>
-      `;
-    })() : ''}
 
     <div class="card">
       <div class="card-head">
