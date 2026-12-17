@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- v159 · 2026-12-17 · 학생 위치 출석 체크(studentCheckInAttendance) 시 강사 기기로 푸시 알림(📍 이름 학생 출석 체크 · 반 · 시각 · 거리) 추가 — 학생 모드에서만 발송, 출석 체크는 강사 홈 최근 변경·수정 내역에 그대로 기록 -->
 <!-- v158 · 2026-12-17 · 학생 홈 순서 정리: 내 수강 반 → 수강 종료 안내 → 📍 오늘 출석 체크 → 새 공지 배너·📢 학원 공지사항 → 읽지 않은 답변 알림·🚨 내 놓친 수업. 위치 출석은 수강 기간 안 + 그 요일 정규 시간표가 있는 날에만 카드·기능 모두 동작(이미 기록된 날은 상태 배지만) -->
 <html lang="ko" data-wide>
 <head>
@@ -2920,6 +2921,19 @@ function notifyTeacherScoreChanged(stuId, kind, sc) {
   });
 }
 
+// 학생이 학원 반경 안에서 위치 출석을 마치면 강사 기기로 알린다.
+// 학생 모드에서만 울린다 — 강사가 직접 눌렀거나 체험(미리보기) 모드일 때는 보내지 않는다.
+function notifyTeacherCheckIn(stu, checkCls, hhmm, dist) {
+  const a = getAuthSession();
+  if (!a || a.role !== 'student' || a.preview === true) return;
+  if (!stu) return;
+  sendTeacherPushNotification({
+    title: `📍 ${stu.name} 학생 출석 체크`,
+    body: `${checkCls ? checkCls.name : '수업'} · ${hhmm} 위치 출석 (학원 ${dist}m)`,
+    tag: `checkin-${todayStr()}-${stu.id}`
+  });
+}
+
 function toggleExpiredNotices() {
   state.showExpiredNotices = !state.showExpiredNotices;
   renderHomeNotices();
@@ -3759,6 +3773,7 @@ function studentCheckInAttendance(studentId) {
       });
       showToast(`✅ 출석 완료! (학원 반경 ${dist}m 이내)`);
       logActivity('출석 체크', `${formatKorDate(today)} ${hhmm} 위치 출석 (학원 ${dist}m)`, stu.name);
+      notifyTeacherCheckIn(stu, checkCls, hhmm, dist);
       renderStudentHome(stu);
     },
     (err) => {
