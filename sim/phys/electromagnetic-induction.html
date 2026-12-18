@@ -1,0 +1,1156 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#143828">
+<title>전자기 유도</title>
+<style>
+
+:root{
+  --chalk1:#143828; --chalk2:#1b4733; --chalk3:#0f2e21;
+  --ink:#f0f7ea; --ink-dim:#c2d6c6;
+  --lime:#b7f34d; --yellow:#ffd75e; --sky:#7cd6ff; --orange:#ff9f6b; --pink:#ff86b0; --violet:#c8a2ff;
+  --line:rgba(255,255,255,.16);
+  --card:rgba(6,24,17,.42);
+  --font:"Jua","Pretendard","Noto Sans CJK KR","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+}
+*{box-sizing:border-box;}
+[hidden]{display:none !important;}
+html,body{margin:0;padding:0;}
+html{-webkit-text-size-adjust:100%;}
+body{
+  min-height:100vh; min-height:100dvh;
+  color:var(--ink); font-family:var(--font);
+  -webkit-font-smoothing:antialiased; overflow-x:hidden;
+  background:
+    radial-gradient(1100px 700px at 15% -10%, #22593f 0%, rgba(34,89,63,0) 60%),
+    radial-gradient(900px 600px at 100% 100%, #1d5239 0%, rgba(29,82,57,0) 55%),
+    linear-gradient(160deg,#143828 0%, #1b4733 48%, #143828 100%);
+}
+body::before{
+  content:""; position:fixed; inset:0; pointer-events:none; opacity:.05; mix-blend-mode:overlay; z-index:0;
+  background-image:radial-gradient(rgba(255,255,255,.9) .6px, transparent .7px), radial-gradient(rgba(255,255,255,.6) .5px, transparent .6px);
+  background-size:7px 7px, 11px 11px; background-position:0 0, 3px 4px;
+}
+#app{
+  position:relative; z-index:1; max-width:1680px; margin:0 auto;
+  padding:10px 16px calc(12px + env(safe-area-inset-bottom));
+  display:flex; flex-direction:column; gap:8px;
+}
+@media (min-width:1024px) and (min-height:600px){ #app{height:100vh; height:100dvh;} }
+
+/* ---------- top bar ---------- */
+.topbar{display:flex; flex-direction:column; gap:7px; flex:0 0 auto;}
+.title-row{display:flex; flex-direction:column; gap:1px; position:relative;}
+.crumb-row{display:flex; align-items:center; gap:7px; flex-wrap:wrap; min-width:0;}
+.back-link{
+  display:inline-flex; align-items:center; gap:3px; width:max-content;
+  font-size:11px; font-weight:700; color:var(--ink-dim); text-decoration:none;
+  padding:1px 7px 1px 5px; border-radius:99px; border:1px solid var(--line);
+  background:rgba(6,24,17,.32); line-height:1.3;
+  -webkit-tap-highlight-color:transparent; transition:color .15s, border-color .15s, background .15s;
+}
+.back-link:hover{color:var(--lime); border-color:rgba(183,243,77,.5); background:rgba(183,243,77,.10);}
+.back-link:focus-visible{outline:2px solid var(--lime); outline-offset:2px;}
+.kicker{font-size:12px; color:var(--lime); font-weight:700; letter-spacing:.02em;}
+h1{margin:0; font-size:clamp(19px,2vw,26px); line-height:1.15; font-weight:800; letter-spacing:-.01em; text-shadow:0 1px 0 rgba(0,0,0,.28);}
+.controls{display:flex; flex-wrap:wrap; align-items:center; gap:8px;}
+.btn,.speed,.mode-btn,.opt-btn,.tick{
+  font-family:inherit; color:var(--ink); cursor:pointer; -webkit-tap-highlight-color:transparent;
+  background:rgba(255,255,255,.07); border:1.5px solid rgba(255,255,255,.20);
+  border-radius:11px; font-weight:800;
+  transition:background .15s, transform .05s, border-color .15s, color .15s;
+}
+.btn:active,.speed:active,.mode-btn:active,.opt-btn:active,.tick:active{transform:translateY(1px) scale(.985);}
+.btn:focus-visible,.speed:focus-visible,.mode-btn:focus-visible,.opt-btn:focus-visible,.tick:focus-visible,#timeSlider:focus-visible{outline:2px solid var(--lime); outline-offset:2px;}
+.btn{min-height:40px; padding:0 14px; font-size:14.5px; white-space:nowrap;}
+#playBtn{min-width:98px; background:rgba(183,243,77,.16); border-color:rgba(183,243,77,.65); color:var(--lime); font-size:15px;}
+#playBtn.playing{background:rgba(183,243,77,.26);}
+.speed-group{display:inline-flex; gap:4px;}
+.speed{min-height:40px; min-width:46px; padding:0 8px; font-size:13.5px;}
+.speed.active{background:var(--lime); color:#13351f; border-color:var(--lime); box-shadow:0 0 0 3px rgba(183,243,77,.16);}
+.time-box{
+  flex:1 1 320px; min-width:0; display:flex; flex-direction:column; gap:1px;
+  padding:4px 12px 4px; border-radius:13px; background:rgba(6,24,17,.36); border:1.5px solid var(--line);
+}
+.time-head{display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:0 10px; min-width:0;}
+.time-head label{font-size:11.5px; color:var(--ink-dim); white-space:nowrap; font-weight:700;}
+#stageInfo{font-size:13px; font-weight:800; color:var(--lime); min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1 1 auto; text-align:right;}
+input[type=range]#timeSlider{-webkit-appearance:none; appearance:none; width:100%; height:24px; background:transparent; margin:0; cursor:pointer; --pct:0%;}
+#timeSlider::-webkit-slider-runnable-track{height:6px; border-radius:99px; background:linear-gradient(90deg, var(--lime) 0 var(--pct), rgba(255,255,255,.20) var(--pct) 100%);}
+#timeSlider::-webkit-slider-thumb{-webkit-appearance:none; width:20px; height:20px; margin-top:-7px; border-radius:50%; background:var(--lime); border:3px solid #123623; box-shadow:0 0 0 2px rgba(183,243,77,.55), 0 2px 6px rgba(0,0,0,.4);}
+#timeSlider::-moz-range-track{height:6px; border-radius:99px; background:rgba(255,255,255,.20);}
+#timeSlider::-moz-range-progress{height:6px; border-radius:99px; background:var(--lime);}
+#timeSlider::-moz-range-thumb{width:16px; height:16px; border-radius:50%; background:var(--lime); border:3px solid #123623;}
+.stage-ticks{display:flex; gap:3px; width:100%;}
+.tick{flex:1 1 0; min-width:0; height:22px; padding:0 3px; border-radius:7px; border:1px solid transparent; background:transparent; font-size:11px; font-weight:700; color:var(--ink-dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.tick:hover{background:rgba(255,255,255,.07);}
+.tick.active{background:rgba(183,243,77,.18); color:var(--lime); border-color:rgba(183,243,77,.45);}
+.filter-row{display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px;}
+.seg{display:flex; gap:4px; padding:3px; border-radius:13px; background:rgba(6,24,17,.38); border:1.5px solid var(--line); min-width:0;}
+.mode-btn{min-height:36px; padding:0 14px; font-size:13.5px; border-radius:9px; border:1.5px solid transparent; background:transparent; white-space:nowrap;}
+.mode-btn.active{background:var(--lime); color:#13351f; border-color:var(--lime); box-shadow:0 0 0 3px rgba(183,243,77,.16);}
+.opt-btn{min-height:34px; padding:0 11px; font-size:12.5px; border-radius:9px; border:1.5px solid transparent; background:transparent; color:var(--ink-dim); white-space:nowrap; display:inline-flex; align-items:center; gap:4px; justify-content:center;}
+.opt-btn .sub{font-size:.84em; font-weight:700; opacity:.82;}
+.opt-btn.active{background:rgba(183,243,77,.16); border-color:rgba(183,243,77,.55); color:var(--lime);}
+.opt-btn.active .sub{opacity:.95;}
+#stateOpts .opt-btn.active{background:var(--yellow); color:#3a2a00; border-color:var(--yellow);}
+
+/* ---------- main ---------- */
+.main{flex:1 1 auto; min-height:300px; display:grid; grid-template-columns:minmax(0,1fr) 310px; gap:10px; align-items:stretch;}
+.stage-wrap{
+  position:relative; min-width:0; border-radius:18px; overflow:hidden;
+  border:1.5px solid rgba(255,255,255,.13); background:#153b2b;
+  box-shadow:inset 0 0 44px rgba(0,0,0,.35), 0 6px 20px rgba(0,0,0,.18);
+}
+.stage-wrap canvas{position:absolute; inset:0; width:100%; height:100%; display:block;}
+.stage-overlay{position:absolute; top:9px; left:9px; display:flex; flex-wrap:wrap; gap:5px; pointer-events:none; max-width:calc(100% - 18px); z-index:2;}
+.cond-badge,.stage-badge{padding:4px 10px; border-radius:99px; font-size:12.5px; font-weight:800; white-space:nowrap; border:1px solid; backdrop-filter:blur(3px);}
+.cond-badge{background:rgba(6,24,17,.68); color:#eaf6ff; border-color:rgba(255,255,255,.22);}
+.stage-badge{background:rgba(183,243,77,.20); color:var(--lime); border-color:rgba(183,243,77,.55);}
+.stage-badge.off{background:rgba(255,159,107,.18); color:var(--orange); border-color:rgba(255,159,107,.55);}
+.stage-badge.warn{background:rgba(255,215,94,.18); color:var(--yellow); border-color:rgba(255,215,94,.55);}
+
+.panel{display:flex; flex-direction:column; gap:4px; min-width:0; overflow-y:auto; padding-right:2px; scrollbar-width:thin; scrollbar-color:rgba(183,243,77,.45) transparent;}
+.panel::-webkit-scrollbar{width:5px;}
+.panel::-webkit-scrollbar-thumb{background:rgba(183,243,77,.42); border-radius:99px;}
+.panel::-webkit-scrollbar-track{background:transparent;}
+.card{background:var(--card); border:1.5px solid var(--line); border-radius:14px; padding:6px 10px; flex:0 0 auto; min-width:0;}
+.card-title{font-size:12px; font-weight:800; color:var(--lime); letter-spacing:.02em; margin-bottom:4px; display:flex; align-items:center; gap:6px;}
+.card-title .legend-inline{margin-left:auto; font-size:10.5px; font-weight:700; color:var(--ink-dim); letter-spacing:0; white-space:nowrap;}
+.card-title::before{content:""; width:7px; height:7px; border-radius:50%; background:var(--lime); box-shadow:0 0 8px rgba(183,243,77,.8); flex:0 0 auto;}
+.big-row{display:flex; align-items:baseline; justify-content:space-between; gap:8px;}
+.big-value{font-size:22px; font-weight:800; color:#fff; letter-spacing:-.01em; line-height:1.12;}
+.big-sub{font-size:11px; color:var(--ink-dim); font-weight:700; white-space:nowrap; text-align:right;}
+.gauge{position:relative; height:11px; border-radius:99px; background:rgba(255,255,255,.12); margin:6px 0 2px;}
+.gauge-fill{height:100%; border-radius:99px; background:linear-gradient(90deg,#7cd6ff,#b7f34d 60%,#ffd75e); width:0%; transition:width .12s linear;}
+.gauge-marker{position:absolute; top:50%; left:0%; width:16px; height:16px; margin:-8px 0 0 -8px; border-radius:50%; background:#fff; border:3px solid #123623; box-shadow:0 0 0 2px rgba(255,255,255,.75), 0 0 10px rgba(255,255,255,.55); transition:left .12s linear;}
+.scale-row{display:flex; justify-content:space-between; align-items:baseline; font-size:10.5px; color:var(--ink-dim); font-weight:700;}
+.scale-row .mid{color:var(--lime); font-size:11.5px;}
+.note{font-size:11.5px; color:#e6f1e4; margin-top:4px; line-height:1.32; min-height:1.32em; word-break:keep-all;}
+
+/* octet rows */
+.octet-row{display:flex; align-items:center; gap:7px; padding:2px 6px; border-radius:9px; background:rgba(255,255,255,.045); border:1px solid transparent; margin-bottom:3px;}
+.octet-row:last-child{margin-bottom:0;}
+.octet-row.done{background:rgba(183,243,77,.10); border-color:rgba(183,243,77,.28);}
+.octet-row.working{background:rgba(255,215,94,.10); border-color:rgba(255,215,94,.30);}
+.atom-chip{flex:0 0 auto; min-width:34px; height:24px; padding:0 6px; border-radius:8px; display:inline-flex; align-items:center; justify-content:center; font-size:13px; font-weight:900; color:#0e2418; background:var(--c,#b7f34d);}
+.octet-main{display:flex; flex-direction:column; min-width:0; flex:1 1 auto; line-height:1.2;}
+.octet-cfg{font-size:12.5px; font-weight:800; color:#fff; white-space:nowrap;}
+.octet-cfg .arr{color:var(--ink-dim); margin:0 2px; font-weight:700;}
+.octet-lbl{font-size:10.5px; color:var(--ink-dim); font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.octet-badge{flex:0 0 auto; font-size:10.5px; font-weight:800; padding:2px 7px; border-radius:99px; white-space:nowrap; border:1px solid;}
+.octet-badge.ok{color:#13351f; background:var(--lime); border-color:var(--lime);}
+.octet-badge.wait{color:var(--ink-dim); background:rgba(255,255,255,.07); border-color:rgba(255,255,255,.2);}
+.octet-badge.mid{color:#3a2a00; background:var(--yellow); border-color:var(--yellow);}
+
+/* summary kv */
+.kv{display:flex; align-items:baseline; justify-content:space-between; gap:8px; font-size:12px; padding:1.5px 0; border-bottom:1px dashed rgba(255,255,255,.10);}
+.kv:last-of-type{border-bottom:0;}
+.kv span{color:var(--ink-dim); font-weight:700; white-space:nowrap;}
+.kv b{color:#fff; font-weight:800; text-align:right; word-break:keep-all;}
+.kv b.lime{color:var(--lime);}
+
+/* carrier rows (mode 2) */
+.carrier{display:flex; align-items:center; gap:7px; padding:4px 8px; border-radius:9px; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.10); margin-bottom:4px; font-size:12px; line-height:1.22;}
+.carrier:last-child{margin-bottom:0;}
+.carrier.on{background:rgba(183,243,77,.10); border-color:rgba(183,243,77,.30);}
+.carrier .dot{flex:0 0 auto; width:22px; height:22px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-size:10.5px; font-weight:900; color:#0e2418; background:var(--c);}
+.carrier .ctxt{min-width:0; flex:1 1 auto;}
+.carrier .cname{font-weight:800; color:#f4faf0; display:block;}
+.carrier .cstat{font-size:11px; color:var(--ink-dim); font-weight:700; display:block;}
+.carrier .cbadge{flex:0 0 auto; font-size:10.5px; font-weight:800; padding:2px 7px; border-radius:99px; white-space:nowrap;}
+.carrier .cbadge.yes{background:var(--lime); color:#13351f;}
+.carrier .cbadge.no{background:rgba(255,159,107,.20); color:var(--orange); border:1px solid rgba(255,159,107,.55);}
+.carrier .cbadge.neu{background:rgba(255,215,94,.16); color:var(--yellow); border:1px solid rgba(255,215,94,.5);}
+
+/* conductivity table */
+.cond-table{width:100%; border-collapse:separate; border-spacing:3px; font-size:12px; text-align:center;}
+.cond-table th{font-weight:800; color:var(--ink-dim); font-size:11px; padding:1px 2px; white-space:nowrap;}
+.cond-table tbody th{text-align:left; color:#eaf4ff;}
+.cond-table td{padding:2px 2px; border-radius:8px; background:rgba(255,255,255,.05); font-weight:900; font-size:13px; color:rgba(240,247,234,.55); border:1px solid transparent;}
+.cond-table td.yes{color:var(--lime);}
+.cond-table td.no{color:rgba(255,159,107,.78);}
+.cond-table td.cur{background:rgba(183,243,77,.18); border-color:rgba(183,243,77,.62); color:#fff; box-shadow:0 0 0 2px rgba(183,243,77,.12);}
+.cond-legend{display:flex; justify-content:flex-end; gap:8px; font-size:10.5px; color:var(--ink-dim); margin-top:2px; font-weight:700;}
+
+/* ---------- board ---------- */
+.board{flex:0 0 auto; background:rgba(6,24,17,.42); border:1.5px solid var(--line); border-radius:16px; padding:6px 12px 7px; word-break:keep-all;}
+.board-head{display:flex; flex-wrap:wrap; align-items:center; gap:5px 10px; margin-bottom:4px;}
+.board-label{font-size:12px; font-weight:800; color:var(--lime); letter-spacing:.02em;}
+.board-tag{font-size:12px; font-weight:800; color:#13351f; background:var(--lime); padding:2px 10px; border-radius:99px;}
+#conceptList{margin:0; padding-left:20px; display:flex; flex-direction:column; gap:2px;}
+#conceptList li{font-size:clamp(12px,1.02vw,14.2px); line-height:1.36; color:#edf5e9;}
+#conceptList li::marker{color:var(--lime);}
+.mis-row{display:flex; flex-wrap:wrap; align-items:center; gap:3px 8px; margin-top:4px; padding-top:4px; border-top:1px dashed rgba(255,255,255,.16); font-size:clamp(11.5px,0.94vw,13.2px); line-height:1.36;}
+.ox{flex:0 0 auto; width:24px; height:24px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-weight:900; font-size:15px; border:2px solid;}
+.ox.o{color:#13351f; background:var(--lime); border-color:var(--lime);}
+.ox.x{color:#3a1206; background:#ff8a5c; border-color:#ff8a5c;}
+.mis-q{font-weight:800; color:#fff;}
+.mis-ex{color:var(--ink-dim);}
+
+/* ---------- responsive ---------- */
+@media (max-width:980px){
+  .main{grid-template-columns:minmax(0,1fr); min-height:0;}
+  .stage-wrap{height:clamp(300px,46vh,420px);}
+  .panel{overflow:visible; display:grid; grid-template-columns:minmax(0,1fr); gap:8px;}
+}
+@media (max-width:980px) and (min-width:640px){
+  .panel{grid-template-columns:minmax(0,1fr) minmax(0,1fr);}
+}
+@media (pointer:coarse){
+  .btn{min-height:44px;} .speed{min-height:44px; min-width:50px;}
+  .mode-btn{min-height:44px;} .opt-btn{min-height:44px;}
+  .tick{height:44px; font-size:11.5px;}
+  input[type=range]#timeSlider{height:44px;}
+  #timeSlider::-webkit-slider-thumb{width:26px; height:26px; margin-top:-10px;}
+}
+@media (max-width:600px){
+  #app{padding:8px 10px calc(14px + env(safe-area-inset-bottom)); gap:7px;}
+  .controls{gap:6px;}
+  .time-box{flex-basis:100%; order:5; padding:4px 10px 5px;}
+  #playBtn{flex:1 1 auto; min-width:88px; padding:0 8px; font-size:14px;}
+  .speed{min-width:42px; padding:0 4px; font-size:13px;}
+  #resetBtn{padding:0 10px; font-size:13.5px;}
+  #stageInfo{flex:1 1 auto; text-align:right; white-space:normal; font-size:12.5px;}
+  .filter-row{gap:6px;}
+  .seg{width:100%;}
+  .mode-seg .mode-btn{flex:1 1 0; padding:0 6px; font-size:12.5px;}
+  .opt-seg{display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:4px;}
+  .opt-seg .opt-btn{width:100%; padding:0 4px; font-size:12px; flex-direction:column; gap:0; line-height:1.12;}
+  #bondOpts.opt-seg{grid-template-columns:repeat(3, minmax(0,1fr));}
+  #condOpts.opt-seg{grid-template-columns:1fr 1fr;}
+  #stateOpts.opt-seg{grid-template-columns:repeat(3, minmax(0,1fr));}
+  .cond-badge,.stage-badge{font-size:11px; padding:3px 8px;}
+  .tick{font-size:10px; padding:0 1px;}
+  .card{padding:9px 10px;}
+  .board{padding:9px 11px 10px;}
+  .big-value{font-size:21px;}
+  .back-link{font-size:11px;}
+}
+
+
+/* ---------- electromagnetic-induction extras ---------- */
+#panelCoil, #panelFaraday{display:flex; flex-direction:column; gap:4px; min-width:0;}
+.ebar{display:flex; flex-direction:column; gap:4px;}
+.ebar-row{display:grid; grid-template-columns:82px minmax(0,1fr) 74px; align-items:center; gap:6px; font-size:11.5px;}
+.ebar-name{color:var(--ink-dim); font-weight:800; white-space:nowrap; font-size:11px;}
+.ebar-name b{color:#fff; font-weight:800;}
+.ebar-track{height:12px; border-radius:99px; background:rgba(255,255,255,.09); overflow:hidden; border:1px solid rgba(255,255,255,.10);}
+.ebar-fill{height:100%; width:0%; border-radius:99px; background:var(--c,#b7f34d); transition:width .08s linear;}
+.ebar-val{font-weight:800; color:#fff; text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; font-size:11.5px;}
+.ebar-val.neg{color:#ffb07a;}
+.ebar-val.pos{color:var(--lime);}
+.lentz-table{width:100%; border-collapse:separate; border-spacing:3px; font-size:11px; text-align:center;}
+.lentz-table th{font-weight:800; color:var(--ink-dim); font-size:10.5px; padding:1px 2px; white-space:nowrap;}
+.lentz-table tbody th{text-align:left; color:#eaf4ff; font-size:11px; padding-left:3px;}
+.lentz-table td{padding:2px 2px; border-radius:7px; background:rgba(255,255,255,.05); font-weight:800; font-size:10.5px; color:rgba(240,247,234,.62); border:1px solid transparent; line-height:1.2; white-space:nowrap;}
+.lentz-table td.up{color:#b7f34d;}
+.lentz-table td.down{color:#ff9f6b;}
+.lentz-table td.cur{background:rgba(183,243,77,.18); border-color:rgba(183,243,77,.62); color:#fff; box-shadow:0 0 0 2px rgba(183,243,77,.12);}
+.lentz-table td.cur.up{color:#d8f7b0;}
+.lentz-table td.cur.down{color:#ffc09c;}
+.kv b.orange{color:var(--orange);}
+@media (max-width:600px){
+  #poleOpts.opt-seg{grid-template-columns:repeat(2,minmax(0,1fr));}
+  #mSpdOpts.opt-seg{grid-template-columns:repeat(3,minmax(0,1fr));}
+  #turnsOpts.opt-seg{grid-template-columns:repeat(3,minmax(0,1fr));}
+  #rotOpts.opt-seg{grid-template-columns:repeat(3,minmax(0,1fr));}
+  .mode-seg .mode-btn{white-space:normal; line-height:1.15; padding:4px 5px; font-size:12px;}
+  .ebar-row{grid-template-columns:74px minmax(0,1fr) 66px;}
+}
+
+/* give gauge marker room above the scale row */
+.gauge{margin:6px 0 5px;}
+
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <div class="title-row">
+      <div class="crumb-row">
+        <a class="back-link" href="index.html">← 목록으로</a>
+        <span class="kicker">움직이는 그림 · 물리학 · Ⅱ. 전기와 자기</span>
+      </div>
+      <h1>전자기 유도</h1>
+    </div>
+    <div class="controls">
+      <button id="playBtn" class="btn" type="button" aria-label="재생 또는 멈춤">⏸ 멈춤</button>
+      <div class="speed-group" role="group" aria-label="배속">
+        <button class="speed" type="button" data-speed="0.5" aria-pressed="false">0.5×</button>
+        <button class="speed active" type="button" data-speed="1" aria-pressed="true">1×</button>
+        <button class="speed" type="button" data-speed="2" aria-pressed="false">2×</button>
+      </div>
+      <div class="time-box">
+        <div class="time-head">
+          <label id="sliderLabel" for="timeSlider">실험 진행</label>
+          <span id="stageInfo">…</span>
+        </div>
+        <input type="range" id="timeSlider" min="0" max="1000" step="1" value="0" aria-label="실험 진행 슬라이더">
+        <div id="stageTicks" class="stage-ticks"></div>
+      </div>
+      <button id="resetBtn" class="btn" type="button">↺ 처음부터</button>
+    </div>
+    <div class="filter-row">
+      <div class="seg mode-seg" role="group" aria-label="탐구 모드">
+        <button class="mode-btn active" type="button" data-mode="coil" aria-pressed="true">① 막대자석과 코일의 유도</button>
+        <button class="mode-btn" type="button" data-mode="faraday" aria-pressed="false">② 패러데이 법칙과 발전기</button>
+      </div>
+      <div class="seg opt-seg" id="poleOpts" role="group" aria-label="자석 극">
+        <button class="opt-btn active" type="button" data-pole="N" aria-pressed="true">N극 아래</button>
+        <button class="opt-btn" type="button" data-pole="S" aria-pressed="false">S극 아래</button>
+      </div>
+      <div class="seg opt-seg" id="mSpdOpts" role="group" aria-label="자석 이동 속력">
+        <button class="opt-btn" type="button" data-mspd="slow" aria-pressed="false">느림</button>
+        <button class="opt-btn active" type="button" data-mspd="normal" aria-pressed="true">보통</button>
+        <button class="opt-btn" type="button" data-mspd="fast" aria-pressed="false">빠름</button>
+      </div>
+      <div class="seg opt-seg" id="turnsOpts" role="group" aria-label="코일 감은 수" hidden>
+        <button class="opt-btn active" type="button" data-turns="100" aria-pressed="true">100회</button>
+        <button class="opt-btn" type="button" data-turns="200" aria-pressed="false">200회</button>
+        <button class="opt-btn" type="button" data-turns="300" aria-pressed="false">300회</button>
+      </div>
+      <div class="seg opt-seg" id="rotOpts" role="group" aria-label="발전기 회전 속도" hidden>
+        <button class="opt-btn" type="button" data-rot="0.5" aria-pressed="false">느림 0.5회/s</button>
+        <button class="opt-btn active" type="button" data-rot="1" aria-pressed="true">보통 1회/s</button>
+        <button class="opt-btn" type="button" data-rot="2" aria-pressed="false">빠름 2회/s</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main">
+    <section class="stage-wrap" id="stageWrap" aria-label="전자기 유도 시뮬레이션">
+      <canvas id="stage"></canvas>
+      <div class="stage-overlay">
+        <span class="cond-badge" id="condBadge">N극 아래 · 보통 속력</span>
+        <span class="stage-badge" id="stageBadge">① 자석 접근 →</span>
+      </div>
+    </section>
+
+    <aside class="panel" aria-label="실시간 관찰 지표">
+      <div id="panelCoil">
+        <div class="card">
+          <div class="card-title">실시간 유도 기전력</div>
+          <div class="big-row">
+            <div class="big-value" id="cValue">|V| = 0.0 V</div>
+            <span class="big-sub" id="cSub">Φ = 0.00 mWb</span>
+          </div>
+          <div class="gauge"><div class="gauge-fill" id="cFill"></div><div class="gauge-marker" id="cMarker"></div></div>
+          <div class="scale-row"><span>0</span><span class="mid" id="cMid">0.0 V</span><span id="cScaleR">35 V</span></div>
+          <div class="note" id="cNote"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">자속 Φ와 변화율 <span class="legend-inline">V = −N ΔΦ/Δt</span></div>
+          <div class="ebar">
+            <div class="ebar-row">
+              <span class="ebar-name">Φ <b>자속</b></span>
+              <div class="ebar-track"><div class="ebar-fill" id="fillPhi" style="--c:#7cd6ff"></div></div>
+              <span class="ebar-val" id="valPhi">0.00 mWb</span>
+            </div>
+            <div class="ebar-row">
+              <span class="ebar-name">ΔΦ/Δt <b>변화율</b></span>
+              <div class="ebar-track"><div class="ebar-fill" id="fillDphi" style="--c:#ffd75e"></div></div>
+              <span class="ebar-val" id="valDphi">+0.0 mWb/s</span>
+            </div>
+          </div>
+          <div class="kv" style="margin-top:3px"><span>유도 자기장 (렌츠)</span><b id="valField" class="lime">—</b></div>
+        </div>
+        <div class="card">
+          <div class="card-title">렌츠 법칙 한눈에 <span class="legend-inline">자속 변화를 방해!</span></div>
+          <table class="lentz-table" id="lentzTable" aria-label="자석 극과 운동에 따른 유도 자기장 방향">
+            <thead><tr><th>자석</th><th>접근할 때</th><th>멀어질 때</th></tr></thead>
+            <tbody>
+              <tr data-pole="N"><th>N극 아래</th><td class="up" data-col="app">↑ 위쪽 (위 N극)</td><td class="down" data-col="rec">↓ 아래쪽 (위 S극)</td></tr>
+              <tr data-pole="S"><th>S극 아래</th><td class="down" data-col="app">↓ 아래쪽 (위 S극)</td><td class="up" data-col="rec">↑ 위쪽 (위 N극)</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="panelFaraday" hidden>
+        <div class="card">
+          <div class="card-title">실시간 유도 기전력</div>
+          <div class="big-row">
+            <div class="big-value" id="fValue">V = 0.0 V</div>
+            <span class="big-sub" id="fSub">θ = 0° · N = 100회</span>
+          </div>
+          <div class="gauge"><div class="gauge-fill" id="fFill"></div><div class="gauge-marker" id="fMarker"></div></div>
+          <div class="scale-row"><span>0</span><span class="mid" id="fMid">0.0 V</span><span>40 V</span></div>
+          <div class="note" id="fNote"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">자속과 기전력의 위상 <span class="legend-inline">Φ = Φmax cosθ</span></div>
+          <div class="kv"><span>자속 Φ</span><b id="kvPhi">+0.0100 Wb</b></div>
+          <div class="kv"><span>자속 변화율 ΔΦ/Δt</span><b id="kvRate">0.000 Wb/s</b></div>
+          <div class="kv"><span>유도 기전력 V = −N ΔΦ/Δt</span><b id="kvV" class="lime">0.0 V</b></div>
+        </div>
+        <div class="card">
+          <div class="card-title">발전기 설정</div>
+          <div class="kv"><span>코일 감은 수 N</span><b id="kvN">100회</b></div>
+          <div class="kv"><span>회전 속도 (자속 변화율)</span><b id="kvRot">1회/s</b></div>
+          <div class="kv"><span>최대 기전력 V₀ = NΦmaxω</span><b id="kvV0" class="lime">6.3 V</b></div>
+          <div class="note">감은 수 N↑, 회전 속도↑ → 자속 변화율↑ → 기전력↑!</div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="board" aria-live="polite">
+    <div class="board-head">
+      <span class="board-label">오늘의 판서</span>
+      <span class="board-tag" id="summaryTag">막대자석과 코일 · N극 아래</span>
+    </div>
+    <ul id="conceptList"></ul>
+    <div class="mis-row" id="misconception"></div>
+  </footer>
+</div>
+
+<script>
+(function(){
+'use strict';
+
+/* ===================== utils ===================== */
+const $ = s => document.querySelector(s);
+const clamp = (v,a,b) => Math.min(b, Math.max(a, v));
+const lerp = (a,b,t) => a + (b-a)*t;
+const mod = v => ((v % 1) + 1) % 1;
+const FONT = '"Jua","Pretendard","Noto Sans CJK KR","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif';
+const RATE = 140;
+
+/* ===================== 물리 모델 ===================== */
+const PHI_MAX = 0.15e-3;   // Wb (0.15 mWb) — 모드 1 자속 최대
+const N_COIL = 200;        // 모드 1 코일 감은 수
+const T_SIM = 6.0;         // 보통 속력에서 타임라인 0→1000까지의 물리 시간 (s)
+const MSPD = { slow: 0.6, normal: 1.0, fast: 1.7 };
+const VMAX_C = 35;         // 모드 1 게이지·검류계 최대 (V)
+const PHI_MAX_F = 0.010;   // Wb — 모드 2 발전기 (B = 0.5 T, A = 200 cm²)
+const VMAX_F = 40;         // 모드 2 그래프·게이지 최대 (V)
+
+function magnetY(p){
+  p = clamp(p, 0, 1);
+  if (p < 0.45) return 1 - p / 0.45;
+  if (p < 0.58) return 0;
+  return (p - 0.58) / 0.42;
+}
+function phaseOf(p){ return p < 0.45 ? 'app' : (p < 0.58 ? 'stop' : 'rec'); }
+function fluxShape(y){ return Math.exp(-(y / 0.50) * (y / 0.50)); }
+/* 아래쪽(코일을 아래로 통과) 자속을 +로 한 자속 (Wb) */
+function fluxDown(p){
+  const s = state.pole === 'N' ? 1 : -1;
+  return s * PHI_MAX * fluxShape(magnetY(p));
+}
+function dFluxDownDt(p){
+  const dp = 0.0012;
+  const p1 = clamp(p - dp, 0, 1), p2 = clamp(p + dp, 0, 1);
+  if (p2 - p1 < 1e-9) return 0;
+  const d = (fluxDown(p2) - fluxDown(p1)) / (p2 - p1);
+  const dpdt = 1000 / (T_SIM / MSPD[state.mspd]);
+  return d * dpdt;
+}
+function emfCoil(p){ return N_COIL * dFluxDownDt(p); }   // V = −N dΦ_위/dt = N dΦ_아래/dt
+function coilState(p){
+  p = clamp(p, 0, 1);
+  const y = magnetY(p);
+  const phiDown = fluxDown(p);
+  const d = dFluxDownDt(p);
+  const V = N_COIL * d;               // V > 0 → 위쪽 유도 자기장(위에서 볼 때 반시계)
+  return { y, phase: phaseOf(p), phiDown, phiMag: Math.abs(phiDown), g: fluxShape(y), dphidt: d, V };
+}
+function faradayState(p){
+  p = clamp(p, 0, 1);
+  const theta = 2 * Math.PI * p;
+  const N = state.turns;
+  const f = +state.rot;
+  const w = 2 * Math.PI * f;
+  const Phi = PHI_MAX_F * Math.cos(theta);
+  const dPhidt = -PHI_MAX_F * w * Math.sin(theta);
+  const V = -N * dPhidt;
+  return { theta, deg: theta * 180 / Math.PI, N, f, w, Phi, dPhidt, V, V0: N * PHI_MAX_F * w };
+}
+
+/* ===================== 판서 ===================== */
+const BOARDS = {
+  coil: {
+    tag: '막대자석과 코일의 전자기 유도',
+    concept: [
+      '코일을 통과하는 자속 Φ가 변할 때만 유도 기전력이 생기고, 크기는 V = −N ΔΦ/Δt 로 자속 변화율에 비례한다.',
+      '렌츠 법칙: 유도 전류는 자속의 변화를 방해하는 방향의 자기장(유도 자기장)을 만들도록 흐른다.',
+      '자석이 코일 속에 정지해 있으면 자속이 최대여도 ΔΦ/Δt = 0 이므로 유도 전류가 흐르지 않는다.'
+    ],
+    mis: { ox: false, text: '“자석이 코일 속에 정지해 있으면 자속이 최대이므로 유도 전류도 최대다”', explain: '유도 기전력은 자속의 변화율 ΔΦ/Δt에 비례하므로 정지 시 0이다.' }
+  },
+  faraday: {
+    tag: '패러데이 법칙과 교류 발전기',
+    concept: [
+      '유도 기전력은 V = −N ΔΦ/Δt 로, 코일의 감은 수 N과 자속 변화율에 비례한다.',
+      '자기장 속에서 코일이 일정한 각속도 ω로 회전하면 Φ = Φmax cosωt, V = NΦmaxω sinωt 인 사인파 교류가 생긴다.',
+      '코일 면이 자기장에 수직일 때(Φ 최대) 기전력은 0, 코일 면이 자기장과 나란할 때(Φ = 0) 기전력이 최대이다.'
+    ],
+    mis: { ox: false, text: '“코일을 통과하는 자속이 가장 클 때 유도 기전력도 가장 크다”', explain: '기전력은 자속의 변화율에 비례하므로 자속 최대(θ = 0°)일 때 기전력은 0이다.' }
+  }
+};
+
+/* ===================== 상태 ===================== */
+const state = { mode: 'coil', pole: 'N', mspd: 'normal', turns: 100, rot: '1', t: 0, playing: true, speed: 1 };
+
+/* ===================== DOM ===================== */
+const canvas = $('#stage');
+const ctx = canvas.getContext('2d');
+const stageWrap = $('#stageWrap');
+const playBtn = $('#playBtn');
+const speedBtns = Array.from(document.querySelectorAll('.speed'));
+const timeSlider = $('#timeSlider');
+const sliderLabel = $('#sliderLabel');
+const stageInfo = $('#stageInfo');
+const stageTicks = $('#stageTicks');
+const resetBtn = $('#resetBtn');
+const modeBtns = Array.from(document.querySelectorAll('.mode-btn'));
+const poleBtns = Array.from(document.querySelectorAll('#poleOpts .opt-btn'));
+const mSpdBtns = Array.from(document.querySelectorAll('#mSpdOpts .opt-btn'));
+const turnsBtns = Array.from(document.querySelectorAll('#turnsOpts .opt-btn'));
+const rotBtns = Array.from(document.querySelectorAll('#rotOpts .opt-btn'));
+const poleOpts = $('#poleOpts'), mSpdOpts = $('#mSpdOpts'), turnsOpts = $('#turnsOpts'), rotOpts = $('#rotOpts');
+const panelCoil = $('#panelCoil'), panelFaraday = $('#panelFaraday');
+const condBadge = $('#condBadge'), stageBadge = $('#stageBadge');
+const cValue = $('#cValue'), cSub = $('#cSub'), cFill = $('#cFill'), cMarker = $('#cMarker'), cMid = $('#cMid'), cNote = $('#cNote');
+const fillPhi = $('#fillPhi'), valPhi = $('#valPhi'), fillDphi = $('#fillDphi'), valDphi = $('#valDphi'), valField = $('#valField');
+const lentzCells = Array.from(document.querySelectorAll('#lentzTable td'));
+const fValue = $('#fValue'), fSub = $('#fSub'), fFill = $('#fFill'), fMarker = $('#fMarker'), fMid = $('#fMid'), fNote = $('#fNote');
+const kvPhi = $('#kvPhi'), kvRate = $('#kvRate'), kvV = $('#kvV'), kvN = $('#kvN'), kvRot = $('#kvRot'), kvV0 = $('#kvV0');
+const summaryTag = $('#summaryTag'), conceptList = $('#conceptList'), misconception = $('#misconception');
+let W = 0, H = 0, DPR = 1, mobileLayout = false;
+
+/* ===================== 캔버스 helpers ===================== */
+function resize(){
+  const r = stageWrap.getBoundingClientRect();
+  const w = Math.floor(r.width), h = Math.floor(r.height);
+  if (w < 10 || h < 10) return;
+  W = w; H = h;
+  DPR = Math.min(window.devicePixelRatio || 1, 2.5);
+  canvas.width = Math.floor(W * DPR);
+  canvas.height = Math.floor(H * DPR);
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+}
+function roundRect(x, y, w, h, r){
+  r = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+function drawArrow(x1, y1, x2, y2, color, lw, head){
+  const ang = Math.atan2(y2 - y1, x2 - x1);
+  const len = Math.hypot(x2 - x1, y2 - y1);
+  if (len < 1) return;
+  head = head || Math.max(7, lw * 2.6);
+  const hx = x2 - Math.cos(ang) * head * 0.6, hy = y2 - Math.sin(ang) * head * 0.6;
+  ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = lw; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(hx, hy); ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(x2, y2);
+  ctx.lineTo(x2 - Math.cos(ang - 0.45) * head, y2 - Math.sin(ang - 0.45) * head);
+  ctx.lineTo(x2 - Math.cos(ang + 0.45) * head, y2 - Math.sin(ang + 0.45) * head);
+  ctx.closePath(); ctx.fill();
+}
+function drawHead(x, y, ang, size, color){
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(x + Math.cos(ang) * size * 0.85, y + Math.sin(ang) * size * 0.85);
+  ctx.lineTo(x - Math.cos(ang - 0.5) * size, y - Math.sin(ang - 0.5) * size);
+  ctx.lineTo(x - Math.cos(ang + 0.5) * size, y - Math.sin(ang + 0.5) * size);
+  ctx.closePath(); ctx.fill();
+}
+function pill(text, x, y, opt){
+  opt = opt || {};
+  const fs = opt.size || 12;
+  ctx.font = '800 ' + fs + 'px ' + FONT;
+  const tw = ctx.measureText(text).width;
+  const padX = opt.padX === undefined ? 7 : opt.padX;
+  const h = fs + 9;
+  let bx = x;
+  if (opt.anchor === 'center') bx = x - tw / 2 - padX;
+  else if (opt.anchor === 'right') bx = x - tw - padX * 2;
+  roundRect(bx, y - h / 2, tw + padX * 2, h, h / 2);
+  ctx.fillStyle = opt.bg || 'rgba(7,26,19,.82)'; ctx.fill();
+  if (opt.border){ ctx.strokeStyle = opt.border; ctx.lineWidth = 1.3; ctx.stroke(); }
+  ctx.fillStyle = opt.color || '#edf5e9';
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, bx + padX, y + 0.5);
+  return tw + padX * 2;
+}
+function drawBg(){
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, 'rgba(32,88,63,.55)'); g.addColorStop(1, 'rgba(11,38,27,.65)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = 'rgba(255,255,255,.035)'; ctx.lineWidth = 1;
+  for (let x = 24; x < W; x += 36){ ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+  for (let y = 24; y < H; y += 36){ ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+}
+
+/* ===================== 모드 1: 막대자석과 코일 ===================== */
+function drawBarMagnet(cx, cy, w, h, poleDown){
+  const x0 = cx - w / 2, y0 = cy - h / 2;
+  const topIsN = poleDown === 'S';   // S극이 아래면 위가 N
+  ctx.save();
+  roundRect(x0, y0, w, h, 7); ctx.clip();
+  const gTop = ctx.createLinearGradient(0, y0, 0, y0 + h / 2);
+  if (topIsN){ gTop.addColorStop(0, '#ff8c8c'); gTop.addColorStop(1, '#c94343'); }
+  else { gTop.addColorStop(0, '#6fb8ff'); gTop.addColorStop(1, '#2f6fbd'); }
+  ctx.fillStyle = gTop; ctx.fillRect(x0, y0, w, h / 2);
+  const gBot = ctx.createLinearGradient(0, cy, 0, y0 + h);
+  if (!topIsN){ gBot.addColorStop(0, '#ff8c8c'); gBot.addColorStop(1, '#c94343'); }
+  else { gBot.addColorStop(0, '#6fb8ff'); gBot.addColorStop(1, '#2f6fbd'); }
+  ctx.fillStyle = gBot; ctx.fillRect(x0, cy, w, h / 2);
+  ctx.restore();
+  roundRect(x0, y0, w, h, 7); ctx.strokeStyle = 'rgba(255,255,255,.82)'; ctx.lineWidth = 2; ctx.stroke();
+  ctx.font = '900 ' + Math.round(w * 0.62) + 'px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#fff';
+  ctx.fillText(topIsN ? 'N' : 'S', cx, y0 + h * 0.25 + 1);
+  ctx.fillText(topIsN ? 'S' : 'N', cx, y0 + h * 0.75 + 1);
+}
+function drawGalvo(gx, gy, R, V, vmax, mobile){
+  const frac = clamp(V / vmax, -1, 1);
+  ctx.beginPath(); ctx.arc(gx, gy, R, 0, 6.283);
+  ctx.fillStyle = 'rgba(6,24,17,.72)'; ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 2.2; ctx.stroke();
+  const px = gx, py = gy + R * 0.52;
+  const span = 0.95;
+  // 눈금 호
+  ctx.beginPath(); ctx.arc(px, py, R * 0.94, -Math.PI / 2 - span, -Math.PI / 2 + span);
+  ctx.strokeStyle = 'rgba(255,255,255,.32)'; ctx.lineWidth = 1.4; ctx.stroke();
+  for (let i = 0; i <= 4; i++){
+    const a = -Math.PI / 2 - span + (i / 4) * span * 2;
+    const r1 = R * 0.94, r2 = R * (i === 2 ? 0.80 : 0.86);
+    ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = i === 2 ? 2 : 1.2;
+    ctx.beginPath(); ctx.moveTo(px + Math.cos(a) * r1, py + Math.sin(a) * r1);
+    ctx.lineTo(px + Math.cos(a) * r2, py + Math.sin(a) * r2); ctx.stroke();
+  }
+  ctx.font = '900 ' + (mobile ? 9 : 11) + 'px ' + FONT; ctx.textBaseline = 'middle';
+  ctx.fillStyle = 'rgba(230,244,232,.75)';
+  ctx.textAlign = 'center'; ctx.fillText('0', px, py - R * 0.62);
+  ctx.textAlign = 'right'; ctx.fillStyle = '#bfe8ff'; ctx.fillText('−', px - R * 0.62, py - R * 0.48);
+  ctx.textAlign = 'left'; ctx.fillStyle = '#ffc09c'; ctx.fillText('+', px + R * 0.62, py - R * 0.48);
+  // 바늘
+  const na = -Math.PI / 2 + frac * span;
+  ctx.strokeStyle = '#ff8080'; ctx.lineWidth = mobile ? 2.6 : 3.4; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + Math.cos(na) * R * 0.88, py + Math.sin(na) * R * 0.88); ctx.stroke();
+  ctx.beginPath(); ctx.arc(px, py, R * 0.12, 0, 6.283); ctx.fillStyle = '#fff'; ctx.fill();
+  pill('검류계', gx, gy + R + (mobile ? 12 : 15), { size: mobile ? 9 : 11, color: '#e6f1e4', anchor: 'center' });
+}
+function drawBulb(bx, by, r, bright, mobile){
+  const b = clamp(bright, 0, 1);
+  if (b > 0.02){
+    const gl = ctx.createRadialGradient(bx, by, r * 0.2, bx, by, r * 3.0);
+    gl.addColorStop(0, 'rgba(255,225,120,' + (0.55 * b).toFixed(2) + ')');
+    gl.addColorStop(1, 'rgba(255,225,120,0)');
+    ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(bx, by, r * 3.0, 0, 6.283); ctx.fill();
+  }
+  ctx.beginPath(); ctx.arc(bx, by, r, 0, 6.283);
+  ctx.fillStyle = b > 0.02 ? 'rgba(255,236,170,' + (0.28 + 0.6 * b).toFixed(2) + ')' : 'rgba(214,232,220,.14)'; ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,.65)'; ctx.lineWidth = 1.8; ctx.stroke();
+  ctx.strokeStyle = b > 0.02 ? '#ffb347' : 'rgba(214,232,220,.5)'; ctx.lineWidth = 1.6; ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(bx - r * 0.35, by + r * 0.45); ctx.lineTo(bx - r * 0.3, by - r * 0.15); ctx.lineTo(bx - r * 0.1, by + r * 0.1);
+  ctx.lineTo(bx + r * 0.1, by - r * 0.15); ctx.lineTo(bx + r * 0.3, by + r * 0.1); ctx.lineTo(bx + r * 0.35, by + r * 0.45);
+  ctx.stroke();
+  roundRect(bx - r * 0.42, by + r * 0.86, r * 0.84, r * 0.42, 3); ctx.fillStyle = '#9aa8a0'; ctx.fill();
+  pill(b > 0.03 ? '전구 ' + Math.round(b * 100) + '%' : '전구 꺼짐', bx, by + r * 2.0, { size: mobile ? 8.5 : 11, color: '#ffe9a8', anchor: 'center' });
+}
+function drawCoil(p, tm){
+  const mobile = mobileLayout;
+  const st = coilState(p);
+  const cx = W * 0.33;
+  const cy = mobile ? H * 0.62 : H * 0.60;
+  const coilRx = mobile ? 36 : 54, coilRy = mobile ? 9 : 12, coilH = mobile ? 44 : 54;
+  const magW = mobile ? 28 : 40, magH = mobile ? 76 : 104;
+  const travel = mobile ? Math.min(116, cy - 76) : Math.min(130, cy - 96);
+  const magCy = cy - st.y * travel;
+  const gx = mobile ? W * 0.75 : W * 0.71;
+  const Rg = mobile ? 34 : 50;
+  const gy = mobile ? H * 0.28 : H * 0.36;
+  const bx = gx, by = mobile ? H * 0.80 : H * 0.78;
+  const br = mobile ? 17 : 23;
+  const bright = clamp(Math.abs(st.V) / VMAX_C, 0, 1);
+  const vSign = st.V > 0.15 ? 1 : (st.V < -0.15 ? -1 : 0);
+
+  // 자석의 자속선 (자석 → 코일)
+  const g = st.g;
+  const magBottom = magCy + magH / 2;
+  if (g > 0.02 && magBottom < cy + coilH + 6){
+    const alpha = 0.10 + 0.62 * g;
+    const cols = ['rgba(255,140,140,', 'rgba(255,140,140,', 'rgba(255,140,140,'];
+    const xs = [cx - magW * 0.55, cx, cx + magW * 0.55];
+    for (let k = 0; k < 3; k++){
+      const x = xs[k];
+      const yEnd = cy + coilH + (k === 1 ? 16 : 8);
+      ctx.strokeStyle = cols[k] + alpha.toFixed(2) + ')';
+      ctx.lineWidth = k === 1 ? 2.2 : 1.6; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(x, magBottom + 2); ctx.lineTo(x, yEnd); ctx.stroke();
+      const dirY = state.pole === 'N' ? 1 : -1;  // N극 아래 → 자속이 아래로
+      for (const u of [0.55, 0.9]){
+        const yy = lerp(magBottom + 4, yEnd, u);
+        drawHead(x, yy, dirY > 0 ? Math.PI / 2 : -Math.PI / 2, mobile ? 5 : 7, 'rgba(255,150,150,' + Math.min(0.9, alpha + 0.2).toFixed(2) + ')');
+      }
+    }
+  }
+
+  // 코일 루프
+  const nT = mobile ? 6 : 8;
+  const ys = [];
+  for (let i = 0; i < nT; i++) ys.push(lerp(cy - coilH, cy + coilH, i / (nT - 1)));
+  for (const y0 of ys){
+    ctx.strokeStyle = '#8b5226'; ctx.lineWidth = mobile ? 2.6 : 3.4; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.ellipse(cx, y0, coilRx, coilRy, 0, Math.PI, Math.PI * 2); ctx.stroke();
+  }
+  const curCol = vSign > 0 ? '#b7f34d' : (vSign < 0 ? '#ff9f6b' : '#9fb3a8');
+  for (let i = 0; i < nT; i++){
+    const y0 = ys[i];
+    ctx.strokeStyle = '#f2b877'; ctx.lineWidth = mobile ? 3.4 : 4.6;
+    ctx.beginPath(); ctx.ellipse(cx, y0, coilRx, coilRy, 0, 0, Math.PI); ctx.stroke();
+    if (vSign !== 0){
+      const nd = 2;
+      for (let j = 0; j < nd; j++){
+        const u = mod(tm * 0.45 + j / nd + i * 0.21);
+        const t = vSign > 0 ? lerp(Math.PI, 0, u) : lerp(0, Math.PI, u);
+        const x = cx + coilRx * Math.cos(t), y = y0 + coilRy * Math.sin(t);
+        ctx.beginPath(); ctx.arc(x, y, mobile ? 2.2 : 2.9, 0, 6.283); ctx.fillStyle = curCol; ctx.fill();
+      }
+      drawHead(cx, y0 + coilRy, vSign > 0 ? 0 : Math.PI, mobile ? 5 : 7, curCol);
+    }
+  }
+
+  // 막대자석
+  drawBarMagnet(cx, magCy, magW, magH, state.pole);
+
+  // 속도 화살표 / 정지 표시
+  const ph = st.phase;
+  if (ph === 'app'){
+    drawArrow(cx - magW / 2 - (mobile ? 10 : 15), magCy - magH * 0.30, cx - magW / 2 - (mobile ? 10 : 15), magCy - magH * 0.30 + (mobile ? 20 : 28), '#ffd75e', 3.4, 10);
+    if (!mobile) pill('접근 ↓', cx - magW / 2 - 22, magCy - magH * 0.30 + 14, { size: 10.5, color: '#ffe9a8', anchor: 'right' });
+  } else if (ph === 'rec'){
+    drawArrow(cx - magW / 2 - (mobile ? 10 : 15), magCy - magH * 0.30 + (mobile ? 20 : 28), cx - magW / 2 - (mobile ? 10 : 15), magCy - magH * 0.30, '#ffd75e', 3.4, 10);
+    if (!mobile) pill('멀어짐 ↑', cx - magW / 2 - 22, magCy - magH * 0.30 + 14, { size: 10.5, color: '#ffe9a8', anchor: 'right' });
+  } else {
+    pill('정지', cx, magCy - magH / 2 - (mobile ? 12 : 15), { size: mobile ? 9 : 11, color: '#ffe9a8', anchor: 'center' });
+  }
+
+  // 유도 자기장 표시
+  const iy = cy + coilH + coilRy + (mobile ? 22 : 30);
+  if (vSign > 0) pill('유도 자기장 ↑ 위쪽 (반시계)', cx, iy, { size: mobile ? 9 : 11.5, color: '#d8f7b0', anchor: 'center' });
+  else if (vSign < 0) pill('유도 자기장 ↓ 아래쪽 (시계)', cx, iy, { size: mobile ? 9 : 11.5, color: '#ffc09c', anchor: 'center' });
+  else pill('유도 자기장 — (자속 변화 0)', cx, iy, { size: mobile ? 9 : 11.5, color: 'rgba(214,232,220,.7)', anchor: 'center' });
+
+  // 검류계 + 전구
+  drawGalvo(gx, gy, Rg, st.V, VMAX_C, mobile);
+  // 연결선
+  ctx.strokeStyle = 'rgba(214,232,220,.4)'; ctx.lineWidth = 2; ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(cx + coilRx + 4, cy); ctx.quadraticCurveTo(gx - Rg - 8, cy, gx - Rg, gy + Rg * 0.3);
+  ctx.stroke();
+  drawBulb(bx, by, br, bright, mobile);
+  ctx.beginPath();
+  ctx.moveTo(gx, gy + Rg + (mobile ? 22 : 28)); ctx.lineTo(bx, by - br - 4); ctx.stroke();
+
+  if (mobile){
+    pill('코일 N = ' + N_COIL + '회', cx, cy + coilH + coilRy + (mobile ? 40 : 50) + 14, { size: 8.5, color: 'rgba(214,232,220,.75)', anchor: 'center' });
+  }
+}
+
+/* ===================== 모드 2: 패러데이 법칙과 발전기 ===================== */
+function drawPoleBlock(x0, y0, w, h, letter){
+  const isN = letter === 'N';
+  const g = ctx.createLinearGradient(x0, y0, x0, y0 + h);
+  if (isN){ g.addColorStop(0, '#ff8c8c'); g.addColorStop(1, '#b83a3a'); }
+  else { g.addColorStop(0, '#6fb8ff'); g.addColorStop(1, '#2a63ab'); }
+  roundRect(x0, y0, w, h, 6); ctx.fillStyle = g; ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 1.8; ctx.stroke();
+  ctx.font = '900 ' + Math.round(w * 0.8) + 'px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#fff'; ctx.fillText(letter, x0 + w / 2, y0 + h / 2 + 1);
+}
+function drawFaradayGraph(fs, p){
+  const mobile = mobileLayout;
+  const area = mobile ? { x0: 8, y0: H * 0.51, x1: W - 8, y1: H - 8 } : { x0: W * 0.52 + 2, y0: 44, x1: W - 12, y1: H - 16 };
+  roundRect(area.x0, area.y0, area.x1 - area.x0, area.y1 - area.y0, 12);
+  ctx.fillStyle = 'rgba(6,24,17,.44)'; ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,.14)'; ctx.lineWidth = 1.2; ctx.stroke();
+  const padL = mobile ? 30 : 40, padR = mobile ? 10 : 14, padT = mobile ? 24 : 28, padB = mobile ? 17 : 20;
+  const gx0 = area.x0 + padL, gx1 = area.x1 - padR, gy0 = area.y0 + padT, gy1 = area.y1 - padB;
+  const X = d => gx0 + d / 360 * (gx1 - gx0);
+  const Y = v => (gy0 + gy1) / 2 - v / VMAX_F * (gy1 - gy0) / 2;
+  const fsX = mobile ? 8 : 10;
+  ctx.textBaseline = 'middle';
+  ctx.font = '800 ' + fsX + 'px ' + FONT;
+  for (const d of [0, 90, 180, 270, 360]){
+    ctx.strokeStyle = 'rgba(255,255,255,.07)'; ctx.lineWidth = 1; ctx.setLineDash([3, 4]);
+    ctx.beginPath(); ctx.moveTo(X(d), gy0); ctx.lineTo(X(d), gy1); ctx.stroke(); ctx.setLineDash([]);
+    if (!mobile || d % 180 === 0){ ctx.fillStyle = 'rgba(214,232,220,.65)'; ctx.textAlign = 'center'; ctx.fillText(d + '°', X(d), gy1 + 9); }
+  }
+  for (const v of [-40, -20, 20, 40]){
+    ctx.strokeStyle = 'rgba(255,255,255,.07)'; ctx.lineWidth = 1; ctx.setLineDash([3, 4]);
+    ctx.beginPath(); ctx.moveTo(gx0, Y(v)); ctx.lineTo(gx1, Y(v)); ctx.stroke(); ctx.setLineDash([]);
+    if (v === 40 || v === -40){ ctx.fillStyle = 'rgba(214,232,220,.65)'; ctx.textAlign = 'right'; ctx.fillText((v > 0 ? '+' : '−') + Math.abs(v), gx0 - 4, Y(v)); }
+  }
+  ctx.strokeStyle = 'rgba(230,244,232,.5)'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(gx0, Y(0)); ctx.lineTo(gx1, Y(0)); ctx.moveTo(gx0, gy0); ctx.lineTo(gx0, gy1); ctx.stroke();
+
+  const V0 = fs.V0;
+  // 전체 사인파 (예측, 점선)
+  ctx.save();
+  ctx.beginPath(); ctx.rect(gx0, gy0 - 1, gx1 - gx0, gy1 - gy0 + 2); ctx.clip();
+  ctx.beginPath();
+  for (let i = 0; i <= 180; i++){
+    const d = i * 2, th = d * Math.PI / 180;
+    const px = X(d), py = Y(V0 * Math.sin(th));
+    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  }
+  ctx.strokeStyle = 'rgba(183,243,77,.30)'; ctx.lineWidth = mobile ? 1.6 : 2; ctx.setLineDash([4, 4]); ctx.stroke(); ctx.setLineDash([]);
+  // 자속 곡선 (cos, sky) : ±28 V 위치에 매핑
+  ctx.beginPath();
+  for (let i = 0; i <= 180; i++){
+    const d = i * 2, th = d * Math.PI / 180;
+    const px = X(d), py = Y(28 * Math.cos(th));
+    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  }
+  ctx.strokeStyle = 'rgba(124,214,255,.55)'; ctx.lineWidth = mobile ? 1.4 : 1.8; ctx.setLineDash([2, 4]); ctx.stroke(); ctx.setLineDash([]);
+  // 지나온 기전력 곡선 (굵게)
+  const curDeg = fs.deg;
+  ctx.beginPath();
+  const steps = Math.max(2, Math.round(curDeg));
+  for (let i = 0; i <= steps; i++){
+    const d = curDeg * i / steps, th = d * Math.PI / 180;
+    const px = X(d), py = Y(V0 * Math.sin(th));
+    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  }
+  ctx.strokeStyle = '#b7f34d'; ctx.lineWidth = mobile ? 2.4 : 3.2; ctx.lineJoin = 'round'; ctx.stroke();
+  ctx.restore();
+
+  // 현재 점
+  const mx = X(curDeg), my = Y(clamp(fs.V, -VMAX_F, VMAX_F));
+  ctx.strokeStyle = 'rgba(255,255,255,.28)'; ctx.lineWidth = 1.2; ctx.setLineDash([3, 3]);
+  ctx.beginPath(); ctx.moveTo(mx, gy0); ctx.lineTo(mx, gy1); ctx.stroke(); ctx.setLineDash([]);
+  const glow = ctx.createRadialGradient(mx, my, 1, mx, my, mobile ? 10 : 14);
+  glow.addColorStop(0, 'rgba(255,215,94,.65)'); glow.addColorStop(1, 'rgba(255,215,94,0)');
+  ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(mx, my, mobile ? 10 : 14, 0, 6.283); ctx.fill();
+  ctx.beginPath(); ctx.arc(mx, my, mobile ? 3.8 : 5, 0, 6.283); ctx.fillStyle = '#ffd75e'; ctx.fill();
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.6; ctx.stroke();
+
+  // 라벨
+  ctx.font = '900 ' + (mobile ? 9.5 : 12) + 'px ' + FONT; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#d8f7b0'; ctx.fillText('V–θ 그래프 (한 주기 교류)', area.x0 + 8, area.y0 + (mobile ? 11 : 13));
+  ctx.font = '800 ' + fsX + 'px ' + FONT;
+  ctx.fillStyle = '#bfe8ff'; ctx.textAlign = 'right'; ctx.fillText('Φ 곡선', area.x1 - 8, area.y0 + (mobile ? 24 : 28));
+  ctx.fillStyle = '#b7f34d'; ctx.fillText('V₀ = ' + V0.toFixed(1) + ' V', area.x1 - 8, area.y0 + (mobile ? 36 : 44));
+}
+
+function drawFaraday(p, tm){
+  const mobile = mobileLayout;
+  const fs = faradayState(p);
+  const th = fs.theta;
+  const regX0 = 10, regX1 = mobile ? W - 8 : W * 0.52 - 6;
+  const gcx = (regX0 + regX1) / 2;
+  const gcy = mobile ? H * 0.235 : H * 0.42;
+  const bw = mobile ? 18 : 28, bh = mobile ? 62 : 100;
+  const wHalf = mobile ? 34 : 52, hHalf = mobile ? 34 : 50;
+  const depthX = 0.5, depthY = 0.22;
+  const vt = clamp(fs.V / VMAX_F, -1, 1);
+
+  // 자석 극 블록
+  drawPoleBlock(regX0, gcy - bh / 2, bw, bh, 'N');
+  drawPoleBlock(regX1 - bw, gcy - bh / 2, bw, bh, 'S');
+
+  // 자기장선 (왼쪽 N → 오른쪽 S)
+  const fx0 = regX0 + bw + 2, fx1 = regX1 - bw - 2;
+  for (let k = -1; k <= 1; k++){
+    const y = gcy + k * bh * 0.30;
+    ctx.strokeStyle = 'rgba(255,215,94,.5)'; ctx.lineWidth = 1.8; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(fx0, y); ctx.lineTo(fx1, y); ctx.stroke();
+    drawHead(fx0 + (fx1 - fx0) * 0.22, y, 0, mobile ? 5 : 7, 'rgba(255,215,94,.7)');
+    drawHead(fx0 + (fx1 - fx0) * 0.78, y, 0, mobile ? 5 : 7, 'rgba(255,215,94,.7)');
+  }
+  pill('자기장 B →', gcx, gcy - bh / 2 - (mobile ? 10 : 14), { size: mobile ? 8.5 : 11, color: '#ffe9a8', anchor: 'center' });
+
+  // 회전축
+  ctx.strokeStyle = 'rgba(255,255,255,.3)'; ctx.lineWidth = 1.5; ctx.setLineDash([4, 4]);
+  ctx.beginPath(); ctx.moveTo(gcx, gcy - hHalf - (mobile ? 16 : 24)); ctx.lineTo(gcx, gcy + hHalf + (mobile ? 20 : 26)); ctx.stroke(); ctx.setLineDash([]);
+
+  // 코일 (의사 3D 투영)
+  const P = (ux, uy, uz) => [gcx + ux + depthX * uz, gcy - uy + depthY * uz];
+  const ux = Math.sin(th), uz = Math.cos(th);
+  const pt = (s1, s2) => P(s1 * wHalf * ux, s2 * hHalf, s1 * wHalf * uz);
+  const c1 = pt(1, 1), c2 = pt(-1, 1), c3 = pt(-1, -1), c4 = pt(1, -1);
+  ctx.beginPath(); ctx.moveTo(c1[0], c1[1]); ctx.lineTo(c2[0], c2[1]); ctx.lineTo(c3[0], c3[1]); ctx.lineTo(c4[0], c4[1]); ctx.closePath();
+  ctx.fillStyle = 'rgba(255,215,94,.12)'; ctx.fill();
+  ctx.strokeStyle = '#a8642d'; ctx.lineWidth = mobile ? 5 : 6.5; ctx.lineJoin = 'round'; ctx.stroke();
+  ctx.strokeStyle = '#f2b877'; ctx.lineWidth = mobile ? 3 : 4; ctx.stroke();
+
+  // 유도 전류 화살표
+  if (Math.abs(fs.V) > 0.2){
+    const dir = fs.V > 0 ? 1 : -1;
+    const col = dir > 0 ? '#b7f34d' : '#ff9f6b';
+    const verts = [c1, c2, c3, c4];
+    for (let i = 0; i < 4; i++){
+      const a = verts[i], b = verts[(i + 1) % 4];
+      const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
+      const ang = Math.atan2(b[1] - a[1], b[0] - a[0]) + (dir > 0 ? 0 : Math.PI);
+      drawHead(mx, my, ang, mobile ? 6 : 9, col);
+    }
+  }
+
+  // 회전 방향 표시 (θ 진행 방향: 화면에서 위쪽에서 오른쪽으로)
+  const arcR = hHalf + (mobile ? 18 : 26);
+  ctx.strokeStyle = 'rgba(255,215,94,.5)'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(gcx, gcy, arcR, -Math.PI * 0.85, -Math.PI * 0.62); ctx.stroke();
+  drawHead(gcx + Math.cos(-Math.PI * 0.62) * arcR, gcy + Math.sin(-Math.PI * 0.62) * arcR, -Math.PI * 0.62 + Math.PI / 2, mobile ? 6 : 8, 'rgba(255,215,94,.8)');
+
+  pill('θ = ' + fs.deg.toFixed(0) + '°', regX1 - bw - (mobile ? 4 : 8), gcy + bh / 2 + (mobile ? 12 : 16), { size: mobile ? 8.5 : 11, color: '#e6f1e4', anchor: 'right' });
+  pill('N = ' + fs.N + '회 · ' + fs.f + '회/s', regX0 + bw + (mobile ? 4 : 8), gcy + bh / 2 + (mobile ? 12 : 16), { size: mobile ? 8.5 : 11, color: '#ffe9a8', anchor: 'left' });
+
+  // 작은 전구
+  const brx = regX1 - (mobile ? 26 : 46), bry = gcy + hHalf + (mobile ? 34 : 66);
+  const bright = clamp(Math.abs(fs.V) / VMAX_F, 0, 1);
+  ctx.strokeStyle = 'rgba(214,232,220,.38)'; ctx.lineWidth = 2; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(c3[0], c3[1]); ctx.quadraticCurveTo(c3[0] - 6, bry, brx - 12, bry); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(c4[0], c4[1]); ctx.quadraticCurveTo(c4[0] + 6, bry + 6, brx + 12, bry + 4); ctx.stroke();
+  drawBulb(brx, bry, mobile ? 13 : 17, bright, mobile);
+
+
+  drawFaradayGraph(fs, p);
+}
+
+/* ===================== 렌더 ===================== */
+let lastAnimT = 0;
+function renderScene(tm){
+  if (!W || !H) return;
+  ctx.clearRect(0, 0, W, H);
+  drawBg();
+  mobileLayout = W < 560;
+  const dta = clamp(tm - lastAnimT, 0, 0.05);
+  lastAnimT = tm;
+  const p = state.t / 1000;
+  if (state.mode === 'coil') drawCoil(p, tm);
+  else drawFaraday(p, tm);
+}
+let lastNow = 0, animT = 0;
+function frame(now){
+  if (!lastNow) lastNow = now;
+  let dt = (now - lastNow) / 1000; lastNow = now;
+  dt = Math.min(dt, 0.05);
+  if (state.playing){
+    animT += dt * state.speed;
+    state.t += dt * RATE * state.speed;
+    if (state.t >= 1000){ state.t = 1000; state.playing = false; }
+    tickUI(false);
+  }
+  renderScene(animT);
+  requestAnimationFrame(frame);
+}
+
+/* ===================== 판서 ===================== */
+function renderBoard(key){
+  const b = BOARDS[key];
+  conceptList.innerHTML = b.concept.map(c => '<li>' + c + '</li>').join('');
+  const m = b.mis;
+  misconception.innerHTML = '<span class="ox ' + (m.ox ? 'o' : 'x') + '">' + (m.ox ? 'O' : 'X') + '</span>' +
+    '<span class="mis-q">' + m.text + '</span><span class="mis-ex">— ' + m.explain + '</span>';
+}
+
+/* ===================== 틱·UI ===================== */
+let tickList = [];
+function buildTicks(){
+  let ticks;
+  if (state.mode === 'coil'){
+    ticks = [{ t: 0, label: '접근 시작' }, { t: 225, label: '접근 중' }, { t: 515, label: '코일 속 정지' }, { t: 790, label: '멀어짐' }];
+  } else {
+    ticks = [{ t: 0, label: '0°' }, { t: 250, label: '90°' }, { t: 500, label: '180°' }, { t: 750, label: '270°' }, { t: 1000, label: '360°' }];
+  }
+  tickList = ticks;
+  stageTicks.innerHTML = ticks.map(tk =>
+    '<button class="tick" type="button" data-t="' + tk.t + '" style="flex:1 1 0">' + tk.label + '</button>'
+  ).join('');
+}
+let lastKey = '', lastInfo = '', lastBadge = '', lastBadgeCls = '';
+function tickUI(force){
+  const key = state.mode + '|' + state.pole + '|' + state.mspd + '|' + state.turns + '|' + state.rot;
+  if (force || key !== lastKey){
+    lastKey = key;
+    const isCoil = state.mode === 'coil';
+    panelCoil.hidden = !isCoil; panelFaraday.hidden = isCoil;
+    poleOpts.hidden = !isCoil; mSpdOpts.hidden = !isCoil; turnsOpts.hidden = isCoil; rotOpts.hidden = isCoil;
+    sliderLabel.textContent = isCoil ? '실험 진행 (접근 → 정지 → 멀어짐)' : '코일 회전 각도 (한 주기 0° ~ 360°)';
+    buildTicks();
+    renderBoard(isCoil ? 'coil' : 'faraday');
+    lastInfo = ''; lastBadge = ''; lastBadgeCls = '';
+  }
+  const p = state.t / 1000;
+
+  if (state.mode === 'coil'){
+    const st = coilState(p);
+    const V = st.V;
+    const absV = Math.abs(V);
+    cValue.textContent = (absV < 0.05 ? '|V| = 0.0 V' : (V > 0 ? 'V = +' : 'V = −') + absV.toFixed(1) + ' V');
+    cValue.style.color = absV < 0.05 ? '' : (V > 0 ? 'var(--lime)' : 'var(--orange)');
+    const dirWord = state.pole === 'N' ? '아래쪽' : '위쪽';
+    cSub.textContent = 'Φ ' + (st.phiMag * 1000).toFixed(2) + ' mWb · ' + dirWord;
+    const pct = clamp(absV / VMAX_C, 0, 1) * 100;
+    cFill.style.width = pct.toFixed(1) + '%';
+    cMarker.style.left = pct.toFixed(1) + '%';
+    cMid.textContent = absV.toFixed(1) + ' V';
+    // 자속 / 변화율 바
+    fillPhi.style.width = clamp(st.phiMag / PHI_MAX, 0, 1) * 100 + '%';
+    valPhi.textContent = (st.phiMag * 1000).toFixed(2) + ' mWb';
+    const rateAbs = Math.abs(st.dphidt);
+    fillDphi.style.width = clamp(rateAbs / 0.18, 0, 1) * 100 + '%';
+    const sign = st.dphidt > 0.0005 ? '+' : (st.dphidt < -0.0005 ? '−' : '');
+    valDphi.textContent = sign + (rateAbs * 1000).toFixed(1) + ' mWb/s';
+    valDphi.classList.toggle('pos', st.dphidt > 0.0005);
+    valDphi.classList.toggle('neg', st.dphidt < -0.0005);
+    // 렌츠 표
+    const s = state.pole === 'N' ? 1 : -1;
+    const inc = st.dphidt * s > 0.0005;      // 자석 자신의 자속 세기가 커지는 중?
+    const dec = st.dphidt * s < -0.0005;
+    lentzCells.forEach(td => {
+      const tr = td.parentElement;
+      const isRow = tr.dataset.pole === state.pole;
+      const col = td.dataset.col;
+      const active = isRow && ((col === 'app' && st.phase === 'app') || (col === 'rec' && st.phase === 'rec'));
+      td.classList.toggle('cur', active);
+    });
+    let fieldTxt, note;
+    if (absV < 0.15){
+      fieldTxt = '—';
+      valField.className = '';
+      note = st.phase === 'stop'
+        ? '자석이 코일 속에 정지 → 자속 변화율 0 → 유도 전류가 흐르지 않아요!'
+        : '자석이 멀리 있어 자속 변화가 거의 없어요.';
+    } else {
+      const up = V > 0;
+      fieldTxt = up ? '↑ 위쪽 (위에서 반시계)' : '↓ 아래쪽 (위에서 시계)';
+      valField.className = up ? 'lime' : 'orange';
+      note = (state.pole === 'N' ? 'N극' : 'S극') + ' 아래 자석 ' + (st.phase === 'app' ? '접근' : '멀어짐')
+        + ' → ' + dirWord + ' 자속 ' + ((st.phase === 'app') ? '증가' : '감소')
+        + ' → 유도 자기장 ' + (up ? '위쪽 ↑ (반시계)' : '아래쪽 ↓ (시계)') + ' → 검류계 ' + (V > 0 ? '오른쪽' : '왼쪽') + '!';
+    }
+    cNote.textContent = note;
+    valField.textContent = fieldTxt;
+    const info = '|V| ' + absV.toFixed(1) + ' V · Φ ' + (st.phiMag * 1000).toFixed(2) + ' mWb';
+    if (info !== lastInfo){ lastInfo = info; stageInfo.textContent = info; }
+    const badge = st.phase === 'app' ? '① 자석 접근 →' : (st.phase === 'stop' ? '② 코일 속 정지' : '③ 자석 멀어짐 ↑');
+    const cls = 'stage-badge' + (st.phase === 'stop' ? ' warn' : '');
+    if (badge !== lastBadge || cls !== lastBadgeCls){ lastBadge = badge; lastBadgeCls = cls; stageBadge.textContent = badge; stageBadge.className = cls; }
+    condBadge.textContent = (state.pole === 'N' ? 'N극 아래' : 'S극 아래') + ' · ' + ({ slow: '느림', normal: '보통', fast: '빠름' }[state.mspd]) + ' 속력 · N = ' + N_COIL + '회';
+    summaryTag.textContent = BOARDS.coil.tag + ' · ' + (state.pole === 'N' ? 'N극 아래' : 'S극 아래');
+  } else {
+    const fs = faradayState(p);
+    const V = fs.V;
+    fValue.textContent = 'V = ' + (V >= 0 ? '+' : '−') + Math.abs(V).toFixed(1) + ' V';
+    fValue.style.color = Math.abs(V) < 0.05 ? '' : (V > 0 ? 'var(--lime)' : 'var(--orange)');
+    fSub.textContent = 'θ = ' + fs.deg.toFixed(0) + '° · N = ' + fs.N + '회';
+    const pct = clamp(Math.abs(V) / VMAX_F, 0, 1) * 100;
+    fFill.style.width = pct.toFixed(1) + '%';
+    fMarker.style.left = pct.toFixed(1) + '%';
+    fMid.textContent = V.toFixed(1) + ' V';
+    const deg = ((fs.deg % 360) + 360) % 360;
+    const nearMax = Math.abs(Math.sin(fs.theta)) > 0.94;
+    const nearZero = Math.abs(Math.sin(fs.theta)) < 0.10;
+    let note;
+    if (nearZero) note = '코일 면이 자기장에 수직 → 자속 최대, 변화율 0 → 기전력 0!';
+    else if (nearMax) note = '코일 면이 자기장과 나란 → 자속 0, 변화율 최대 → 기전력 최대!';
+    else note = '자속이 ' + (Math.cos(fs.theta) > 0 ? '줄어드는' : '늘어나는') + ' 중 → 기전력 ' + (V >= 0 ? '+' : '−') + Math.abs(V).toFixed(1) + ' V (사인파).';
+    fNote.textContent = note;
+    kvPhi.textContent = (fs.Phi >= 0 ? '+' : '−') + Math.abs(fs.Phi).toFixed(4) + ' Wb';
+    kvRate.textContent = (fs.dPhidt >= 0 ? '+' : '−') + Math.abs(fs.dPhidt).toFixed(3) + ' Wb/s';
+    kvV.textContent = (V >= 0 ? '+' : '−') + Math.abs(V).toFixed(1) + ' V';
+    kvV.className = V >= 0 ? 'lime' : 'orange';
+    kvN.textContent = fs.N + '회';
+    kvRot.textContent = fs.f + '회/s';
+    kvV0.textContent = fs.V0.toFixed(1) + ' V';
+    const info = 'V ' + (V >= 0 ? '+' : '−') + Math.abs(V).toFixed(1) + ' V · θ ' + deg.toFixed(0) + '°';
+    if (info !== lastInfo){ lastInfo = info; stageInfo.textContent = info; }
+    const badge = nearMax ? '기전력 최대 (θ = ' + Math.round(deg) + '°)' : (nearZero ? '기전력 0 (자속 최대)' : '교류 발전 중 · θ = ' + deg.toFixed(0) + '°');
+    const cls = 'stage-badge' + (nearMax ? '' : (nearZero ? ' warn' : ''));
+    if (badge !== lastBadge || cls !== lastBadgeCls){ lastBadge = badge; lastBadgeCls = cls; stageBadge.textContent = badge; stageBadge.className = cls; }
+    condBadge.textContent = '교류 발전기 · N = ' + fs.N + '회 · ' + fs.f + '회/s';
+    summaryTag.textContent = BOARDS.faraday.tag + ' · N = ' + fs.N + '회 · ' + fs.f + '회/s';
+  }
+
+  timeSlider.style.setProperty('--pct', (state.t / 10).toFixed(1) + '%');
+  timeSlider.value = Math.round(state.t);
+  let act = 0;
+  for (let i = 0; i < tickList.length; i++){ if (state.t >= tickList[i].t - 1) act = i; }
+  const tickEls = stageTicks.children;
+  for (let i = 0; i < tickEls.length; i++) tickEls[i].classList.toggle('active', i === act);
+
+  playBtn.textContent = state.playing ? '⏸ 멈춤' : '▶ 재생';
+  playBtn.classList.toggle('playing', state.playing);
+  speedBtns.forEach(b => {
+    const on = +b.dataset.speed === state.speed;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+}
+
+/* ===================== 이벤트 ===================== */
+function syncOpts(){
+  modeBtns.forEach(b => { const on = b.dataset.mode === state.mode; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+  poleBtns.forEach(b => { const on = b.dataset.pole === state.pole; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+  mSpdBtns.forEach(b => { const on = b.dataset.mspd === state.mspd; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+  turnsBtns.forEach(b => { const on = +b.dataset.turns === state.turns; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+  rotBtns.forEach(b => { const on = b.dataset.rot === state.rot; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+}
+function setMode(mode){
+  if (state.mode === mode) return;
+  state.mode = mode; state.t = 0; state.playing = true;
+  syncOpts(); tickUI(true);
+}
+function setPole(pole){ if (state.pole === pole) return; state.pole = pole; syncOpts(); tickUI(true); }
+function setMspd(m){ if (state.mspd === m) return; state.mspd = m; syncOpts(); tickUI(true); }
+function setTurns(n){ n = +n; if (state.turns === n) return; state.turns = n; syncOpts(); tickUI(true); }
+function setRot(r){ r = String(r); if (state.rot === r) return; state.rot = r; syncOpts(); tickUI(true); }
+function togglePlay(){
+  if (!state.playing && state.t >= 999.5) state.t = 0;
+  state.playing = !state.playing;
+  tickUI(false);
+}
+function seek(t){
+  state.t = clamp(t, 0, 1000);
+  tickUI(true);
+}
+playBtn.addEventListener('click', togglePlay);
+speedBtns.forEach(b => b.addEventListener('click', () => { state.speed = +b.dataset.speed; tickUI(false); }));
+timeSlider.addEventListener('input', () => { state.playing = false; seek(+timeSlider.value); });
+resetBtn.addEventListener('click', () => { state.t = 0; state.playing = true; tickUI(true); });
+modeBtns.forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+poleBtns.forEach(b => b.addEventListener('click', () => setPole(b.dataset.pole)));
+mSpdBtns.forEach(b => b.addEventListener('click', () => setMspd(b.dataset.mspd)));
+turnsBtns.forEach(b => b.addEventListener('click', () => setTurns(b.dataset.turns)));
+rotBtns.forEach(b => b.addEventListener('click', () => setRot(b.dataset.rot)));
+stageTicks.addEventListener('click', e => {
+  const b = e.target.closest('.tick');
+  if (!b) return;
+  state.playing = false;
+  seek(+b.dataset.t);
+});
+window.addEventListener('keydown', e => {
+  const tag = (e.target && e.target.tagName) || '';
+  if (tag === 'INPUT' || tag === 'BUTTON' || tag === 'TEXTAREA') return;
+  if (e.code === 'Space'){ e.preventDefault(); togglePlay(); }
+  else if (e.code === 'ArrowRight'){ e.preventDefault(); state.playing = false; seek(state.t + 15); }
+  else if (e.code === 'ArrowLeft'){ e.preventDefault(); state.playing = false; seek(state.t - 15); }
+});
+window.addEventListener('resize', resize);
+if (window.ResizeObserver){ try { new ResizeObserver(resize).observe(stageWrap); } catch (err) {} }
+
+/* ===================== 초기화 ===================== */
+syncOpts();
+resize();
+tickUI(true);
+requestAnimationFrame(frame);
+
+window.__emiSim = { state, setMode, setPole, setMspd, setTurns, setRot, seek, tickUI, coilState, faradayState, fluxDown, dFluxDownDt, emfCoil };
+})();
+
+</script>
+</body>
+</html>

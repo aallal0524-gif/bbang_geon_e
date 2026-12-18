@@ -1,0 +1,1311 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#143828">
+<title>전류의 자기 작용</title>
+<style>
+
+:root{
+  --chalk1:#143828; --chalk2:#1b4733; --chalk3:#0f2e21;
+  --ink:#f0f7ea; --ink-dim:#c2d6c6;
+  --lime:#b7f34d; --yellow:#ffd75e; --sky:#7cd6ff; --orange:#ff9f6b; --pink:#ff86b0; --violet:#c8a2ff;
+  --line:rgba(255,255,255,.16);
+  --card:rgba(6,24,17,.42);
+  --font:"Jua","Pretendard","Noto Sans CJK KR","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+}
+*{box-sizing:border-box;}
+[hidden]{display:none !important;}
+html,body{margin:0;padding:0;}
+html{-webkit-text-size-adjust:100%;}
+body{
+  min-height:100vh; min-height:100dvh;
+  color:var(--ink); font-family:var(--font);
+  -webkit-font-smoothing:antialiased; overflow-x:hidden;
+  background:
+    radial-gradient(1100px 700px at 15% -10%, #22593f 0%, rgba(34,89,63,0) 60%),
+    radial-gradient(900px 600px at 100% 100%, #1d5239 0%, rgba(29,82,57,0) 55%),
+    linear-gradient(160deg,#143828 0%, #1b4733 48%, #143828 100%);
+}
+body::before{
+  content:""; position:fixed; inset:0; pointer-events:none; opacity:.05; mix-blend-mode:overlay; z-index:0;
+  background-image:radial-gradient(rgba(255,255,255,.9) .6px, transparent .7px), radial-gradient(rgba(255,255,255,.6) .5px, transparent .6px);
+  background-size:7px 7px, 11px 11px; background-position:0 0, 3px 4px;
+}
+#app{
+  position:relative; z-index:1; max-width:1680px; margin:0 auto;
+  padding:10px 16px calc(12px + env(safe-area-inset-bottom));
+  display:flex; flex-direction:column; gap:8px;
+}
+@media (min-width:1024px) and (min-height:600px){ #app{height:100vh; height:100dvh;} }
+
+/* ---------- top bar ---------- */
+.topbar{display:flex; flex-direction:column; gap:7px; flex:0 0 auto;}
+.title-row{display:flex; flex-direction:column; gap:1px; position:relative;}
+.crumb-row{display:flex; align-items:center; gap:7px; flex-wrap:wrap; min-width:0;}
+.back-link{
+  display:inline-flex; align-items:center; gap:3px; width:max-content;
+  font-size:11px; font-weight:700; color:var(--ink-dim); text-decoration:none;
+  padding:1px 7px 1px 5px; border-radius:99px; border:1px solid var(--line);
+  background:rgba(6,24,17,.32); line-height:1.3;
+  -webkit-tap-highlight-color:transparent; transition:color .15s, border-color .15s, background .15s;
+}
+.back-link:hover{color:var(--lime); border-color:rgba(183,243,77,.5); background:rgba(183,243,77,.10);}
+.back-link:focus-visible{outline:2px solid var(--lime); outline-offset:2px;}
+.kicker{font-size:12px; color:var(--lime); font-weight:700; letter-spacing:.02em;}
+h1{margin:0; font-size:clamp(19px,2vw,26px); line-height:1.15; font-weight:800; letter-spacing:-.01em; text-shadow:0 1px 0 rgba(0,0,0,.28);}
+.controls{display:flex; flex-wrap:wrap; align-items:center; gap:8px;}
+.btn,.speed,.mode-btn,.opt-btn,.tick{
+  font-family:inherit; color:var(--ink); cursor:pointer; -webkit-tap-highlight-color:transparent;
+  background:rgba(255,255,255,.07); border:1.5px solid rgba(255,255,255,.20);
+  border-radius:11px; font-weight:800;
+  transition:background .15s, transform .05s, border-color .15s, color .15s;
+}
+.btn:active,.speed:active,.mode-btn:active,.opt-btn:active,.tick:active{transform:translateY(1px) scale(.985);}
+.btn:focus-visible,.speed:focus-visible,.mode-btn:focus-visible,.opt-btn:focus-visible,.tick:focus-visible,#timeSlider:focus-visible{outline:2px solid var(--lime); outline-offset:2px;}
+.btn{min-height:40px; padding:0 14px; font-size:14.5px; white-space:nowrap;}
+#playBtn{min-width:98px; background:rgba(183,243,77,.16); border-color:rgba(183,243,77,.65); color:var(--lime); font-size:15px;}
+#playBtn.playing{background:rgba(183,243,77,.26);}
+.speed-group{display:inline-flex; gap:4px;}
+.speed{min-height:40px; min-width:46px; padding:0 8px; font-size:13.5px;}
+.speed.active{background:var(--lime); color:#13351f; border-color:var(--lime); box-shadow:0 0 0 3px rgba(183,243,77,.16);}
+.time-box{
+  flex:1 1 320px; min-width:0; display:flex; flex-direction:column; gap:1px;
+  padding:4px 12px 4px; border-radius:13px; background:rgba(6,24,17,.36); border:1.5px solid var(--line);
+}
+.time-head{display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:0 10px; min-width:0;}
+.time-head label{font-size:11.5px; color:var(--ink-dim); white-space:nowrap; font-weight:700;}
+#stageInfo{font-size:13px; font-weight:800; color:var(--lime); min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1 1 auto; text-align:right;}
+input[type=range]#timeSlider{-webkit-appearance:none; appearance:none; width:100%; height:24px; background:transparent; margin:0; cursor:pointer; --pct:0%;}
+#timeSlider::-webkit-slider-runnable-track{height:6px; border-radius:99px; background:linear-gradient(90deg, var(--lime) 0 var(--pct), rgba(255,255,255,.20) var(--pct) 100%);}
+#timeSlider::-webkit-slider-thumb{-webkit-appearance:none; width:20px; height:20px; margin-top:-7px; border-radius:50%; background:var(--lime); border:3px solid #123623; box-shadow:0 0 0 2px rgba(183,243,77,.55), 0 2px 6px rgba(0,0,0,.4);}
+#timeSlider::-moz-range-track{height:6px; border-radius:99px; background:rgba(255,255,255,.20);}
+#timeSlider::-moz-range-progress{height:6px; border-radius:99px; background:var(--lime);}
+#timeSlider::-moz-range-thumb{width:16px; height:16px; border-radius:50%; background:var(--lime); border:3px solid #123623;}
+.stage-ticks{display:flex; gap:3px; width:100%;}
+.tick{flex:1 1 0; min-width:0; height:22px; padding:0 3px; border-radius:7px; border:1px solid transparent; background:transparent; font-size:11px; font-weight:700; color:var(--ink-dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.tick:hover{background:rgba(255,255,255,.07);}
+.tick.active{background:rgba(183,243,77,.18); color:var(--lime); border-color:rgba(183,243,77,.45);}
+.filter-row{display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px;}
+.seg{display:flex; gap:4px; padding:3px; border-radius:13px; background:rgba(6,24,17,.38); border:1.5px solid var(--line); min-width:0;}
+.mode-btn{min-height:36px; padding:0 14px; font-size:13.5px; border-radius:9px; border:1.5px solid transparent; background:transparent; white-space:nowrap;}
+.mode-btn.active{background:var(--lime); color:#13351f; border-color:var(--lime); box-shadow:0 0 0 3px rgba(183,243,77,.16);}
+.opt-btn{min-height:34px; padding:0 11px; font-size:12.5px; border-radius:9px; border:1.5px solid transparent; background:transparent; color:var(--ink-dim); white-space:nowrap; display:inline-flex; align-items:center; gap:4px; justify-content:center;}
+.opt-btn .sub{font-size:.84em; font-weight:700; opacity:.82;}
+.opt-btn.active{background:rgba(183,243,77,.16); border-color:rgba(183,243,77,.55); color:var(--lime);}
+.opt-btn.active .sub{opacity:.95;}
+#stateOpts .opt-btn.active{background:var(--yellow); color:#3a2a00; border-color:var(--yellow);}
+
+/* ---------- main ---------- */
+.main{flex:1 1 auto; min-height:300px; display:grid; grid-template-columns:minmax(0,1fr) 310px; gap:10px; align-items:stretch;}
+.stage-wrap{
+  position:relative; min-width:0; border-radius:18px; overflow:hidden;
+  border:1.5px solid rgba(255,255,255,.13); background:#153b2b;
+  box-shadow:inset 0 0 44px rgba(0,0,0,.35), 0 6px 20px rgba(0,0,0,.18);
+}
+.stage-wrap canvas{position:absolute; inset:0; width:100%; height:100%; display:block;}
+.stage-overlay{position:absolute; top:9px; left:9px; display:flex; flex-wrap:wrap; gap:5px; pointer-events:none; max-width:calc(100% - 18px); z-index:2;}
+.cond-badge,.stage-badge{padding:4px 10px; border-radius:99px; font-size:12.5px; font-weight:800; white-space:nowrap; border:1px solid; backdrop-filter:blur(3px);}
+.cond-badge{background:rgba(6,24,17,.68); color:#eaf6ff; border-color:rgba(255,255,255,.22);}
+.stage-badge{background:rgba(183,243,77,.20); color:var(--lime); border-color:rgba(183,243,77,.55);}
+.stage-badge.off{background:rgba(255,159,107,.18); color:var(--orange); border-color:rgba(255,159,107,.55);}
+.stage-badge.warn{background:rgba(255,215,94,.18); color:var(--yellow); border-color:rgba(255,215,94,.55);}
+
+.panel{display:flex; flex-direction:column; gap:4px; min-width:0; overflow-y:auto; padding-right:2px; scrollbar-width:thin; scrollbar-color:rgba(183,243,77,.45) transparent;}
+.panel::-webkit-scrollbar{width:5px;}
+.panel::-webkit-scrollbar-thumb{background:rgba(183,243,77,.42); border-radius:99px;}
+.panel::-webkit-scrollbar-track{background:transparent;}
+.card{background:var(--card); border:1.5px solid var(--line); border-radius:14px; padding:6px 10px; flex:0 0 auto; min-width:0;}
+.card-title{font-size:12px; font-weight:800; color:var(--lime); letter-spacing:.02em; margin-bottom:4px; display:flex; align-items:center; gap:6px;}
+.card-title .legend-inline{margin-left:auto; font-size:10.5px; font-weight:700; color:var(--ink-dim); letter-spacing:0; white-space:nowrap;}
+.card-title::before{content:""; width:7px; height:7px; border-radius:50%; background:var(--lime); box-shadow:0 0 8px rgba(183,243,77,.8); flex:0 0 auto;}
+.big-row{display:flex; align-items:baseline; justify-content:space-between; gap:8px;}
+.big-value{font-size:22px; font-weight:800; color:#fff; letter-spacing:-.01em; line-height:1.12;}
+.big-sub{font-size:11px; color:var(--ink-dim); font-weight:700; white-space:nowrap; text-align:right;}
+.gauge{position:relative; height:11px; border-radius:99px; background:rgba(255,255,255,.12); margin:6px 0 2px;}
+.gauge-fill{height:100%; border-radius:99px; background:linear-gradient(90deg,#7cd6ff,#b7f34d 60%,#ffd75e); width:0%; transition:width .12s linear;}
+.gauge-marker{position:absolute; top:50%; left:0%; width:16px; height:16px; margin:-8px 0 0 -8px; border-radius:50%; background:#fff; border:3px solid #123623; box-shadow:0 0 0 2px rgba(255,255,255,.75), 0 0 10px rgba(255,255,255,.55); transition:left .12s linear;}
+.scale-row{display:flex; justify-content:space-between; align-items:baseline; font-size:10.5px; color:var(--ink-dim); font-weight:700;}
+.scale-row .mid{color:var(--lime); font-size:11.5px;}
+.note{font-size:11.5px; color:#e6f1e4; margin-top:4px; line-height:1.32; min-height:1.32em; word-break:keep-all;}
+
+/* octet rows */
+.octet-row{display:flex; align-items:center; gap:7px; padding:2px 6px; border-radius:9px; background:rgba(255,255,255,.045); border:1px solid transparent; margin-bottom:3px;}
+.octet-row:last-child{margin-bottom:0;}
+.octet-row.done{background:rgba(183,243,77,.10); border-color:rgba(183,243,77,.28);}
+.octet-row.working{background:rgba(255,215,94,.10); border-color:rgba(255,215,94,.30);}
+.atom-chip{flex:0 0 auto; min-width:34px; height:24px; padding:0 6px; border-radius:8px; display:inline-flex; align-items:center; justify-content:center; font-size:13px; font-weight:900; color:#0e2418; background:var(--c,#b7f34d);}
+.octet-main{display:flex; flex-direction:column; min-width:0; flex:1 1 auto; line-height:1.2;}
+.octet-cfg{font-size:12.5px; font-weight:800; color:#fff; white-space:nowrap;}
+.octet-cfg .arr{color:var(--ink-dim); margin:0 2px; font-weight:700;}
+.octet-lbl{font-size:10.5px; color:var(--ink-dim); font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.octet-badge{flex:0 0 auto; font-size:10.5px; font-weight:800; padding:2px 7px; border-radius:99px; white-space:nowrap; border:1px solid;}
+.octet-badge.ok{color:#13351f; background:var(--lime); border-color:var(--lime);}
+.octet-badge.wait{color:var(--ink-dim); background:rgba(255,255,255,.07); border-color:rgba(255,255,255,.2);}
+.octet-badge.mid{color:#3a2a00; background:var(--yellow); border-color:var(--yellow);}
+
+/* summary kv */
+.kv{display:flex; align-items:baseline; justify-content:space-between; gap:8px; font-size:12px; padding:1.5px 0; border-bottom:1px dashed rgba(255,255,255,.10);}
+.kv:last-of-type{border-bottom:0;}
+.kv span{color:var(--ink-dim); font-weight:700; white-space:nowrap;}
+.kv b{color:#fff; font-weight:800; text-align:right; word-break:keep-all;}
+.kv b.lime{color:var(--lime);}
+
+/* carrier rows (mode 2) */
+.carrier{display:flex; align-items:center; gap:7px; padding:4px 8px; border-radius:9px; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.10); margin-bottom:4px; font-size:12px; line-height:1.22;}
+.carrier:last-child{margin-bottom:0;}
+.carrier.on{background:rgba(183,243,77,.10); border-color:rgba(183,243,77,.30);}
+.carrier .dot{flex:0 0 auto; width:22px; height:22px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-size:10.5px; font-weight:900; color:#0e2418; background:var(--c);}
+.carrier .ctxt{min-width:0; flex:1 1 auto;}
+.carrier .cname{font-weight:800; color:#f4faf0; display:block;}
+.carrier .cstat{font-size:11px; color:var(--ink-dim); font-weight:700; display:block;}
+.carrier .cbadge{flex:0 0 auto; font-size:10.5px; font-weight:800; padding:2px 7px; border-radius:99px; white-space:nowrap;}
+.carrier .cbadge.yes{background:var(--lime); color:#13351f;}
+.carrier .cbadge.no{background:rgba(255,159,107,.20); color:var(--orange); border:1px solid rgba(255,159,107,.55);}
+.carrier .cbadge.neu{background:rgba(255,215,94,.16); color:var(--yellow); border:1px solid rgba(255,215,94,.5);}
+
+/* conductivity table */
+.cond-table{width:100%; border-collapse:separate; border-spacing:3px; font-size:12px; text-align:center;}
+.cond-table th{font-weight:800; color:var(--ink-dim); font-size:11px; padding:1px 2px; white-space:nowrap;}
+.cond-table tbody th{text-align:left; color:#eaf4ff;}
+.cond-table td{padding:2px 2px; border-radius:8px; background:rgba(255,255,255,.05); font-weight:900; font-size:13px; color:rgba(240,247,234,.55); border:1px solid transparent;}
+.cond-table td.yes{color:var(--lime);}
+.cond-table td.no{color:rgba(255,159,107,.78);}
+.cond-table td.cur{background:rgba(183,243,77,.18); border-color:rgba(183,243,77,.62); color:#fff; box-shadow:0 0 0 2px rgba(183,243,77,.12);}
+.cond-legend{display:flex; justify-content:flex-end; gap:8px; font-size:10.5px; color:var(--ink-dim); margin-top:2px; font-weight:700;}
+
+/* ---------- board ---------- */
+.board{flex:0 0 auto; background:rgba(6,24,17,.42); border:1.5px solid var(--line); border-radius:16px; padding:6px 12px 7px; word-break:keep-all;}
+.board-head{display:flex; flex-wrap:wrap; align-items:center; gap:5px 10px; margin-bottom:4px;}
+.board-label{font-size:12px; font-weight:800; color:var(--lime); letter-spacing:.02em;}
+.board-tag{font-size:12px; font-weight:800; color:#13351f; background:var(--lime); padding:2px 10px; border-radius:99px;}
+#conceptList{margin:0; padding-left:20px; display:flex; flex-direction:column; gap:2px;}
+#conceptList li{font-size:clamp(12px,1.02vw,14.2px); line-height:1.36; color:#edf5e9;}
+#conceptList li::marker{color:var(--lime);}
+.mis-row{display:flex; flex-wrap:wrap; align-items:center; gap:3px 8px; margin-top:4px; padding-top:4px; border-top:1px dashed rgba(255,255,255,.16); font-size:clamp(11.5px,0.94vw,13.2px); line-height:1.36;}
+.ox{flex:0 0 auto; width:24px; height:24px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-weight:900; font-size:15px; border:2px solid;}
+.ox.o{color:#13351f; background:var(--lime); border-color:var(--lime);}
+.ox.x{color:#3a1206; background:#ff8a5c; border-color:#ff8a5c;}
+.mis-q{font-weight:800; color:#fff;}
+.mis-ex{color:var(--ink-dim);}
+
+/* ---------- responsive ---------- */
+@media (max-width:980px){
+  .main{grid-template-columns:minmax(0,1fr); min-height:0;}
+  .stage-wrap{height:clamp(300px,46vh,420px);}
+  .panel{overflow:visible; display:grid; grid-template-columns:minmax(0,1fr); gap:8px;}
+}
+@media (max-width:980px) and (min-width:640px){
+  .panel{grid-template-columns:minmax(0,1fr) minmax(0,1fr);}
+}
+@media (pointer:coarse){
+  .btn{min-height:44px;} .speed{min-height:44px; min-width:50px;}
+  .mode-btn{min-height:44px;} .opt-btn{min-height:44px;}
+  .tick{height:44px; font-size:11.5px;}
+  input[type=range]#timeSlider{height:44px;}
+  #timeSlider::-webkit-slider-thumb{width:26px; height:26px; margin-top:-10px;}
+}
+@media (max-width:600px){
+  #app{padding:8px 10px calc(14px + env(safe-area-inset-bottom)); gap:7px;}
+  .controls{gap:6px;}
+  .time-box{flex-basis:100%; order:5; padding:4px 10px 5px;}
+  #playBtn{flex:1 1 auto; min-width:88px; padding:0 8px; font-size:14px;}
+  .speed{min-width:42px; padding:0 4px; font-size:13px;}
+  #resetBtn{padding:0 10px; font-size:13.5px;}
+  #stageInfo{flex:1 1 auto; text-align:right; white-space:normal; font-size:12.5px;}
+  .filter-row{gap:6px;}
+  .seg{width:100%;}
+  .mode-seg .mode-btn{flex:1 1 0; padding:0 6px; font-size:12.5px;}
+  .opt-seg{display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:4px;}
+  .opt-seg .opt-btn{width:100%; padding:0 4px; font-size:12px; flex-direction:column; gap:0; line-height:1.12;}
+  #bondOpts.opt-seg{grid-template-columns:repeat(3, minmax(0,1fr));}
+  #condOpts.opt-seg{grid-template-columns:1fr 1fr;}
+  #stateOpts.opt-seg{grid-template-columns:repeat(3, minmax(0,1fr));}
+  .cond-badge,.stage-badge{font-size:11px; padding:3px 8px;}
+  .tick{font-size:10px; padding:0 1px;}
+  .card{padding:9px 10px;}
+  .board{padding:9px 11px 10px;}
+  .big-value{font-size:21px;}
+  .back-link{font-size:11px;}
+}
+
+
+/* ---------- magnetic-field-current extras ---------- */
+#panelShape, #panelBr{display:flex; flex-direction:column; gap:4px; min-width:0;}
+.r-row{display:grid; grid-template-columns:44px minmax(0,1fr) 54px; align-items:center; gap:6px; margin-top:6px; padding-top:5px; border-top:1px dashed rgba(255,255,255,.14);}
+.r-row label{font-size:11px; font-weight:800; color:var(--ink-dim); white-space:nowrap;}
+.r-row span{font-size:11.5px; font-weight:800; color:var(--lime); text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap;}
+input[type=range]#rSlider{-webkit-appearance:none; appearance:none; width:100%; height:22px; background:transparent; margin:0; cursor:pointer; --pct:33%;}
+#rSlider::-webkit-slider-runnable-track{height:6px; border-radius:99px; background:linear-gradient(90deg, var(--sky) 0 var(--pct), rgba(255,255,255,.20) var(--pct) 100%);}
+#rSlider::-webkit-slider-thumb{-webkit-appearance:none; width:18px; height:18px; margin-top:-6px; border-radius:50%; background:var(--sky); border:3px solid #123623; box-shadow:0 0 0 2px rgba(124,214,255,.5), 0 2px 6px rgba(0,0,0,.4);}
+#rSlider::-moz-range-track{height:6px; border-radius:99px; background:rgba(255,255,255,.20);}
+#rSlider::-moz-range-thumb{width:14px; height:14px; border-radius:50%; background:var(--sky); border:3px solid #123623;}
+.carrier .cbadge.ok{background:var(--lime); color:#13351f;}
+.carrier .cbadge.off{background:rgba(255,159,107,.20); color:var(--orange); border:1px solid rgba(255,159,107,.55);}
+@media (pointer:coarse){
+  input[type=range]#rSlider{height:44px;}
+  #rSlider::-webkit-slider-thumb{width:26px; height:26px; margin-top:-10px;}
+}
+@media (max-width:600px){
+  #shapeOpts.opt-seg{grid-template-columns:repeat(3,minmax(0,1fr));}
+  #dirOpts.opt-seg{grid-template-columns:repeat(2,minmax(0,1fr));}
+  #earthOpts.opt-seg{grid-template-columns:repeat(2,minmax(0,1fr));}
+  .mode-seg .mode-btn{white-space:normal; line-height:1.15; padding:4px 5px; font-size:12px;}
+  .carrier{padding:3px 7px;}
+  .carrier .cstat{font-size:10.5px;}
+}
+
+/* compact shape panel so it fits the 720px desktop viewport */
+#panelShape{gap:3px;}
+#panelShape .card{padding:5px 10px;}
+#panelShape .card-title{margin-bottom:2px;}
+#panelShape .note{margin-top:2px;}
+#panelShape .carrier{padding:3px 8px; margin-bottom:3px; line-height:1.16;}
+#panelShape .carrier .cstat{font-size:10.5px;}
+#panelShape .gauge{margin:4px 0 1px;}
+
+/* give gauge marker room above the scale row */
+.gauge{margin:6px 0 5px;}
+
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <div class="title-row">
+      <div class="crumb-row">
+        <a class="back-link" href="index.html">← 목록으로</a>
+        <span class="kicker">움직이는 그림 · 물리학 · Ⅱ. 전기와 자기</span>
+      </div>
+      <h1>전류의 자기 작용</h1>
+    </div>
+    <div class="controls">
+      <button id="playBtn" class="btn" type="button" aria-label="재생 또는 멈춤">⏸ 멈춤</button>
+      <div class="speed-group" role="group" aria-label="배속">
+        <button class="speed" type="button" data-speed="0.5" aria-pressed="false">0.5×</button>
+        <button class="speed active" type="button" data-speed="1" aria-pressed="true">1×</button>
+        <button class="speed" type="button" data-speed="2" aria-pressed="false">2×</button>
+      </div>
+      <div class="time-box">
+        <div class="time-head">
+          <label id="sliderLabel" for="timeSlider">전류 세기</label>
+          <span id="stageInfo">…</span>
+        </div>
+        <input type="range" id="timeSlider" min="0" max="1000" step="1" value="0" aria-label="전류 세기 슬라이더">
+        <div id="stageTicks" class="stage-ticks"></div>
+      </div>
+      <button id="resetBtn" class="btn" type="button">↺ 처음부터</button>
+    </div>
+    <div class="filter-row">
+      <div class="seg mode-seg" role="group" aria-label="탐구 모드">
+        <button class="mode-btn active" type="button" data-mode="shape" aria-pressed="true">① 도선 모양별 자기장</button>
+        <button class="mode-btn" type="button" data-mode="br" aria-pressed="false">② 전류 세기와 거리 (B ∝ I/r)</button>
+      </div>
+      <div class="seg opt-seg" id="shapeOpts" role="group" aria-label="도선 모양 선택">
+        <button class="opt-btn active" type="button" data-shape="straight" aria-pressed="true">직선 도선</button>
+        <button class="opt-btn" type="button" data-shape="loop" aria-pressed="false">원형 도선</button>
+        <button class="opt-btn" type="button" data-shape="solenoid" aria-pressed="false">솔레노이드 <span class="sub">전자석</span></button>
+      </div>
+      <div class="seg opt-seg" id="dirOpts" role="group" aria-label="전류 방향">
+        <button class="opt-btn active" type="button" data-dir="1" aria-pressed="true">정방향</button>
+        <button class="opt-btn" type="button" data-dir="-1" aria-pressed="false">반전</button>
+      </div>
+      <div class="seg opt-seg" id="earthOpts" role="group" aria-label="지구 자기장" hidden>
+        <button class="opt-btn" type="button" data-earth="off" aria-pressed="false">지구 자기장 무시</button>
+        <button class="opt-btn active" type="button" data-earth="on" aria-pressed="true">지구 자기장 포함</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main">
+    <section class="stage-wrap" id="stageWrap" aria-label="전류의 자기 작용 시뮬레이션">
+      <canvas id="stage"></canvas>
+      <div class="stage-overlay">
+        <span class="cond-badge" id="condBadge">직선 도선 · B = μ0I/2πr</span>
+        <span class="stage-badge" id="stageBadge">정방향 전류 · 5.0 A</span>
+      </div>
+    </section>
+
+    <aside class="panel" aria-label="실시간 관찰 지표">
+      <div id="panelShape">
+        <div class="card">
+          <div class="card-title">실시간 자기장 세기</div>
+          <div class="big-row">
+            <div class="big-value" id="sValue">B = 50.0 μT</div>
+            <span class="big-sub" id="sSub">I = 5.0 A</span>
+          </div>
+          <div class="gauge"><div class="gauge-fill" id="sFill"></div><div class="gauge-marker" id="sMarker"></div></div>
+          <div class="scale-row"><span>0</span><span class="mid" id="sMid">50.0 μT</span><span id="sScaleR">100 μT</span></div>
+          <div class="note" id="sNote"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">도선 모양별 자기장</div>
+          <div class="carrier" data-shape="straight">
+            <span class="dot" style="--c:#7cd6ff">직</span>
+            <span class="ctxt"><span class="cname">직선 도선</span><span class="cstat">도선 둘레의 동심원 · B = μ0I/2πr</span></span>
+            <span class="cbadge ok">동심원</span>
+          </div>
+          <div class="carrier" data-shape="loop">
+            <span class="dot" style="--c:#ffd75e">원</span>
+            <span class="ctxt"><span class="cname">원형 도선</span><span class="cstat">중심에서 도선면에 수직 · B = μ0I/2R</span></span>
+            <span class="cbadge ok">수직</span>
+          </div>
+          <div class="carrier" data-shape="solenoid">
+            <span class="dot" style="--c:#ff9f6b">솔</span>
+            <span class="ctxt"><span class="cname">솔레노이드(전자석)</span><span class="cstat">내부 균일한 자기장 · B = μ0nI</span></span>
+            <span class="cbadge ok">균일</span>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">오른나사 법칙 <span class="legend-inline">오른손으로 확인</span></div>
+          <div class="kv"><span>엄지손가락</span><b class="lime">전류 방향</b></div>
+          <div class="kv"><span>네 손가락</span><b>자기장 방향 (동심원)</b></div>
+          <div class="note" id="sRuleNote">전류 방향을 반전하면 자기장 방향도 반대가 돼요!</div>
+        </div>
+      </div>
+
+      <div id="panelBr" hidden>
+        <div class="card">
+          <div class="card-title">자기장 세기 B</div>
+          <div class="big-row">
+            <div class="big-value" id="bValue">B = 40.0 μT</div>
+            <span class="big-sub" id="bSub">I 4.0 A · r 2.0 cm</span>
+          </div>
+          <div class="gauge"><div class="gauge-fill" id="bFill"></div><div class="gauge-marker" id="bMarker"></div></div>
+          <div class="scale-row"><span>0</span><span class="mid" id="bMid">40.0 μT</span><span>400 μT</span></div>
+          <div class="r-row">
+            <label for="rSlider">거리 r</label>
+            <input type="range" id="rSlider" min="5" max="50" step="1" value="20" aria-label="도선과 나침반 사이 거리">
+            <span id="rVal">2.0 cm</span>
+          </div>
+          <div class="note" id="bNote"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">나침반 바늘 편향각 θ</div>
+          <div class="big-row">
+            <div class="big-value" id="tValue">θ = 52°</div>
+            <span class="big-sub" id="tSub">tan θ = B / B지구(30 μT)</span>
+          </div>
+          <div class="gauge"><div class="gauge-fill" id="tFill"></div><div class="gauge-marker" id="tMarker"></div></div>
+          <div class="scale-row"><span>0° (북)</span><span class="mid" id="tMid">52°</span><span>90° (동)</span></div>
+          <div class="note" id="tNote"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">비례 · 반비례 관계</div>
+          <div class="kv"><span>B ∝ I</span><b>전류 2배 → B 2배</b></div>
+          <div class="kv"><span>B ∝ 1/r</span><b>거리 2배 → B 1/2배</b></div>
+          <div class="kv"><span>공식</span><b class="lime">B = μ0 I / 2πr</b></div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="board" aria-live="polite">
+    <div class="board-head">
+      <span class="board-label">오늘의 판서</span>
+      <span class="board-tag" id="summaryTag">직선 도선 · 정방향 전류</span>
+    </div>
+    <ul id="conceptList"></ul>
+    <div class="mis-row" id="misconception"></div>
+  </footer>
+</div>
+
+<script>
+(function(){
+'use strict';
+
+/* ===================== utils ===================== */
+const $ = s => document.querySelector(s);
+const clamp = (v,a,b) => Math.min(b, Math.max(a, v));
+const lerp = (a,b,t) => a + (b-a)*t;
+const mod = v => ((v % 1) + 1) % 1;
+const FONT = '"Jua","Pretendard","Noto Sans CJK KR","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif';
+const RATE = 140;
+const MU0 = 4 * Math.PI * 1e-7;
+const B_EARTH = 30; // μT, 지구 자기장의 수평 성분(교과서 근사값)
+
+/* ===================== 물리 ===================== */
+const SHAPE_INFO = {
+  straight: {
+    name: '직선 도선', formula: 'B = μ0I/2πr', badge: '직선 도선 · B = μ0I/2πr',
+    maxT: 2e-7 * 10 / 0.02,              // r = 2 cm 기준
+    B: I => 2e-7 * I / 0.02,
+    fmtT: t => (t * 1e6).toFixed(1) + ' μT',
+    scaleR: '100 μT'
+  },
+  loop: {
+    name: '원형 도선', formula: 'B = μ0I/2R', badge: '원형 도선 · B = μ0I/2R',
+    maxT: MU0 * 10 / (2 * 0.05),          // R = 5 cm 기준
+    B: I => MU0 * I / (2 * 0.05),
+    fmtT: t => (t * 1e6).toFixed(1) + ' μT',
+    scaleR: '126 μT'
+  },
+  solenoid: {
+    name: '솔레노이드', formula: 'B = μ0nI', badge: '솔레노이드 · B = μ0nI (n = 1000회/m)',
+    maxT: MU0 * 1000 * 10,
+    B: I => MU0 * 1000 * I,
+    fmtT: t => (t * 1e3).toFixed(2) + ' mT',
+    scaleR: '12.6 mT'
+  }
+};
+function curI(){ return state.t / 1000 * 10; }
+function brB(){ return 20 * curI() / (state.r / 10); }   // μT : B = μ0I/2πr
+function brTheta(){
+  const B = brB();
+  if (state.earth === 'off') return B > 0.001 ? 90 : 0;
+  return Math.atan(B / B_EARTH) * 180 / Math.PI;
+}
+function fieldInfo(){
+  const I = curI();
+  if (state.mode === 'br'){
+    const B = brB();
+    return { I, B_uT: B, theta: brTheta() };
+  }
+  return { I, B_T: SHAPE_INFO[state.shape].B(I) };
+}
+
+/* ===================== 판서 ===================== */
+const BOARDS = {
+  straight: {
+    tag: '직선 도선',
+    concept: [
+      '직선 도선 주변의 자기장은 도선을 중심으로 한 동심원 모양이고, 오른나사의 법칙(엄지 = 전류, 네 손가락 = 자기장)으로 방향을 정한다.',
+      '자기장의 세기는 B = μ0I / 2πr 로 전류의 세기에 비례하고 도선까지의 거리에 반비례한다.',
+      '전류의 방향을 반대로 하면 자기장의 방향도 반대(시계 방향 ↔ 반시계 방향)가 된다.'
+    ],
+    mis: { ox: false, text: '“직선 도선에서 멀어져도 자기장의 세기는 일정하다”', explain: 'B ∝ 1/r 이므로 거리가 멀수록 약해진다.' }
+  },
+  loop: {
+    tag: '원형 도선',
+    concept: [
+      '원형 도선 중심에서의 자기장은 도선면에 수직이고, 오른손 네 손가락을 전류 방향으로 감으면 엄지 방향이 자기장 방향이다.',
+      '중심 자기장의 세기는 B = μ0I / 2R 로 전류에 비례하고 원의 반지름에 반비례한다.',
+      '전류 방향을 반대로 하면 중심 자기장의 방향도 반대로 바뀐다.'
+    ],
+    mis: { ox: false, text: '“원형 도선 중심의 자기장은 도선면과 나란하다”', explain: '중심 자기장은 도선면에 수직이다.' }
+  },
+  solenoid: {
+    tag: '솔레노이드(전자석)',
+    concept: [
+      '솔레노이드 내부의 자기장은 축 방향으로 균일하고, 세기는 B = μ0nI (n = 단위 길이당 감은 수)이다.',
+      '오른손 네 손가락을 전류 방향으로 감으면 엄지가 가리키는 쪽이 N극(내부 자기장 방향)이다.',
+      '전류를 흘려 강한 자기장을 만드는 전자석은 전동기·스피커·MRI 등에 쓰인다.'
+    ],
+    mis: { ox: false, text: '“솔레노이드 내부의 자기장은 바깥쪽이 더 세다”', explain: '솔레노이드 내부의 자기장이 균일하고 외부보다 훨씬 세다.' }
+  },
+  br: {
+    tag: '전류 세기와 거리 (B ∝ I/r)',
+    concept: [
+      '직선 도선에서 자기장의 세기는 B = μ0I / 2πr 로 전류 I에 비례하고 거리 r에 반비례한다.',
+      'B–I 그래프는 원점을 지나는 직선이고, B–r 그래프는 1/r 꼴의 곡선(쌍곡선)이다.',
+      '나침반 바늘은 지구 자기장(북)과 도선 자기장(동)을 합성한 방향을 가리켜 tan θ = B / B지구 로 편향각 θ가 커진다.'
+    ],
+    mis: { ox: false, text: '“도선에 전류가 흐르지 않아도 도선 주변에 자기장이 생긴다”', explain: '전류가 흐를 때만 도선 주위에 자기장이 생긴다.' }
+  }
+};
+
+/* ===================== 상태 ===================== */
+const state = { mode: 'shape', shape: 'straight', dir: 1, earth: 'on', t: 0, playing: true, speed: 1, r: 20 };
+
+/* ===================== DOM ===================== */
+const canvas = $('#stage');
+const ctx = canvas.getContext('2d');
+const stageWrap = $('#stageWrap');
+const playBtn = $('#playBtn');
+const speedBtns = Array.from(document.querySelectorAll('.speed'));
+const timeSlider = $('#timeSlider');
+const sliderLabel = $('#sliderLabel');
+const stageInfo = $('#stageInfo');
+const stageTicks = $('#stageTicks');
+const resetBtn = $('#resetBtn');
+const modeBtns = Array.from(document.querySelectorAll('.mode-btn'));
+const shapeBtns = Array.from(document.querySelectorAll('#shapeOpts .opt-btn'));
+const dirBtns = Array.from(document.querySelectorAll('#dirOpts .opt-btn'));
+const earthBtns = Array.from(document.querySelectorAll('#earthOpts .opt-btn'));
+const shapeOpts = $('#shapeOpts'), dirOpts = $('#dirOpts'), earthOpts = $('#earthOpts');
+const panelShape = $('#panelShape'), panelBr = $('#panelBr');
+const condBadge = $('#condBadge'), stageBadge = $('#stageBadge');
+const sValue = $('#sValue'), sSub = $('#sSub'), sFill = $('#sFill'), sMarker = $('#sMarker'), sMid = $('#sMid'), sScaleR = $('#sScaleR'), sNote = $('#sNote'), sRuleNote = $('#sRuleNote');
+const carrierRows = Array.from(document.querySelectorAll('.carrier'));
+const bValue = $('#bValue'), bSub = $('#bSub'), bFill = $('#bFill'), bMarker = $('#bMarker'), bMid = $('#bMid'), bNote = $('#bNote');
+const rSlider = $('#rSlider'), rVal = $('#rVal');
+const tValue = $('#tValue'), tSub = $('#tSub'), tFill = $('#tFill'), tMarker = $('#tMarker'), tMid = $('#tMid'), tNote = $('#tNote');
+const summaryTag = $('#summaryTag'), conceptList = $('#conceptList'), misconception = $('#misconception');
+let W = 0, H = 0, DPR = 1, mobileLayout = false;
+
+/* ===================== 캔버스 helpers ===================== */
+function resize(){
+  const r = stageWrap.getBoundingClientRect();
+  const w = Math.floor(r.width), h = Math.floor(r.height);
+  if (w < 10 || h < 10) return;
+  W = w; H = h;
+  DPR = Math.min(window.devicePixelRatio || 1, 2.5);
+  canvas.width = Math.floor(W * DPR);
+  canvas.height = Math.floor(H * DPR);
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+}
+function roundRect(x, y, w, h, r){
+  r = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+function drawArrow(x1, y1, x2, y2, color, lw, head){
+  const ang = Math.atan2(y2 - y1, x2 - x1);
+  const len = Math.hypot(x2 - x1, y2 - y1);
+  if (len < 1) return;
+  head = head || Math.max(7, lw * 2.6);
+  const hx = x2 - Math.cos(ang) * head * 0.6, hy = y2 - Math.sin(ang) * head * 0.6;
+  ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = lw; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(hx, hy); ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(x2, y2);
+  ctx.lineTo(x2 - Math.cos(ang - 0.45) * head, y2 - Math.sin(ang - 0.45) * head);
+  ctx.lineTo(x2 - Math.cos(ang + 0.45) * head, y2 - Math.sin(ang + 0.45) * head);
+  ctx.closePath(); ctx.fill();
+}
+function drawHead(x, y, ang, size, color){
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(x + Math.cos(ang) * size * 0.85, y + Math.sin(ang) * size * 0.85);
+  ctx.lineTo(x - Math.cos(ang - 0.5) * size, y - Math.sin(ang - 0.5) * size);
+  ctx.lineTo(x - Math.cos(ang + 0.5) * size, y - Math.sin(ang + 0.5) * size);
+  ctx.closePath(); ctx.fill();
+}
+function pill(text, x, y, opt){
+  opt = opt || {};
+  const fs = opt.size || 12;
+  ctx.font = '800 ' + fs + 'px ' + FONT;
+  const tw = ctx.measureText(text).width;
+  const padX = opt.padX === undefined ? 7 : opt.padX;
+  const h = fs + 9;
+  let bx = x;
+  if (opt.anchor === 'center') bx = x - tw / 2 - padX;
+  else if (opt.anchor === 'right') bx = x - tw - padX * 2;
+  roundRect(bx, y - h / 2, tw + padX * 2, h, h / 2);
+  ctx.fillStyle = opt.bg || 'rgba(7,26,19,.82)'; ctx.fill();
+  if (opt.border){ ctx.strokeStyle = opt.border; ctx.lineWidth = 1.3; ctx.stroke(); }
+  ctx.fillStyle = opt.color || '#edf5e9';
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, bx + padX, y + 0.5);
+  return tw + padX * 2;
+}
+function drawBg(){
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, 'rgba(32,88,63,.55)'); g.addColorStop(1, 'rgba(11,38,27,.65)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = 'rgba(255,255,255,.035)'; ctx.lineWidth = 1;
+  for (let x = 24; x < W; x += 36){ ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+  for (let y = 24; y < H; y += 36){ ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+}
+function drawCompass(cx, cy, r, ang, tip){
+  ctx.beginPath(); ctx.arc(cx, cy, r, 0, 6.283);
+  ctx.fillStyle = 'rgba(7,26,19,.88)'; ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,.42)'; ctx.lineWidth = Math.max(1, r * 0.13); ctx.stroke();
+  const dx = Math.cos(ang), dy = Math.sin(ang);
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = 'rgba(230,242,234,.9)'; ctx.lineWidth = Math.max(1.3, r * 0.2);
+  ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx - dx * r * 0.66, cy - dy * r * 0.66); ctx.stroke();
+  ctx.strokeStyle = tip; ctx.fillStyle = tip; ctx.lineWidth = Math.max(1.5, r * 0.24);
+  ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + dx * r * 0.55, cy + dy * r * 0.55); ctx.stroke();
+  const bx = cx + dx * r * 0.88, by = cy + dy * r * 0.88;
+  ctx.beginPath(); ctx.moveTo(bx, by);
+  ctx.lineTo(bx - dx * r * 0.46 - dy * r * 0.34, by - dy * r * 0.46 + dx * r * 0.34);
+  ctx.lineTo(bx - dx * r * 0.46 + dy * r * 0.34, by - dy * r * 0.46 - dx * r * 0.34);
+  ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.arc(cx, cy, Math.max(1.4, r * 0.15), 0, 6.283); ctx.fillStyle = '#fff'; ctx.fill();
+}
+function copperWire(lw){
+  const g = ctx.createLinearGradient(0, -lw, 0, lw);
+  g.addColorStop(0, '#b06a30'); g.addColorStop(0.5, '#f2b877'); g.addColorStop(1, '#b06a30');
+  return { color: g, lw: lw };
+}
+function strokeEllipsePath(cx, cy, rx, ry, a0, a1){
+  ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, a0 === undefined ? 0 : a0, a1 === undefined ? Math.PI * 2 : a1);
+  ctx.stroke();
+}
+
+/* ===================== 모드 1: 도선 모양별 자기장 ===================== */
+let flipAng = 0;   // 전류 방향 전환 시 나침반 바늘이 천천히 180° 회전하도록 이징
+function drawStraight(I, tm){
+  const mobile = mobileLayout;
+  const cx = mobile ? W * 0.40 : W * 0.40;
+  const cy = mobile ? H * 0.52 : H * 0.54;
+  const Rs = mobile ? [30, 56, 84] : [46, 86, 130];
+  const sq = 0.34;
+  const dir = state.dir;
+  const p = I / 10;
+  const fa = 0.16 + 0.74 * p;
+  const tip = p > 0.015 ? '#ff8080' : '#93a89d';
+
+  // 자기장 동심원 (뒤쪽)
+  for (let k = 0; k < Rs.length; k++){
+    const R = Rs[k];
+    ctx.strokeStyle = 'rgba(124,214,255,' + fa.toFixed(2) + ')';
+    ctx.lineWidth = 1.5 + 2.0 * p;
+    strokeEllipsePath(cx, cy, R, R * sq);
+    if (p > 0.015){
+      for (let a = 0; a < 4; a++){
+        const phi = a * Math.PI / 2 + Math.PI / 4 + k * 0.35;
+        const x = cx + R * Math.cos(phi), y = cy + R * sq * Math.sin(phi);
+        const tx = Math.sin(phi) * dir, ty = -sq * Math.cos(phi) * dir;
+        drawHead(x, y, Math.atan2(ty, tx), (mobile ? 5.5 : 7) + 2.5 * p, 'rgba(124,214,255,' + Math.min(1, fa + 0.2).toFixed(2) + ')');
+      }
+      const nd = mobile ? 4 : 7;
+      for (let j = 0; j < nd; j++){
+        const u = mod(tm * 0.30 * (0.4 + 0.6 * p) + j / nd + k * 0.13);
+        const phi = u * Math.PI * 2 * (-dir);
+        const x = cx + R * Math.cos(phi), y = cy + R * sq * Math.sin(phi);
+        ctx.beginPath(); ctx.arc(x, y, (mobile ? 1.6 : 2.1) + 1.3 * p, 0, 6.283);
+        ctx.fillStyle = 'rgba(200,240,255,' + (0.45 + 0.5 * p).toFixed(2) + ')'; ctx.fill();
+      }
+    }
+  }
+
+  // 도선 (수직)
+  const wy0 = mobile ? 46 : 42, wy1 = H - (mobile ? 14 : 18);
+  ctx.strokeStyle = 'rgba(176,106,48,1)'; ctx.lineWidth = mobile ? 7 : 9; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(cx, wy0); ctx.lineTo(cx, wy1); ctx.stroke();
+  ctx.strokeStyle = 'rgba(242,184,119,1)'; ctx.lineWidth = mobile ? 3 : 4;
+  ctx.beginPath(); ctx.moveTo(cx - 1, wy0); ctx.lineTo(cx - 1, wy1); ctx.stroke();
+  if (p > 0.015){
+    const len = wy1 - wy0;
+    const nDots = mobile ? 4 : 6;
+    for (let j = 0; j < nDots; j++){
+      const u = mod(tm * 0.26 * (0.4 + 0.6 * p) + j / nDots);
+      const y = dir === 1 ? lerp(wy1, wy0, u) : lerp(wy0, wy1, u);
+      ctx.beginPath(); ctx.arc(cx, y, mobile ? 2.8 : 3.6, 0, 6.283);
+      ctx.fillStyle = 'rgba(255,215,94,.96)'; ctx.fill();
+    }
+  }
+  // 전류 방향 화살표 + 라벨
+  const aY0 = mobile ? 74 : 84;
+  drawArrow(cx + (mobile ? 13 : 18), aY0 + 22 * dir, cx + (mobile ? 13 : 18), aY0 - 22 * dir, '#ffd75e', 3.4, 10);
+  pill('전류 ' + (dir === 1 ? '↑' : '↓') + ' ' + I.toFixed(1) + ' A', cx + (mobile ? 24 : 32), aY0, { size: mobile ? 9.5 : 11.5, color: '#ffe9a8', anchor: 'left' });
+
+  // 주변 나침반
+  const comps = [];
+  if (!mobile){
+    comps.push([Rs[0], 65], [Rs[0], 115], [Rs[1], 40], [Rs[1], 140], [Rs[1], 220], [Rs[1], 320]);
+  } else {
+    comps.push([Rs[0], 65], [Rs[0], 115], [Rs[1], 40], [Rs[1], 140], [Rs[1], 220], [Rs[1], 320]);
+  }
+  for (const [R, deg] of comps){
+    const phi = deg * Math.PI / 180;
+    const x = cx + R * Math.cos(phi), y = cy + R * sq * Math.sin(phi);
+    const baseAng = Math.atan2(-sq * Math.cos(phi), Math.sin(phi));
+    drawCompass(x, y, mobile ? 8 : 11.5, baseAng + flipAng, tip);
+  }
+
+  // 위에서 본 모습 인셋
+  const rI = mobile ? 28 : 46;
+  const ix = W - (mobile ? 42 : 66), iy = (mobile ? 58 : 84) + rI * 0.15;
+  ctx.beginPath(); ctx.arc(ix, iy, rI, 0, 6.283);
+  ctx.fillStyle = 'rgba(6,24,17,.62)'; ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,.22)'; ctx.lineWidth = 1.4; ctx.stroke();
+  for (let k = 1; k <= 2; k++){
+    const rr = rI * (0.45 + 0.33 * (k - 1));
+    ctx.strokeStyle = 'rgba(124,214,255,' + fa.toFixed(2) + ')'; ctx.lineWidth = 1.2 + 1.3 * p;
+    ctx.beginPath(); ctx.arc(ix, iy, rr, 0, 6.283); ctx.stroke();
+    if (p > 0.015){
+      for (let a = 0; a < 2; a++){
+        const phi = a * Math.PI + Math.PI * 0.25 * dir + 0.4;
+        const x = ix + rr * Math.cos(phi), y = iy + rr * Math.sin(phi);
+        // 위에서 볼 때: dir=1 → 반시계(CCW)
+        const tx = Math.sin(phi) * dir, ty = -Math.cos(phi) * dir;
+        drawHead(x, y, Math.atan2(ty, tx), mobile ? 5 : 7, 'rgba(124,214,255,.9)');
+      }
+    }
+  }
+  // 중심 기호 ⊙ / ⊗
+  ctx.beginPath(); ctx.arc(ix, iy, rI * 0.2, 0, 6.283);
+  ctx.fillStyle = 'rgba(255,215,94,.95)'; ctx.fill();
+  if (dir === 1){
+    ctx.beginPath(); ctx.arc(ix, iy, rI * 0.09, 0, 6.283); ctx.fillStyle = '#0e2418'; ctx.fill();
+  } else {
+    ctx.strokeStyle = '#0e2418'; ctx.lineWidth = rI * 0.07; ctx.lineCap = 'round';
+    const q = rI * 0.13;
+    ctx.beginPath(); ctx.moveTo(ix - q, iy - q); ctx.lineTo(ix + q, iy + q); ctx.moveTo(ix + q, iy - q); ctx.lineTo(ix - q, iy + q); ctx.stroke();
+  }
+  pill('위에서 본 모습 ' + (dir === 1 ? '⊙ 반시계' : '⊗ 시계'), W - 6, iy - rI - (mobile ? 11 : 13), { size: mobile ? 8.5 : 10.5, color: '#bfe8ff', anchor: 'right', padX: 5 });
+
+  if (p <= 0.015){
+    pill('전류 0 A → 자기장 없음', cx + (mobile ? 0 : 80), mobile ? 40 : 46, { size: mobile ? 9.5 : 11.5, color: 'rgba(214,232,220,.85)', anchor: 'center' });
+  }
+  pill('B = μ0I / 2πr', mobile ? 10 : 14, H - 14, { size: mobile ? 9 : 11, color: '#bfe8ff', anchor: 'left' });
+}
+
+function drawLoop(I, tm){
+  const mobile = mobileLayout;
+  const cx = mobile ? W * 0.5 : W * 0.44;
+  const cy = mobile ? H * 0.60 : H * 0.62;
+  const Rx = mobile ? Math.min(120, W * 0.33) : 150;
+  const Ry = Rx * 0.34;
+  const dir = state.dir;
+  const p = I / 10;
+  const fa = 0.16 + 0.74 * p;
+  const tip = p > 0.015 ? '#ff8080' : '#93a89d';
+  const yTop = cy - Ry - (mobile ? 58 : 86);
+  const yBot = cy + Ry + (mobile ? 34 : 46);
+
+  if (p > 0.015){
+    const angUp = -Math.PI / 2 * dir;
+    // 중심 축 자기장선
+    ctx.strokeStyle = 'rgba(124,214,255,' + fa.toFixed(2) + ')';
+    ctx.lineWidth = 2 + 2.4 * p; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(cx, yBot); ctx.lineTo(cx, yTop + (dir === 1 ? 10 : 0)); ctx.stroke();
+    drawHead(cx, dir === 1 ? yTop + 4 : yBot - 4, angUp, (mobile ? 8 : 11) + 3 * p, 'rgba(124,214,255,' + Math.min(1, fa + 0.2).toFixed(2) + ')');
+    // 좌우 바깥 자기장선
+    const s = dir;
+    for (const side of [-1, 1]){
+      ctx.strokeStyle = 'rgba(124,214,255,' + (fa * 0.85).toFixed(2) + ')';
+      ctx.lineWidth = 1.6 + 2 * p; ctx.lineCap = 'round';
+      const sx = cx + side * 8;
+      const ex = cx + side * 8;
+      const far = Rx * 1.5;
+      ctx.beginPath();
+      if (s === 1){
+        ctx.moveTo(sx, cy + Ry + 34);
+        ctx.quadraticCurveTo(cx + side * far, cy, ex, yTop + 8);
+        ctx.stroke();
+        drawHead(ex, yTop + 12, Math.atan2(yTop - cy, ex - (cx + side * far)), mobile ? 7 : 9, 'rgba(124,214,255,.9)');
+      } else {
+        ctx.moveTo(sx, yTop + 8);
+        ctx.quadraticCurveTo(cx + side * far, cy, ex, cy + Ry + 34);
+        ctx.stroke();
+        drawHead(ex, cy + Ry + 30, Math.atan2(cy + Ry + 34 - cy, ex - (cx + side * far)), mobile ? 7 : 9, 'rgba(124,214,255,.9)');
+      }
+    }
+  }
+
+  // 원형 도선
+  ctx.strokeStyle = '#a8642d'; ctx.lineWidth = mobile ? 7 : 9;
+  strokeEllipsePath(cx, cy, Rx, Ry);
+  ctx.strokeStyle = '#f2b877'; ctx.lineWidth = mobile ? 3 : 4;
+  strokeEllipsePath(cx, cy, Rx, Ry);
+  if (p > 0.015){
+    // 화살촉
+    for (let a = 0; a < 4; a++){
+      const phi = a * Math.PI / 2 + Math.PI / 4;
+      const x = cx + Rx * Math.cos(phi), y = cy + Ry * Math.sin(phi);
+      const tx = Math.sin(phi) * dir, ty = -(Ry / Rx) * Math.cos(phi) * dir;
+      drawHead(x, y, Math.atan2(ty, tx), (mobile ? 7 : 10) + 2 * p, '#ffd75e');
+    }
+    // 전류 점
+    const nd = mobile ? 6 : 10;
+    for (let j = 0; j < nd; j++){
+      const u = mod(tm * 0.22 * (0.4 + 0.6 * p) + j / nd);
+      const phi = u * Math.PI * 2 * (-dir);
+      const x = cx + Rx * Math.cos(phi), y = cy + Ry * Math.sin(phi);
+      ctx.beginPath(); ctx.arc(x, y, mobile ? 2.6 : 3.4, 0, 6.283);
+      ctx.fillStyle = 'rgba(255,215,94,.96)'; ctx.fill();
+    }
+  }
+  // 중심 나침반
+  const nAng = p > 0.015 ? (-Math.PI / 2 + flipAng) : -Math.PI / 2;
+  drawCompass(cx, cy, mobile ? 12 : 17, nAng, tip);
+
+  pill('중심 자기장 ' + (dir === 1 ? '↑' : '↓'), cx, yTop - (mobile ? 10 : 14), { size: mobile ? 9.5 : 12, color: '#bfe8ff', anchor: 'center' });
+  pill('원형 도선 (전류 방향 ' + (dir === 1 ? '반시계' : '시계') + ')', cx, yBot + (mobile ? 20 : 26), { size: mobile ? 9 : 11, color: '#ffe9a8', anchor: 'center' });
+  pill('B = μ0I / 2R', mobile ? 10 : 14, H - 14, { size: mobile ? 9 : 11, color: '#bfe8ff', anchor: 'left' });
+  if (p <= 0.015){
+    pill('전류 0 A → 자기장 없음', cx, cy - (mobile ? 40 : 54), { size: mobile ? 9.5 : 11.5, color: 'rgba(214,232,220,.85)', anchor: 'center' });
+  }
+}
+
+function drawSolenoid(I, tm){
+  const mobile = mobileLayout;
+  const cx = W * 0.5;
+  const cy = mobile ? H * 0.50 : H * 0.52;
+  const L = mobile ? Math.min(225, W * 0.58) : Math.min(410, W * 0.45);
+  const Ry = mobile ? 50 : 74;
+  const rx = mobile ? 9 : 14;
+  const turns = mobile ? 7 : 9;
+  const dir = state.dir;
+  const p = I / 10;
+  const fa = 0.14 + 0.76 * p;
+  const tip = p > 0.015 ? '#ff8080' : '#93a89d';
+  const x0 = cx - L / 2, x1 = cx + L / 2;
+
+  // 코일 실린더 영역
+  roundRect(x0 - rx - 4, cy - Ry - 8, L + rx * 2 + 8, Ry * 2 + 16, 16);
+  ctx.fillStyle = 'rgba(255,255,255,.035)'; ctx.fill();
+
+  // 내부 자기장선 (균일)
+  if (p > 0.015){
+    for (let k = -1; k <= 1; k++){
+      const y = cy + k * Ry * 0.52;
+      const xa = dir === 1 ? x0 + 10 : x1 - 10, xb = dir === 1 ? x1 - 10 : x0 + 10;
+      ctx.strokeStyle = 'rgba(124,214,255,' + fa.toFixed(2) + ')';
+      ctx.lineWidth = 2 + 2.2 * p; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(xa, y); ctx.lineTo(xb, y); ctx.stroke();
+      drawArrow(xa, y, xb, y, 'rgba(124,214,255,' + Math.min(1, fa + 0.2).toFixed(2) + ')', 2 + 2.2 * p, mobile ? 8 : 11);
+    }
+    // 바깥 되돌아오는 선 (위·아래)
+    for (const side of [-1, 1]){
+      ctx.strokeStyle = 'rgba(124,214,255,' + (fa * 0.75).toFixed(2) + ')';
+      ctx.lineWidth = 1.6 + 1.8 * p; ctx.lineCap = 'round';
+      const yOut = cy + side * (Ry + (mobile ? 20 : 28));
+      ctx.beginPath();
+      const startX = dir === 1 ? x0 + 8 : x1 - 8, endX = dir === 1 ? x1 - 8 : x0 + 8;
+      ctx.moveTo(startX, yOut);
+      ctx.quadraticCurveTo(cx, yOut + side * (mobile ? 6 : 10), endX, yOut);
+      ctx.stroke();
+      drawArrow(dir === 1 ? cx + 24 : cx - 24, yOut + side * 3, dir === 1 ? cx - 24 : cx + 24, yOut + side * 3, 'rgba(124,214,255,.85)', 1.8 + 1.8 * p, mobile ? 7 : 9);
+    }
+  }
+
+  // 코일 감김
+  for (let i = 0; i < turns; i++){
+    const xi = lerp(x0 + rx, x1 - rx, turns === 1 ? 0.5 : i / (turns - 1));
+    // 뒤쪽 반 (왼쪽 절반)
+    ctx.strokeStyle = '#8b5226'; ctx.lineWidth = mobile ? 3.4 : 4.6;
+    ctx.beginPath(); ctx.ellipse(xi, cy, rx, Ry, 0, Math.PI / 2, Math.PI * 1.5); ctx.stroke();
+    // 앞쪽 반 (오른쪽 절반)
+    ctx.strokeStyle = '#f2b877'; ctx.lineWidth = mobile ? 4.4 : 5.8;
+    ctx.beginPath(); ctx.ellipse(xi, cy, rx, Ry, 0, -Math.PI / 2, Math.PI / 2); ctx.stroke();
+    if (p > 0.015){
+      // 전류 점 (앞쪽 반을 따라)
+      const u = mod(tm * 0.35 * (0.4 + 0.6 * p) + i * 0.17);
+      let phi;
+      if (dir === 1) phi = lerp(-Math.PI / 2, Math.PI / 2, u);        // dir=1: 앞쪽 아래로
+      else phi = lerp(Math.PI / 2, -Math.PI / 2, u);
+      const x = xi + rx * Math.cos(phi) * 1.15, y = cy + Ry * Math.sin(phi);
+      ctx.beginPath(); ctx.arc(x, y, mobile ? 2.4 : 3.3, 0, 6.283);
+      ctx.fillStyle = 'rgba(255,215,94,.96)'; ctx.fill();
+    }
+  }
+  // 중심 나침반
+  drawCompass(cx, cy, mobile ? 12 : 17, p > 0.015 ? flipAng : 0, tip);
+
+  // N / S 극
+  const nRight = dir === 1;
+  ctx.font = '900 ' + (mobile ? 17 : 23) + 'px ' + FONT; ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
+  ctx.fillStyle = '#ff8c8c'; ctx.fillText('N', nRight ? x1 + (mobile ? 18 : 26) : x0 - (mobile ? 18 : 26), cy);
+  ctx.fillStyle = '#6fb8ff'; ctx.fillText('S', nRight ? x0 - (mobile ? 18 : 26) : x1 + (mobile ? 18 : 26), cy);
+  if (mobile){
+    ctx.font = '800 8px ' + FONT; ctx.fillStyle = '#bfe8ff';
+    ctx.fillText('N극', nRight ? Math.min(W - 12, x1 + 20) : Math.max(12, x0 - 20), cy + (mobile ? 16 : 20));
+  }
+  pill('솔레노이드(전자석)', cx, cy - Ry - (mobile ? 34 : 42), { size: mobile ? 9.5 : 12, color: '#ffe9a8', anchor: 'center' });
+  pill('내부 자기장 ' + (dir === 1 ? '→ 오른쪽 N극' : '← 왼쪽 N극') + ' · 균일', cx, cy + Ry + (mobile ? 40 : 50), { size: mobile ? 8.5 : 11, color: '#bfe8ff', anchor: 'center' });
+  pill('B = μ0nI', mobile ? 10 : 14, H - 14, { size: mobile ? 9 : 11, color: '#bfe8ff', anchor: 'left' });
+  if (p <= 0.015){
+    pill('전류 0 A → 자기장 없음', cx, cy - Ry - (mobile ? 56 : 66), { size: mobile ? 9.5 : 11.5, color: 'rgba(214,232,220,.85)', anchor: 'center' });
+  }
+}
+
+/* ===================== 모드 2: B ∝ I/r ===================== */
+function drawChart(area, cfg){
+  const mobile = mobileLayout;
+  roundRect(area.x0, area.y0, area.x1 - area.x0, area.y1 - area.y0, 10);
+  ctx.fillStyle = 'rgba(6,24,17,.44)'; ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,.14)'; ctx.lineWidth = 1.2; ctx.stroke();
+  const padL = mobile ? 27 : 40, padR = mobile ? 9 : 14, padT = mobile ? 22 : 26, padB = mobile ? 15 : 19;
+  const gx0 = area.x0 + padL, gx1 = area.x1 - padR, gy0 = area.y0 + padT, gy1 = area.y1 - padB;
+  const X = v => gx0 + (v - cfg.xmin) / (cfg.xmax - cfg.xmin) * (gx1 - gx0);
+  const Y = v => gy1 - (v - cfg.ymin) / (cfg.ymax - cfg.ymin) * (gy1 - gy0);
+  const fs = mobile ? 8 : 10;
+  ctx.font = '800 ' + fs + 'px ' + FONT; ctx.textBaseline = 'middle';
+  // 격자
+  for (const xt of cfg.xticks){
+    ctx.strokeStyle = 'rgba(255,255,255,.08)'; ctx.lineWidth = 1; ctx.setLineDash([3, 4]);
+    ctx.beginPath(); ctx.moveTo(X(xt), gy0); ctx.lineTo(X(xt), gy1); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = 'rgba(214,232,220,.68)'; ctx.textAlign = 'center';
+    ctx.fillText(cfg.xfmt ? cfg.xfmt(xt) : (xt + ''), X(xt), gy1 + (mobile ? 8 : 10));
+  }
+  for (const yt of cfg.yticks){
+    ctx.strokeStyle = 'rgba(255,255,255,.08)'; ctx.lineWidth = 1; ctx.setLineDash([3, 4]);
+    ctx.beginPath(); ctx.moveTo(gx0, Y(yt)); ctx.lineTo(gx1, Y(yt)); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = 'rgba(214,232,220,.68)'; ctx.textAlign = 'right';
+    ctx.fillText(cfg.yfmt ? cfg.yfmt(yt) : (yt + ''), gx0 - 4, Y(yt));
+  }
+  // 축
+  ctx.strokeStyle = 'rgba(230,244,232,.55)'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(gx0, gy1); ctx.lineTo(gx1, gy1); ctx.moveTo(gx0, gy1); ctx.lineTo(gx0, gy0 - 2); ctx.stroke();
+  // 곡선
+  ctx.save();
+  ctx.beginPath(); ctx.rect(gx0, gy0 - 1, gx1 - gx0, gy1 - gy0 + 2); ctx.clip();
+  ctx.beginPath();
+  const N = 90;
+  for (let i = 0; i <= N; i++){
+    const xv = lerp(cfg.xmin, cfg.xmax, i / N);
+    const yv = cfg.fn(xv);
+    const px = X(xv), py = Y(clamp(yv, cfg.ymin, cfg.ymax + (cfg.ymax - cfg.ymin) * 0.5));
+    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  }
+  ctx.strokeStyle = cfg.color; ctx.lineWidth = mobile ? 2.2 : 3; ctx.lineJoin = 'round'; ctx.stroke();
+  ctx.restore();
+  // 현재 점
+  const mx = X(clamp(cfg.px, cfg.xmin, cfg.xmax));
+  const my = Y(clamp(cfg.py, cfg.ymin, cfg.ymax));
+  const glow = ctx.createRadialGradient(mx, my, 1, mx, my, mobile ? 10 : 14);
+  glow.addColorStop(0, 'rgba(255,215,94,.6)'); glow.addColorStop(1, 'rgba(255,215,94,0)');
+  ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(mx, my, mobile ? 10 : 14, 0, 6.283); ctx.fill();
+  ctx.beginPath(); ctx.arc(mx, my, mobile ? 3.6 : 4.8, 0, 6.283); ctx.fillStyle = '#ffd75e'; ctx.fill();
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke();
+  // 제목/라벨
+  ctx.font = '900 ' + (mobile ? 9 : 11.5) + 'px ' + FONT; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = cfg.color; ctx.fillText(cfg.title, area.x0 + 8, area.y0 + (mobile ? 10 : 12));
+  ctx.font = '800 ' + fs + 'px ' + FONT; ctx.fillStyle = 'rgba(214,232,220,.75)';
+  ctx.textAlign = 'right'; ctx.fillText(cfg.xlabel, area.x1 - 8, area.y0 + (mobile ? 10 : 12));
+}
+
+function drawBr(I, tm){
+  const mobile = mobileLayout;
+  const rcm = state.r / 10;
+  const B = 20 * I / rcm;              // μT
+  const theta = brTheta();
+  const p = I / 10;
+  const wx = mobile ? W * 0.28 : W * 0.24;
+  const wy = mobile ? H * 0.50 - 26 : H - 54;
+  const dMin = mobile ? 22 : 42;
+  const dMax = mobile ? Math.min(112, wy - 62) : Math.min(205, wy - 82);
+  const dpix = lerp(dMin, dMax, (state.r - 5) / 45);
+  const cx = wx, cy = wy - dpix;
+
+  const sceneX1 = mobile ? W - 8 : W * 0.50 - 8;
+  // 자기장 동심원 (시계 방향: 전류가 화면 속으로)
+  ctx.save();
+  ctx.beginPath(); ctx.rect(0, 0, sceneX1, mobile ? H * 0.52 : H); ctx.clip();
+  const fa = 0.14 + 0.78 * p;
+  for (let k = 0; k < 4; k++){
+    const R = lerp(dMin * 0.55, dMax + (mobile ? 12 : 10), k / 3);
+    // 원이 화면 왼쪽/위로 넘치지 않게 중심을 오른쪽 아래로 제한
+    ctx.strokeStyle = 'rgba(124,214,255,' + fa.toFixed(2) + ')';
+    ctx.lineWidth = 1.4 + 2.0 * p;
+    ctx.beginPath(); ctx.arc(wx, wy, R, 0, Math.PI * 2); ctx.stroke();
+    if (p > 0.015){
+      // 시계 방향 화살촉 (원 위쪽: 오른쪽으로)
+      for (const a of [0, 1]){
+        const phi = -Math.PI / 2 + a * Math.PI;
+        const x = wx + R * Math.cos(phi), y = wy + R * Math.sin(phi);
+        const ang = phi + Math.PI / 2; // 시계 방향 접선
+        drawHead(x, y, ang, (mobile ? 5 : 6.5) + 2 * p, 'rgba(124,214,255,' + Math.min(1, fa + 0.2).toFixed(2) + ')');
+      }
+      const nd = mobile ? 3 : 5;
+      for (let j = 0; j < nd; j++){
+        const u = mod(tm * 0.30 * (0.4 + 0.6 * p) + j / nd + k * 0.11);
+        const phi = u * Math.PI * 2 - Math.PI / 2;
+        const x = wx + R * Math.cos(phi), y = wy + R * Math.sin(phi);
+        if (y < 30) continue;
+        ctx.beginPath(); ctx.arc(x, y, (mobile ? 1.5 : 2.0) + 1.2 * p, 0, 6.283);
+        ctx.fillStyle = 'rgba(200,240,255,' + (0.45 + 0.5 * p).toFixed(2) + ')'; ctx.fill();
+      }
+    }
+  }
+  ctx.restore();
+
+  // 거리 r 선
+  ctx.strokeStyle = 'rgba(255,215,94,.75)'; ctx.lineWidth = 1.6; ctx.setLineDash([5, 4]);
+  ctx.beginPath(); ctx.moveTo(wx, wy); ctx.lineTo(cx, cy); ctx.stroke(); ctx.setLineDash([]);
+  pill('r = ' + rcm.toFixed(1) + ' cm', wx + (mobile ? 6 : 9), (wy + cy) / 2, { size: mobile ? 9 : 11.5, color: '#ffe9a8', anchor: 'left' });
+
+  // 도선 단면 ⊗ (전류가 화면 속으로)
+  const wr = mobile ? 11 : 14;
+  ctx.beginPath(); ctx.arc(wx, wy, wr, 0, 6.283);
+  const g = ctx.createRadialGradient(wx - wr * 0.3, wy - wr * 0.3, 1, wx, wy, wr);
+  g.addColorStop(0, '#f6c489'); g.addColorStop(1, '#a8642d');
+  ctx.fillStyle = g; ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 1.6; ctx.stroke();
+  ctx.strokeStyle = '#3a1e08'; ctx.lineWidth = mobile ? 2.2 : 2.8; ctx.lineCap = 'round';
+  const q = wr * 0.42;
+  ctx.beginPath(); ctx.moveTo(wx - q, wy - q); ctx.lineTo(wx + q, wy + q); ctx.moveTo(wx + q, wy - q); ctx.lineTo(wx - q, wy + q); ctx.stroke();
+  if (!mobile){
+    pill('전류 ⊗ (화면 속으로)', wx, wy + (mobile ? 20 : 26), { size: 11, color: '#ffe9a8', anchor: 'center' });
+  } else {
+    pill('전류 ⊗', wx, wy + 20, { size: 8.5, color: '#ffe9a8', anchor: 'center', padX: 4 });
+  }
+
+  // 나침반
+  const cr = mobile ? 13 : 19;
+  const showEarth = state.earth === 'on';
+  if (showEarth){
+    // 지구 자기장 (북쪽)
+    drawArrow(cx, cy - 6, cx, cy - (mobile ? 34 : 50), 'rgba(134,239,172,.85)', 2.4, 9);
+    pill('B지구(북)', cx, cy - (mobile ? 44 : 62), { size: mobile ? 8 : 10, color: '#a7f3c8', anchor: 'center', padX: 5 });
+  }
+  // 도선 자기장 벡터 (동쪽 = 오른쪽)
+  if (B > 0.01){
+    const len = clamp(B / 200, 0, 1) * (mobile ? 30 : 48) + 6;
+    drawArrow(cx + cr + 2, cy, cx + cr + 2 + len, cy, 'rgba(124,214,255,.9)', 2.4, 9);
+    pill('B도선', cx + cr + 8 + len, cy, { size: mobile ? 8 : 10, color: '#bfe8ff', anchor: 'left', padX: 5 });
+  }
+  drawCompass(cx, cy, cr, -Math.PI / 2 + theta * Math.PI / 180, B > 0.01 ? '#ff8080' : '#93a89d');
+  // 편향각 호
+  if (theta > 1 && theta < 179){
+    ctx.strokeStyle = 'rgba(255,215,94,.8)'; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.arc(cx, cy, cr * 0.62, -Math.PI / 2, -Math.PI / 2 + theta * Math.PI / 180); ctx.stroke();
+  }
+  if (mobile) pill('θ ' + theta.toFixed(0) + '°', cx - cr - 4, cy + cr + 8, { size: 8.5, color: '#ffe9a8', anchor: 'right', padX: 5 });
+  else pill('θ = ' + theta.toFixed(0) + '°', cx + 24, cy + cr + 14, { size: 11, color: '#ffe9a8', anchor: 'left' });
+
+  // 그래프
+  if (!mobile){
+    const gx0 = W * 0.50 + 2, gx1 = W - 12;
+    const gyMid = H * 0.50;
+    drawChart({ x0: gx0, y0: 42, x1: gx1, y1: gyMid - 4 }, {
+      xmin: 0, xmax: 10, ymin: 0, ymax: 400,
+      fn: x => 20 * x / rcm, px: I, py: B,
+      xticks: [0, 5, 10], yticks: [0, 200, 400],
+      xfmt: v => v === 0 ? '0' : v + 'A', yfmt: v => v + '',
+      title: 'B–I 그래프 · B ∝ I (비례)', xlabel: 'I (A)', ylabel: 'B (μT)', color: '#b7f34d'
+    });
+    drawChart({ x0: gx0, y0: gyMid + 6, x1: gx1, y1: H - 16 }, {
+      xmin: 0.5, xmax: 5, ymin: 0, ymax: 400,
+      fn: x => 20 * I / x, px: rcm, py: B,
+      xticks: [1, 3, 5], yticks: [0, 200, 400],
+      xfmt: v => v + 'cm', yfmt: v => v + '',
+      title: 'B–r 그래프 · B ∝ 1/r (반비례)', xlabel: 'r (cm)', ylabel: 'B (μT)', color: '#7cd6ff'
+    });
+  } else {
+    const gy0 = H * 0.53, gy1 = H - 8;
+    drawChart({ x0: 6, y0: gy0, x1: W / 2 - 3, y1: gy1 }, {
+      xmin: 0, xmax: 10, ymin: 0, ymax: 400,
+      fn: x => 20 * x / rcm, px: I, py: B,
+      xticks: [0, 10], yticks: [0, 400],
+      xfmt: v => v + 'A', yfmt: v => v + '',
+      title: 'B ∝ I', xlabel: 'I', ylabel: 'B(μT)', color: '#b7f34d'
+    });
+    drawChart({ x0: W / 2 + 3, y0: gy0, x1: W - 6, y1: gy1 }, {
+      xmin: 0.5, xmax: 5, ymin: 0, ymax: 400,
+      fn: x => 20 * I / x, px: rcm, py: B,
+      xticks: [0.5, 5], yticks: [0, 400],
+      xfmt: v => v + 'cm', yfmt: v => v + '',
+      title: 'B ∝ 1/r', xlabel: 'r', ylabel: 'B', color: '#7cd6ff'
+    });
+  }
+}
+
+/* ===================== 렌더 ===================== */
+let lastAnimT = 0;
+function renderScene(tm){
+  if (!W || !H) return;
+  ctx.clearRect(0, 0, W, H);
+  drawBg();
+  mobileLayout = W < 560;
+  const dta = clamp(tm - lastAnimT, 0, 0.05);
+  lastAnimT = tm;
+  const I = curI();
+  if (state.mode === 'shape'){
+    if (state.shape === 'straight') drawStraight(I, tm);
+    else if (state.shape === 'loop') drawLoop(I, tm);
+    else drawSolenoid(I, tm);
+  } else {
+    drawBr(I, tm);
+  }
+}
+let lastNow = 0, animT = 0;
+function frame(now){
+  if (!lastNow) lastNow = now;
+  let dt = (now - lastNow) / 1000; lastNow = now;
+  dt = Math.min(dt, 0.05);
+  const targetFlip = state.dir === 1 ? 0 : Math.PI;
+  flipAng += (targetFlip - flipAng) * Math.min(1, dt * 10);
+  if (flipAng < 0.001) flipAng = 0;
+  if (Math.abs(flipAng - Math.PI) < 0.001) flipAng = Math.PI;
+  if (state.playing){
+    animT += dt * state.speed;
+    state.t += dt * RATE * state.speed;
+    if (state.t >= 1000){ state.t = 1000; state.playing = false; }
+    tickUI(false);
+  }
+  renderScene(animT);
+  requestAnimationFrame(frame);
+}
+
+/* ===================== 판서 ===================== */
+function renderBoard(key){
+  const b = BOARDS[key];
+  conceptList.innerHTML = b.concept.map(c => '<li>' + c + '</li>').join('');
+  const m = b.mis;
+  misconception.innerHTML = '<span class="ox ' + (m.ox ? 'o' : 'x') + '">' + (m.ox ? 'O' : 'X') + '</span>' +
+    '<span class="mis-q">' + m.text + '</span><span class="mis-ex">— ' + m.explain + '</span>';
+}
+
+/* ===================== 틱·UI ===================== */
+let tickList = [];
+function buildTicks(){
+  tickList = [{ t: 200, label: '2 A' }, { t: 400, label: '4 A' }, { t: 600, label: '6 A' }, { t: 800, label: '8 A' }, { t: 1000, label: '10 A' }];
+  stageTicks.innerHTML = tickList.map(tk =>
+    '<button class="tick" type="button" data-t="' + tk.t + '" style="flex:1 1 0">' + tk.label + '</button>'
+  ).join('');
+}
+let lastKey = '', lastInfo = '', lastBadge = '', lastBadgeCls = '';
+function tickUI(force){
+  const key = state.mode + '|' + state.shape + '|' + state.dir + '|' + state.earth;
+  if (force || key !== lastKey){
+    lastKey = key;
+    const isShape = state.mode === 'shape';
+    panelShape.hidden = !isShape; panelBr.hidden = isShape;
+    shapeOpts.hidden = !isShape; dirOpts.hidden = !isShape; earthOpts.hidden = isShape;
+    buildTicks();
+    renderBoard(isShape ? state.shape : 'br');
+    carrierRows.forEach(el => el.classList.toggle('on', isShape && el.dataset.shape === state.shape));
+    lastInfo = ''; lastBadge = ''; lastBadgeCls = '';
+  }
+  const I = curI();
+
+  if (state.mode === 'shape'){
+    const info = SHAPE_INFO[state.shape];
+    const BT = info.B(I);
+    const pct = clamp(BT / info.maxT, 0, 1) * 100;
+    sValue.textContent = 'B = ' + info.fmtT(BT);
+    sSub.textContent = 'I = ' + I.toFixed(1) + ' A';
+    sFill.style.width = pct.toFixed(1) + '%';
+    sMarker.style.left = pct.toFixed(1) + '%';
+    sMid.textContent = info.fmtT(BT);
+    sScaleR.textContent = info.scaleR;
+    let note;
+    if (state.shape === 'straight'){
+      note = state.dir === 1
+        ? '전류가 위로 흐르면 위에서 볼 때 반시계 방향(⊙)으로 동심원 자기장이 생겨요.'
+        : '전류가 아래로 흐르면 위에서 볼 때 시계 방향(⊗)으로 자기장이 생겨요.';
+      sRuleNote.textContent = '엄지를 전류 방향으로 향하면 네 손가락이 감기는 쪽이 자기장 방향!';
+    } else if (state.shape === 'loop'){
+      note = state.dir === 1
+        ? '앞쪽 도선의 전류가 오른쪽 → 오른손 네 손가락을 감으면 엄지는 위쪽 ↑ (중심 자기장 ↑).'
+        : '앞쪽 도선의 전류가 왼쪽 → 오른손 네 손가락을 감으면 엄지는 아래쪽 ↓ (중심 자기장 ↓).';
+      sRuleNote.textContent = '네 손가락을 전류 방향으로 감으면 엄지가 중심 자기장 방향!';
+    } else {
+      note = state.dir === 1
+        ? '앞쪽 코일의 전류가 아래로 흐르면 내부 자기장은 오른쪽 → 오른쪽 끝이 N극(전자석)!'
+        : '앞쪽 코일의 전류가 위로 흐르면 내부 자기장은 왼쪽 → 왼쪽 끝이 N극(전자석)!';
+      sRuleNote.textContent = '전류를 흘리면 강한 자기장을 만드는 자석 — 전동기·스피커·MRI에 활용!';
+    }
+    sNote.textContent = note;
+    const stTxt = (state.dir === 1 ? '정방향' : '반전') + ' 전류 · ' + I.toFixed(1) + ' A';
+    if (stTxt !== lastInfo){ lastInfo = stTxt; stageInfo.textContent = 'B = ' + info.fmtT(BT) + ' · ' + stTxt; }
+    const badge = (state.dir === 1 ? '정방향 전류' : '반전 전류') + ' · ' + I.toFixed(1) + ' A';
+    const cls = 'stage-badge';
+    if (badge !== lastBadge || cls !== lastBadgeCls){ lastBadge = badge; lastBadgeCls = cls; stageBadge.textContent = badge; stageBadge.className = cls; }
+    condBadge.textContent = info.badge;
+    summaryTag.textContent = BOARDS[state.shape].tag + ' · ' + (state.dir === 1 ? '정방향' : '반전') + ' 전류';
+  } else {
+    const rcm = state.r / 10;
+    const B = brB();
+    const theta = brTheta();
+    bValue.textContent = 'B = ' + B.toFixed(1) + ' μT';
+    bSub.textContent = 'I ' + I.toFixed(1) + ' A · r ' + rcm.toFixed(1) + ' cm';
+    bFill.style.width = clamp(B / 400, 0, 1) * 100 + '%';
+    bMarker.style.left = clamp(B / 400, 0, 1) * 100 + '%';
+    bMid.textContent = B.toFixed(1) + ' μT';
+    rVal.textContent = rcm.toFixed(1) + ' cm';
+    rSlider.style.setProperty('--pct', ((state.r - 5) / 45 * 100).toFixed(1) + '%');
+    rSlider.value = state.r;
+    bNote.textContent = I < 0.05
+      ? '전류가 흐르지 않으면 도선 주변의 자기장은 0이에요.'
+      : (state.r >= 40 ? '거리가 멀수록 B가 1/r로 급격히 줄어요.' : 'B = μ0I / 2πr : 전류 I에 비례, 거리 r에 반비례!');
+    tValue.textContent = 'θ = ' + theta.toFixed(0) + '°';
+    tSub.textContent = state.earth === 'on' ? 'tan θ = B / B지구(30 μT)' : '지구 자기장 무시';
+    tFill.style.width = clamp(theta / 90, 0, 1) * 100 + '%';
+    tMarker.style.left = clamp(theta / 90, 0, 1) * 100 + '%';
+    tMid.textContent = theta.toFixed(1) + '°';
+    tNote.textContent = state.earth === 'on'
+      ? '바늘은 지구 자기장(북)과 도선 자기장(동)을 합성한 방향을 가리켜요.'
+      : '지구 자기장을 무시하면 바늘은 도선 자기장 방향(동쪽)을 그대로 가리켜요.';
+    const info = 'B ' + B.toFixed(1) + ' μT · θ ' + theta.toFixed(0) + '°';
+    if (info !== lastInfo){ lastInfo = info; stageInfo.textContent = info; }
+    const badge = 'I = ' + I.toFixed(1) + ' A · B = ' + B.toFixed(1) + ' μT';
+    const cls = 'stage-badge';
+    if (badge !== lastBadge || cls !== lastBadgeCls){ lastBadge = badge; lastBadgeCls = cls; stageBadge.textContent = badge; stageBadge.className = cls; }
+    condBadge.textContent = '직선 도선 · B = μ0I / 2πr' + (state.earth === 'on' ? ' · 지구 자기장 포함' : ' · 지구 자기장 무시');
+    summaryTag.textContent = BOARDS.br.tag;
+  }
+
+  timeSlider.style.setProperty('--pct', (state.t / 10).toFixed(1) + '%');
+  timeSlider.value = Math.round(state.t);
+  let act = 0;
+  for (let i = 0; i < tickList.length; i++){ if (state.t >= tickList[i].t - 1) act = i; }
+  const tickEls = stageTicks.children;
+  for (let i = 0; i < tickEls.length; i++) tickEls[i].classList.toggle('active', i === act);
+
+  playBtn.textContent = state.playing ? '⏸ 멈춤' : '▶ 재생';
+  playBtn.classList.toggle('playing', state.playing);
+  speedBtns.forEach(b => {
+    const on = +b.dataset.speed === state.speed;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+}
+
+/* ===================== 이벤트 ===================== */
+function syncOpts(){
+  modeBtns.forEach(b => { const on = b.dataset.mode === state.mode; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+  shapeBtns.forEach(b => { const on = b.dataset.shape === state.shape; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+  dirBtns.forEach(b => { const on = +b.dataset.dir === state.dir; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+  earthBtns.forEach(b => { const on = b.dataset.earth === state.earth; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+}
+function setMode(mode){
+  if (state.mode === mode) return;
+  state.mode = mode;
+  syncOpts(); tickUI(true);
+}
+function setShape(shape){
+  if (state.shape === shape) return;
+  state.shape = shape;
+  syncOpts(); tickUI(true);
+}
+function setDir(dir){
+  dir = +dir;
+  if (state.dir === dir) return;
+  state.dir = dir;
+  syncOpts(); tickUI(true);
+}
+function setEarth(e){
+  if (state.earth === e) return;
+  state.earth = e;
+  syncOpts(); tickUI(true);
+}
+function setR(v){
+  state.r = clamp(+v, 5, 50);
+  tickUI(true);
+}
+function togglePlay(){
+  if (!state.playing && state.t >= 999.5) state.t = 0;
+  state.playing = !state.playing;
+  tickUI(false);
+}
+function seek(t){
+  state.t = clamp(t, 0, 1000);
+  tickUI(true);
+}
+playBtn.addEventListener('click', togglePlay);
+speedBtns.forEach(b => b.addEventListener('click', () => { state.speed = +b.dataset.speed; tickUI(false); }));
+timeSlider.addEventListener('input', () => { state.playing = false; seek(+timeSlider.value); });
+rSlider.addEventListener('input', () => { state.r = clamp(+rSlider.value, 5, 50); tickUI(true); });
+resetBtn.addEventListener('click', () => { state.t = 0; state.playing = true; tickUI(true); });
+modeBtns.forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+shapeBtns.forEach(b => b.addEventListener('click', () => setShape(b.dataset.shape)));
+dirBtns.forEach(b => b.addEventListener('click', () => setDir(b.dataset.dir)));
+earthBtns.forEach(b => b.addEventListener('click', () => setEarth(b.dataset.earth)));
+stageTicks.addEventListener('click', e => {
+  const b = e.target.closest('.tick');
+  if (!b) return;
+  state.playing = false;
+  seek(+b.dataset.t);
+});
+window.addEventListener('keydown', e => {
+  const tag = (e.target && e.target.tagName) || '';
+  if (tag === 'INPUT' || tag === 'BUTTON' || tag === 'TEXTAREA') return;
+  if (e.code === 'Space'){ e.preventDefault(); togglePlay(); }
+  else if (e.code === 'ArrowRight'){ e.preventDefault(); state.playing = false; seek(state.t + 15); }
+  else if (e.code === 'ArrowLeft'){ e.preventDefault(); state.playing = false; seek(state.t - 15); }
+});
+window.addEventListener('resize', resize);
+if (window.ResizeObserver){ try { new ResizeObserver(resize).observe(stageWrap); } catch (err) {} }
+
+/* ===================== 초기화 ===================== */
+syncOpts();
+resize();
+tickUI(true);
+requestAnimationFrame(frame);
+
+window.__mfcSim = { state, setMode, setShape, setDir, setEarth, setR, seek, tickUI, fieldInfo, brB, brTheta };
+})();
+
+</script>
+</body>
+</html>

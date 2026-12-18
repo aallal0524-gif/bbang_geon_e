@@ -1,0 +1,1249 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#143828">
+<title>전기장과 전위차 — 전기력선과 평행판 전기장</title>
+<style>
+
+:root{
+  --chalk1:#143828; --chalk2:#1b4733; --chalk3:#0f2e21;
+  --ink:#f0f7ea; --ink-dim:#c2d6c6;
+  --lime:#b7f34d; --yellow:#ffd75e; --sky:#7cd6ff; --orange:#ff9f6b; --pink:#ff86b0; --violet:#c8a2ff;
+  --line:rgba(255,255,255,.16);
+  --card:rgba(6,24,17,.42);
+  --font:"Jua","Pretendard","Noto Sans CJK KR","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+}
+*{box-sizing:border-box;}
+[hidden]{display:none !important;}
+html,body{margin:0;padding:0;}
+html{-webkit-text-size-adjust:100%;}
+body{
+  min-height:100vh; min-height:100dvh;
+  color:var(--ink); font-family:var(--font);
+  -webkit-font-smoothing:antialiased; overflow-x:hidden;
+  background:
+    radial-gradient(1100px 700px at 15% -10%, #22593f 0%, rgba(34,89,63,0) 60%),
+    radial-gradient(900px 600px at 100% 100%, #1d5239 0%, rgba(29,82,57,0) 55%),
+    linear-gradient(160deg,#143828 0%, #1b4733 48%, #143828 100%);
+}
+body::before{
+  content:""; position:fixed; inset:0; pointer-events:none; opacity:.05; mix-blend-mode:overlay; z-index:0;
+  background-image:radial-gradient(rgba(255,255,255,.9) .6px, transparent .7px), radial-gradient(rgba(255,255,255,.6) .5px, transparent .6px);
+  background-size:7px 7px, 11px 11px; background-position:0 0, 3px 4px;
+}
+#app{
+  position:relative; z-index:1; max-width:1680px; margin:0 auto;
+  padding:10px 16px calc(12px + env(safe-area-inset-bottom));
+  display:flex; flex-direction:column; gap:8px;
+}
+@media (min-width:1024px) and (min-height:600px){ #app{height:100vh; height:100dvh;} }
+
+/* ---------- top bar ---------- */
+.topbar{display:flex; flex-direction:column; gap:7px; flex:0 0 auto;}
+.title-row{display:flex; flex-direction:column; gap:1px; position:relative;}
+.crumb-row{display:flex; align-items:center; gap:7px; flex-wrap:wrap; min-width:0;}
+.back-link{
+  display:inline-flex; align-items:center; gap:3px; width:max-content;
+  font-size:11px; font-weight:700; color:var(--ink-dim); text-decoration:none;
+  padding:1px 7px 1px 5px; border-radius:99px; border:1px solid var(--line);
+  background:rgba(6,24,17,.32); line-height:1.3;
+  -webkit-tap-highlight-color:transparent; transition:color .15s, border-color .15s, background .15s;
+}
+.back-link:hover{color:var(--lime); border-color:rgba(183,243,77,.5); background:rgba(183,243,77,.10);}
+.back-link:focus-visible{outline:2px solid var(--lime); outline-offset:2px;}
+.kicker{font-size:12px; color:var(--lime); font-weight:700; letter-spacing:.02em;}
+h1{margin:0; font-size:clamp(19px,2vw,26px); line-height:1.15; font-weight:800; letter-spacing:-.01em; text-shadow:0 1px 0 rgba(0,0,0,.28);}
+.controls{display:flex; flex-wrap:wrap; align-items:center; gap:8px;}
+.btn,.speed,.mode-btn,.opt-btn,.tick{
+  font-family:inherit; color:var(--ink); cursor:pointer; -webkit-tap-highlight-color:transparent;
+  background:rgba(255,255,255,.07); border:1.5px solid rgba(255,255,255,.20);
+  border-radius:11px; font-weight:800;
+  transition:background .15s, transform .05s, border-color .15s, color .15s;
+}
+.btn:active,.speed:active,.mode-btn:active,.opt-btn:active,.tick:active{transform:translateY(1px) scale(.985);}
+.btn:focus-visible,.speed:focus-visible,.mode-btn:focus-visible,.opt-btn:focus-visible,.tick:focus-visible,#timeSlider:focus-visible{outline:2px solid var(--lime); outline-offset:2px;}
+.btn{min-height:40px; padding:0 14px; font-size:14.5px; white-space:nowrap;}
+#playBtn{min-width:98px; background:rgba(183,243,77,.16); border-color:rgba(183,243,77,.65); color:var(--lime); font-size:15px;}
+#playBtn.playing{background:rgba(183,243,77,.26);}
+.speed-group{display:inline-flex; gap:4px;}
+.speed{min-height:40px; min-width:46px; padding:0 8px; font-size:13.5px;}
+.speed.active{background:var(--lime); color:#13351f; border-color:var(--lime); box-shadow:0 0 0 3px rgba(183,243,77,.16);}
+.time-box{
+  flex:1 1 320px; min-width:0; display:flex; flex-direction:column; gap:1px;
+  padding:4px 12px 4px; border-radius:13px; background:rgba(6,24,17,.36); border:1.5px solid var(--line);
+}
+.time-head{display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:0 10px; min-width:0;}
+.time-head label{font-size:11.5px; color:var(--ink-dim); white-space:nowrap; font-weight:700;}
+#stageInfo{font-size:13px; font-weight:800; color:var(--lime); min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1 1 auto; text-align:right;}
+input[type=range]#timeSlider{-webkit-appearance:none; appearance:none; width:100%; height:24px; background:transparent; margin:0; cursor:pointer; --pct:0%;}
+#timeSlider::-webkit-slider-runnable-track{height:6px; border-radius:99px; background:linear-gradient(90deg, var(--lime) 0 var(--pct), rgba(255,255,255,.20) var(--pct) 100%);}
+#timeSlider::-webkit-slider-thumb{-webkit-appearance:none; width:20px; height:20px; margin-top:-7px; border-radius:50%; background:var(--lime); border:3px solid #123623; box-shadow:0 0 0 2px rgba(183,243,77,.55), 0 2px 6px rgba(0,0,0,.4);}
+#timeSlider::-moz-range-track{height:6px; border-radius:99px; background:rgba(255,255,255,.20);}
+#timeSlider::-moz-range-progress{height:6px; border-radius:99px; background:var(--lime);}
+#timeSlider::-moz-range-thumb{width:16px; height:16px; border-radius:50%; background:var(--lime); border:3px solid #123623;}
+.stage-ticks{display:flex; gap:3px; width:100%;}
+.tick{flex:1 1 0; min-width:0; height:22px; padding:0 3px; border-radius:7px; border:1px solid transparent; background:transparent; font-size:11px; font-weight:700; color:var(--ink-dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.tick:hover{background:rgba(255,255,255,.07);}
+.tick.active{background:rgba(183,243,77,.18); color:var(--lime); border-color:rgba(183,243,77,.45);}
+.filter-row{display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px;}
+.seg{display:flex; gap:4px; padding:3px; border-radius:13px; background:rgba(6,24,17,.38); border:1.5px solid var(--line); min-width:0;}
+.mode-btn{min-height:36px; padding:0 14px; font-size:13.5px; border-radius:9px; border:1.5px solid transparent; background:transparent; white-space:nowrap;}
+.mode-btn.active{background:var(--lime); color:#13351f; border-color:var(--lime); box-shadow:0 0 0 3px rgba(183,243,77,.16);}
+.opt-btn{min-height:34px; padding:0 11px; font-size:12.5px; border-radius:9px; border:1.5px solid transparent; background:transparent; color:var(--ink-dim); white-space:nowrap; display:inline-flex; align-items:center; gap:4px; justify-content:center;}
+.opt-btn .sub{font-size:.84em; font-weight:700; opacity:.82;}
+.opt-btn.active{background:rgba(183,243,77,.16); border-color:rgba(183,243,77,.55); color:var(--lime);}
+.opt-btn.active .sub{opacity:.95;}
+#stateOpts .opt-btn.active{background:var(--yellow); color:#3a2a00; border-color:var(--yellow);}
+
+/* ---------- main ---------- */
+.main{flex:1 1 auto; min-height:300px; display:grid; grid-template-columns:minmax(0,1fr) 310px; gap:10px; align-items:stretch;}
+.stage-wrap{
+  position:relative; min-width:0; border-radius:18px; overflow:hidden;
+  border:1.5px solid rgba(255,255,255,.13); background:#153b2b;
+  box-shadow:inset 0 0 44px rgba(0,0,0,.35), 0 6px 20px rgba(0,0,0,.18);
+}
+.stage-wrap canvas{position:absolute; inset:0; width:100%; height:100%; display:block;}
+.stage-overlay{position:absolute; top:9px; left:9px; display:flex; flex-wrap:wrap; gap:5px; pointer-events:none; max-width:calc(100% - 18px); z-index:2;}
+.cond-badge,.stage-badge{padding:4px 10px; border-radius:99px; font-size:12.5px; font-weight:800; white-space:nowrap; border:1px solid; backdrop-filter:blur(3px);}
+.cond-badge{background:rgba(6,24,17,.68); color:#eaf6ff; border-color:rgba(255,255,255,.22);}
+.stage-badge{background:rgba(183,243,77,.20); color:var(--lime); border-color:rgba(183,243,77,.55);}
+.stage-badge.off{background:rgba(255,159,107,.18); color:var(--orange); border-color:rgba(255,159,107,.55);}
+.stage-badge.warn{background:rgba(255,215,94,.18); color:var(--yellow); border-color:rgba(255,215,94,.55);}
+
+.panel{display:flex; flex-direction:column; gap:4px; min-width:0; overflow-y:auto; padding-right:2px; scrollbar-width:thin; scrollbar-color:rgba(183,243,77,.45) transparent;}
+.panel::-webkit-scrollbar{width:5px;}
+.panel::-webkit-scrollbar-thumb{background:rgba(183,243,77,.42); border-radius:99px;}
+.panel::-webkit-scrollbar-track{background:transparent;}
+.card{background:var(--card); border:1.5px solid var(--line); border-radius:14px; padding:6px 10px; flex:0 0 auto; min-width:0;}
+.card-title{font-size:12px; font-weight:800; color:var(--lime); letter-spacing:.02em; margin-bottom:4px; display:flex; align-items:center; gap:6px;}
+.card-title .legend-inline{margin-left:auto; font-size:10.5px; font-weight:700; color:var(--ink-dim); letter-spacing:0; white-space:nowrap;}
+.card-title::before{content:""; width:7px; height:7px; border-radius:50%; background:var(--lime); box-shadow:0 0 8px rgba(183,243,77,.8); flex:0 0 auto;}
+.big-row{display:flex; align-items:baseline; justify-content:space-between; gap:8px;}
+.big-value{font-size:22px; font-weight:800; color:#fff; letter-spacing:-.01em; line-height:1.12;}
+.big-sub{font-size:11px; color:var(--ink-dim); font-weight:700; white-space:nowrap; text-align:right;}
+.gauge{position:relative; height:11px; border-radius:99px; background:rgba(255,255,255,.12); margin:6px 0 2px;}
+.gauge-fill{height:100%; border-radius:99px; background:linear-gradient(90deg,#7cd6ff,#b7f34d 60%,#ffd75e); width:0%; transition:width .12s linear;}
+.gauge-marker{position:absolute; top:50%; left:0%; width:16px; height:16px; margin:-8px 0 0 -8px; border-radius:50%; background:#fff; border:3px solid #123623; box-shadow:0 0 0 2px rgba(255,255,255,.75), 0 0 10px rgba(255,255,255,.55); transition:left .12s linear;}
+.scale-row{display:flex; justify-content:space-between; align-items:baseline; font-size:10.5px; color:var(--ink-dim); font-weight:700;}
+.scale-row .mid{color:var(--lime); font-size:11.5px;}
+.note{font-size:11.5px; color:#e6f1e4; margin-top:4px; line-height:1.32; min-height:1.32em; word-break:keep-all;}
+
+/* octet rows */
+.octet-row{display:flex; align-items:center; gap:7px; padding:2px 6px; border-radius:9px; background:rgba(255,255,255,.045); border:1px solid transparent; margin-bottom:3px;}
+.octet-row:last-child{margin-bottom:0;}
+.octet-row.done{background:rgba(183,243,77,.10); border-color:rgba(183,243,77,.28);}
+.octet-row.working{background:rgba(255,215,94,.10); border-color:rgba(255,215,94,.30);}
+.atom-chip{flex:0 0 auto; min-width:34px; height:24px; padding:0 6px; border-radius:8px; display:inline-flex; align-items:center; justify-content:center; font-size:13px; font-weight:900; color:#0e2418; background:var(--c,#b7f34d);}
+.octet-main{display:flex; flex-direction:column; min-width:0; flex:1 1 auto; line-height:1.2;}
+.octet-cfg{font-size:12.5px; font-weight:800; color:#fff; white-space:nowrap;}
+.octet-cfg .arr{color:var(--ink-dim); margin:0 2px; font-weight:700;}
+.octet-lbl{font-size:10.5px; color:var(--ink-dim); font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.octet-badge{flex:0 0 auto; font-size:10.5px; font-weight:800; padding:2px 7px; border-radius:99px; white-space:nowrap; border:1px solid;}
+.octet-badge.ok{color:#13351f; background:var(--lime); border-color:var(--lime);}
+.octet-badge.wait{color:var(--ink-dim); background:rgba(255,255,255,.07); border-color:rgba(255,255,255,.2);}
+.octet-badge.mid{color:#3a2a00; background:var(--yellow); border-color:var(--yellow);}
+
+/* summary kv */
+.kv{display:flex; align-items:baseline; justify-content:space-between; gap:8px; font-size:12px; padding:1.5px 0; border-bottom:1px dashed rgba(255,255,255,.10);}
+.kv:last-of-type{border-bottom:0;}
+.kv span{color:var(--ink-dim); font-weight:700; white-space:nowrap;}
+.kv b{color:#fff; font-weight:800; text-align:right; word-break:keep-all;}
+.kv b.lime{color:var(--lime);}
+
+/* carrier rows (mode 2) */
+.carrier{display:flex; align-items:center; gap:7px; padding:4px 8px; border-radius:9px; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.10); margin-bottom:4px; font-size:12px; line-height:1.22;}
+.carrier:last-child{margin-bottom:0;}
+.carrier.on{background:rgba(183,243,77,.10); border-color:rgba(183,243,77,.30);}
+.carrier .dot{flex:0 0 auto; width:22px; height:22px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-size:10.5px; font-weight:900; color:#0e2418; background:var(--c);}
+.carrier .ctxt{min-width:0; flex:1 1 auto;}
+.carrier .cname{font-weight:800; color:#f4faf0; display:block;}
+.carrier .cstat{font-size:11px; color:var(--ink-dim); font-weight:700; display:block;}
+.carrier .cbadge{flex:0 0 auto; font-size:10.5px; font-weight:800; padding:2px 7px; border-radius:99px; white-space:nowrap;}
+.carrier .cbadge.yes{background:var(--lime); color:#13351f;}
+.carrier .cbadge.no{background:rgba(255,159,107,.20); color:var(--orange); border:1px solid rgba(255,159,107,.55);}
+.carrier .cbadge.neu{background:rgba(255,215,94,.16); color:var(--yellow); border:1px solid rgba(255,215,94,.5);}
+
+/* conductivity table */
+.cond-table{width:100%; border-collapse:separate; border-spacing:3px; font-size:12px; text-align:center;}
+.cond-table th{font-weight:800; color:var(--ink-dim); font-size:11px; padding:1px 2px; white-space:nowrap;}
+.cond-table tbody th{text-align:left; color:#eaf4ff;}
+.cond-table td{padding:2px 2px; border-radius:8px; background:rgba(255,255,255,.05); font-weight:900; font-size:13px; color:rgba(240,247,234,.55); border:1px solid transparent;}
+.cond-table td.yes{color:var(--lime);}
+.cond-table td.no{color:rgba(255,159,107,.78);}
+.cond-table td.cur{background:rgba(183,243,77,.18); border-color:rgba(183,243,77,.62); color:#fff; box-shadow:0 0 0 2px rgba(183,243,77,.12);}
+.cond-legend{display:flex; justify-content:flex-end; gap:8px; font-size:10.5px; color:var(--ink-dim); margin-top:2px; font-weight:700;}
+
+/* ---------- board ---------- */
+.board{flex:0 0 auto; background:rgba(6,24,17,.42); border:1.5px solid var(--line); border-radius:16px; padding:6px 12px 7px; word-break:keep-all;}
+.board-head{display:flex; flex-wrap:wrap; align-items:center; gap:5px 10px; margin-bottom:4px;}
+.board-label{font-size:12px; font-weight:800; color:var(--lime); letter-spacing:.02em;}
+.board-tag{font-size:12px; font-weight:800; color:#13351f; background:var(--lime); padding:2px 10px; border-radius:99px;}
+#conceptList{margin:0; padding-left:20px; display:flex; flex-direction:column; gap:2px;}
+#conceptList li{font-size:clamp(12px,1.02vw,14.2px); line-height:1.36; color:#edf5e9;}
+#conceptList li::marker{color:var(--lime);}
+.mis-row{display:flex; flex-wrap:wrap; align-items:center; gap:3px 8px; margin-top:4px; padding-top:4px; border-top:1px dashed rgba(255,255,255,.16); font-size:clamp(11.5px,0.94vw,13.2px); line-height:1.36;}
+.ox{flex:0 0 auto; width:24px; height:24px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-weight:900; font-size:15px; border:2px solid;}
+.ox.o{color:#13351f; background:var(--lime); border-color:var(--lime);}
+.ox.x{color:#3a1206; background:#ff8a5c; border-color:#ff8a5c;}
+.mis-q{font-weight:800; color:#fff;}
+.mis-ex{color:var(--ink-dim);}
+
+/* ---------- responsive ---------- */
+@media (max-width:980px){
+  .main{grid-template-columns:minmax(0,1fr); min-height:0;}
+  .stage-wrap{height:clamp(300px,46vh,420px);}
+  .panel{overflow:visible; display:grid; grid-template-columns:minmax(0,1fr); gap:8px;}
+}
+@media (max-width:980px) and (min-width:640px){
+  .panel{grid-template-columns:minmax(0,1fr) minmax(0,1fr);}
+}
+@media (pointer:coarse){
+  .btn{min-height:44px;} .speed{min-height:44px; min-width:50px;}
+  .mode-btn{min-height:44px;} .opt-btn{min-height:44px;}
+  .tick{height:44px; font-size:11.5px;}
+  input[type=range]#timeSlider{height:44px;}
+  #timeSlider::-webkit-slider-thumb{width:26px; height:26px; margin-top:-10px;}
+}
+@media (max-width:600px){
+  #app{padding:8px 10px calc(14px + env(safe-area-inset-bottom)); gap:7px;}
+  .controls{gap:6px;}
+  .time-box{flex-basis:100%; order:5; padding:4px 10px 5px;}
+  #playBtn{flex:1 1 auto; min-width:88px; padding:0 8px; font-size:14px;}
+  .speed{min-width:42px; padding:0 4px; font-size:13px;}
+  #resetBtn{padding:0 10px; font-size:13.5px;}
+  #stageInfo{flex:1 1 auto; text-align:right; white-space:normal; font-size:12.5px;}
+  .filter-row{gap:6px;}
+  .seg{width:100%;}
+  .mode-seg .mode-btn{flex:1 1 0; padding:0 6px; font-size:12.5px;}
+  .opt-seg{display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:4px;}
+  .opt-seg .opt-btn{width:100%; padding:0 4px; font-size:12px; flex-direction:column; gap:0; line-height:1.12;}
+  #bondOpts.opt-seg{grid-template-columns:repeat(3, minmax(0,1fr));}
+  #condOpts.opt-seg{grid-template-columns:1fr 1fr;}
+  #stateOpts.opt-seg{grid-template-columns:repeat(3, minmax(0,1fr));}
+  .cond-badge,.stage-badge{font-size:11px; padding:3px 8px;}
+  .tick{font-size:10px; padding:0 1px;}
+  .card{padding:9px 10px;}
+  .board{padding:9px 11px 10px;}
+  .big-value{font-size:21px;}
+  .back-link{font-size:11px;}
+}
+
+/* ---------- physics additions ---------- */
+.rng-row{display:flex; align-items:center; gap:7px; min-width:0; padding:1.5px 0;}
+.rng-row label{font-size:11px; color:var(--ink-dim); font-weight:700; white-space:nowrap; min-width:50px;}
+.rng-row label b{color:var(--lime); font-weight:800;}
+.rng-row .rval{font-size:12px; font-weight:800; color:#fff; white-space:nowrap; min-width:60px; text-align:right; font-variant-numeric:tabular-nums;}
+.rng{flex:1 1 auto; min-width:0; -webkit-appearance:none; appearance:none; height:22px; background:transparent; margin:0; cursor:pointer; --pct:50%;}
+.rng::-webkit-slider-runnable-track{height:6px; border-radius:99px; background:linear-gradient(90deg, var(--lime) 0 var(--pct), rgba(255,255,255,.20) var(--pct) 100%);}
+.rng::-webkit-slider-thumb{-webkit-appearance:none; width:18px; height:18px; margin-top:-6px; border-radius:50%; background:var(--lime); border:3px solid #123623; box-shadow:0 0 0 2px rgba(183,243,77,.55), 0 2px 6px rgba(0,0,0,.4);}
+.rng::-moz-range-track{height:6px; border-radius:99px; background:rgba(255,255,255,.20);}
+.rng::-moz-range-progress{height:6px; border-radius:99px; background:var(--lime);}
+.rng::-moz-range-thumb{width:13px; height:13px; border-radius:50%; background:var(--lime); border:3px solid #123623;}
+.rng:focus-visible{outline:2px solid var(--lime); outline-offset:2px;}
+.var-note{font-size:10.5px; color:var(--ink-dim); font-weight:700; line-height:1.3; margin-top:2px; word-break:keep-all;}
+.mbar{display:flex; align-items:center; gap:6px; font-size:11px; line-height:1.2; margin:2.5px 0;}
+.mbar .mlbl{flex:0 0 58px; color:var(--ink-dim); font-weight:700; font-size:10.5px; white-space:nowrap;}
+.mbar .mtrack{flex:1 1 auto; height:8px; border-radius:99px; background:rgba(255,255,255,.10); overflow:hidden; min-width:0;}
+.mbar .mtrack i{display:block; height:100%; border-radius:99px; background:var(--c, var(--lime)); width:0%; transition:width .12s linear;}
+.mbar .mval{flex:0 0 auto; font-weight:800; color:#fff; white-space:nowrap; min-width:52px; text-align:right; font-variant-numeric:tabular-nums;}
+.row2{display:flex; align-items:center; gap:7px; padding:3px 7px; border-radius:9px; background:rgba(255,255,255,.05); border:1px solid transparent; margin-bottom:3px;}
+.row2:last-child{margin-bottom:0;}
+.row2.on{background:rgba(183,243,77,.10); border-color:rgba(183,243,77,.30);}
+.row2.warn{background:rgba(255,159,107,.11); border-color:rgba(255,159,107,.35);}
+.chip{flex:0 0 auto; min-width:30px; height:22px; padding:0 6px; border-radius:7px; display:inline-flex; align-items:center; justify-content:center; font-size:12px; font-weight:900; color:#0e2418; background:var(--c,#b7f34d);}
+.row2 .rmain{flex:1 1 auto; min-width:0; display:flex; flex-direction:column; line-height:1.2;}
+.row2 .rt{font-size:12px; font-weight:800; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.row2 .rs{font-size:10.5px; color:var(--ink-dim); font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.badge{flex:0 0 auto; font-size:10.5px; font-weight:800; padding:2px 7px; border-radius:99px; white-space:nowrap; border:1px solid;}
+.badge.ok{color:#13351f; background:var(--lime); border-color:var(--lime);}
+.badge.no{color:var(--orange); background:rgba(255,159,107,.16); border-color:rgba(255,159,107,.55);}
+.badge.mid{color:#3a2a00; background:var(--yellow); border-color:var(--yellow);}
+.badge.sky{color:#062a3a; background:var(--sky); border-color:var(--sky);}
+.kv b.num{font-variant-numeric:tabular-nums;}
+@media (pointer:coarse){ .rng{height:44px;} .rng::-webkit-slider-thumb{width:24px; height:24px; margin-top:-9px;} }
+
+@media (pointer:coarse){ .back-link{min-height:44px; padding:0 12px; font-size:12px;} }
+
+#graphOpts{grid-template-columns:repeat(3,minmax(0,1fr));}
+#graph{width:100%; height:96px; display:block; border-radius:9px;}
+@media (max-width:600px){
+  #graphOpts.opt-seg{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px;}
+  #graphOpts .opt-btn{width:100%;}
+  #graph{height:110px;}
+}
+
+/* ---------- electric-field additions ---------- */
+.big-value{font-size:20px; white-space:nowrap;}
+#chargeOpts .opt-btn, #testOpts .opt-btn{padding:0 9px; font-size:12px;}
+#testOpts .opt-btn{min-width:44px; padding:0 8px;}
+@media (pointer:coarse) and (max-width:600px){ .speed{min-width:46px;} #chargeOpts .opt-btn, #testOpts .opt-btn{min-height:44px;} }
+@media (max-width:600px){
+  .mode-seg .mode-btn{font-size:12px; padding:0 4px;}
+  #chargeOpts{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:4px; width:100%;}
+  #chargeOpts .opt-btn{width:100%; padding:0 4px; font-size:12px;}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <div class="title-row">
+      <div class="crumb-row">
+        <a class="back-link" href="index.html">← 목록으로</a>
+        <span class="kicker">움직이는 그림 · 물리학 · Ⅱ. 전기와 자기</span>
+      </div>
+      <h1>전기장과 전위차 — 전기력선과 평행판 전기장</h1>
+    </div>
+    <div class="controls">
+      <button id="playBtn" class="btn" type="button" aria-label="재생 또는 멈춤">⏸ 멈춤</button>
+      <div class="speed-group" role="group" aria-label="배속">
+        <button class="speed" type="button" data-speed="0.5" aria-pressed="false">0.5×</button>
+        <button class="speed active" type="button" data-speed="1" aria-pressed="true">1×</button>
+        <button class="speed" type="button" data-speed="2" aria-pressed="false">2×</button>
+      </div>
+      <div class="time-box">
+        <div class="time-head">
+          <label id="sliderLabel" for="timeSlider">이동 시간</label>
+          <span id="stageInfo">…</span>
+        </div>
+        <input type="range" id="timeSlider" min="0" max="1000" step="1" value="0" aria-label="이동 시간 슬라이더">
+        <div id="stageTicks" class="stage-ticks"></div>
+      </div>
+      <button id="resetBtn" class="btn" type="button">↺ 처음부터</button>
+    </div>
+    <div class="filter-row">
+      <div class="seg mode-seg" role="group" aria-label="탐구 모드">
+        <button class="mode-btn active" type="button" data-mode="charge" aria-pressed="true">① 점전하의 전기장</button>
+        <button class="mode-btn" type="button" data-mode="plate" aria-pressed="false">② 평행판 축전기</button>
+      </div>
+      <div class="seg opt-seg" id="chargeOpts" role="group" aria-label="원천 전하 배치">
+        <button class="opt-btn" type="button" data-charge="pos" aria-pressed="false">+전하 1개</button>
+        <button class="opt-btn" type="button" data-charge="neg" aria-pressed="false">-전하 1개</button>
+        <button class="opt-btn active" type="button" data-charge="dipole" aria-pressed="true">전기 쌍극자(+,-)</button>
+        <button class="opt-btn" type="button" data-charge="like" aria-pressed="false">같은 부호(+,+)</button>
+      </div>
+      <div class="seg opt-seg" id="testOpts" role="group" aria-label="시험 전하 부호">
+        <button class="opt-btn active" type="button" data-test="1" aria-pressed="true">+q</button>
+        <button class="opt-btn" type="button" data-test="-1" aria-pressed="false">−q</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main">
+    <section class="stage-wrap" id="stageWrap" aria-label="전기장과 전위차 시뮬레이션">
+      <canvas id="stage"></canvas>
+      <div class="stage-overlay">
+        <span class="cond-badge" id="condBadge">① 점전하의 전기장 · 전기 쌍극자(+,-) · +q</span>
+        <span class="stage-badge" id="stageBadge">E = 18.0 kV/m</span>
+      </div>
+    </section>
+
+    <aside class="panel" aria-label="실시간 관찰 지표">
+      <div class="card state-card">
+        <div class="card-title" id="stateTitle">시험 전하가 받는 전기력</div>
+        <div class="big-row">
+          <div class="big-value" id="stateValue">E = 18.0 kV/m</div>
+          <span class="big-sub" id="stateSub">…</span>
+        </div>
+        <div class="gauge"><div class="gauge-fill" id="progFill"></div><div class="gauge-marker" id="progMarker"></div></div>
+        <div class="scale-row"><span id="scaleL">0</span><span class="mid" id="scaleMid">0</span><span id="scaleR">60 kV/m</span></div>
+        <div class="note" id="stateNote"></div>
+      </div>
+
+      <div class="card mid-card">
+        <div class="card-title" id="varTitle">실험 변수</div>
+        <div id="m1Vars">
+          <div class="rng-row"><label for="rPos">놓는 거리 <b>r</b></label><input class="rng" id="rPos" type="range" min="2" max="12" step="0.5" value="5" aria-label="시험 전하를 놓는 거리 r 조절"><span class="rval" id="vPos">5.0 cm</span></div>
+          <div class="var-note">원천 전하 Q = ±5 nC (쌍극자·같은 부호는 전하마다 5 nC) · 시험 전하 q = 1 nC · k = 9×10⁹ N·m²/C² · +전하 1개·−전하 1개는 오른쪽, 쌍극자·같은 부호는 한가운데 위쪽에 시험 전하를 놓는다</div>
+        </div>
+        <div id="m2Vars" hidden>
+          <div class="rng-row"><label for="rV">전압 <b>V</b></label><input class="rng" id="rV" type="range" min="2" max="12" step="1" value="6" aria-label="두 금속판 사이 전압 V 조절"><span class="rval" id="vV">6 V</span></div>
+          <div class="rng-row"><label for="rD">간격 <b>d</b></label><input class="rng" id="rD" type="range" min="2" max="8" step="0.5" value="4" aria-label="금속판 사이 거리 d 조절"><span class="rval" id="vD">4.0 cm</span></div>
+          <div class="var-note">양전하 q = +1.0 nC이 왼쪽 금속판(+V)에서 오른쪽 금속판(0 V) 쪽으로 출발 · W = qV = V nJ</div>
+        </div>
+      </div>
+
+      <div class="card sum-card">
+        <div class="card-title" id="sumTitle">지점의 전기장 계산</div>
+        <div id="sumBody"></div>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="board" aria-live="polite">
+    <div class="board-head">
+      <span class="board-label">오늘의 판서</span>
+      <span class="board-tag" id="summaryTag">① 점전하의 전기장</span>
+    </div>
+    <ul id="conceptList"></ul>
+    <div class="mis-row" id="misconception"></div>
+  </footer>
+</div>
+
+<script>
+(function(){
+'use strict';
+
+/* ===================== shared utils ===================== */
+const $ = s => document.querySelector(s);
+const clamp = (v,a,b) => Math.min(b, Math.max(a, v));
+const lerp = (a,b,t) => a + (b-a)*t;
+const PI = Math.PI;
+const FONT = '"Jua","Pretendard","Noto Sans CJK KR","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif';
+
+function roundRect(x, y, w, h, r){
+  r = Math.min(r, w/2, h/2);
+  ctx.beginPath();
+  ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+function drawArrow(x1, y1, x2, y2, color, lw, hl){
+  const ang = Math.atan2(y2 - y1, x2 - x1);
+  ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = lw; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+  const h = hl || (6 + lw * 2);
+  ctx.beginPath(); ctx.moveTo(x2, y2);
+  ctx.lineTo(x2 - Math.cos(ang - 0.42) * h, y2 - Math.sin(ang - 0.42) * h);
+  ctx.lineTo(x2 - Math.cos(ang + 0.42) * h, y2 - Math.sin(ang + 0.42) * h);
+  ctx.closePath(); ctx.fill();
+}
+function pill(text, x, y, opt){
+  opt = opt || {};
+  const size = opt.size || (mobileLayout ? 10.5 : 13);
+  ctx.font = '800 ' + size + 'px ' + FONT;
+  const tw = ctx.measureText(text).width;
+  const padX = opt.padX == null ? 8 : opt.padX, h = size + 10;
+  const w = tw + padX * 2;
+  let x0;
+  if (opt.anchor === 'right') x0 = x - w;
+  else if (opt.anchor === 'center') x0 = x - w / 2;
+  else x0 = x;
+  if (opt.clamp !== false) x0 = clamp(x0, 4, Math.max(4, W - w - 4));
+  const y0 = clamp(y - h / 2, 2, Math.max(2, H - h - 2));
+  roundRect(x0, y0, w, h, 8);
+  ctx.fillStyle = opt.bg || 'rgba(7,26,19,0.82)'; ctx.fill();
+  if (opt.border){ ctx.strokeStyle = opt.border; ctx.lineWidth = 1.3; ctx.stroke(); }
+  ctx.fillStyle = opt.color || '#eef6ea';
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, x0 + padX, y0 + h / 2 + 1);
+  return { x:x0, y:y0, w:w, h:h };
+}
+function drawBg(tm){
+  const g = ctx.createRadialGradient(W*0.5, H*0.46, 10, W*0.5, H*0.5, Math.max(W,H)*0.78);
+  g.addColorStop(0, '#1e523b'); g.addColorStop(0.6, '#173f2e'); g.addColorStop(1, '#113122');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = 'rgba(255,255,255,.05)';
+  for (let i=0;i<70;i++){
+    const x = (i * 97.13) % 1 * W, y = (i * 53.77) % 1 * H;
+    ctx.beginPath(); ctx.arc(x, y, 0.8 + (i%3)*0.45, 0, 6.283); ctx.fill();
+  }
+  ctx.strokeStyle = 'rgba(255,255,255,.045)'; ctx.lineWidth = 1;
+  const step = 46;
+  for (let x = step; x < W; x += step){ ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+  for (let y = step; y < H; y += step){ ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+}
+function canvasText(text, x, y, color, size, align, weight){
+  ctx.font = (weight || 800) + ' ' + (size || (mobileLayout ? 11 : 13)) + 'px ' + FONT;
+  ctx.fillStyle = color || '#eef6ea';
+  ctx.textAlign = align || 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, x, y);
+}
+
+/* ===================== state ===================== */
+const Q_SRC = 5;                 // nC, source charge magnitude
+const A_SCALE = 0.35;            // cm/s² per kV/m (animation model)
+const E_CAP = 60;                // kV/m, motion cap
+const TMAX1 = 1.8, TMAX2 = 1.6;  // s
+const RATE1 = 1000 / 2.6, RATE2 = 1000 / 2.6;
+const CONFIGS = {
+  pos:    { name:'+전하 1개',      charges:[{ q:1,  x:0,  y:0 }] },
+  neg:    { name:'−전하 1개',      charges:[{ q:-1, x:0,  y:0 }] },
+  dipole: { name:'전기 쌍극자(+,-)', charges:[{ q:1,  x:-6, y:0 }, { q:-1, x:6, y:0 }] },
+  like:   { name:'같은 부호(+,+)',  charges:[{ q:1,  x:-6, y:0 }, { q:1,  x:6, y:0 }] }
+};
+const state = {
+  mode: 'charge',        // charge | plate
+  t: 0, tCharge: 0, tPlate: 0,
+  playing: true, speed: 1,
+  config: 'dipole',
+  testSign: 1,
+  rPos: 5,
+  V: 6, d: 4
+};
+
+/* ===================== DOM ===================== */
+const canvas = $('#stage');
+const ctx = canvas.getContext('2d');
+const stageWrap = $('#stageWrap');
+const playBtn = $('#playBtn');
+const speedBtns = Array.from(document.querySelectorAll('.speed'));
+const timeSlider = $('#timeSlider');
+const sliderLabel = $('#sliderLabel');
+const stageInfo = $('#stageInfo');
+const stageTicks = $('#stageTicks');
+const resetBtn = $('#resetBtn');
+const modeBtns = Array.from(document.querySelectorAll('.mode-btn'));
+const chargeOpts = $('#chargeOpts'), testOpts = $('#testOpts');
+const chargeBtns = Array.from(document.querySelectorAll('#chargeOpts .opt-btn'));
+const testBtns = Array.from(document.querySelectorAll('#testOpts .opt-btn'));
+const rPos = $('#rPos'), rV = $('#rV'), rD = $('#rD');
+const vPos = $('#vPos'), vV = $('#vV'), vD = $('#vD');
+const condBadge = $('#condBadge');
+const stageBadge = $('#stageBadge');
+const stateTitle = $('#stateTitle');
+const stateValue = $('#stateValue');
+const stateSub = $('#stateSub');
+const progFill = $('#progFill');
+const progMarker = $('#progMarker');
+const scaleL = $('#scaleL');
+const scaleMid = $('#scaleMid');
+const scaleR = $('#scaleR');
+const stateNote = $('#stateNote');
+const varTitle = $('#varTitle');
+const m1Vars = $('#m1Vars');
+const m2Vars = $('#m2Vars');
+const sumTitle = $('#sumTitle');
+const sumBody = $('#sumBody');
+const summaryTag = $('#summaryTag');
+const conceptList = $('#conceptList');
+const misconception = $('#misconception');
+
+let W = 0, H = 0, DPR = 1, mobileLayout = false;
+
+/* ===================== physics ===================== */
+// field at (x, y) in cm from charges (q in ±1, each |Q| = 5 nC) → kV/m
+function fieldAt(x, y, charges){
+  let ex = 0, ey = 0;
+  for (let i = 0; i < charges.length; i++){
+    const c = charges[i];
+    const dx = x - c.x, dy = y - c.y;
+    const d2 = dx * dx + dy * dy;
+    const d = Math.sqrt(d2) || 1e-6;
+    const d3 = d2 * d + 1e-9;
+    ex += 450 * c.q * dx / d3;
+    ey += 450 * c.q * dy / d3;
+  }
+  return { ex: ex, ey: ey, mag: Math.hypot(ex, ey) };
+}
+
+/* ----- trajectory (cm) ----- */
+let TRAJ = [];
+function buildTraj(){
+  const cfg = CONFIGS[state.config];
+  const single = cfg.charges.length === 1;
+  const sx = single ? state.rPos : 0;
+  const sy = single ? 0 : -state.rPos;
+  const dt = 0.006;
+  const n = Math.round(TMAX1 / dt);
+  let x = sx, y = sy, vx = 0, vy = 0;
+  let stopped = false;
+  const out = [];
+  for (let i = 0; i <= n; i++){
+    const E = fieldAt(x, y, cfg.charges);
+    out.push({ x: x, y: y, ex: E.ex, ey: E.ey, emag: E.mag });
+    if (stopped) continue;
+    let ex = E.ex, ey = E.ey;
+    const mag = E.mag;
+    if (mag > E_CAP){ ex *= E_CAP / mag; ey *= E_CAP / mag; }
+    const ax = A_SCALE * state.testSign * ex;
+    const ay = A_SCALE * state.testSign * ey;
+    vx += ax * dt; vy += ay * dt;
+    x += vx * dt; y += vy * dt;
+    for (let k = 0; k < cfg.charges.length; k++){
+      const c = cfg.charges[k];
+      if (Math.hypot(x - c.x, y - c.y) < 0.7) stopped = true;
+    }
+    if (Math.abs(x) > 17 || Math.abs(y) > 11) stopped = true;
+  }
+  TRAJ = out;
+}
+function trajIndex(){
+  return clamp(Math.round(state.t / 1000 * (TRAJ.length - 1)), 0, TRAJ.length - 1);
+}
+function nearestDist(x, y, charges){
+  let m = 1e9;
+  for (let i = 0; i < charges.length; i++){
+    const c = charges[i];
+    const d = Math.hypot(x - c.x, y - c.y);
+    if (d < m) m = d;
+  }
+  return m;
+}
+
+/* ----- field lines (cm) ----- */
+const flCache = {};
+function getFieldLines(name){
+  if (flCache[name]) return flCache[name];
+  const charges = CONFIGS[name].charges;
+  const lines = [];
+  const emitters = [];
+  for (let i = 0; i < charges.length; i++) if (charges[i].q > 0) emitters.push({ c: charges[i], dir: 1 });
+  if (emitters.length === 0){ for (let i = 0; i < charges.length; i++) emitters.push({ c: charges[i], dir: -1 }); }
+  const N = charges.length === 1 ? 20 : 18;
+  const r0 = 1.4, h = 0.28;
+  for (let e = 0; e < emitters.length; e++){
+    const em = emitters[e];
+    for (let k = 0; k < N; k++){
+      const ang = (k + 0.5) / N * 2 * PI;
+      let x = em.c.x + Math.cos(ang) * r0;
+      let y = em.c.y + Math.sin(ang) * r0;
+      const pts = [[x, y]];
+      const arrowS = [];
+      let cum = 0, nextArrow = 2.1;
+      for (let s = 0; s < 700; s++){
+        const E = fieldAt(x, y, charges);
+        if (E.mag < 1e-5) break;
+        const nx = x + E.ex / E.mag * em.dir * h;
+        const ny = y + E.ey / E.mag * em.dir * h;
+        x = nx; y = ny; cum += h;
+        pts.push([x, y]);
+        if (cum >= nextArrow){ arrowS.push(pts.length - 1); nextArrow += 3.6; }
+        let hit = false;
+        for (let j = 0; j < charges.length; j++){
+          if (Math.hypot(x - charges[j].x, y - charges[j].y) < 0.8){ hit = true; break; }
+        }
+        if (hit) break;
+        if (Math.abs(x) > 19 || Math.abs(y) > 13) break;
+      }
+      if (pts.length > 3) lines.push({ pts: pts, arrowS: arrowS, dir: em.dir });
+    }
+  }
+  flCache[name] = lines;
+  return lines;
+}
+
+/* ----- equipotential contours (cm, marching squares) ----- */
+const eqCache = {};
+function buildContours(charges){
+  const levelsBase = [1/11, 1/7, 1/4.8, 1/3.0];
+  const hasPos = charges.some(c => c.q > 0), hasNeg = charges.some(c => c.q < 0);
+  const levels = [];
+  if (hasPos) levels.push.apply(levels, levelsBase);
+  if (hasNeg) levels.push.apply(levels, levelsBase.map(v => -v));
+  const xmin = -19, xmax = 19, ymin = -13, ymax = 13;
+  const nx = 78, ny = 54;
+  const dx = (xmax - xmin) / (nx - 1), dy = (ymax - ymin) / (ny - 1);
+  const phi = new Float32Array(nx * ny);
+  for (let j = 0; j < ny; j++){
+    for (let i = 0; i < nx; i++){
+      const x = xmin + i * dx, y = ymin + j * dy;
+      let v = 0;
+      for (let k = 0; k < charges.length; k++){
+        const c = charges[k];
+        const d = Math.max(0.22, Math.hypot(x - c.x, y - c.y));
+        v += c.q / d;
+      }
+      phi[j * nx + i] = v;
+    }
+  }
+  const allLines = [];
+  for (let li = 0; li < levels.length; li++){
+    const level = levels[li];
+    const segs = [];
+    for (let j = 0; j < ny - 1; j++){
+      for (let i = 0; i < nx - 1; i++){
+        const tl = phi[j * nx + i], tr = phi[j * nx + i + 1];
+        const bl = phi[(j + 1) * nx + i], br = phi[(j + 1) * nx + i + 1];
+        const xi = xmin + i * dx, yj = ymin + j * dy;
+        const pts = [];
+        if ((tl > level) !== (tr > level)){ const t = (level - tl) / (tr - tl); pts.push({ x: xi + t * dx, y: yj, k: 'h' + i + '_' + j }); }
+        if ((tr > level) !== (br > level)){ const t = (level - tr) / (br - tr); pts.push({ x: xi + dx, y: yj + t * dy, k: 'v' + (i + 1) + '_' + j }); }
+        if ((bl > level) !== (br > level)){ const t = (level - bl) / (br - bl); pts.push({ x: xi + t * dx, y: yj + dy, k: 'h' + i + '_' + (j + 1) }); }
+        if ((tl > level) !== (bl > level)){ const t = (level - tl) / (bl - tl); pts.push({ x: xi, y: yj + t * dy, k: 'v' + i + '_' + j }); }
+        if (pts.length === 2) segs.push([pts[0], pts[1]]);
+        else if (pts.length === 4) segs.push([pts[0], pts[1]], [pts[2], pts[3]]);
+      }
+    }
+    const map = new Map();
+    for (let s = 0; s < segs.length; s++){
+      for (let q = 0; q < 2; q++){
+        const key = segs[s][q].k;
+        if (!map.has(key)) map.set(key, []);
+        map.get(key).push(s);
+      }
+    }
+    const used = new Uint8Array(segs.length);
+    for (let s0 = 0; s0 < segs.length; s0++){
+      if (used[s0]) continue;
+      used[s0] = 1;
+      const a = segs[s0][0], b = segs[s0][1];
+      let line = [a, b];
+      let curKey = b.k;
+      for (let guard = 0; guard < 4000; guard++){
+        const list = map.get(curKey) || [];
+        let nxt = -1;
+        for (let z = 0; z < list.length; z++) if (!used[list[z]]){ nxt = list[z]; break; }
+        if (nxt < 0) break;
+        used[nxt] = 1;
+        const sg = segs[nxt];
+        const np = sg[0].k === curKey ? sg[1] : sg[0];
+        line.push(np); curKey = np.k;
+      }
+      const back = [];
+      curKey = a.k;
+      for (let guard = 0; guard < 4000; guard++){
+        const list = map.get(curKey) || [];
+        let nxt = -1;
+        for (let z = 0; z < list.length; z++) if (!used[list[z]]){ nxt = list[z]; break; }
+        if (nxt < 0) break;
+        used[nxt] = 1;
+        const sg = segs[nxt];
+        const np = sg[0].k === curKey ? sg[1] : sg[0];
+        back.push(np); curKey = np.k;
+      }
+      line = back.reverse().concat(line);
+      if (line.length > 3) allLines.push(line);
+    }
+  }
+  return allLines;
+}
+function getEquipotentials(name){
+  if (eqCache[name]) return eqCache[name];
+  eqCache[name] = buildContours(CONFIGS[name].charges);
+  return eqCache[name];
+}
+
+/* ===================== UI sync ===================== */
+let lastKey = '', lastBadge = '';
+
+function buildTicks(){
+  if (state.mode === 'charge'){
+    const secs = [0, 0.45, 0.9, 1.35, 1.8];
+    stageTicks.innerHTML = secs.map(s =>
+      '<button class="tick" type="button" data-sec="' + s + '" style="flex:1 1 0">' + (s === 0 ? '0 s' : s.toFixed(2).replace(/0$/, '') + ' s') + '</button>'
+    ).join('');
+  } else {
+    const fr = [0, 0.25, 0.5, 0.75, 1];
+    const lab = ['출발', '¼', '½', '¾', '도착'];
+    stageTicks.innerHTML = fr.map((f, i) =>
+      '<button class="tick" type="button" data-frac="' + f + '" style="flex:1 1 0">' + lab[i] + '</button>'
+    ).join('');
+  }
+}
+
+function getBoard(){
+  if (state.mode === 'charge'){
+    const cfg = CONFIGS[state.config];
+    return {
+      tag: '① 점전하의 전기장과 전기력선 · ' + cfg.name + ' · ' + (state.testSign > 0 ? '+q' : '−q') + ' 시험 전하',
+      concept: [
+        '전기장 E는 단위 양전하가 받는 전기력의 크기(E = F/q, 단위 N/C = V/m)이고, 방향은 (+)전하가 받는 힘의 방향이다.',
+        '점전하 Q가 거리 r에 만드는 전기장은 E = kQ/r² (k = 9×10⁹ N·m²/C²)이며, 전기력선은 (+)전하에서 나와 (−)전하로 들어가고 촘촘할수록 전기장이 세다.',
+        '등전위선(면)은 전기장 방향과 항상 수직이고, 전기력선과 등전위선이 촘촘한 곳일수록 전기장이 세다. 전기력은 F = qE로, (−)전하는 E의 반대 방향으로 힘을 받는다.'
+      ],
+      mis: { ox:false, text:'"전기력선의 방향은 (−)전하가 받는 전기력의 방향과 같다"', explain:'전기력선은 (+)전하가 받는 힘의 방향을 가리키고, (−)전하는 그 반대 방향으로 힘을 받는다.' }
+    };
+  }
+  return {
+    tag: '② 평행판 축전기 속 균일한 전기장과 전위차 · V = ' + state.V + ' V, d = ' + state.d.toFixed(1) + ' cm, E = ' + (state.V / (state.d * 0.01)).toFixed(1) + ' V/m',
+    concept: [
+      '평행판 축전기 내부(가장자리 제외)에서는 전기장이 일정하다: E = V/d [V/m]. 간격 d가 2배가 되면 전기장은 1/2이 된다.',
+      '등전위면은 극판과 평행하고, 같은 간격으로 나누면 구간마다 전위차 ΔV가 같다: V = E·d, ΔV = E·Δx.',
+      '전기장이 (+)전하에 하는 일 W = qV이고, (+)전하가 전기장을 따라 이동하면 전기퍼텐셜에너지가 qV만큼 줄고 운동에너지가 qV만큼 늘어난다.'
+    ],
+    mis: { ox:false, text:'"극판 간격 d를 2배로 하면 전압 V가 일정할 때 전기장 E도 2배가 된다"', explain:'E = V/d이므로 V가 일정할 때 d가 2배가 되면 전기장 E는 1/2이 된다.' }
+  };
+}
+function renderBoard(){
+  const b = getBoard();
+  summaryTag.textContent = b.tag;
+  conceptList.innerHTML = b.concept.map(c => '<li>' + c + '</li>').join('');
+  const m = b.mis;
+  misconception.innerHTML = '<span class="ox ' + (m.ox ? 'o' : 'x') + '">' + (m.ox ? 'O' : 'X') + '</span>' +
+    '<span class="mis-q">' + m.text + '</span><span class="mis-ex">— ' + m.explain + '</span>';
+}
+function setRangePct(inp){
+  const min = +inp.min, max = +inp.max;
+  inp.style.setProperty('--pct', ((+inp.value - min) / (max - min) * 100).toFixed(1) + '%');
+}
+function syncControls(){
+  chargeBtns.forEach(b => {
+    const on = b.dataset.charge === state.config;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+  testBtns.forEach(b => {
+    const on = +b.dataset.test === state.testSign;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+  rPos.value = state.rPos; rV.value = state.V; rD.value = state.d;
+  [rPos, rV, rD].forEach(setRangePct);
+  vPos.textContent = state.rPos.toFixed(1) + ' cm';
+  vV.textContent = state.V + ' V';
+  vD.textContent = state.d.toFixed(1) + ' cm';
+}
+function setText(el, val){ if (el.__v !== val){ el.__v = val; el.textContent = val; } }
+function setHTML(el, val){ if (el.__h !== val){ el.__h = val; el.innerHTML = val; } }
+
+function updateStatic(){
+  if (state.mode === 'charge'){
+    setText(stateTitle, '시험 전하가 받는 전기력');
+    setText(varTitle, '실험 변수 · 원천 전하와 시험 전하');
+    m1Vars.hidden = false; m2Vars.hidden = true; chargeOpts.hidden = false; testOpts.hidden = false;
+    setText(sumTitle, '지점의 전기장 계산');
+    setText(scaleL, '0'); setText(scaleR, '60 kV/m');
+  } else {
+    setText(stateTitle, '전기장 세기 E = V/d');
+    setText(varTitle, '실험 변수 · 전압과 극판 간격');
+    m1Vars.hidden = true; m2Vars.hidden = false; chargeOpts.hidden = true; testOpts.hidden = true;
+    setText(sumTitle, '일과 운동에너지 · 등전위면');
+    setText(scaleL, '0'); setText(scaleR, 'W = qV');
+  }
+  renderBoard();
+}
+
+function tickUI(force){
+  if (state.mode === 'charge'){
+    const key = 'c|' + state.config + '|' + state.testSign + '|' + state.rPos;
+    if (force || key !== lastKey){ lastKey = key; updateStatic(); }
+    tickCharge();
+  } else {
+    const key = 'p|' + state.V + '|' + state.d;
+    if (force || key !== lastKey){ lastKey = key; updateStatic(); }
+    tickPlate();
+  }
+  timeSlider.style.setProperty('--pct', (state.t / 10).toFixed(1) + '%');
+  if (+timeSlider.value !== Math.round(state.t)) timeSlider.value = Math.round(state.t);
+  playBtn.textContent = state.playing ? '⏸ 멈춤' : '▶ 재생';
+  playBtn.classList.toggle('playing', state.playing);
+  speedBtns.forEach(b => {
+    const on = +b.dataset.speed === state.speed;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+}
+
+function tickCharge(){
+  const cfg = CONFIGS[state.config];
+  const idx = trajIndex();
+  const p = TRAJ[idx];
+  const tSec = state.t / 1000 * TMAX1;
+  const rNear = nearestDist(p.x, p.y, cfg.charges);
+  const pct = clamp(p.emag / E_CAP, 0, 1) * 100;
+  progFill.style.width = pct.toFixed(1) + '%';
+  progMarker.style.left = pct.toFixed(1) + '%';
+  setText(scaleMid, 'E = ' + p.emag.toFixed(1) + ' kV/m');
+  setText(stateValue, 'E = ' + p.emag.toFixed(1) + ' kV/m');
+  setText(stateSub, 'F = qE = ' + p.emag.toFixed(1) + ' μN · r = ' + rNear.toFixed(1) + ' cm');
+  setText(stateNote, 'E = kQ/r² = 9×10⁹ × 5 nC / (' + (rNear / 100).toFixed(2) + ' m)² = ' + p.emag.toFixed(1) + ' kV/m → ' +
+    (state.testSign > 0 ? '+q는 E와 같은 방향' : '−q는 E와 반대 방향') + '으로 F = qE = ' + p.emag.toFixed(1) + ' μN');
+  setText(stageInfo, 't = ' + tSec.toFixed(2) + ' s · E = ' + p.emag.toFixed(1) + ' kV/m');
+  const badge = 'E = ' + p.emag.toFixed(1) + ' kV/m';
+  if (badge !== lastBadge){ lastBadge = badge; stageBadge.textContent = badge; stageBadge.className = 'stage-badge'; }
+  setText(condBadge, '① 점전하의 전기장 · ' + cfg.name + ' · ' + (state.testSign > 0 ? '+q' : '−q'));
+  sliderLabel.textContent = '이동 시간 (0 ~ 1.8 s)';
+  timeSlider.setAttribute('aria-label', '이동 시간 슬라이더');
+  stageTicks.querySelectorAll('.tick').forEach(b => b.classList.toggle('active', Math.abs(tSec - (+b.dataset.sec)) < 0.06));
+
+  const rows =
+    '<div class="kv"><span>전기장 E (합성)</span><b class="num">' + p.emag.toFixed(1) + ' kV/m</b></div>' +
+    '<div class="kv"><span>전기력 F = qE (q = 1 nC)</span><b class="num">' + p.emag.toFixed(1) + ' μN</b></div>' +
+    '<div class="kv"><span>가까운 전하까지 거리 r</span><b class="num">' + rNear.toFixed(1) + ' cm</b></div>' +
+    '<div class="kv"><span>힘의 방향</span><b class="' + (state.testSign > 0 ? 'lime' : '') + '">' + (state.testSign > 0 ? '+q → E와 같은 방향' : '−q → E와 반대 방향') + '</b></div>' +
+    '<div class="mbar"><span class="mlbl">E 세기</span><span class="mtrack"><i style="--c:#b7f34d; width:' + pct.toFixed(0) + '%"></i></span><b class="mval">' + p.emag.toFixed(1) + ' kV/m</b></div>';
+  setHTML(sumBody, rows);
+}
+
+function tickPlate(){
+  const tSec = state.t / 1000 * TMAX2;
+  const frac = tSec / TMAX2;
+  const s = frac * frac;                    // displacement fraction (constant acceleration)
+  const e = state.V / (state.d * 0.01);     // V/m
+  const Wtot = state.V * 1.0;               // nJ (q = 1 nC)
+  const KE = Wtot * s;
+  const xcm = state.d * s;
+  const pct = clamp(s, 0, 1) * 100;
+  progFill.style.width = pct.toFixed(1) + '%';
+  progMarker.style.left = pct.toFixed(1) + '%';
+  setText(scaleMid, 'KE = ' + KE.toFixed(2) + ' nJ');
+  setText(scaleR, 'W = ' + Wtot.toFixed(1) + ' nJ');
+  setText(stateValue, 'E = ' + e.toFixed(1) + ' V/m');
+  setText(stateSub, 'V = ' + state.V + ' V · d = ' + state.d.toFixed(1) + ' cm');
+  setText(stateNote, 'E = V/d = ' + state.V + ' V / ' + (state.d / 100).toFixed(2) + ' m = ' + e.toFixed(1) + ' V/m · 등전위면 간격 Δx = d/4 = ' +
+    (state.d / 4).toFixed(2) + ' cm (ΔV = ' + (state.V / 4).toFixed(2) + ' V) · W = qV = ' + Wtot.toFixed(1) + ' nJ');
+  setText(stageInfo, 't = ' + tSec.toFixed(2) + ' s · 받은 일 W = qE·x = ' + KE.toFixed(2) + ' nJ');
+  const badge = 'E = ' + e.toFixed(1) + ' V/m';
+  if (badge !== lastBadge){ lastBadge = badge; stageBadge.textContent = badge; stageBadge.className = 'stage-badge'; }
+  setText(condBadge, '② 평행판 축전기 · V = ' + state.V + ' V, d = ' + state.d.toFixed(1) + ' cm');
+  sliderLabel.textContent = '이동 시간 (0 ~ 1.6 s)';
+  timeSlider.setAttribute('aria-label', '이동 시간 슬라이더');
+  stageTicks.querySelectorAll('.tick').forEach(b => b.classList.toggle('active', Math.abs(frac - (+b.dataset.frac)) < 0.04));
+
+  const rows =
+    '<div class="kv"><span>전기장 E = V/d</span><b class="num lime">' + e.toFixed(1) + ' V/m</b></div>' +
+    '<div class="kv"><span>등전위면 간격 d/4</span><b class="num">' + (state.d / 4).toFixed(2) + ' cm 마다 ΔV = ' + (state.V / 4).toFixed(2) + ' V</b></div>' +
+    '<div class="kv"><span>전하가 받는 최대 일 W = qV</span><b class="num">' + Wtot.toFixed(1) + ' nJ (q = 1 nC)</b></div>' +
+    '<div class="kv"><span>현재 위치 x = ' + xcm.toFixed(2) + ' cm</span><b class="num">KE = qE·x = ' + KE.toFixed(2) + ' nJ</b></div>' +
+    '<div class="mbar"><span class="mlbl">받은 일</span><span class="mtrack"><i style="--c:#ffd75e; width:' + pct.toFixed(0) + '%"></i></span><b class="mval">' + KE.toFixed(2) + ' nJ</b></div>';
+  setHTML(sumBody, rows);
+}
+
+/* ===================== canvas ===================== */
+function resize(){
+  const r = stageWrap.getBoundingClientRect();
+  const w = Math.floor(r.width), h = Math.floor(r.height);
+  if (w < 10 || h < 10) return;
+  W = w; H = h;
+  DPR = Math.min(window.devicePixelRatio || 1, 2.5);
+  canvas.width = Math.floor(W * DPR);
+  canvas.height = Math.floor(H * DPR);
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+}
+
+function drawChargeDot(sx, sy, R, sign, glow){
+  const col = sign > 0 ? '#ff8a5c' : '#5fc8ff';
+  if (glow){
+    const g = ctx.createRadialGradient(sx, sy, R * 0.4, sx, sy, R * 3.1);
+    g.addColorStop(0, sign > 0 ? 'rgba(255,138,92,.55)' : 'rgba(95,200,255,.55)');
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(sx, sy, R * 3.1, 0, 6.283); ctx.fill();
+  }
+  ctx.beginPath(); ctx.arc(sx, sy, R, 0, 6.283);
+  ctx.fillStyle = col; ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 2; ctx.stroke();
+  canvasText(sign > 0 ? '+' : '−', sx, sy + 1, '#10261a', R * 1.25, 'center', 900);
+}
+
+function drawChargeMode(tm){
+  const cfg = CONFIGS[state.config];
+  const single = cfg.charges.length === 1;
+  const pxPer = clamp(Math.min(W, H) / 34, 9, 19);
+  const ox = single ? W * 0.42 : W * 0.50;
+  const oy = single ? H * 0.56 : H * 0.60;
+  const X = x => ox + x * pxPer;
+  const Y = y => oy + y * pxPer;
+
+  // 1) equipotential lines (dashed)
+  const eq = getEquipotentials(state.config);
+  ctx.save();
+  ctx.strokeStyle = 'rgba(124,214,255,.46)'; ctx.lineWidth = 1.4; ctx.setLineDash([5, 4]);
+  for (let i = 0; i < eq.length; i++){
+    const line = eq[i];
+    ctx.beginPath();
+    for (let k = 0; k < line.length; k++){
+      const p = line[k];
+      if (k === 0) ctx.moveTo(X(p.x), Y(p.y)); else ctx.lineTo(X(p.x), Y(p.y));
+    }
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // 2) field lines + arrows
+  const fl = getFieldLines(state.config);
+  ctx.lineCap = 'round';
+  for (let i = 0; i < fl.length; i++){
+    const L = fl[i];
+    ctx.strokeStyle = 'rgba(183,243,77,.58)'; ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    for (let k = 0; k < L.pts.length; k++){
+      const p = L.pts[k];
+      if (k === 0) ctx.moveTo(X(p[0]), Y(p[1])); else ctx.lineTo(X(p[0]), Y(p[1]));
+    }
+    ctx.stroke();
+    for (let a = 0; a < L.arrowS.length; a++){
+      const ai = L.arrowS[a];
+      const p = L.pts[ai];
+      const q2 = L.pts[clamp(ai + (L.dir > 0 ? 1 : -1), 0, L.pts.length - 1)];
+      let dx = (q2[0] - p[0]) * L.dir, dy = (q2[1] - p[1]) * L.dir;
+      const mm = Math.hypot(dx, dy) || 1; dx /= mm; dy /= mm;
+      const ax = X(p[0]), ay = Y(p[1]);
+      const sz = mobileLayout ? 4.8 : 6.2;
+      ctx.fillStyle = '#b7f34d';
+      ctx.beginPath();
+      ctx.moveTo(ax + dx * sz * 1.4, ay + dy * sz * 1.4);
+      ctx.lineTo(ax - dx * sz + dy * sz * 0.72, ay - dy * sz - dx * sz * 0.72);
+      ctx.lineTo(ax - dx * sz - dy * sz * 0.72, ay - dy * sz + dx * sz * 0.72);
+      ctx.closePath(); ctx.fill();
+    }
+  }
+
+  // 3) source charges
+  for (let i = 0; i < cfg.charges.length; i++){
+    const c = cfg.charges[i];
+    const sx = X(c.x), sy = Y(c.y);
+    const R = mobileLayout ? 13 : 17;
+    drawChargeDot(sx, sy, R, c.q, true);
+    canvasText((c.q > 0 ? '+' : '−') + Q_SRC + ' nC', sx, sy + R + 13, '#eaf5e6', mobileLayout ? 10 : 12, 'center', 800);
+  }
+
+  // 4) test charge trail + current point
+  const idx = trajIndex();
+  const p = TRAJ[idx];
+  ctx.save();
+  ctx.strokeStyle = state.testSign > 0 ? 'rgba(183,243,77,.5)' : 'rgba(255,134,176,.5)';
+  ctx.lineWidth = 2.2; ctx.setLineDash([3, 4]);
+  ctx.beginPath();
+  for (let k = 0; k <= idx; k++){
+    const s = TRAJ[k];
+    if (k === 0) ctx.moveTo(X(s.x), Y(s.y)); else ctx.lineTo(X(s.x), Y(s.y));
+  }
+  ctx.stroke(); ctx.restore();
+
+  const sx = X(p.x), sy = Y(p.y);
+  const tcol = state.testSign > 0 ? '#b7f34d' : '#ff86b0';
+  // force arrow F = qE
+  if (p.emag > 0.05){
+    const mag = Math.hypot(p.ex, p.ey) || 1;
+    const ux = p.ex / mag * state.testSign, uy = p.ey / mag * state.testSign;
+    const len = clamp(30 + 110 * (p.emag / E_CAP), 30, mobileLayout ? 90 : 150);
+    drawArrow(sx, sy, sx + ux * len, sy + uy * len, tcol, 3.4, 9);
+  }
+  drawChargeDot(sx, sy, mobileLayout ? 10 : 12, state.testSign > 0 ? 1 : -1, false);
+  // overwrite sign with q label
+  ctx.fillStyle = tcol; ctx.beginPath(); ctx.arc(sx, sy, mobileLayout ? 10 : 12, 0, 6.283); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 2; ctx.stroke();
+  canvasText(state.testSign > 0 ? '+q' : '−q', sx, sy + 1, '#10261a', mobileLayout ? 9.5 : 11, 'center', 900);
+
+  // pill near test charge: F = qE
+  const rNear = nearestDist(p.x, p.y, cfg.charges);
+  pill('E = ' + p.emag.toFixed(1) + ' kV/m · F = ' + p.emag.toFixed(1) + ' μN', clamp(sx, 90, W - 90), sy - (mobileLayout ? 26 : 30),
+    { size: mobileLayout ? 10 : 12, anchor:'center', color:'#eef6ea', bg:'rgba(7,26,19,.82)', border: tcol });
+
+  // bottom formula pill
+  pill('E = kQ/r² = ' + p.emag.toFixed(1) + ' kV/m · r = ' + rNear.toFixed(1) + ' cm', W * 0.5, H - (mobileLayout ? 16 : 20),
+    { size: mobileLayout ? 10.5 : 13, anchor:'center', color:'#13351f', bg:'rgba(183,243,77,.92)' });
+
+  // legend (bottom-left)
+  const lx = 12, ly = H - (mobileLayout ? 44 : 46);
+  ctx.strokeStyle = 'rgba(183,243,77,.85)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(lx + 16, ly); ctx.stroke();
+  canvasText('전기력선', lx + 20, ly, '#d8ead2', mobileLayout ? 9.5 : 11, 'left', 700);
+  ctx.save(); ctx.strokeStyle = 'rgba(124,214,255,.85)'; ctx.lineWidth = 2; ctx.setLineDash([4, 3]);
+  ctx.beginPath(); ctx.moveTo(lx, ly + 15); ctx.lineTo(lx + 16, ly + 15); ctx.stroke(); ctx.restore();
+  canvasText('등전위선', lx + 20, ly + 15, '#d8ead2', mobileLayout ? 9.5 : 11, 'left', 700);
+}
+
+function drawPlateMode(tm){
+  const frac = state.t / 1000;
+  const s = frac * frac;
+  const e = state.V / (state.d * 0.01);
+  const cy = H * 0.52;
+  const plateH = clamp(H * 0.56, 140, 300);
+  const gap = (mobileLayout ? 0.20 : 0.22) * W + ((state.d - 2) / 6) * ((mobileLayout ? 0.24 : 0.24) * W);
+  const cx = W * 0.5;
+  const leftX = cx - gap / 2, rightX = cx + gap / 2;
+  const pT = mobileLayout ? 7 : 10;
+  const topY = cy - plateH / 2, botY = cy + plateH / 2;
+
+  // field arrows (uniform), left (+) → right (−)
+  const nRows = mobileLayout ? 5 : 7;
+  for (let k = 0; k < nRows; k++){
+    const y = topY + plateH * (k + 0.5) / nRows;
+    ctx.strokeStyle = 'rgba(183,243,77,.42)'; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(leftX + pT + 4, y); ctx.lineTo(rightX - pT - 12, y); ctx.stroke();
+    // arrowheads at 1/3 and 2/3
+    for (let a = 1; a <= 2; a++){
+      const ax = leftX + pT + 4 + (rightX - pT - 16 - leftX) * (a / 3) + 8;
+      const sz = mobileLayout ? 4.5 : 6;
+      ctx.fillStyle = 'rgba(183,243,77,.85)';
+      ctx.beginPath();
+      ctx.moveTo(ax + sz * 1.3, y); ctx.lineTo(ax - sz, y - sz * 0.75); ctx.lineTo(ax - sz, y + sz * 0.75);
+      ctx.closePath(); ctx.fill();
+    }
+  }
+  canvasText('E', leftX + gap * 0.5, topY + 12, '#d9f9a0', mobileLayout ? 10 : 12, 'center', 800);
+
+  // equipotential lines (dashed vertical) between plates
+  for (let k = 1; k <= 3; k++){
+    const x = leftX + gap * k / 4;
+    ctx.save(); ctx.strokeStyle = 'rgba(124,214,255,.72)'; ctx.lineWidth = 1.7; ctx.setLineDash([6, 4]);
+    ctx.beginPath(); ctx.moveTo(x, topY + 4); ctx.lineTo(x, botY - 4); ctx.stroke(); ctx.restore();
+    const v = state.V * (1 - k / 4);
+    ctx.fillStyle = 'rgba(124,214,255,.95)';
+    ctx.font = '800 ' + (mobileLayout ? 9 : 11) + 'px ' + FONT;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(v.toFixed(1) + ' V', x, topY - 12);
+  }
+  // plates
+  roundRect(leftX - pT, topY, pT, plateH, 4);
+  ctx.fillStyle = '#ff8a5c'; ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 1.5; ctx.stroke();
+  roundRect(rightX, topY, pT, plateH, 4);
+  ctx.fillStyle = '#5fc8ff'; ctx.fill(); ctx.stroke();
+  // plate signs
+  for (let k = 0; k < 3; k++){
+    const yy = topY + plateH * (k + 0.5) / 3;
+    canvasText('+', leftX - pT - 12, yy, '#ffb699', mobileLayout ? 13 : 16, 'center', 900);
+    canvasText('−', rightX + pT + 12, yy, '#9fdcff', mobileLayout ? 13 : 16, 'center', 900);
+  }
+  canvasText('+' + state.V + ' V', leftX, topY - 30, '#ffb699', mobileLayout ? 10 : 12, 'center', 800);
+  canvasText('0 V', rightX, topY - 30, '#9fdcff', mobileLayout ? 10 : 12, 'center', 800);
+
+  // dimension d
+  const dimY = botY + 22;
+  ctx.strokeStyle = 'rgba(240,247,234,.7)'; ctx.lineWidth = 1.4;
+  ctx.beginPath(); ctx.moveTo(leftX, dimY); ctx.lineTo(rightX, dimY); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(leftX, dimY - 5); ctx.lineTo(leftX, dimY + 5); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(rightX, dimY - 5); ctx.lineTo(rightX, dimY + 5); ctx.stroke();
+  pill('d = ' + state.d.toFixed(1) + ' cm', cx, dimY, { size: mobileLayout ? 10 : 12, anchor:'center', color:'#eef6ea', bg:'rgba(7,26,19,.85)', border:'rgba(255,255,255,.25)' });
+
+  // moving positive charge
+  const qx = leftX + pT + (gap - pT) * s;
+  const qy = cy;
+  // trail dots
+  for (let k = 1; k <= 8; k++){
+    const u = k / 8;
+    const sf = (frac * u) * (frac * u);
+    if (s - sf < 0.004) continue;
+    const tx = leftX + pT + (gap - pT) * sf;
+    ctx.beginPath(); ctx.arc(tx, qy, mobileLayout ? 2.4 : 3, 0, 6.283);
+    ctx.fillStyle = 'rgba(183,243,77,' + (0.12 + 0.4 * u).toFixed(2) + ')'; ctx.fill();
+  }
+  drawArrow(qx, qy, qx + (mobileLayout ? 30 : 40), qy, '#b7f34d', 3.2, 8);
+  ctx.beginPath(); ctx.arc(qx, qy, mobileLayout ? 10 : 12, 0, 6.283);
+  ctx.fillStyle = '#b7f34d'; ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 2; ctx.stroke();
+  canvasText('+q', qx, qy + 1, '#10261a', mobileLayout ? 9.5 : 11, 'center', 900);
+
+  // formula pill top
+  pill('E = V/d = ' + state.V + ' V / ' + (state.d / 100).toFixed(2) + ' m = ' + e.toFixed(1) + ' V/m', W * 0.5, mobileLayout ? 44 : 50,
+    { size: mobileLayout ? 10.5 : 14, anchor:'center', color:'#13351f', bg:'rgba(183,243,77,.92)' });
+
+  // bottom KE / W pill
+  const Wtot = state.V * 1.0, KE = Wtot * s;
+  pill('W = qE·x = ' + KE.toFixed(2) + ' nJ  /  W = qV = ' + Wtot.toFixed(1) + ' nJ', W * 0.5, H - (mobileLayout ? 54 : 34),
+    { size: mobileLayout ? 10 : 12.5, anchor:'center', color:'#ffe9a8', bg:'rgba(7,26,19,.82)', border:'rgba(255,215,94,.45)' });
+
+  // bottom KE bar
+  const bw = Math.min(W * 0.52, 420), bx = W * 0.5 - bw / 2, by = H - (mobileLayout ? 16 : 18);
+  roundRect(bx, by - 5, bw, 10, 5); ctx.fillStyle = 'rgba(255,255,255,.14)'; ctx.fill();
+  if (s > 0.005){ roundRect(bx, by - 5, Math.max(10, bw * s), 10, 5); ctx.fillStyle = '#ffd75e'; ctx.fill(); }
+  if (mobileLayout) canvasText('운동에너지 KE', bx, by - 15, '#ffe9a8', 9, 'left', 800);
+  else canvasText('운동에너지 KE', bx + bw + 6, by, '#ffe9a8', 10.5, 'left', 800);
+}
+
+/* ===================== scene loop ===================== */
+function renderScene(tm){
+  if (!W || !H) return;
+  ctx.clearRect(0, 0, W, H);
+  drawBg(tm);
+  mobileLayout = W < 520;
+  if (state.mode === 'charge') drawChargeMode(tm);
+  else drawPlateMode(tm);
+}
+
+let lastNow = 0, animT = 0;
+function frame(now){
+  if (!lastNow) lastNow = now;
+  let dt = (now - lastNow) / 1000; lastNow = now;
+  dt = Math.min(dt, 0.05);
+  if (state.playing){
+    animT += dt * state.speed;
+    const rate = state.mode === 'charge' ? RATE1 : RATE2;
+    if (state.t < 1000){
+      state.t = Math.min(1000, state.t + dt * rate * state.speed);
+      if (state.t >= 1000) state.playing = false;
+      tickUI(false);
+    }
+  }
+  renderScene(animT);
+  requestAnimationFrame(frame);
+}
+
+/* ===================== events ===================== */
+function restart(){
+  state.t = 0;
+  if (state.mode === 'charge') state.tCharge = 0; else state.tPlate = 0;
+  state.playing = true;
+}
+function refreshAll(){
+  syncControls();
+  if (state.mode === 'charge') buildTraj();
+  lastKey = ''; lastBadge = '';
+  tickUI(true);
+}
+function setMode(mode){
+  if (state.mode === mode) return;
+  if (state.mode === 'charge') state.tCharge = state.t; else state.tPlate = state.t;
+  state.mode = mode;
+  state.t = mode === 'charge' ? state.tCharge : state.tPlate;
+  if (state.t >= 999) state.t = 0;
+  state.playing = true;
+  modeBtns.forEach(b => {
+    const on = b.dataset.mode === mode;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+  buildTicks();
+  if (mode === 'charge') buildTraj();
+  lastKey = ''; lastBadge = '';
+  tickUI(true);
+}
+function setConfig(name){
+  if (!CONFIGS[name] || state.config === name) return;
+  state.config = name;
+  restart(); refreshAll();
+}
+function setTest(sign){
+  sign = sign >= 0 ? 1 : -1;
+  if (state.testSign === sign) return;
+  state.testSign = sign;
+  restart(); refreshAll();
+}
+function togglePlay(){
+  if (!state.playing && state.t >= 999.5) state.t = 0;
+  state.playing = !state.playing;
+  tickUI(false);
+}
+function seek(t){
+  t = clamp(t, 0, 1000);
+  state.t = t;
+  if (state.mode === 'charge') state.tCharge = t; else state.tPlate = t;
+  tickUI(true);
+}
+
+playBtn.addEventListener('click', togglePlay);
+speedBtns.forEach(b => b.addEventListener('click', () => { state.speed = +b.dataset.speed; tickUI(false); }));
+timeSlider.addEventListener('input', () => {
+  state.playing = false;
+  seek(+timeSlider.value);
+});
+resetBtn.addEventListener('click', () => {
+  state.t = 0;
+  if (state.mode === 'charge') state.tCharge = 0; else state.tPlate = 0;
+  state.playing = true;
+  tickUI(true);
+});
+modeBtns.forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+chargeBtns.forEach(b => b.addEventListener('click', () => setConfig(b.dataset.charge)));
+testBtns.forEach(b => b.addEventListener('click', () => setTest(+b.dataset.test)));
+rPos.addEventListener('input', () => { state.rPos = +rPos.value; restart(); refreshAll(); });
+rV.addEventListener('input', () => { state.V = +rV.value; restart(); refreshAll(); });
+rD.addEventListener('input', () => { state.d = +rD.value; restart(); refreshAll(); });
+stageTicks.addEventListener('click', e => {
+  const b = e.target.closest('.tick');
+  if (!b) return;
+  state.playing = false;
+  if (state.mode === 'charge') seek((+b.dataset.sec) / TMAX1 * 1000);
+  else seek((+b.dataset.frac) * 1000);
+});
+window.addEventListener('keydown', e => {
+  const tag = (e.target && e.target.tagName) || '';
+  if (tag === 'INPUT' || tag === 'BUTTON' || tag === 'TEXTAREA') return;
+  if (e.code === 'Space'){ e.preventDefault(); togglePlay(); }
+  else if (e.code === 'ArrowRight'){ e.preventDefault(); state.playing = false; seek(state.t + 20); }
+  else if (e.code === 'ArrowLeft'){ e.preventDefault(); state.playing = false; seek(state.t - 20); }
+});
+window.addEventListener('resize', () => { resize(); });
+if (window.ResizeObserver){
+  try { new ResizeObserver(() => { resize(); }).observe(stageWrap); } catch (err) {}
+}
+
+/* ===================== init ===================== */
+buildTraj();
+buildTicks();
+syncControls();
+resize();
+tickUI(true);
+requestAnimationFrame(frame);
+
+window.__efSim = { state, setMode, setConfig, setTest, seek, tickUI, fieldAt, getFieldLines, getEquipotentials, CONFIGS,
+  setR: v => { state.rPos = v; restart(); refreshAll(); },
+  setV: v => { state.V = v; restart(); refreshAll(); },
+  setD: v => { state.d = v; restart(); refreshAll(); } };
+
+})();
+</script>
+</body>
+</html>
