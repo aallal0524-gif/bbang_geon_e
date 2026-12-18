@@ -1,0 +1,1445 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#143828">
+<title>에너지띠와 반도체 — 도체·반도체·절연체와 p-n 접합</title>
+<style>
+
+
+:root{
+  --chalk1:#143828; --chalk2:#1b4733; --chalk3:#0f2e21;
+  --ink:#f0f7ea; --ink-dim:#c2d6c6;
+  --lime:#b7f34d; --yellow:#ffd75e; --sky:#7cd6ff; --orange:#ff9f6b; --pink:#ff86b0; --violet:#c8a2ff;
+  --line:rgba(255,255,255,.16);
+  --card:rgba(6,24,17,.42);
+  --font:"Jua","Pretendard","Noto Sans CJK KR","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+}
+*{box-sizing:border-box;}
+[hidden]{display:none !important;}
+html,body{margin:0;padding:0;}
+html{-webkit-text-size-adjust:100%;}
+body{
+  min-height:100vh; min-height:100dvh;
+  color:var(--ink); font-family:var(--font);
+  -webkit-font-smoothing:antialiased; overflow-x:hidden;
+  background:
+    radial-gradient(1100px 700px at 15% -10%, #22593f 0%, rgba(34,89,63,0) 60%),
+    radial-gradient(900px 600px at 100% 100%, #1d5239 0%, rgba(29,82,57,0) 55%),
+    linear-gradient(160deg,#143828 0%, #1b4733 48%, #143828 100%);
+}
+body::before{
+  content:""; position:fixed; inset:0; pointer-events:none; opacity:.05; mix-blend-mode:overlay; z-index:0;
+  background-image:radial-gradient(rgba(255,255,255,.9) .6px, transparent .7px), radial-gradient(rgba(255,255,255,.6) .5px, transparent .6px);
+  background-size:7px 7px, 11px 11px; background-position:0 0, 3px 4px;
+}
+#app{
+  position:relative; z-index:1; max-width:1680px; margin:0 auto;
+  padding:10px 16px calc(12px + env(safe-area-inset-bottom));
+  display:flex; flex-direction:column; gap:8px;
+}
+@media (min-width:1024px) and (min-height:600px){ #app{height:100vh; height:100dvh;} }
+
+/* ---------- top bar ---------- */
+.topbar{display:flex; flex-direction:column; gap:7px; flex:0 0 auto;}
+.title-row{display:flex; flex-direction:column; gap:1px; position:relative;}
+.crumb-row{display:flex; align-items:center; gap:7px; flex-wrap:wrap; min-width:0;}
+.back-link{
+  display:inline-flex; align-items:center; gap:3px; width:max-content;
+  font-size:11px; font-weight:700; color:var(--ink-dim); text-decoration:none;
+  padding:1px 7px 1px 5px; border-radius:99px; border:1px solid var(--line);
+  background:rgba(6,24,17,.32); line-height:1.3;
+  -webkit-tap-highlight-color:transparent; transition:color .15s, border-color .15s, background .15s;
+}
+.back-link:hover{color:var(--lime); border-color:rgba(183,243,77,.5); background:rgba(183,243,77,.10);}
+.back-link:focus-visible{outline:2px solid var(--lime); outline-offset:2px;}
+.kicker{font-size:12px; color:var(--lime); font-weight:700; letter-spacing:.02em;}
+h1{margin:0; font-size:clamp(19px,2vw,26px); line-height:1.15; font-weight:800; letter-spacing:-.01em; text-shadow:0 1px 0 rgba(0,0,0,.28);}
+.controls{display:flex; flex-wrap:wrap; align-items:center; gap:8px;}
+.btn,.speed,.mode-btn,.opt-btn,.tick{
+  font-family:inherit; color:var(--ink); cursor:pointer; -webkit-tap-highlight-color:transparent;
+  background:rgba(255,255,255,.07); border:1.5px solid rgba(255,255,255,.20);
+  border-radius:11px; font-weight:800;
+  transition:background .15s, transform .05s, border-color .15s, color .15s;
+}
+.btn:active,.speed:active,.mode-btn:active,.opt-btn:active,.tick:active{transform:translateY(1px) scale(.985);}
+.btn:focus-visible,.speed:focus-visible,.mode-btn:focus-visible,.opt-btn:focus-visible,.tick:focus-visible,#timeSlider:focus-visible{outline:2px solid var(--lime); outline-offset:2px;}
+.btn{min-height:40px; padding:0 14px; font-size:14.5px; white-space:nowrap;}
+#playBtn{min-width:98px; background:rgba(183,243,77,.16); border-color:rgba(183,243,77,.65); color:var(--lime); font-size:15px;}
+#playBtn.playing{background:rgba(183,243,77,.26);}
+.speed-group{display:inline-flex; gap:4px;}
+.speed{min-height:40px; min-width:46px; padding:0 8px; font-size:13.5px;}
+.speed.active{background:var(--lime); color:#13351f; border-color:var(--lime); box-shadow:0 0 0 3px rgba(183,243,77,.16);}
+.time-box{
+  flex:1 1 320px; min-width:0; display:flex; flex-direction:column; gap:1px;
+  padding:4px 12px 4px; border-radius:13px; background:rgba(6,24,17,.36); border:1.5px solid var(--line);
+}
+.time-head{display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:0 10px; min-width:0;}
+.time-head label{font-size:11.5px; color:var(--ink-dim); white-space:nowrap; font-weight:700;}
+#stageInfo{font-size:13px; font-weight:800; color:var(--lime); min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1 1 auto; text-align:right;}
+input[type=range]#timeSlider{-webkit-appearance:none; appearance:none; width:100%; height:24px; background:transparent; margin:0; cursor:pointer; --pct:0%;}
+#timeSlider::-webkit-slider-runnable-track{height:6px; border-radius:99px; background:linear-gradient(90deg, var(--lime) 0 var(--pct), rgba(255,255,255,.20) var(--pct) 100%);}
+#timeSlider::-webkit-slider-thumb{-webkit-appearance:none; width:20px; height:20px; margin-top:-7px; border-radius:50%; background:var(--lime); border:3px solid #123623; box-shadow:0 0 0 2px rgba(183,243,77,.55), 0 2px 6px rgba(0,0,0,.4);}
+#timeSlider::-moz-range-track{height:6px; border-radius:99px; background:rgba(255,255,255,.20);}
+#timeSlider::-moz-range-progress{height:6px; border-radius:99px; background:var(--lime);}
+#timeSlider::-moz-range-thumb{width:16px; height:16px; border-radius:50%; background:var(--lime); border:3px solid #123623;}
+.stage-ticks{display:flex; gap:3px; width:100%;}
+.tick{flex:1 1 0; min-width:0; height:22px; padding:0 3px; border-radius:7px; border:1px solid transparent; background:transparent; font-size:11px; font-weight:700; color:var(--ink-dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.tick:hover{background:rgba(255,255,255,.07);}
+.tick.active{background:rgba(183,243,77,.18); color:var(--lime); border-color:rgba(183,243,77,.45);}
+.filter-row{display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px;}
+.seg{display:flex; gap:4px; padding:3px; border-radius:13px; background:rgba(6,24,17,.38); border:1.5px solid var(--line); min-width:0;}
+.mode-btn{min-height:36px; padding:0 14px; font-size:13.5px; border-radius:9px; border:1.5px solid transparent; background:transparent; white-space:nowrap;}
+.mode-btn.active{background:var(--lime); color:#13351f; border-color:var(--lime); box-shadow:0 0 0 3px rgba(183,243,77,.16);}
+.opt-btn{min-height:34px; padding:0 11px; font-size:12.5px; border-radius:9px; border:1.5px solid transparent; background:transparent; color:var(--ink-dim); white-space:nowrap; display:inline-flex; align-items:center; gap:4px; justify-content:center;}
+.opt-btn .sub{font-size:.84em; font-weight:700; opacity:.82;}
+.opt-btn.active{background:rgba(183,243,77,.16); border-color:rgba(183,243,77,.55); color:var(--lime);}
+.opt-btn.active .sub{opacity:.95;}
+#stateOpts .opt-btn.active{background:var(--yellow); color:#3a2a00; border-color:var(--yellow);}
+
+/* ---------- main ---------- */
+.main{flex:1 1 auto; min-height:300px; display:grid; grid-template-columns:minmax(0,1fr) 310px; gap:10px; align-items:stretch;}
+.stage-wrap{
+  position:relative; min-width:0; border-radius:18px; overflow:hidden;
+  border:1.5px solid rgba(255,255,255,.13); background:#153b2b;
+  box-shadow:inset 0 0 44px rgba(0,0,0,.35), 0 6px 20px rgba(0,0,0,.18);
+}
+.stage-wrap canvas{position:absolute; inset:0; width:100%; height:100%; display:block;}
+.stage-overlay{position:absolute; top:9px; left:9px; display:flex; flex-wrap:wrap; gap:5px; pointer-events:none; max-width:calc(100% - 18px); z-index:2;}
+.cond-badge,.stage-badge{padding:4px 10px; border-radius:99px; font-size:12.5px; font-weight:800; white-space:nowrap; border:1px solid; backdrop-filter:blur(3px);}
+.cond-badge{background:rgba(6,24,17,.68); color:#eaf6ff; border-color:rgba(255,255,255,.22);}
+.stage-badge{background:rgba(183,243,77,.20); color:var(--lime); border-color:rgba(183,243,77,.55);}
+.stage-badge.off{background:rgba(255,159,107,.18); color:var(--orange); border-color:rgba(255,159,107,.55);}
+.stage-badge.warn{background:rgba(255,215,94,.18); color:var(--yellow); border-color:rgba(255,215,94,.55);}
+
+.panel{display:flex; flex-direction:column; gap:4px; min-width:0; overflow-y:auto; padding-right:2px; scrollbar-width:thin; scrollbar-color:rgba(183,243,77,.45) transparent;}
+.panel::-webkit-scrollbar{width:5px;}
+.panel::-webkit-scrollbar-thumb{background:rgba(183,243,77,.42); border-radius:99px;}
+.panel::-webkit-scrollbar-track{background:transparent;}
+.card{background:var(--card); border:1.5px solid var(--line); border-radius:14px; padding:6px 10px; flex:0 0 auto; min-width:0;}
+.card-title{font-size:12px; font-weight:800; color:var(--lime); letter-spacing:.02em; margin-bottom:4px; display:flex; align-items:center; gap:6px;}
+.card-title .legend-inline{margin-left:auto; font-size:10.5px; font-weight:700; color:var(--ink-dim); letter-spacing:0; white-space:nowrap;}
+.card-title::before{content:""; width:7px; height:7px; border-radius:50%; background:var(--lime); box-shadow:0 0 8px rgba(183,243,77,.8); flex:0 0 auto;}
+.big-row{display:flex; align-items:baseline; justify-content:space-between; gap:8px;}
+.big-value{font-size:22px; font-weight:800; color:#fff; letter-spacing:-.01em; line-height:1.12;}
+.big-sub{font-size:11px; color:var(--ink-dim); font-weight:700; white-space:nowrap; text-align:right;}
+.gauge{position:relative; height:11px; border-radius:99px; background:rgba(255,255,255,.12); margin:6px 0 2px;}
+.gauge-fill{height:100%; border-radius:99px; background:linear-gradient(90deg,#7cd6ff,#b7f34d 60%,#ffd75e); width:0%; transition:width .12s linear;}
+.gauge-marker{position:absolute; top:50%; left:0%; width:16px; height:16px; margin:-8px 0 0 -8px; border-radius:50%; background:#fff; border:3px solid #123623; box-shadow:0 0 0 2px rgba(255,255,255,.75), 0 0 10px rgba(255,255,255,.55); transition:left .12s linear;}
+.scale-row{display:flex; justify-content:space-between; align-items:baseline; font-size:10.5px; color:var(--ink-dim); font-weight:700;}
+.scale-row .mid{color:var(--lime); font-size:11.5px;}
+.note{font-size:11.5px; color:#e6f1e4; margin-top:4px; line-height:1.32; min-height:1.32em; word-break:keep-all;}
+
+/* octet rows */
+.octet-row{display:flex; align-items:center; gap:7px; padding:2px 6px; border-radius:9px; background:rgba(255,255,255,.045); border:1px solid transparent; margin-bottom:3px;}
+.octet-row:last-child{margin-bottom:0;}
+.octet-row.done{background:rgba(183,243,77,.10); border-color:rgba(183,243,77,.28);}
+.octet-row.working{background:rgba(255,215,94,.10); border-color:rgba(255,215,94,.30);}
+.atom-chip{flex:0 0 auto; min-width:34px; height:24px; padding:0 6px; border-radius:8px; display:inline-flex; align-items:center; justify-content:center; font-size:13px; font-weight:900; color:#0e2418; background:var(--c,#b7f34d);}
+.octet-main{display:flex; flex-direction:column; min-width:0; flex:1 1 auto; line-height:1.2;}
+.octet-cfg{font-size:12.5px; font-weight:800; color:#fff; white-space:nowrap;}
+.octet-cfg .arr{color:var(--ink-dim); margin:0 2px; font-weight:700;}
+.octet-lbl{font-size:10.5px; color:var(--ink-dim); font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.octet-badge{flex:0 0 auto; font-size:10.5px; font-weight:800; padding:2px 7px; border-radius:99px; white-space:nowrap; border:1px solid;}
+.octet-badge.ok{color:#13351f; background:var(--lime); border-color:var(--lime);}
+.octet-badge.wait{color:var(--ink-dim); background:rgba(255,255,255,.07); border-color:rgba(255,255,255,.2);}
+.octet-badge.mid{color:#3a2a00; background:var(--yellow); border-color:var(--yellow);}
+
+/* summary kv */
+.kv{display:flex; align-items:baseline; justify-content:space-between; gap:8px; font-size:12px; padding:1.5px 0; border-bottom:1px dashed rgba(255,255,255,.10);}
+.kv:last-of-type{border-bottom:0;}
+.kv span{color:var(--ink-dim); font-weight:700; white-space:nowrap;}
+.kv b{color:#fff; font-weight:800; text-align:right; word-break:keep-all;}
+.kv b.lime{color:var(--lime);}
+
+/* carrier rows (mode 2) */
+.carrier{display:flex; align-items:center; gap:7px; padding:4px 8px; border-radius:9px; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.10); margin-bottom:4px; font-size:12px; line-height:1.22;}
+.carrier:last-child{margin-bottom:0;}
+.carrier.on{background:rgba(183,243,77,.10); border-color:rgba(183,243,77,.30);}
+.carrier .dot{flex:0 0 auto; width:22px; height:22px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-size:10.5px; font-weight:900; color:#0e2418; background:var(--c);}
+.carrier .ctxt{min-width:0; flex:1 1 auto;}
+.carrier .cname{font-weight:800; color:#f4faf0; display:block;}
+.carrier .cstat{font-size:11px; color:var(--ink-dim); font-weight:700; display:block;}
+.carrier .cbadge{flex:0 0 auto; font-size:10.5px; font-weight:800; padding:2px 7px; border-radius:99px; white-space:nowrap;}
+.carrier .cbadge.yes{background:var(--lime); color:#13351f;}
+.carrier .cbadge.no{background:rgba(255,159,107,.20); color:var(--orange); border:1px solid rgba(255,159,107,.55);}
+.carrier .cbadge.neu{background:rgba(255,215,94,.16); color:var(--yellow); border:1px solid rgba(255,215,94,.5);}
+
+/* conductivity table */
+.cond-table{width:100%; border-collapse:separate; border-spacing:3px; font-size:12px; text-align:center;}
+.cond-table th{font-weight:800; color:var(--ink-dim); font-size:11px; padding:1px 2px; white-space:nowrap;}
+.cond-table tbody th{text-align:left; color:#eaf4ff;}
+.cond-table td{padding:2px 2px; border-radius:8px; background:rgba(255,255,255,.05); font-weight:900; font-size:13px; color:rgba(240,247,234,.55); border:1px solid transparent;}
+.cond-table td.yes{color:var(--lime);}
+.cond-table td.no{color:rgba(255,159,107,.78);}
+.cond-table td.cur{background:rgba(183,243,77,.18); border-color:rgba(183,243,77,.62); color:#fff; box-shadow:0 0 0 2px rgba(183,243,77,.12);}
+.cond-legend{display:flex; justify-content:flex-end; gap:8px; font-size:10.5px; color:var(--ink-dim); margin-top:2px; font-weight:700;}
+
+/* ---------- board ---------- */
+.board{flex:0 0 auto; background:rgba(6,24,17,.42); border:1.5px solid var(--line); border-radius:16px; padding:6px 12px 7px; word-break:keep-all;}
+.board-head{display:flex; flex-wrap:wrap; align-items:center; gap:5px 10px; margin-bottom:4px;}
+.board-label{font-size:12px; font-weight:800; color:var(--lime); letter-spacing:.02em;}
+.board-tag{font-size:12px; font-weight:800; color:#13351f; background:var(--lime); padding:2px 10px; border-radius:99px;}
+#conceptList{margin:0; padding-left:20px; display:flex; flex-direction:column; gap:2px;}
+#conceptList li{font-size:clamp(12px,1.02vw,14.2px); line-height:1.36; color:#edf5e9;}
+#conceptList li::marker{color:var(--lime);}
+.mis-row{display:flex; flex-wrap:wrap; align-items:center; gap:3px 8px; margin-top:4px; padding-top:4px; border-top:1px dashed rgba(255,255,255,.16); font-size:clamp(11.5px,0.94vw,13.2px); line-height:1.36;}
+.ox{flex:0 0 auto; width:24px; height:24px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-weight:900; font-size:15px; border:2px solid;}
+.ox.o{color:#13351f; background:var(--lime); border-color:var(--lime);}
+.ox.x{color:#3a1206; background:#ff8a5c; border-color:#ff8a5c;}
+.mis-q{font-weight:800; color:#fff;}
+.mis-ex{color:var(--ink-dim);}
+
+/* ---------- responsive ---------- */
+@media (max-width:980px){
+  .main{grid-template-columns:minmax(0,1fr); min-height:0;}
+  .stage-wrap{height:clamp(300px,46vh,420px);}
+  .panel{overflow:visible; display:grid; grid-template-columns:minmax(0,1fr); gap:8px;}
+}
+@media (max-width:980px) and (min-width:640px){
+  .panel{grid-template-columns:minmax(0,1fr) minmax(0,1fr);}
+}
+@media (pointer:coarse){
+  .btn{min-height:44px;} .speed{min-height:44px; min-width:50px;}
+  .mode-btn{min-height:44px;} .opt-btn{min-height:44px;}
+  .tick{height:44px; font-size:11.5px;}
+  input[type=range]#timeSlider{height:44px;}
+  #timeSlider::-webkit-slider-thumb{width:26px; height:26px; margin-top:-10px;}
+}
+@media (max-width:600px){
+  #app{padding:8px 10px calc(14px + env(safe-area-inset-bottom)); gap:7px;}
+  .controls{gap:6px;}
+  .time-box{flex-basis:100%; order:5; padding:4px 10px 5px;}
+  #playBtn{flex:1 1 auto; min-width:88px; padding:0 8px; font-size:14px;}
+  .speed{min-width:42px; padding:0 4px; font-size:13px;}
+  #resetBtn{padding:0 10px; font-size:13.5px;}
+  #stageInfo{flex:1 1 auto; text-align:right; white-space:normal; font-size:12.5px;}
+  .filter-row{gap:6px;}
+  .seg{width:100%;}
+  .mode-seg .mode-btn{flex:1 1 0; padding:0 6px; font-size:12.5px;}
+  .opt-seg{display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:4px;}
+  .opt-seg .opt-btn{width:100%; padding:0 4px; font-size:12px; flex-direction:column; gap:0; line-height:1.12;}
+  #bondOpts.opt-seg{grid-template-columns:repeat(3, minmax(0,1fr));}
+  #condOpts.opt-seg{grid-template-columns:1fr 1fr;}
+  #stateOpts.opt-seg{grid-template-columns:repeat(3, minmax(0,1fr));}
+  .cond-badge,.stage-badge{font-size:11px; padding:3px 8px;}
+  .tick{font-size:10px; padding:0 1px;}
+  .card{padding:9px 10px;}
+  .board{padding:9px 11px 10px;}
+  .big-value{font-size:21px;}
+  .back-link{font-size:11px;}
+}
+
+/* ---------- physics additions ---------- */
+.rng-row{display:flex; align-items:center; gap:7px; min-width:0; padding:1.5px 0;}
+.rng-row label{font-size:11px; color:var(--ink-dim); font-weight:700; white-space:nowrap; min-width:50px;}
+.rng-row label b{color:var(--lime); font-weight:800;}
+.rng-row .rval{font-size:12px; font-weight:800; color:#fff; white-space:nowrap; min-width:60px; text-align:right; font-variant-numeric:tabular-nums;}
+.rng{flex:1 1 auto; min-width:0; -webkit-appearance:none; appearance:none; height:22px; background:transparent; margin:0; cursor:pointer; --pct:50%;}
+.rng::-webkit-slider-runnable-track{height:6px; border-radius:99px; background:linear-gradient(90deg, var(--lime) 0 var(--pct), rgba(255,255,255,.20) var(--pct) 100%);}
+.rng::-webkit-slider-thumb{-webkit-appearance:none; width:18px; height:18px; margin-top:-6px; border-radius:50%; background:var(--lime); border:3px solid #123623; box-shadow:0 0 0 2px rgba(183,243,77,.55), 0 2px 6px rgba(0,0,0,.4);}
+.rng::-moz-range-track{height:6px; border-radius:99px; background:rgba(255,255,255,.20);}
+.rng::-moz-range-progress{height:6px; border-radius:99px; background:var(--lime);}
+.rng::-moz-range-thumb{width:13px; height:13px; border-radius:50%; background:var(--lime); border:3px solid #123623;}
+.rng:focus-visible{outline:2px solid var(--lime); outline-offset:2px;}
+.var-note{font-size:10.5px; color:var(--ink-dim); font-weight:700; line-height:1.3; margin-top:2px; word-break:keep-all;}
+.mbar{display:flex; align-items:center; gap:6px; font-size:11px; line-height:1.2; margin:2.5px 0;}
+.mbar .mlbl{flex:0 0 58px; color:var(--ink-dim); font-weight:700; font-size:10.5px; white-space:nowrap;}
+.mbar .mtrack{flex:1 1 auto; height:8px; border-radius:99px; background:rgba(255,255,255,.10); overflow:hidden; min-width:0;}
+.mbar .mtrack i{display:block; height:100%; border-radius:99px; background:var(--c, var(--lime)); width:0%; transition:width .12s linear;}
+.mbar .mval{flex:0 0 auto; font-weight:800; color:#fff; white-space:nowrap; min-width:52px; text-align:right; font-variant-numeric:tabular-nums;}
+.row2{display:flex; align-items:center; gap:7px; padding:3px 7px; border-radius:9px; background:rgba(255,255,255,.05); border:1px solid transparent; margin-bottom:3px;}
+.row2:last-child{margin-bottom:0;}
+.row2.on{background:rgba(183,243,77,.10); border-color:rgba(183,243,77,.30);}
+.row2.warn{background:rgba(255,159,107,.11); border-color:rgba(255,159,107,.35);}
+.chip{flex:0 0 auto; min-width:30px; height:22px; padding:0 6px; border-radius:7px; display:inline-flex; align-items:center; justify-content:center; font-size:12px; font-weight:900; color:#0e2418; background:var(--c,#b7f34d);}
+.row2 .rmain{flex:1 1 auto; min-width:0; display:flex; flex-direction:column; line-height:1.2;}
+.row2 .rt{font-size:12px; font-weight:800; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.row2 .rs{font-size:10.5px; color:var(--ink-dim); font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.badge{flex:0 0 auto; font-size:10.5px; font-weight:800; padding:2px 7px; border-radius:99px; white-space:nowrap; border:1px solid;}
+.badge.ok{color:#13351f; background:var(--lime); border-color:var(--lime);}
+.badge.no{color:var(--orange); background:rgba(255,159,107,.16); border-color:rgba(255,159,107,.55);}
+.badge.mid{color:#3a2a00; background:var(--yellow); border-color:var(--yellow);}
+.badge.sky{color:#062a3a; background:var(--sky); border-color:var(--sky);}
+.kv b.num{font-variant-numeric:tabular-nums;}
+@media (pointer:coarse){ .rng{height:44px;} .rng::-webkit-slider-thumb{width:24px; height:24px; margin-top:-9px;} }
+
+@media (pointer:coarse){ .back-link{min-height:44px; padding:0 12px; font-size:12px;} }
+
+#graphOpts{grid-template-columns:repeat(3,minmax(0,1fr));}
+#graph{width:100%; height:96px; display:block; border-radius:9px;}
+@media (max-width:600px){
+  #graphOpts.opt-seg{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px;}
+  #graphOpts .opt-btn{width:100%;}
+  #graph{height:110px;}
+}
+
+/* ---------- semiconductor additions ---------- */
+@media (pointer:coarse){ .speed{min-width:44px;} }
+
+#matOpts{grid-template-columns:repeat(5,minmax(0,1fr));}
+#graphTitle .legend-inline{margin-left:auto; font-size:10.5px; font-weight:700; color:var(--ink-dim); letter-spacing:0; white-space:nowrap;}
+@media (max-width:600px){
+  .mode-seg .mode-btn{white-space:normal; line-height:1.12; padding:5px 5px; font-size:11.5px;}
+  #matOpts.opt-seg{grid-template-columns:repeat(5,minmax(0,1fr)); gap:3px;}
+  #matOpts .opt-btn{font-size:11px; padding:0 2px;}
+  #matOpts .opt-btn .sub{font-size:.82em;}
+  #biasOpts.opt-seg{grid-template-columns:repeat(3,minmax(0,1fr));}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <div class="title-row">
+      <div class="crumb-row">
+        <a class="back-link" href="index.html">← 목록으로</a>
+        <span class="kicker">움직이는 그림 · 물리학 · Ⅲ. 빛과 물질</span>
+      </div>
+      <h1>에너지띠와 반도체 — 도체·반도체·절연체와 p-n 접합</h1>
+    </div>
+    <div class="controls">
+      <button id="playBtn" class="btn" type="button" aria-label="재생 또는 멈춤">⏸ 멈춤</button>
+      <div class="speed-group" role="group" aria-label="배속">
+        <button class="speed" type="button" data-speed="0.5" aria-pressed="false">0.5×</button>
+        <button class="speed active" type="button" data-speed="1" aria-pressed="true">1×</button>
+        <button class="speed" type="button" data-speed="2" aria-pressed="false">2×</button>
+      </div>
+      <div class="time-box">
+        <div class="time-head">
+          <label id="sliderLabel" for="timeSlider">가한 전압 (0 ~ 3 V)</label>
+          <span id="stageInfo">…</span>
+        </div>
+        <input type="range" id="timeSlider" min="0" max="1000" step="1" value="0" aria-label="타임라인 슬라이더">
+        <div id="stageTicks" class="stage-ticks"></div>
+      </div>
+      <button id="resetBtn" class="btn" type="button">↺ 처음부터</button>
+    </div>
+    <div class="filter-row">
+      <div class="seg mode-seg" role="group" aria-label="탐구 모드">
+        <button class="mode-btn active" type="button" data-mode="materials" aria-pressed="true">① 도체·반도체·절연체와 도핑</button>
+        <button class="mode-btn" type="button" data-mode="diode" aria-pressed="false">② p-n 접합 다이오드 정류 작용</button>
+      </div>
+      <div class="seg opt-seg" id="matOpts" role="group" aria-label="물질 선택">
+        <button class="opt-btn" type="button" data-mat="metal" aria-pressed="false">도체</button>
+        <button class="opt-btn active" type="button" data-mat="semi" aria-pressed="true">반도체</button>
+        <button class="opt-btn" type="button" data-mat="insulator" aria-pressed="false">절연체</button>
+        <button class="opt-btn" type="button" data-mat="ptype" aria-pressed="false">p형 <span class="sub">붕소</span></button>
+        <button class="opt-btn" type="button" data-mat="ntype" aria-pressed="false">n형 <span class="sub">인</span></button>
+      </div>
+      <div class="seg opt-seg" id="biasOpts" role="group" aria-label="바이어스 선택" hidden>
+        <button class="opt-btn active" type="button" data-bias="forward" aria-pressed="true">순방향 <span class="sub">+</span></button>
+        <button class="opt-btn" type="button" data-bias="reverse" aria-pressed="false">역방향 <span class="sub">−</span></button>
+        <button class="opt-btn" type="button" data-bias="ac" aria-pressed="false">AC <span class="sub">교류</span></button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main">
+    <section class="stage-wrap" id="stageWrap" aria-label="에너지띠와 반도체 시뮬레이션">
+      <canvas id="stage"></canvas>
+      <div class="stage-overlay">
+        <span class="cond-badge" id="condBadge">① 반도체 · Eg = 1.1 eV</span>
+        <span class="stage-badge" id="stageBadge">V = 0.00 V</span>
+      </div>
+    </section>
+
+    <aside class="panel" aria-label="실시간 관찰 지표">
+      <div class="card state-card">
+        <div class="card-title" id="stateTitle">띠틈 에너지 Eg</div>
+        <div class="big-row">
+          <div class="big-value" id="stateValue">Eg = 1.1 eV</div>
+          <span class="big-sub" id="stateSub">진성 반도체 (Si)</span>
+        </div>
+        <div class="gauge"><div class="gauge-fill" id="progFill"></div><div class="gauge-marker" id="progMarker"></div></div>
+        <div class="scale-row"><span id="scaleL">0 eV</span><span class="mid" id="scaleMid">Eg = 1.1 eV</span><span id="scaleR">6 eV</span></div>
+        <div class="note" id="stateNote"></div>
+      </div>
+
+      <div class="card mid-card">
+        <div class="card-title" id="infoTitle">물질 정보</div>
+        <div id="infoBody"></div>
+      </div>
+
+      <div class="card sum-card" id="carrierCard">
+        <div class="card-title" id="carrierTitle">전하 운반자</div>
+        <div id="carrierBody"></div>
+        <div class="note" id="carrierNote"></div>
+      </div>
+
+      <div class="card sum-card" id="graphCard" hidden>
+        <div class="card-title" id="graphTitle">그래프 <span class="legend-inline" id="graphLegend">I–V 특성</span></div>
+        <canvas id="graph" aria-label="실시간 그래프"></canvas>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="board" aria-live="polite">
+    <div class="board-head">
+      <span class="board-label">오늘의 판서</span>
+      <span class="board-tag" id="summaryTag">① 반도체</span>
+    </div>
+    <ul id="conceptList"></ul>
+    <div class="mis-row" id="misconception"></div>
+  </footer>
+</div>
+
+<script>
+(function(){
+'use strict';
+
+/* ===================== shared utils ===================== */
+const $ = s => document.querySelector(s);
+const clamp = (v,a,b) => Math.min(b, Math.max(a, v));
+const lerp = (a,b,t) => a + (b-a)*t;
+const smooth = (a,b,x) => { const t = clamp((x-a)/(b-a),0,1); return t*t*(3-2*t); };
+function mulberry32(a){ return function(){ a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a>>>15, 1|a); t = t + Math.imul(t ^ t>>>7, 61|t) ^ t; return ((t ^ t>>>14) >>> 0) / 4294967296; }; }
+function hexA(hex, a){ const n = parseInt(hex.slice(1),16); return 'rgba(' + (n>>16&255) + ',' + (n>>8&255) + ',' + (n&255) + ',' + a + ')'; }
+const FONT = '"Jua","Pretendard","Noto Sans CJK KR","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif';
+const PI = Math.PI;
+const mod = (v, n) => ((v % n) + n) % n;
+
+const canvas = $('#stage');
+const ctx = canvas.getContext('2d');
+let W = 0, H = 0, DPR = 1, mobileLayout = false;
+
+function roundRect(x, y, w, h, r){
+  r = Math.min(r, w/2, h/2);
+  ctx.beginPath();
+  ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+function drawArrow(x1, y1, x2, y2, color, lw, hl){
+  const ang = Math.atan2(y2 - y1, x2 - x1);
+  ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = lw; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+  const h = hl || (6 + lw * 2);
+  ctx.beginPath(); ctx.moveTo(x2, y2);
+  ctx.lineTo(x2 - Math.cos(ang - 0.42) * h, y2 - Math.sin(ang - 0.42) * h);
+  ctx.lineTo(x2 - Math.cos(ang + 0.42) * h, y2 - Math.sin(ang + 0.42) * h);
+  ctx.closePath(); ctx.fill();
+}
+function pill(text, x, y, opt){
+  opt = opt || {};
+  const size = opt.size || (mobileLayout ? 10.5 : 13);
+  ctx.font = '800 ' + size + 'px ' + FONT;
+  const tw = ctx.measureText(text).width;
+  const padX = opt.padX == null ? 8 : opt.padX, h = size + 10;
+  const w = tw + padX * 2;
+  let x0;
+  if (opt.anchor === 'right') x0 = x - w;
+  else if (opt.anchor === 'center') x0 = x - w / 2;
+  else x0 = x;
+  if (opt.clamp !== false) x0 = clamp(x0, 4, Math.max(4, W - w - 4));
+  const y0 = clamp(y - h / 2, 2, Math.max(2, H - h - 2));
+  roundRect(x0, y0, w, h, 8);
+  ctx.fillStyle = opt.bg || 'rgba(7,26,19,0.82)'; ctx.fill();
+  if (opt.border){ ctx.strokeStyle = opt.border; ctx.lineWidth = 1.3; ctx.stroke(); }
+  ctx.fillStyle = opt.color || '#eef6ea';
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, x0 + padX, y0 + h / 2 + 1);
+  return { x:x0, y:y0, w:w, h:h };
+}
+function drawBg(tm){
+  const g = ctx.createRadialGradient(W*0.5, H*0.46, 10, W*0.5, H*0.5, Math.max(W,H)*0.78);
+  g.addColorStop(0, '#1e523b'); g.addColorStop(0.6, '#173f2e'); g.addColorStop(1, '#113122');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = 'rgba(255,255,255,.05)';
+  for (let i=0;i<70;i++){
+    const x = (i * 97.13) % 1 * W, y = (i * 53.77) % 1 * H;
+    ctx.beginPath(); ctx.arc(x, y, 0.8 + (i%3)*0.45, 0, 6.283); ctx.fill();
+  }
+  ctx.strokeStyle = 'rgba(255,255,255,.045)'; ctx.lineWidth = 1;
+  const step = 46;
+  for (let x = step; x < W; x += step){ ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+  for (let y = step; y < H; y += step){ ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+}
+function canvasText(text, x, y, color, size, align, weight){
+  ctx.font = (weight || 800) + ' ' + (size || (mobileLayout ? 11 : 13)) + 'px ' + FONT;
+  ctx.fillStyle = color || '#eef6ea';
+  ctx.textAlign = align || 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, x, y);
+}
+
+/* ===================== physics data ===================== */
+const W_EQ = 0.60, W_F = 0.22, W_R = 1.35;   // depletion width (μm)
+
+const MATS = {
+  metal: {
+    name:'도체', label:'도체 (금속)', eg: 0, egText:'Eg = 0 (띠 겹침)',
+    bandShort:'전도띠·원자가띠 겹침', carriers:'자유 전자 (다수)', current:'잘 흐름 — 전류 큼',
+    eCount:12, hCount:0, drift:1.15, eMax:12, hMax:8,
+    note:'도체: 두 띠가 겹쳐 띠틈이 없어요. 전압을 걸면 자유 전자가 곧바로 (+)극 쪽으로 이동해 전류가 잘 흐릅니다.',
+    carrierNote:'전도띠에 자유 전자가 가득 — 전압을 걸면 즉시 (+)극 쪽(→)으로 이동',
+    concepts:[
+      '도체: 전도띠와 원자가띠가 겹쳐 있어 띠틈이 없고, 전자가 자유롭게 움직일 수 있다.',
+      '전압을 걸면 자유 전자가 (+)극 쪽으로 이동하여 전류가 잘 흐른다.',
+      '구리·알루미늄 같은 금속은 자유 전자가 많아 전기 전도성이 매우 크다.'
+    ],
+    mis:{ text:'"도체는 띠틈이 있어서 전자가 전도띠로 올라가야만 전류가 흐른다"', explain:'도체는 두 띠가 겹쳐 띠틈이 없다 — 자유 전자가 바로 이동한다.' }
+  },
+  semi: {
+    name:'반도체', label:'진성 반도체 (Si)', eg: 1.1, egText:'Eg = 1.1 eV',
+    bandShort:'좁은 띠틈 1.1 eV', carriers:'전자·양공 (열쌍)', current:'약하게 흐름',
+    eCount:3, hCount:3, drift:0.5, eMax:12, hMax:8,
+    note:'실리콘(Si): 띠틈이 1.1 eV로 좁아 열에너지로 전자가 전도띠로 올라가면 전자–양공 쌍이 생깁니다.',
+    carrierNote:'열에너지로 전자–양공 쌍이 조금 생김 → 전압을 걸면 전자는 (+)극, 양공은 (−)극 쪽으로',
+    concepts:[
+      '반도체: 원자가띠와 전도띠 사이에 좁은 띠틈(실리콘 1.1 eV)이 있어 열에너지로 일부 전자가 전도띠로 올라가 전자–양공 쌍을 만든다.',
+      '전압을 걸면 전도띠의 전자는 (+)극 쪽으로, 원자가띠의 양공은 (−)극 쪽으로 이동한다.',
+      '온도가 높아지면 전자–양공 쌍이 많아져 전도성이 커진다.'
+    ],
+    mis:{ text:'"반도체는 띠틈이 없어서 전자가 언제나 자유롭게 움직인다"', explain:'반도체는 좁지만 띠틈이 있어, 열에너지로 건너간 전자와 양공만큼만 전류가 흐른다.' }
+  },
+  insulator: {
+    name:'절연체', label:'절연체 (유리·고무)', eg: 5.0, egText:'Eg ≈ 5 eV',
+    bandShort:'넓은 띠틈 약 5 eV', carriers:'거의 없음', current:'거의 흐르지 않음',
+    eCount:0, hCount:0, drift:0, eMax:12, hMax:8,
+    note:'절연체: 띠틈이 매우 넓어(약 5 eV 이상) 원자가띠 전자가 전도띠로 거의 올라가지 못합니다.',
+    carrierNote:'띠틈(약 5 eV)이 너무 넓어 이동할 전하 운반자가 없음 → 전류가 거의 흐르지 않음',
+    concepts:[
+      '절연체: 띠틈이 매우 넓어(약 5 eV 이상) 원자가띠의 전자가 전도띠로 거의 올라가지 못한다.',
+      '전압을 걸어도 이동할 수 있는 전하 운반자가 없어 전류가 거의 흐르지 않는다.',
+      '유리·고무·다이아몬드 등이 절연체에 해당한다.'
+    ],
+    mis:{ text:'"절연체도 전압을 조금만 걸면 전자가 띠틈을 쉽게 넘어간다"', explain:'절연체의 띠틈은 매우 넓어 보통 조건에서는 전자가 건너가지 못한다(아주 큰 전압에서는 절연 파괴).' }
+  },
+  ptype: {
+    name:'p형 반도체', label:'p형 (붕소 B 도핑)', eg: 1.1, egText:'Eg = 1.1 eV',
+    bandShort:'받개 준위 (원자가띠 위)', carriers:'양공 h⁺ (다수)', current:'양공이 (−)극 쪽으로 이동',
+    eCount:0, hCount:8, drift:0.7, eMax:12, hMax:8,
+    note:'p형: 13족 붕소(B)를 도핑 — 가전자 3개로 전자 1개가 부족해 양공(+)이 생깁니다.',
+    carrierNote:'붕소(B, 13족)는 가전자 3개 → 전자 1개 부족, 양공(+) 1개 생성 (받개)',
+    concepts:[
+      'p형 반도체: 13족 원소(붕소 B)를 도핑하면 가전자 3개로 전자 1개가 부족해 원자가띠에 양공(+)이 생긴다.',
+      '붕소 원자는 전자를 받아들이는 받개(억셉터)로 작용하고, 양공이 다수 운반자가 된다.',
+      '전압을 걸면 양공(다수 운반자)이 (−)극 쪽으로 이동하여 전류가 흐른다.'
+    ],
+    mis:{ text:'"p형 반도체는 (+)전하를 띠는 입자가 들어 있어 전체가 (+)로 대전된다"', explain:'붕소 원자와 반도체 전체는 전기적으로 중성이고, 양공은 전자가 빠진 자리(운반자)일 뿐이다.' }
+  },
+  ntype: {
+    name:'n형 반도체', label:'n형 (인 P 도핑)', eg: 1.1, egText:'Eg = 1.1 eV',
+    bandShort:'주개 준위 (전도띠 아래)', carriers:'전자 e⁻ (다수)', current:'전자가 (+)극 쪽으로 이동',
+    eCount:8, hCount:0, drift:0.7, eMax:12, hMax:8,
+    note:'n형: 15족 인(P)을 도핑 — 가전자 5개 중 1개가 남아 자유 전자가 생깁니다.',
+    carrierNote:'인(P, 15족)은 가전자 5개 → 남는 전자 1개가 자유 전자로 (주개)',
+    concepts:[
+      'n형 반도체: 15족 원소(인 P)를 도핑하면 가전자 5개 중 1개가 남아 전도띠에 자유 전자가 생긴다.',
+      '인 원자는 전자를 내놓는 주개(도너)로 작용하고, 전자가 다수 운반자가 된다.',
+      '전압을 걸면 자유 전자(다수 운반자)가 (+)극 쪽으로 이동하여 전류가 흐른다.'
+    ],
+    mis:{ text:'"n형 반도체에는 전자만 있고 양공은 전혀 없다"', explain:'열에너지로 생기는 소수 운반자(양공)가 아주 적은 수로 존재한다.' }
+  }
+};
+const MAT_ORDER = ['metal','semi','insulator','ptype','ntype'];
+
+const BIAS = {
+  forward: {
+    name:'순방향 바이어스', short:'순방향',
+    note:'p형에 (+), n형에 (−) 연결 — 공핍층이 좁아지고 다수 운반자가 접합면을 넘어 전류가 잘 흐른다.',
+    concepts:[
+      '순방향 바이어스: p형에 (+), n형에 (−)를 연결하면 공핍층이 좁아지고 다수 운반자(양공·전자)가 접합면으로 이동해 재결합하며 전류가 흐른다.',
+      '공핍층이 얇아져 전위 장벽이 낮아지므로 전류가 잘 흐른다.',
+      '다이오드는 순방향으로 전압을 걸 때만 전류를 잘 통과시킨다.'
+    ],
+    mis:{ text:'"순방향 바이어스에서는 전자와 양공이 같은 방향으로 움직인다"', explain:'양공은 p→n, 전자는 n→p로 서로 반대 방향으로 접합면에 모인다.' }
+  },
+  reverse: {
+    name:'역방향 바이어스', short:'역방향',
+    note:'p형에 (−), n형에 (+) 연결 — 공핍층이 넓어지고 다수 운반자가 접합면에서 멀어져 전류가 차단된다.',
+    concepts:[
+      '역방향 바이어스: p형에 (−), n형에 (+)를 연결하면 공핍층이 넓어지고 다수 운반자는 접합면에서 멀어져 전류가 차단된다.',
+      '공핍층의 전위 장벽이 높아져 다수 운반자는 접합을 넘을 수 없다.',
+      '소수 운반자에 의한 아주 작은 역방향 전류(μA)만 흐른다.'
+    ],
+    mis:{ text:'"역방향 바이어스에서는 전류가 한 점도 흐르지 않는다"', explain:'소수 운반자에 의한 아주 약한 역방향 전류(μA)가 흐른다.' }
+  },
+  ac: {
+    name:'교류(AC) 입력 · 반파 정류', short:'AC',
+    note:'교류를 넣으면 (+) 반주기(순방향)만 통과, (−) 반주기는 차단 → 반파 정류 파형이 나와요.',
+    concepts:[
+      '교류(AC)를 p-n 접합 다이오드에 넣으면 (+) 반주기(순방향)에는 전류가 흐르고 (−) 반주기(역방향)에는 차단된다.',
+      '이때 출력은 입력의 (+) 반주기만 남는 반파 정류 파형이 된다.',
+      '입력의 (−) 반주기는 공핍층이 넓어져 전류가 통과하지 못하므로 출력이 0 V가 된다.'
+    ],
+    mis:{ text:'"다이오드에 교류를 넣으면 입력과 똑같은 교류가 그대로 나온다"', explain:'음(−)의 반주기는 차단되어 반쪽만 남는 반파 정류된 맥류가 나온다.' }
+  }
+};
+const BIAS_ORDER = ['forward','reverse','ac'];
+
+/* ===================== state ===================== */
+const state = {
+  mode: 'materials',   // materials | diode
+  t: 0, tMat: 0, tDiode: 0,
+  playing: true, speed: 1,
+  mat: 'semi',
+  bias: 'forward'
+};
+const RATE = 1000 / 2.8;
+
+function matVolt(){ return 3 * state.t / 1000; }
+function pnModel(){
+  let tau = 0, theta = 0, v = 0, w = W_EQ, I = 0, vOut = 0;
+  if (state.bias === 'ac'){
+    theta = 2 * PI * state.t / 1000;
+    v = 4 * Math.sin(theta);
+    w = W_EQ + (W_F - W_EQ) * clamp(v / 0.7, 0, 1) + (W_R - W_EQ) * clamp(-v / 3, 0, 1);
+    I = v > 0.7 ? (v - 0.7) * 10 : (v < 0 ? -0.005 * clamp(-v / 3, 0, 1) : 0);
+    vOut = Math.max(0, v - 0.7);
+  } else {
+    tau = state.t / 1000;
+    const b = smooth(0, 0.30, tau);
+    if (state.bias === 'forward'){
+      v = 0.70 * b;
+      w = W_EQ + (W_F - W_EQ) * clamp(v / 0.7, 0, 1);
+      I = 20 * clamp(v / 0.7, 0, 1);
+    } else {
+      v = -3.0 * b;
+      w = W_EQ + (W_R - W_EQ) * clamp(-v / 3, 0, 1);
+      I = -0.005 * clamp(-v / 3, 0, 1);
+    }
+  }
+  return { tau: tau, theta: theta, v: v, w: w, I: I, vOut: vOut };
+}
+
+/* ===================== DOM ===================== */
+const stageWrap = $('#stageWrap');
+const playBtn = $('#playBtn');
+const speedBtns = Array.from(document.querySelectorAll('.speed'));
+const timeSlider = $('#timeSlider');
+const sliderLabel = $('#sliderLabel');
+const stageInfo = $('#stageInfo');
+const stageTicks = $('#stageTicks');
+const resetBtn = $('#resetBtn');
+const modeBtns = Array.from(document.querySelectorAll('.mode-btn'));
+const matOpts = $('#matOpts');
+const biasOpts = $('#biasOpts');
+const matBtns = Array.from(document.querySelectorAll('#matOpts .opt-btn'));
+const biasBtns = Array.from(document.querySelectorAll('#biasOpts .opt-btn'));
+const condBadge = $('#condBadge');
+const stageBadge = $('#stageBadge');
+const stateTitle = $('#stateTitle');
+const stateValue = $('#stateValue');
+const stateSub = $('#stateSub');
+const progFill = $('#progFill');
+const progMarker = $('#progMarker');
+const scaleL = $('#scaleL');
+const scaleMid = $('#scaleMid');
+const scaleR = $('#scaleR');
+const stateNote = $('#stateNote');
+const infoTitle = $('#infoTitle');
+const infoBody = $('#infoBody');
+const carrierCard = $('#carrierCard');
+const carrierTitle = $('#carrierTitle');
+const carrierBody = $('#carrierBody');
+const carrierNote = $('#carrierNote');
+const graphCard = $('#graphCard');
+const graphTitle = $('#graphTitle');
+const graphLegend = $('#graphLegend');
+const graphCanvas = $('#graph');
+const gctx = graphCanvas.getContext('2d');
+const summaryTag = $('#summaryTag');
+const conceptList = $('#conceptList');
+const misconception = $('#misconception');
+
+/* ===================== board ===================== */
+function getBoard(){
+  if (state.mode === 'materials'){
+    const m = MATS[state.mat];
+    return { tag: '① ' + m.name + ' · ' + m.bandShort, concept: m.concepts, mis: m.mis };
+  }
+  const b = BIAS[state.bias];
+  return { tag: '② p-n 접합 다이오드 · ' + b.short, concept: b.concepts, mis: b.mis };
+}
+function renderBoard(){
+  const b = getBoard();
+  summaryTag.textContent = b.tag;
+  conceptList.innerHTML = b.concept.map(c => '<li>' + c + '</li>').join('');
+  const m = b.mis;
+  misconception.innerHTML = '<span class="ox ' + (m.ox ? 'o' : 'x') + '">' + (m.ox ? 'O' : 'X') + '</span>' +
+    '<span class="mis-q">' + m.text + '</span><span class="mis-ex">— ' + m.explain + '</span>';
+}
+
+/* ===================== UI sync ===================== */
+let lastKey = '', lastBadge = '';
+function setText(el, val){ if (el.__v !== val){ el.__v = val; el.textContent = val; } }
+function setHTML(el, val){ if (el.__h !== val){ el.__h = val; el.innerHTML = val; } }
+
+function buildTicks(){
+  if (state.mode === 'materials'){
+    stageTicks.innerHTML = [0, 1, 2, 3].map(v =>
+      '<button class="tick" type="button" data-volt="' + v + '" style="flex:1 1 0">' + v + ' V</button>'
+    ).join('');
+  } else if (state.bias === 'ac'){
+    stageTicks.innerHTML = [0, 90, 180, 270].map(d =>
+      '<button class="tick" type="button" data-deg="' + d + '" style="flex:1 1 0">' + d + '°</button>'
+    ).join('');
+  } else {
+    stageTicks.innerHTML = [0, 0.5, 1.0].map(s =>
+      '<button class="tick" type="button" data-sec="' + s + '" style="flex:1 1 0">' + s.toFixed(1) + ' s</button>'
+    ).join('');
+  }
+}
+function syncOptButtons(){
+  matBtns.forEach(b => {
+    const on = b.dataset.mat === state.mat;
+    b.classList.toggle('active', on); b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+  biasBtns.forEach(b => {
+    const on = b.dataset.bias === state.bias;
+    b.classList.toggle('active', on); b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+}
+
+function staticMat(m){
+  stateTitle.textContent = '띠틈 에너지 Eg';
+  stateValue.textContent = m.egText;
+  stateSub.textContent = m.label;
+  scaleL.textContent = '0 eV';
+  scaleR.textContent = '6 eV';
+  stateNote.textContent = m.note;
+  condBadge.textContent = '① ' + m.name + ' · ' + m.bandShort;
+  sliderLabel.textContent = '가한 전압 (0 ~ 3 V)';
+  timeSlider.setAttribute('aria-label', '가한 전압 슬라이더');
+  infoTitle.textContent = '물질 정보';
+  infoBody.innerHTML =
+    '<div class="kv"><span>띠 구조</span><b>' + m.bandShort + '</b></div>' +
+    '<div class="kv"><span>다수 운반자</span><b class="lime">' + m.carriers + '</b></div>' +
+    '<div class="kv"><span>전류 (V &gt; 0)</span><b>' + m.current + '</b></div>';
+  carrierCard.hidden = false;
+  graphCard.hidden = true;
+  carrierTitle.textContent = '전하 운반자';
+  const ew = clamp(m.eCount / m.eMax * 100, 0, 100), hw = clamp(m.hCount / m.hMax * 100, 0, 100);
+  carrierBody.innerHTML =
+    '<div class="mbar"><span class="mlbl">전자 e⁻</span><span class="mtrack"><i style="--c:#7cd6ff; width:' + ew.toFixed(0) + '%"></i></span><b class="mval">' + m.eCount + '개</b></div>' +
+    '<div class="mbar"><span class="mlbl">양공 h⁺</span><span class="mtrack"><i style="--c:#ff9f6b; width:' + hw.toFixed(0) + '%"></i></span><b class="mval">' + m.hCount + '개</b></div>';
+  carrierNote.textContent = m.carrierNote;
+  makeCarriers();
+  renderBoard();
+}
+
+function staticDiode(b){
+  stateTitle.textContent = '다이오드 상태 · ' + b.short;
+  scaleL.textContent = '0 μm';
+  scaleR.textContent = '1.5 μm';
+  stateNote.textContent = b.note;
+  condBadge.textContent = '② p-n 접합 다이오드 · ' + b.name;
+  sliderLabel.textContent = state.bias === 'ac' ? '교류 위상 (0° ~ 360°)' : '바이어스 인가 후 경과 (0 ~ 1 s)';
+  timeSlider.setAttribute('aria-label', state.bias === 'ac' ? '교류 위상 슬라이더' : '경과 시간 슬라이더');
+  infoTitle.textContent = '접합 상태';
+  carrierCard.hidden = true;
+  graphCard.hidden = false;
+  graphLegend.textContent = state.bias === 'ac' ? '반파 정류 파형' : 'I–V 특성';
+  if (state.bias !== 'ac'){
+    infoBody.innerHTML = state.bias === 'forward'
+      ? '<div class="kv"><span>바이어스</span><b>순방향 (+0.70 V)</b></div>' +
+        '<div class="kv"><span>공핍층</span><b class="lime">좁아짐 (0.22 μm)</b></div>' +
+        '<div class="kv"><span>다수 운반자</span><b>접합면으로 이동 → 재결합</b></div>' +
+        '<div class="kv"><span>전류</span><b class="lime">흐름 (20 mA)</b></div>'
+      : '<div class="kv"><span>바이어스</span><b>역방향 (−3.00 V)</b></div>' +
+        '<div class="kv"><span>공핍층</span><b style="color:#ff9f6b">넓어짐 (1.35 μm)</b></div>' +
+        '<div class="kv"><span>다수 운반자</span><b>접합면에서 멀어져 차단</b></div>' +
+        '<div class="kv"><span>전류</span><b>거의 0 (−5 μA)</b></div>';
+  }
+  renderBoard();
+}
+
+function tickMat(force){
+  const m = MATS[state.mat];
+  const key = 'm|' + state.mat;
+  if (force || key !== lastKey){ lastKey = key; staticMat(m); }
+  const V = matVolt();
+  const pct = clamp(m.eg / 6 * 100, 0, 100);
+  progFill.style.width = pct.toFixed(1) + '%';
+  progMarker.style.left = pct.toFixed(1) + '%';
+  setText(scaleMid, m.eg <= 0 ? 'Eg = 0 (겹침)' : 'Eg = ' + m.eg.toFixed(1) + ' eV');
+  setText(stageInfo, 'V = ' + V.toFixed(2) + ' V · ' + m.name);
+  const badge = 'V = ' + V.toFixed(2) + ' V';
+  if (badge !== lastBadge){ lastBadge = badge; stageBadge.textContent = badge; stageBadge.className = 'stage-badge'; }
+  stageTicks.querySelectorAll('.tick').forEach(b => b.classList.toggle('active', Math.abs(V - (+b.dataset.volt)) < 0.06));
+  drawGraphMat(V, m);
+}
+
+function tickDiode(force){
+  const b = BIAS[state.bias];
+  const key = 'd|' + state.bias;
+  if (force || key !== lastKey){ lastKey = key; staticDiode(b); }
+  const md = pnModel();
+  const wPct = clamp(md.w / 1.5 * 100, 0, 100);
+  progFill.style.width = wPct.toFixed(1) + '%';
+  progMarker.style.left = wPct.toFixed(1) + '%';
+  setText(scaleMid, '공핍층 ' + md.w.toFixed(2) + ' μm');
+  if (state.bias === 'ac'){
+    const deg = mod(state.t / 1000 * 360, 360);
+    const cond = md.v > 0.7;
+    setText(stateValue, 'v_in = ' + (md.v >= 0 ? '+' : '−') + Math.abs(md.v).toFixed(2) + ' V');
+    setText(stateSub, 'v_out = ' + (md.vOut > 0.005 ? md.vOut.toFixed(2) + ' V' : '0 V (차단)') + ' · ' + (cond ? '순방향' : '역방향'));
+    setText(stageInfo, 'θ = ' + deg.toFixed(0) + '° · v_in = ' + md.v.toFixed(2) + ' V · v_out = ' + md.vOut.toFixed(2) + ' V');
+    const badge = (md.v >= 0 ? '순방향 → 통과' : '역방향 → 차단') + ' · v_in ' + md.v.toFixed(1) + ' V';
+    if (badge !== lastBadge){ lastBadge = badge; stageBadge.textContent = badge; stageBadge.className = 'stage-badge' + (cond ? '' : ' off'); }
+    const rows =
+      '<div class="kv"><span>입력 v_in</span><b>' + (md.v >= 0 ? '+' : '−') + Math.abs(md.v).toFixed(2) + ' V (θ = ' + deg.toFixed(0) + '°)</b></div>' +
+      '<div class="kv"><span>공핍층</span><b>' + md.w.toFixed(2) + ' μm (' + (md.v >= 0 ? '좁아지는 중' : '넓어지는 중') + ')</b></div>' +
+      '<div class="kv"><span>상태</span><b class="' + (cond ? 'lime' : '') + '">' + (cond ? '순방향 — 전류 통과' : (md.v < 0 ? '역방향 — 차단' : '0.7 V 미만 — 통과 전')) + '</b></div>' +
+      '<div class="kv"><span>출력 v_out</span><b class="' + (md.vOut > 0.005 ? 'lime' : '') + '">' + md.vOut.toFixed(2) + ' V</b></div>';
+    setHTML(infoBody, rows);
+    stageTicks.querySelectorAll('.tick').forEach(bt => bt.classList.toggle('active', Math.abs(deg - (+bt.dataset.deg)) < 6 || Math.abs(deg - 360 - (+bt.dataset.deg)) < 6));
+  } else {
+    if (state.bias === 'forward'){
+      setText(stateValue, 'I = ' + md.I.toFixed(1) + ' mA');
+      setText(stateSub, 'V = ' + (md.v >= 0 ? '+' : '') + md.v.toFixed(2) + ' V · 공핍층 ' + md.w.toFixed(2) + ' μm');
+      setText(stageInfo, 'V = ' + md.v.toFixed(2) + ' V · 공핍층 ' + md.w.toFixed(2) + ' μm · I = ' + md.I.toFixed(1) + ' mA');
+      const badge = md.I > 0.5 ? '순방향 — 전류 흐름' : '바이어스 인가 중…';
+      if (badge !== lastBadge){ lastBadge = badge; stageBadge.textContent = badge; stageBadge.className = 'stage-badge' + (md.I > 0.5 ? '' : ' warn'); }
+    } else {
+      setText(stateValue, 'I = ' + (md.I * 1000).toFixed(1) + ' μA');
+      setText(stateSub, 'V = ' + md.v.toFixed(2) + ' V · 공핍층 ' + md.w.toFixed(2) + ' μm');
+      setText(stageInfo, 'V = ' + md.v.toFixed(2) + ' V · 공핍층 ' + md.w.toFixed(2) + ' μm · I ≈ 0');
+      const badge = '역방향 — 전류 차단 (' + (md.I * 1000).toFixed(1) + ' μA)';
+      if (badge !== lastBadge){ lastBadge = badge; stageBadge.textContent = badge; stageBadge.className = 'stage-badge off'; }
+    }
+    const tau = md.tau;
+    stageTicks.querySelectorAll('.tick').forEach(bt => bt.classList.toggle('active', Math.abs(tau - (+bt.dataset.sec)) < 0.06));
+  }
+  drawGraphDiode(md);
+}
+
+function tickUI(force){
+  if (state.mode === 'materials') tickMat(force); else tickDiode(force);
+  timeSlider.style.setProperty('--pct', (state.t / 10).toFixed(1) + '%');
+  if (+timeSlider.value !== Math.round(state.t)) timeSlider.value = Math.round(state.t);
+  playBtn.textContent = state.playing ? '⏸ 멈춤' : '▶ 재생';
+  playBtn.classList.toggle('playing', state.playing);
+  speedBtns.forEach(b => {
+    const on = +b.dataset.speed === state.speed;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+}
+
+/* ===================== panel graph ===================== */
+let GW = 0, GH = 0, GDPR = 1;
+function resizeGraph(){
+  const r = graphCanvas.getBoundingClientRect();
+  const w = Math.floor(r.width), h = Math.floor(r.height);
+  if (w < 10 || h < 10) return;
+  GW = w; GH = h;
+  GDPR = Math.min(window.devicePixelRatio || 1, 2.5);
+  graphCanvas.width = Math.floor(GW * GDPR);
+  graphCanvas.height = Math.floor(GH * GDPR);
+  gctx.setTransform(GDPR, 0, 0, GDPR, 0, 0);
+}
+function gLine(x1, y1, x2, y2, color, lw, dash){
+  gctx.strokeStyle = color; gctx.lineWidth = lw; gctx.setLineDash(dash || []);
+  gctx.beginPath(); gctx.moveTo(x1, y1); gctx.lineTo(x2, y2); gctx.stroke();
+  gctx.setLineDash([]);
+}
+function gtxt(s, x, y, col, align, size){
+  gctx.font = '700 ' + (size || 9) + 'px ' + FONT; gctx.fillStyle = col || '#c2d6c6';
+  gctx.textAlign = align || 'center'; gctx.textBaseline = 'middle'; gctx.fillText(s, x, y);
+}
+function drawGraphMat(V, m){
+  if (graphCanvas.hidden || state.mode !== 'materials') return;
+  if (GW < 10) resizeGraph();
+  if (GW < 10) return;
+  gctx.clearRect(0, 0, GW, GH);
+  gctx.fillStyle = 'rgba(6,24,17,.42)'; gctx.fillRect(0, 0, GW, GH);
+  // simple band mini-repeat to keep the graph card useful: current vs voltage sketch (bar)
+  const L = 30, R = 10, T = 10, B = 16;
+  const pw = GW - L - R, ph = GH - T - B;
+  const y0 = T + ph;
+  gLine(L, T, L, y0, 'rgba(255,255,255,.35)', 1.2);
+  gLine(L, y0, L + pw, y0, 'rgba(255,255,255,.35)', 1.2);
+  gtxt('V (V)', L + pw, y0 + 9, '#c2d6c6', 'right', 8.5);
+  gtxt('I', L + 3, T + 4, '#c2d6c6', 'left', 8.5);
+  // conduction bar
+  const onFrac = m.eg <= 0 ? 1 : (m.eg < 3 ? 0.18 : 0.03);
+  const cur = clamp(m.drift * onFrac * (V / 3), 0, 1);
+  for (let i = 0; i <= 60; i++){
+    const v = i / 60 * 3;
+    const c = clamp(m.drift * onFrac * (v / 3), 0, 1);
+    // simplistic linear-in-V current, fades for insulator
+    const x = L + v / 3 * pw, y = y0 - c * ph * 0.95;
+    if (i === 0) gctx.beginPath(), gctx.moveTo(x, y); else gctx.lineTo(x, y);
+  }
+  gctx.strokeStyle = '#b7f34d'; gctx.lineWidth = 2.4; gctx.stroke();
+  const px = L + V / 3 * pw, py = y0 - cur * ph * 0.95;
+  gctx.beginPath(); gctx.arc(px, py, 4.2, 0, 6.283); gctx.fillStyle = '#ffd75e'; gctx.fill();
+  gctx.strokeStyle = '#123623'; gctx.lineWidth = 1.5; gctx.stroke();
+  gtxt('상대 전류 I (V에 따른 흐름)', L + pw - 4, T + 8, '#ffe9a8', 'right', 8.5);
+}
+function drawGraphDiode(md){
+  if (graphCanvas.hidden || state.mode !== 'diode') return;
+  if (GW < 10) resizeGraph();
+  if (GW < 10) return;
+  gctx.clearRect(0, 0, GW, GH);
+  gctx.fillStyle = 'rgba(6,24,17,.42)'; gctx.fillRect(0, 0, GW, GH);
+  if (state.bias === 'ac'){
+    const L = 24, R = 8, T = 10, B = 15;
+    const pw = GW - L - R, ph = GH - T - B;
+    const midY = T + ph / 2;
+    const yOf = v => midY - clamp(v / 4.4, -1, 1) * (ph / 2);
+    gLine(L, midY, L + pw, midY, 'rgba(255,255,255,.3)', 1, [3, 3]);
+    gLine(L, T, L, T + ph, 'rgba(255,255,255,.35)', 1.2);
+    gLine(L, T + ph, L + pw, T + ph, 'rgba(255,255,255,.35)', 1.2);
+    // input sine (2 periods)
+    gctx.strokeStyle = 'rgba(255,215,94,.85)'; gctx.lineWidth = 1.6; gctx.setLineDash([4, 3]);
+    gctx.beginPath();
+    for (let i = 0; i <= 144; i++){
+      const deg = i * 5; const x = L + deg / 720 * pw; const y = yOf(4 * Math.sin(deg * PI / 180));
+      if (i === 0) gctx.moveTo(x, y); else gctx.lineTo(x, y);
+    }
+    gctx.stroke(); gctx.setLineDash([]);
+    // half-wave output
+    gctx.beginPath();
+    let started = false;
+    for (let i = 0; i <= 144; i++){
+      const deg = i * 5; const x = L + deg / 720 * pw;
+      const vout = Math.max(0, 4 * Math.sin(deg * PI / 180) - 0.7);
+      const y = yOf(vout);
+      if (vout > 0){ if (!started){ gctx.moveTo(x, yOf(0)); started = true; } gctx.lineTo(x, y); }
+      else { if (started){ gctx.lineTo(x, yOf(0)); started = false; } }
+    }
+    gctx.strokeStyle = '#b7f34d'; gctx.lineWidth = 2.4; gctx.stroke();
+    // current phase cursor (both periods)
+    const deg0 = mod(state.t / 1000 * 360, 360);
+    [deg0, deg0 + 360].forEach(d => {
+      const x = L + d / 720 * pw;
+      gLine(x, T, x, T + ph, 'rgba(255,255,255,.55)', 1.2, [2, 2]);
+      const vout = Math.max(0, 4 * Math.sin(d * PI / 180) - 0.7);
+      gctx.beginPath(); gctx.arc(x, yOf(vout), 3.4, 0, 6.283); gctx.fillStyle = '#ffd75e'; gctx.fill();
+    });
+    gtxt('입력 v_in', L + 4, T + 7, '#ffe9a8', 'left', 8.5);
+    gtxt('출력 v_out', L + pw - 2, T + 7, '#b7f34d', 'right', 8.5);
+    gtxt('0°', L, T + ph + 8, '#c2d6c6', 'left', 8);
+    gtxt('360°', L + pw / 2, T + ph + 8, '#c2d6c6', 'center', 8);
+    gtxt('720°', L + pw, T + ph + 8, '#c2d6c6', 'right', 8);
+    gtxt('+4V', L + 2, T + 5 + 9, 'rgba(194,214,198,.8)', 'left', 8);
+  } else {
+    const L = 30, R = 10, T = 10, B = 16;
+    const pw = GW - L - R, ph = GH - T - B;
+    const vMin = -3, vMax = 1.0, iMin = -6, iMax = 26;
+    const X = v => L + (v - vMin) / (vMax - vMin) * pw;
+    const Y = i => T + ph - (clamp(i, iMin, iMax) - iMin) / (iMax - iMin) * ph;
+    gLine(L, Y(0), L + pw, Y(0), 'rgba(255,255,255,.3)', 1, [3, 3]);
+    gLine(X(0), T, X(0), T + ph, 'rgba(255,255,255,.3)', 1, [3, 3]);
+    gLine(L, T, L, T + ph, 'rgba(255,255,255,.35)', 1.2);
+    gLine(L, T + ph, L + pw, T + ph, 'rgba(255,255,255,.35)', 1.2);
+    // I–V curve
+    gctx.beginPath();
+    for (let i = 0; i <= 120; i++){
+      const v = vMin + (vMax - vMin) * i / 120;
+      const I = v <= 0 ? v * 0.002 : 20 * Math.exp((v - 0.7) / 0.07);
+      const x = X(v), y = Y(I);
+      if (i === 0) gctx.moveTo(x, y); else gctx.lineTo(x, y);
+    }
+    gctx.strokeStyle = '#b7f34d'; gctx.lineWidth = 2.4; gctx.stroke();
+    // operating point
+    const v = md.v;
+    const I = v <= 0 ? v * 0.002 : Math.min(25, 20 * Math.exp((v - 0.7) / 0.07) * clamp(v / 0.7, 0, 1));
+    gLine(X(v), Y(0), X(v), Y(I), 'rgba(255,215,94,.6)', 1.2, [3, 3]);
+    gctx.beginPath(); gctx.arc(X(v), Y(I), 4.4, 0, 6.283); gctx.fillStyle = '#ffd75e'; gctx.fill();
+    gctx.strokeStyle = '#123623'; gctx.lineWidth = 1.5; gctx.stroke();
+    gtxt('V (V)', L + pw, T + ph + 9, '#c2d6c6', 'right', 8.5);
+    gtxt('I (mA)', L + 3, T + 4, '#c2d6c6', 'left', 8.5);
+    gtxt('−3', X(-3), T + ph - 8, 'rgba(194,214,198,.8)', 'left', 8);
+    gtxt('+1', L + pw, T + ph - 8, 'rgba(194,214,198,.8)', 'right', 8);
+    gtxt('순방향', X(0.55), T + 10, '#ffe9a8', 'right', 8.5);
+  }
+}
+
+/* ===================== canvas: scene 1 (band diagram) ===================== */
+let carr = { e: [], h: [], seedMat: '' };
+function makeCarriers(){
+  const m = MATS[state.mat];
+  const rnd = mulberry32(9871 + state.mat.length * 131 + state.mat.charCodeAt(0) * 17);
+  carr.e = []; carr.h = []; carr.seedMat = state.mat;
+  for (let i = 0; i < m.eCount; i++) carr.e.push({ x0: rnd(), yf: rnd(), ph: rnd() * 6.283, ph2: rnd() * 6.283, sp: 0.75 + rnd() * 0.5 });
+  for (let i = 0; i < m.hCount; i++) carr.h.push({ x0: rnd(), yf: rnd(), ph: rnd() * 6.283, ph2: rnd() * 6.283, sp: 0.75 + rnd() * 0.5 });
+}
+function bandGeo(){
+  if (state.mat === 'metal') return { yCT: H * 0.235, yCB: H * 0.42, yVT: H * 0.35, yVB: H * 0.785 };
+  if (state.mat === 'insulator') return { yCT: H * 0.205, yCB: H * 0.355, yVT: H * 0.60, yVB: H * 0.805 };
+  return { yCT: H * 0.235, yCB: H * 0.425, yVT: H * 0.555, yVB: H * 0.785 };
+}
+
+function drawCarrierElectron(x, y, r){
+  ctx.save();
+  ctx.shadowColor = 'rgba(124,214,255,.9)'; ctx.shadowBlur = 8;
+  ctx.beginPath(); ctx.arc(x, y, r, 0, PI * 2); ctx.fillStyle = '#7cd6ff'; ctx.fill();
+  ctx.restore();
+  ctx.strokeStyle = '#0c2a38'; ctx.lineWidth = 1.6; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(x - r * 0.45, y); ctx.lineTo(x + r * 0.45, y); ctx.stroke();
+}
+function drawCarrierHole(x, y, r){
+  ctx.save();
+  ctx.shadowColor = 'rgba(255,159,107,.85)'; ctx.shadowBlur = 8;
+  ctx.beginPath(); ctx.arc(x, y, r, 0, PI * 2); ctx.fillStyle = 'rgba(10,30,22,.92)'; ctx.fill();
+  ctx.strokeStyle = '#ff9f6b'; ctx.lineWidth = 2.2; ctx.stroke();
+  ctx.restore();
+  ctx.strokeStyle = '#ffb991'; ctx.lineWidth = 1.7; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(x - r * 0.45, y); ctx.lineTo(x + r * 0.45, y);
+  ctx.moveTo(x, y - r * 0.45); ctx.lineTo(x, y + r * 0.45); ctx.stroke();
+}
+
+function drawMaterialsScene(tm){
+  const m = MATS[state.mat];
+  const V = matVolt();
+  const drive = V / 3;               // 0..1
+  const geo = bandGeo();
+  const xL = mobileLayout ? W * 0.155 : W * 0.085;
+  const xR = W - (mobileLayout ? W * 0.195 : W * 0.125);
+  const bw = xR - xL;
+  const rE = mobileLayout ? 5 : 6.4, rH = mobileLayout ? 5.4 : 6.8;
+
+  // energy axis
+  const axX = mobileLayout ? 14 : 26;
+  drawArrow(axX, geo.yVB + 6, axX, geo.yCT - 12, 'rgba(255,255,255,.45)', 1.8, 7);
+  canvasText('E', axX, geo.yCT - 24, 'rgba(194,214,198,.9)', mobileLayout ? 10 : 12, 'center', 800);
+
+  // band rectangles
+  // conduction band
+  ctx.save();
+  roundRect(xL, geo.yCT, bw, geo.yCB - geo.yCT, 10);
+  ctx.fillStyle = 'rgba(124,214,255,.15)'; ctx.fill();
+  ctx.strokeStyle = 'rgba(124,214,255,.6)'; ctx.lineWidth = 1.8; ctx.stroke();
+  // valence band
+  roundRect(xL, geo.yVT, bw, geo.yVB - geo.yVT, 10);
+  ctx.fillStyle = 'rgba(183,243,77,.13)'; ctx.fill();
+  ctx.strokeStyle = 'rgba(183,243,77,.55)'; ctx.lineWidth = 1.8; ctx.stroke();
+  ctx.restore();
+
+  // metal overlap mark
+  if (state.mat === 'metal'){
+    const yA = geo.yVT, yB2 = geo.yCB;
+    ctx.save(); ctx.fillStyle = 'rgba(255,215,94,.16)';
+    ctx.fillRect(xL + 2, yA, bw - 4, yB2 - yA);
+    ctx.strokeStyle = 'rgba(255,215,94,.5)'; ctx.lineWidth = 1; ctx.setLineDash([6, 5]);
+    ctx.beginPath(); ctx.moveTo(xL, yA); ctx.lineTo(xR, yA); ctx.moveTo(xL, yB2); ctx.lineTo(xR, yB2); ctx.stroke();
+    ctx.restore();
+  }
+
+  // band text labels
+  canvasText('전도띠', xL + 12, geo.yCT + (mobileLayout ? 12 : 15), 'rgba(190,236,255,.95)', mobileLayout ? 10 : 12, 'left', 800);
+  if (!mobileLayout){
+    const subT = (state.mat === 'metal') ? '(전자 일부 채움 — 자유 전자)' : (state.mat === 'insulator' ? '(전자 거의 없음)' : '');
+    if (subT) canvasText(subT, xL + 54, geo.yCT + 15, 'rgba(190,236,255,.65)', 10, 'left', 700);
+  }
+  canvasText('원자가띠', xL + 12, geo.yVB - (mobileLayout ? 12 : 15), 'rgba(226,255,186,.95)', mobileLayout ? 10 : 12, 'left', 800);
+  if (!mobileLayout) canvasText('(전자로 채워짐)', xL + 66, geo.yVB - 15, 'rgba(226,255,186,.65)', 10, 'left', 700);
+
+  // Eg bracket at right margin
+  const mgX = xR + (mobileLayout ? 7 : 10);
+  if (state.mat === 'metal'){
+    drawArrow(mgX, geo.yVT, mgX, (geo.yVT + geo.yCB) / 2, '#ffd75e', 1.8, 6);
+    drawArrow(mgX, geo.yCB, mgX, (geo.yVT + geo.yCB) / 2, '#ffd75e', 1.8, 6);
+    canvasText('띠 겹침', mgX + 8, (geo.yVT + geo.yCB) / 2 - 6, '#ffd75e', mobileLayout ? 9 : 11.5, 'left', 800);
+    canvasText('Eg = 0', mgX + 8, (geo.yVT + geo.yCB) / 2 + 8, '#ffd75e', mobileLayout ? 9 : 11, 'left', 800);
+  } else {
+    drawArrow(mgX, geo.yCB, mgX, (geo.yCB + geo.yVT) / 2, '#ffd75e', 1.8, 6);
+    drawArrow(mgX, geo.yVT, mgX, (geo.yCB + geo.yVT) / 2, '#ffd75e', 1.8, 6);
+    const mid = (geo.yCB + geo.yVT) / 2;
+    canvasText('띠틈', mgX + 8, mid - (mobileLayout ? 14 : 16), '#ffd75e', mobileLayout ? 9 : 11.5, 'left', 800);
+    canvasText('Eg', mgX + 8, mid, '#ffd75e', mobileLayout ? 9 : 11, 'left', 800);
+    canvasText((state.mat === 'insulator' ? '≈5 eV' : '1.1 eV'), mgX + 8, mid + (mobileLayout ? 12 : 15), '#ffd75e', mobileLayout ? 9 : 11, 'left', 800);
+  }
+
+  // doping level (acceptor / donor)
+  if (state.mat === 'ptype' || state.mat === 'ntype'){
+    const isP = state.mat === 'ptype';
+    const ly = isP ? geo.yVT - (mobileLayout ? 11 : 13) : geo.yCB + (mobileLayout ? 11 : 13);
+    const lx1 = xL + bw * 0.30, lx2 = xL + bw * 0.70;
+    ctx.save(); ctx.strokeStyle = isP ? '#ff86b0' : '#7cd6ff'; ctx.lineWidth = 1.8; ctx.setLineDash([6, 4]);
+    ctx.beginPath(); ctx.moveTo(lx1, ly); ctx.lineTo(lx2, ly); ctx.stroke(); ctx.restore();
+    for (let k = 0; k < 3; k++){
+      const dx = lx1 + (lx2 - lx1) * (0.2 + 0.3 * k);
+      ctx.beginPath(); ctx.arc(dx, ly, mobileLayout ? 7.5 : 9.5, 0, PI * 2);
+      ctx.fillStyle = 'rgba(7,26,19,.9)'; ctx.fill();
+      ctx.strokeStyle = isP ? '#ff86b0' : '#7cd6ff'; ctx.lineWidth = 1.8; ctx.stroke();
+      canvasText(isP ? 'B' : 'P', dx, ly + 0.5, isP ? '#ffb3cd' : '#b8e9ff', mobileLayout ? 8.5 : 10, 'center', 900);
+    }
+    const lbl = isP ? '받개 준위 (붕소 B)' : '주개 준위 (인 P)';
+    const lyLbl = isP ? ly - (mobileLayout ? 15 : 20) : ly + (mobileLayout ? 14 : 18);
+    canvasText(lbl, lx1, lyLbl, isP ? '#ff9cc0' : '#93e0ff', mobileLayout ? 8.5 : 10.5, 'left', 800);
+  }
+
+  // bound valence electrons (faint background dots)
+  ctx.save(); ctx.fillStyle = 'rgba(183,243,77,.28)';
+  const cols = Math.max(8, Math.floor(bw / 34)), rows = 2;
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++){
+    const x = xL + 20 + c * ((bw - 34) / Math.max(1, cols - 1));
+    const y = geo.yVT + (geo.yVB - geo.yVT) * (0.62 + 0.28 * r);
+    if (x < xL + 84 && y > geo.yVB - 26) continue;
+    ctx.beginPath(); ctx.arc(x, y, 2.2, 0, PI * 2); ctx.fill();
+  }
+  ctx.restore();
+
+  // mobile carriers
+  const pad = 14;
+  const wrapW = bw - pad * 2;
+  const driftPx = (mobileLayout ? 44 : 66) * m.drift;
+  carr.e.forEach((c, i) => {
+    const yy = lerp(geo.yCT + (mobileLayout ? 23 : 28), geo.yCB - 10, c.yf);
+    const y = clamp(yy + Math.sin(tm * 2.2 + c.ph) * 3, geo.yCT + 19, geo.yCB - 6);
+    const x = xL + pad + mod(c.x0 * wrapW + drive * c.sp * driftPx * tm, wrapW);
+    drawCarrierElectron(x, y, rE);
+  });
+  carr.h.forEach((c, i) => {
+    const yy = lerp(geo.yVT + 12, geo.yVB - (mobileLayout ? 24 : 30), c.yf);
+    const y = clamp(yy + Math.sin(tm * 2.0 + c.ph) * 3, geo.yVT + 8, geo.yVB - (mobileLayout ? 20 : 27));
+    const x = xL + pad + mod(c.x0 * wrapW - drive * c.sp * driftPx * 0.9 * tm, wrapW);
+    drawCarrierHole(x, y, rH);
+  });
+
+  /* ----- circuit with battery ----- */
+  const yC = H * 0.885;
+  const on = V > 0.02;
+  const xl = xL + bw * 0.10, xr = xR - bw * 0.10, cxB = W * 0.5;
+  ctx.save();
+  ctx.strokeStyle = on ? 'rgba(183,243,77,.85)' : 'rgba(255,255,255,.25)';
+  ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  if (!on) ctx.setLineDash([6, 5]);
+  ctx.beginPath();
+  ctx.moveTo(xl, geo.yVB); ctx.lineTo(xl, yC); ctx.lineTo(cxB - 11, yC); ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(xr, geo.yVB); ctx.lineTo(xr, yC); ctx.lineTo(cxB + 11, yC); ctx.stroke();
+  ctx.restore();
+  // battery plates (left − short thick, right + long thin)
+  ctx.save();
+  ctx.strokeStyle = on ? '#f0f7ea' : 'rgba(255,255,255,.35)'; ctx.lineCap = 'round';
+  ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(cxB - 11, yC - 9); ctx.lineTo(cxB - 11, yC + 9); ctx.stroke();
+  ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(cxB + 11, yC - 16); ctx.lineTo(cxB + 11, yC + 16); ctx.stroke();
+  ctx.restore();
+  canvasText('−', cxB - 22, yC - 14, on ? '#7cd6ff' : 'rgba(255,255,255,.35)', mobileLayout ? 11 : 13, 'center', 900);
+  canvasText('+', cxB + 22, yC - 16, on ? '#ff9f6b' : 'rgba(255,255,255,.35)', mobileLayout ? 11 : 13, 'center', 900);
+
+  // polarity chips at wire tops
+  if (on){
+    [[xl, '−', '#7cd6ff'], [xr, '+', '#ff9f6b']].forEach(p => {
+      const yy = geo.yVB + (mobileLayout ? 13 : 15);
+      ctx.beginPath(); ctx.arc(p[0], yy, mobileLayout ? 7.5 : 9, 0, PI * 2);
+      ctx.fillStyle = 'rgba(7,26,19,.9)'; ctx.fill();
+      ctx.strokeStyle = p[2]; ctx.lineWidth = 1.8; ctx.stroke();
+      canvasText(p[1], p[0], yy + 0.5, p[2], mobileLayout ? 10 : 12, 'center', 900);
+    });
+  }
+
+  // bottom summary pill
+  let txt;
+  if (state.mat === 'insulator') txt = 'V = ' + V.toFixed(2) + ' V — 이동할 전하 운반자가 없어 전류 ≈ 0';
+  else if (state.mat === 'metal') txt = 'V = ' + V.toFixed(2) + ' V → 자유 전자 e⁻가 (+)극 쪽(→)으로 이동';
+  else if (state.mat === 'ptype') txt = 'V = ' + V.toFixed(2) + ' V → 양공 h⁺이 (−)극 쪽(←)으로 이동';
+  else if (state.mat === 'ntype') txt = 'V = ' + V.toFixed(2) + ' V → 자유 전자 e⁻가 (+)극 쪽(→)으로 이동';
+  else txt = 'V = ' + V.toFixed(2) + ' V → 전자 e⁻는 (+)극(→), 양공 h⁺은 (−)극(←) 쪽으로';
+  pill(txt, W * 0.5, H - (mobileLayout ? 13 : 15), { size: mobileLayout ? 9.5 : 12, anchor: 'center', color: '#13351f', bg: 'rgba(183,243,77,.92)' });
+}
+
+/* ===================== canvas: scene 2 (p-n junction) ===================== */
+function pnGeo(){
+  const xB0 = W * 0.075, xB1 = W * 0.925;
+  const yT = H * 0.30, yB = H * 0.70;
+  const xJ = (xB0 + xB1) / 2;
+  const maxW = (xB1 - xB0) * 0.26;
+  return { xB0: xB0, xB1: xB1, yT: yT, yB: yB, xJ: xJ, maxW: maxW, mid: (yT + yB) / 2, barH: yB - yT };
+}
+
+let pnCar = null;
+function makePnCarriers(){
+  const rnd = mulberry32(4242);
+  const holes = [], els = [];
+  const n = mobileLayout ? 5 : 9;
+  for (let i = 0; i < n; i++){ holes.push({ x0: rnd(), yf: rnd(), ph: rnd() * 6.283, sp: 0.7 + rnd() * 0.6 }); els.push({ x0: rnd(), yf: rnd(), ph: rnd() * 6.283, sp: 0.7 + rnd() * 0.6 }); }
+  return { holes: holes, els: els };
+}
+
+function drawDiodeScene(tm){
+  if (!pnCar) pnCar = makePnCarriers();
+  const md = pnModel();
+  const geo = pnGeo();
+  const { xB0, xB1, yT, yB, xJ, maxW, mid, barH } = geo;
+  const wPx = clamp(md.w / 1.5, 0.02, 1) * maxW;
+
+  // bar backgrounds
+  ctx.save();
+  roundRect(xB0, yT, xB1 - xB0, barH, 14);
+  ctx.clip();
+  ctx.fillStyle = 'rgba(255,159,107,.17)'; ctx.fillRect(xB0, yT, xJ - xB0, barH);
+  ctx.fillStyle = 'rgba(124,214,255,.16)'; ctx.fillRect(xJ, yT, xB1 - xJ, barH);
+  ctx.restore();
+  ctx.save();
+  roundRect(xB0, yT, xB1 - xB0, barH, 14);
+  ctx.strokeStyle = 'rgba(255,255,255,.28)'; ctx.lineWidth = 1.6; ctx.stroke();
+  ctx.restore();
+
+  // depletion region
+  const dx0 = xJ - wPx / 2, dx1 = xJ + wPx / 2;
+  ctx.save();
+  ctx.fillStyle = 'rgba(255,255,255,.13)';
+  ctx.fillRect(dx0, yT, wPx, barH);
+  ctx.strokeStyle = 'rgba(255,255,255,.45)'; ctx.lineWidth = 1.3; ctx.setLineDash([5, 4]);
+  ctx.beginPath(); ctx.moveTo(dx0, yT); ctx.lineTo(dx0, yB); ctx.moveTo(dx1, yT); ctx.lineTo(dx1, yB); ctx.stroke();
+  ctx.restore();
+
+  // fixed ions in the depletion region
+  const cols = Math.max(1, Math.min(4, Math.round(wPx / (mobileLayout ? 18 : 28))));
+  const rI = mobileLayout ? 6.5 : 8.5;
+  for (let side = 0; side < 2; side++){
+    for (let c = 0; c < cols; c++){
+      for (let r = 0; r < 3; r++){
+        const x = side === 0
+          ? dx0 + wPx / 2 * (cols === 1 ? 0.5 : (c + 0.5) / cols) * 0.92 + wPx * 0.02
+          : xJ + wPx / 2 * (cols === 1 ? 0.5 : (c + 0.5) / cols) * 0.92 + wPx * 0.02;
+        const y = yT + barH * (0.30 + 0.22 * r);
+        ctx.beginPath(); ctx.arc(x, y, rI, 0, PI * 2);
+        ctx.fillStyle = 'rgba(7,26,19,.82)'; ctx.fill();
+        ctx.strokeStyle = side === 0 ? '#ff9f6b' : '#7cd6ff'; ctx.lineWidth = 1.7; ctx.stroke();
+        canvasText(side === 0 ? '−' : '+', x, y + 0.5, side === 0 ? '#ffb991' : '#a8e4ff', mobileLayout ? 9.5 : 12, 'center', 900);
+      }
+    }
+  }
+
+  // majority carriers
+  const v = md.v;
+  const sdir = v > 0 ? 1 : (v < 0 ? -1 : 0);
+  const samt = v > 0 ? clamp(v / 0.7, 0, 1) : clamp(-v / 3, 0, 1);
+  const rC = mobileLayout ? 5.2 : 6.8;
+  const padC = mobileLayout ? 9 : 16;
+  const loH = xB0 + padC, hiH = dx0 - padC;
+  const loE = dx1 + padC, hiE = xB1 - padC;
+  const spanH = Math.max(10, hiH - loH), spanE = Math.max(10, hiE - loE);
+  const spd = (mobileLayout ? 34 : 52);
+  pnCar.holes.forEach(c => {
+    const x = loH + mod(c.x0 * spanH + sdir * samt * c.sp * spd * tm, spanH);
+    const y = clamp(yT + barH * (0.36 + 0.44 * c.yf) + Math.sin(tm * 2.1 + c.ph) * 3, yT + 34, yB - 8);
+    drawCarrierHole(x, y, rC);
+  });
+  pnCar.els.forEach(c => {
+    const x = loE + mod(c.x0 * spanE - sdir * samt * c.sp * spd * tm, spanE);
+    const y = clamp(yT + barH * (0.36 + 0.44 * c.yf) + Math.sin(tm * 2.0 + c.ph) * 3, yT + 34, yB - 8);
+    drawCarrierElectron(x, y, rC);
+  });
+
+  // recombination glow at junction when forward current flows
+  if (sdir > 0 && samt > 0.1){
+    ctx.save();
+    const g = ctx.createLinearGradient(xJ - 26, 0, xJ + 26, 0);
+    g.addColorStop(0, 'rgba(255,215,94,0)'); g.addColorStop(0.5, 'rgba(255,215,94,' + (0.30 * samt).toFixed(2) + ')'); g.addColorStop(1, 'rgba(255,215,94,0)');
+    ctx.fillStyle = g; ctx.fillRect(xJ - 26, yT, 52, barH);
+    ctx.restore();
+  }
+
+  // region labels
+  canvasText(mobileLayout ? 'p형' : 'p형 (양공 다수)', xB0 + (mobileLayout ? 10 : 14), yT + (mobileLayout ? 14 : 17), '#ffb991', mobileLayout ? 11 : 13, 'left', 800);
+  canvasText(mobileLayout ? 'n형' : 'n형 (전자 다수)', xB1 - (mobileLayout ? 10 : 14), yT + (mobileLayout ? 14 : 17), '#a8e4ff', mobileLayout ? 11 : 13, 'right', 800);
+
+  // motion arrows near junction
+  const ay = yT + (mobileLayout ? 34 : 40);
+  if (samt > 0.05){
+    const aL = mobileLayout ? 30 : 54;
+    if (sdir > 0){
+      drawArrow(xJ - wPx / 2 - aL - 6, ay, xJ - wPx / 2 - 6, ay, '#ff9f6b', 2.6, 8);
+      drawArrow(xJ + wPx / 2 + aL + 6, ay, xJ + wPx / 2 + 6, ay, '#7cd6ff', 2.6, 8);
+    } else {
+      drawArrow(xJ - wPx / 2 - 6, ay, xJ - wPx / 2 - aL - 6, ay, '#ff9f6b', 2.6, 8);
+      drawArrow(xJ + wPx / 2 + 6, ay, xJ + wPx / 2 + aL + 6, ay, '#7cd6ff', 2.6, 8);
+    }
+  }
+
+  // depletion width dimension arrow + pill
+  const dimY = yT - (mobileLayout ? 14 : 16);
+  ctx.save(); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(dx0, dimY); ctx.lineTo(dx1, dimY); ctx.stroke();
+  drawArrow(dx0, dimY, dx0 - 0.01, dimY, '#ffffff', 1.5, 6);
+  drawArrow(dx1, dimY, dx1 + 0.01, dimY, '#ffffff', 1.5, 6);
+  ctx.restore();
+  pill('공핍층 ' + md.w.toFixed(2) + ' μm', xJ, yT - (mobileLayout ? 30 : 32),
+    { size: mobileLayout ? 9.5 : 11.5, anchor: 'center', color: '#fff', bg: 'rgba(7,26,19,.88)', border: 'rgba(255,255,255,.5)' });
+
+  /* ----- circuit + source ----- */
+  const yC = H * 0.855;
+  const xl = xB0 + (xB1 - xB0) * 0.08, xr = xB1 - (xB1 - xB0) * 0.08;
+  ctx.save();
+  ctx.strokeStyle = 'rgba(183,243,77,.8)'; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.moveTo(xl, yB); ctx.lineTo(xl, yC); ctx.lineTo(W * 0.5 - 22, yC); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(xr, yB); ctx.lineTo(xr, yC); ctx.lineTo(W * 0.5 + 22, yC); ctx.stroke();
+  ctx.restore();
+  if (state.bias === 'ac'){
+    ctx.save();
+    ctx.beginPath(); ctx.arc(W * 0.5, yC, mobileLayout ? 12 : 14, 0, PI * 2);
+    ctx.fillStyle = 'rgba(7,26,19,.9)'; ctx.fill(); ctx.strokeStyle = '#ffd75e'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.restore();
+    canvasText('~', W * 0.5, yC, '#ffd75e', mobileLayout ? 15 : 18, 'center', 900);
+  } else {
+    const fwd = state.bias === 'forward';
+    ctx.save(); ctx.strokeStyle = '#f0f7ea'; ctx.lineCap = 'round';
+    // left plate: long thin (+) for forward, short thick (−) for reverse
+    ctx.lineWidth = fwd ? 2.4 : 5; ctx.beginPath(); ctx.moveTo(W * 0.5 - 12, yC - (fwd ? 15 : 9)); ctx.lineTo(W * 0.5 - 12, yC + (fwd ? 15 : 9)); ctx.stroke();
+    ctx.lineWidth = fwd ? 5 : 2.4; ctx.beginPath(); ctx.moveTo(W * 0.5 + 12, yC - (fwd ? 9 : 15)); ctx.lineTo(W * 0.5 + 12, yC + (fwd ? 9 : 15)); ctx.stroke();
+    ctx.restore();
+    canvasText(fwd ? '+' : '−', W * 0.5 - 24, yC - 16, fwd ? '#ff9f6b' : '#7cd6ff', mobileLayout ? 11 : 13, 'center', 900);
+    canvasText(fwd ? '−' : '+', W * 0.5 + 24, yC - 16, fwd ? '#7cd6ff' : '#ff9f6b', mobileLayout ? 11 : 13, 'center', 900);
+  }
+  // polarity chips at wire tops (dynamic for AC)
+  const leftPlus = state.bias === 'forward' ? true : (state.bias === 'reverse' ? false : md.v >= 0);
+  [[xl, leftPlus ? '+' : '−', leftPlus ? '#ff9f6b' : '#7cd6ff'], [xr, leftPlus ? '−' : '+', leftPlus ? '#7cd6ff' : '#ff9f6b']].forEach(p => {
+    const yy = yB + (mobileLayout ? 13 : 15);
+    ctx.beginPath(); ctx.arc(p[0], yy, mobileLayout ? 7.5 : 9, 0, PI * 2);
+    ctx.fillStyle = 'rgba(7,26,19,.9)'; ctx.fill();
+    ctx.strokeStyle = p[2]; ctx.lineWidth = 1.8; ctx.stroke();
+    canvasText(p[1], p[0], yy + 0.5, p[2], mobileLayout ? 10 : 12, 'center', 900);
+  });
+
+  // bottom summary pill
+  let txt;
+  if (state.bias === 'forward') txt = '순방향: 공핍층 좁아짐 → 양공·전자가 접합면으로 이동·재결합 → 전류 흐름';
+  else if (state.bias === 'reverse') txt = '역방향: 공핍층 넓어짐 → 다수 운반자 차단 → 전류 ≈ 0 (소수 운반자만)';
+  else if (md.v > 0.7) txt = '양(+) 반주기: 순방향 → 전류 통과 (출력 v_out = ' + md.vOut.toFixed(2) + ' V)';
+  else if (md.v < 0) txt = '음(−) 반주기: 역방향 → 공핍층 넓어져 차단 (출력 0 V)';
+  else txt = 'v_in < 0.7 V: 아직 통과 전 (공핍층 유지)';
+  pill(txt, W * 0.5, H - (mobileLayout ? 12 : 15), { size: mobileLayout ? 9 : 11.5, anchor: 'center', color: '#13351f', bg: 'rgba(183,243,77,.92)' });
+}
+
+/* ===================== resize / loop ===================== */
+function resize(){
+  const r = stageWrap.getBoundingClientRect();
+  const w = Math.floor(r.width), h = Math.floor(r.height);
+  if (w < 10 || h < 10) return;
+  W = w; H = h;
+  DPR = Math.min(window.devicePixelRatio || 1, 2.5);
+  canvas.width = Math.floor(W * DPR);
+  canvas.height = Math.floor(H * DPR);
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  resizeGraph();
+  if (pnCar) pnCar = null;
+  if (inited) tickUI(false);
+}
+let inited = false;
+function renderScene(tm){
+  if (!W || !H) return;
+  ctx.clearRect(0, 0, W, H);
+  drawBg(tm);
+  mobileLayout = W < 520;
+  if (state.mode === 'materials') drawMaterialsScene(tm);
+  else drawDiodeScene(tm);
+}
+let lastNow = 0, animT = 0;
+function frame(now){
+  if (!lastNow) lastNow = now;
+  let dt = (now - lastNow) / 1000; lastNow = now;
+  dt = Math.min(dt, 0.05);
+  if (state.playing){
+    animT += dt * state.speed;
+    if (state.mode === 'diode' && state.bias === 'ac'){
+      state.t = mod(state.t + dt * RATE * state.speed, 1000);
+      tickUI(false);
+    } else if (state.t < 1000){
+      state.t = Math.min(1000, state.t + dt * RATE * state.speed);
+      if (state.t >= 1000) state.playing = false;
+      tickUI(false);
+    }
+  }
+  renderScene(animT);
+  requestAnimationFrame(frame);
+}
+
+/* ===================== events ===================== */
+function restart0(){
+  state.t = 0;
+  if (state.mode === 'materials') state.tMat = 0; else state.tDiode = 0;
+  state.playing = true;
+  lastKey = '';
+  tickUI(true);
+}
+function setMode(mode){
+  if (state.mode === mode) return;
+  if (state.mode === 'materials') state.tMat = state.t; else state.tDiode = state.t;
+  state.mode = mode;
+  state.t = mode === 'materials' ? state.tMat : state.tDiode;
+  if (state.t >= 999) state.t = 0;
+  state.playing = true;
+  modeBtns.forEach(b => {
+    const on = b.dataset.mode === mode;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+  matOpts.hidden = mode !== 'materials';
+  biasOpts.hidden = mode !== 'diode';
+  buildTicks();
+  lastKey = ''; lastBadge = '';
+  resizeGraph();
+  tickUI(true);
+}
+function setMat(k){
+  if (!MATS[k] || state.mat === k) return;
+  state.mat = k;
+  syncOptButtons(); restart0();
+}
+function setBias(k){
+  if (!BIAS[k] || state.bias === k) return;
+  state.bias = k;
+  syncOptButtons(); buildTicks(); restart0();
+}
+function togglePlay(){
+  if (!state.playing && state.t >= 999.5) state.t = 0;
+  state.playing = !state.playing;
+  tickUI(false);
+}
+function seek(t){
+  t = clamp(t, 0, 1000);
+  state.t = t;
+  if (state.mode === 'materials') state.tMat = t; else state.tDiode = t;
+  tickUI(false);
+}
+
+playBtn.addEventListener('click', togglePlay);
+speedBtns.forEach(b => b.addEventListener('click', () => { state.speed = +b.dataset.speed; tickUI(false); }));
+timeSlider.addEventListener('input', () => {
+  state.playing = false;
+  seek(+timeSlider.value);
+});
+resetBtn.addEventListener('click', restart0);
+modeBtns.forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+matBtns.forEach(b => b.addEventListener('click', () => setMat(b.dataset.mat)));
+biasBtns.forEach(b => b.addEventListener('click', () => setBias(b.dataset.bias)));
+stageTicks.addEventListener('click', e => {
+  const b = e.target.closest('.tick');
+  if (!b) return;
+  if (state.mode === 'materials'){
+    state.playing = true;
+    seek((+b.dataset.volt) / 3 * 1000);
+  } else if (state.bias === 'ac'){
+    state.playing = false;
+    seek((+b.dataset.deg) / 360 * 1000);
+  } else {
+    state.playing = false;
+    seek((+b.dataset.sec) * 1000);
+  }
+});
+window.addEventListener('keydown', e => {
+  const tag = (e.target && e.target.tagName) || '';
+  if (tag === 'INPUT' || tag === 'BUTTON' || tag === 'TEXTAREA') return;
+  if (e.code === 'Space'){ e.preventDefault(); togglePlay(); }
+  else if (e.code === 'ArrowRight'){ e.preventDefault(); state.playing = false; seek(state.t + 20); }
+  else if (e.code === 'ArrowLeft'){ e.preventDefault(); state.playing = false; seek(state.t - 20); }
+});
+window.addEventListener('resize', () => { resize(); });
+if (window.ResizeObserver){
+  try { new ResizeObserver(() => { resize(); }).observe(stageWrap); } catch (err) {}
+}
+
+/* ===================== init ===================== */
+makeCarriers();
+buildTicks();
+syncOptButtons();
+resize();
+inited = true;
+tickUI(true);
+requestAnimationFrame(frame);
+
+window.__physSim = { state: state, setMode: setMode, setMat: setMat, setBias: setBias, seek: seek, tickUI: tickUI, pnModel: pnModel, matVolt: matVolt, restart0: restart0 };
+})();
+</script>
+</body>
+</html>

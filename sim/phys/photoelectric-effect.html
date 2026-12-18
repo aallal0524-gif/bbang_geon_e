@@ -1,0 +1,1117 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#143828">
+<title>빛의 이중성 — 광전 효과와 E_k–f 그래프</title>
+<style>
+
+:root{
+  --chalk1:#143828; --chalk2:#1b4733; --chalk3:#0f2e21;
+  --ink:#f0f7ea; --ink-dim:#c2d6c6;
+  --lime:#b7f34d; --yellow:#ffd75e; --sky:#7cd6ff; --orange:#ff9f6b; --pink:#ff86b0; --violet:#c8a2ff;
+  --line:rgba(255,255,255,.16);
+  --card:rgba(6,24,17,.42);
+  --font:"Jua","Pretendard","Noto Sans CJK KR","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+}
+*{box-sizing:border-box;}
+[hidden]{display:none !important;}
+html,body{margin:0;padding:0;}
+html{-webkit-text-size-adjust:100%;}
+body{
+  min-height:100vh; min-height:100dvh;
+  color:var(--ink); font-family:var(--font);
+  -webkit-font-smoothing:antialiased; overflow-x:hidden;
+  background:
+    radial-gradient(1100px 700px at 15% -10%, #22593f 0%, rgba(34,89,63,0) 60%),
+    radial-gradient(900px 600px at 100% 100%, #1d5239 0%, rgba(29,82,57,0) 55%),
+    linear-gradient(160deg,#143828 0%, #1b4733 48%, #143828 100%);
+}
+body::before{
+  content:""; position:fixed; inset:0; pointer-events:none; opacity:.05; mix-blend-mode:overlay; z-index:0;
+  background-image:radial-gradient(rgba(255,255,255,.9) .6px, transparent .7px), radial-gradient(rgba(255,255,255,.6) .5px, transparent .6px);
+  background-size:7px 7px, 11px 11px; background-position:0 0, 3px 4px;
+}
+#app{
+  position:relative; z-index:1; max-width:1680px; margin:0 auto;
+  padding:10px 16px calc(12px + env(safe-area-inset-bottom));
+  display:flex; flex-direction:column; gap:8px;
+}
+@media (min-width:1024px) and (min-height:600px){ #app{height:100vh; height:100dvh;} }
+
+/* ---------- top bar ---------- */
+.topbar{display:flex; flex-direction:column; gap:7px; flex:0 0 auto;}
+.title-row{display:flex; flex-direction:column; gap:1px; position:relative;}
+.crumb-row{display:flex; align-items:center; gap:7px; flex-wrap:wrap; min-width:0;}
+.back-link{
+  display:inline-flex; align-items:center; gap:3px; width:max-content;
+  font-size:11px; font-weight:700; color:var(--ink-dim); text-decoration:none;
+  padding:1px 7px 1px 5px; border-radius:99px; border:1px solid var(--line);
+  background:rgba(6,24,17,.32); line-height:1.3;
+  -webkit-tap-highlight-color:transparent; transition:color .15s, border-color .15s, background .15s;
+}
+.back-link:hover{color:var(--lime); border-color:rgba(183,243,77,.5); background:rgba(183,243,77,.10);}
+.back-link:focus-visible{outline:2px solid var(--lime); outline-offset:2px;}
+.kicker{font-size:12px; color:var(--lime); font-weight:700; letter-spacing:.02em;}
+h1{margin:0; font-size:clamp(19px,2vw,26px); line-height:1.15; font-weight:800; letter-spacing:-.01em; text-shadow:0 1px 0 rgba(0,0,0,.28);}
+.controls{display:flex; flex-wrap:wrap; align-items:center; gap:8px;}
+.btn,.speed,.mode-btn,.opt-btn,.tick{
+  font-family:inherit; color:var(--ink); cursor:pointer; -webkit-tap-highlight-color:transparent;
+  background:rgba(255,255,255,.07); border:1.5px solid rgba(255,255,255,.20);
+  border-radius:11px; font-weight:800;
+  transition:background .15s, transform .05s, border-color .15s, color .15s;
+}
+.btn:active,.speed:active,.mode-btn:active,.opt-btn:active,.tick:active{transform:translateY(1px) scale(.985);}
+.btn:focus-visible,.speed:focus-visible,.mode-btn:focus-visible,.opt-btn:focus-visible,.tick:focus-visible,#timeSlider:focus-visible{outline:2px solid var(--lime); outline-offset:2px;}
+.btn{min-height:40px; padding:0 14px; font-size:14.5px; white-space:nowrap;}
+#playBtn{min-width:98px; background:rgba(183,243,77,.16); border-color:rgba(183,243,77,.65); color:var(--lime); font-size:15px;}
+#playBtn.playing{background:rgba(183,243,77,.26);}
+.speed-group{display:inline-flex; gap:4px;}
+.speed{min-height:40px; min-width:46px; padding:0 8px; font-size:13.5px;}
+.speed.active{background:var(--lime); color:#13351f; border-color:var(--lime); box-shadow:0 0 0 3px rgba(183,243,77,.16);}
+.time-box{
+  flex:1 1 320px; min-width:0; display:flex; flex-direction:column; gap:1px;
+  padding:4px 12px 4px; border-radius:13px; background:rgba(6,24,17,.36); border:1.5px solid var(--line);
+}
+.time-head{display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:0 10px; min-width:0;}
+.time-head label{font-size:11.5px; color:var(--ink-dim); white-space:nowrap; font-weight:700;}
+#stageInfo{font-size:13px; font-weight:800; color:var(--lime); min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1 1 auto; text-align:right;}
+input[type=range]#timeSlider{-webkit-appearance:none; appearance:none; width:100%; height:24px; background:transparent; margin:0; cursor:pointer; --pct:0%;}
+#timeSlider::-webkit-slider-runnable-track{height:6px; border-radius:99px; background:linear-gradient(90deg, var(--lime) 0 var(--pct), rgba(255,255,255,.20) var(--pct) 100%);}
+#timeSlider::-webkit-slider-thumb{-webkit-appearance:none; width:20px; height:20px; margin-top:-7px; border-radius:50%; background:var(--lime); border:3px solid #123623; box-shadow:0 0 0 2px rgba(183,243,77,.55), 0 2px 6px rgba(0,0,0,.4);}
+#timeSlider::-moz-range-track{height:6px; border-radius:99px; background:rgba(255,255,255,.20);}
+#timeSlider::-moz-range-progress{height:6px; border-radius:99px; background:var(--lime);}
+#timeSlider::-moz-range-thumb{width:16px; height:16px; border-radius:50%; background:var(--lime); border:3px solid #123623;}
+.stage-ticks{display:flex; gap:3px; width:100%;}
+.tick{flex:1 1 0; min-width:0; height:22px; padding:0 3px; border-radius:7px; border:1px solid transparent; background:transparent; font-size:11px; font-weight:700; color:var(--ink-dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.tick:hover{background:rgba(255,255,255,.07);}
+.tick.active{background:rgba(183,243,77,.18); color:var(--lime); border-color:rgba(183,243,77,.45);}
+.filter-row{display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px;}
+.seg{display:flex; gap:4px; padding:3px; border-radius:13px; background:rgba(6,24,17,.38); border:1.5px solid var(--line); min-width:0;}
+.mode-btn{min-height:36px; padding:0 14px; font-size:13.5px; border-radius:9px; border:1.5px solid transparent; background:transparent; white-space:nowrap;}
+.mode-btn.active{background:var(--lime); color:#13351f; border-color:var(--lime); box-shadow:0 0 0 3px rgba(183,243,77,.16);}
+.opt-btn{min-height:34px; padding:0 11px; font-size:12.5px; border-radius:9px; border:1.5px solid transparent; background:transparent; color:var(--ink-dim); white-space:nowrap; display:inline-flex; align-items:center; gap:4px; justify-content:center;}
+.opt-btn .sub{font-size:.84em; font-weight:700; opacity:.82;}
+.opt-btn.active{background:rgba(183,243,77,.16); border-color:rgba(183,243,77,.55); color:var(--lime);}
+.opt-btn.active .sub{opacity:.95;}
+#stateOpts .opt-btn.active{background:var(--yellow); color:#3a2a00; border-color:var(--yellow);}
+
+/* ---------- main ---------- */
+.main{flex:1 1 auto; min-height:300px; display:grid; grid-template-columns:minmax(0,1fr) 310px; gap:10px; align-items:stretch;}
+.stage-wrap{
+  position:relative; min-width:0; border-radius:18px; overflow:hidden;
+  border:1.5px solid rgba(255,255,255,.13); background:#153b2b;
+  box-shadow:inset 0 0 44px rgba(0,0,0,.35), 0 6px 20px rgba(0,0,0,.18);
+}
+.stage-wrap canvas{position:absolute; inset:0; width:100%; height:100%; display:block;}
+.stage-overlay{position:absolute; top:9px; left:9px; display:flex; flex-wrap:wrap; gap:5px; pointer-events:none; max-width:calc(100% - 18px); z-index:2;}
+.cond-badge,.stage-badge{padding:4px 10px; border-radius:99px; font-size:12.5px; font-weight:800; white-space:nowrap; border:1px solid; backdrop-filter:blur(3px);}
+.cond-badge{background:rgba(6,24,17,.68); color:#eaf6ff; border-color:rgba(255,255,255,.22);}
+.stage-badge{background:rgba(183,243,77,.20); color:var(--lime); border-color:rgba(183,243,77,.55);}
+.stage-badge.off{background:rgba(255,159,107,.18); color:var(--orange); border-color:rgba(255,159,107,.55);}
+.stage-badge.warn{background:rgba(255,215,94,.18); color:var(--yellow); border-color:rgba(255,215,94,.55);}
+
+.panel{display:flex; flex-direction:column; gap:4px; min-width:0; overflow-y:auto; padding-right:2px; scrollbar-width:thin; scrollbar-color:rgba(183,243,77,.45) transparent;}
+.panel::-webkit-scrollbar{width:5px;}
+.panel::-webkit-scrollbar-thumb{background:rgba(183,243,77,.42); border-radius:99px;}
+.panel::-webkit-scrollbar-track{background:transparent;}
+.card{background:var(--card); border:1.5px solid var(--line); border-radius:14px; padding:6px 10px; flex:0 0 auto; min-width:0;}
+.card-title{font-size:12px; font-weight:800; color:var(--lime); letter-spacing:.02em; margin-bottom:4px; display:flex; align-items:center; gap:6px;}
+.card-title .legend-inline{margin-left:auto; font-size:10.5px; font-weight:700; color:var(--ink-dim); letter-spacing:0; white-space:nowrap;}
+.card-title::before{content:""; width:7px; height:7px; border-radius:50%; background:var(--lime); box-shadow:0 0 8px rgba(183,243,77,.8); flex:0 0 auto;}
+.big-row{display:flex; align-items:baseline; justify-content:space-between; gap:8px;}
+.big-value{font-size:22px; font-weight:800; color:#fff; letter-spacing:-.01em; line-height:1.12;}
+.big-sub{font-size:11px; color:var(--ink-dim); font-weight:700; white-space:nowrap; text-align:right;}
+.gauge{position:relative; height:11px; border-radius:99px; background:rgba(255,255,255,.12); margin:6px 0 2px;}
+.gauge-fill{height:100%; border-radius:99px; background:linear-gradient(90deg,#7cd6ff,#b7f34d 60%,#ffd75e); width:0%; transition:width .12s linear;}
+.gauge-marker{position:absolute; top:50%; left:0%; width:16px; height:16px; margin:-8px 0 0 -8px; border-radius:50%; background:#fff; border:3px solid #123623; box-shadow:0 0 0 2px rgba(255,255,255,.75), 0 0 10px rgba(255,255,255,.55); transition:left .12s linear;}
+.scale-row{display:flex; justify-content:space-between; align-items:baseline; font-size:10.5px; color:var(--ink-dim); font-weight:700;}
+.scale-row .mid{color:var(--lime); font-size:11.5px;}
+.note{font-size:11.5px; color:#e6f1e4; margin-top:4px; line-height:1.32; min-height:1.32em; word-break:keep-all;}
+
+/* octet rows */
+.octet-row{display:flex; align-items:center; gap:7px; padding:2px 6px; border-radius:9px; background:rgba(255,255,255,.045); border:1px solid transparent; margin-bottom:3px;}
+.octet-row:last-child{margin-bottom:0;}
+.octet-row.done{background:rgba(183,243,77,.10); border-color:rgba(183,243,77,.28);}
+.octet-row.working{background:rgba(255,215,94,.10); border-color:rgba(255,215,94,.30);}
+.atom-chip{flex:0 0 auto; min-width:34px; height:24px; padding:0 6px; border-radius:8px; display:inline-flex; align-items:center; justify-content:center; font-size:13px; font-weight:900; color:#0e2418; background:var(--c,#b7f34d);}
+.octet-main{display:flex; flex-direction:column; min-width:0; flex:1 1 auto; line-height:1.2;}
+.octet-cfg{font-size:12.5px; font-weight:800; color:#fff; white-space:nowrap;}
+.octet-cfg .arr{color:var(--ink-dim); margin:0 2px; font-weight:700;}
+.octet-lbl{font-size:10.5px; color:var(--ink-dim); font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.octet-badge{flex:0 0 auto; font-size:10.5px; font-weight:800; padding:2px 7px; border-radius:99px; white-space:nowrap; border:1px solid;}
+.octet-badge.ok{color:#13351f; background:var(--lime); border-color:var(--lime);}
+.octet-badge.wait{color:var(--ink-dim); background:rgba(255,255,255,.07); border-color:rgba(255,255,255,.2);}
+.octet-badge.mid{color:#3a2a00; background:var(--yellow); border-color:var(--yellow);}
+
+/* summary kv */
+.kv{display:flex; align-items:baseline; justify-content:space-between; gap:8px; font-size:12px; padding:1.5px 0; border-bottom:1px dashed rgba(255,255,255,.10);}
+.kv:last-of-type{border-bottom:0;}
+.kv span{color:var(--ink-dim); font-weight:700; white-space:nowrap;}
+.kv b{color:#fff; font-weight:800; text-align:right; word-break:keep-all;}
+.kv b.lime{color:var(--lime);}
+
+/* carrier rows (mode 2) */
+.carrier{display:flex; align-items:center; gap:7px; padding:4px 8px; border-radius:9px; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.10); margin-bottom:4px; font-size:12px; line-height:1.22;}
+.carrier:last-child{margin-bottom:0;}
+.carrier.on{background:rgba(183,243,77,.10); border-color:rgba(183,243,77,.30);}
+.carrier .dot{flex:0 0 auto; width:22px; height:22px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-size:10.5px; font-weight:900; color:#0e2418; background:var(--c);}
+.carrier .ctxt{min-width:0; flex:1 1 auto;}
+.carrier .cname{font-weight:800; color:#f4faf0; display:block;}
+.carrier .cstat{font-size:11px; color:var(--ink-dim); font-weight:700; display:block;}
+.carrier .cbadge{flex:0 0 auto; font-size:10.5px; font-weight:800; padding:2px 7px; border-radius:99px; white-space:nowrap;}
+.carrier .cbadge.yes{background:var(--lime); color:#13351f;}
+.carrier .cbadge.no{background:rgba(255,159,107,.20); color:var(--orange); border:1px solid rgba(255,159,107,.55);}
+.carrier .cbadge.neu{background:rgba(255,215,94,.16); color:var(--yellow); border:1px solid rgba(255,215,94,.5);}
+
+/* conductivity table */
+.cond-table{width:100%; border-collapse:separate; border-spacing:3px; font-size:12px; text-align:center;}
+.cond-table th{font-weight:800; color:var(--ink-dim); font-size:11px; padding:1px 2px; white-space:nowrap;}
+.cond-table tbody th{text-align:left; color:#eaf4ff;}
+.cond-table td{padding:2px 2px; border-radius:8px; background:rgba(255,255,255,.05); font-weight:900; font-size:13px; color:rgba(240,247,234,.55); border:1px solid transparent;}
+.cond-table td.yes{color:var(--lime);}
+.cond-table td.no{color:rgba(255,159,107,.78);}
+.cond-table td.cur{background:rgba(183,243,77,.18); border-color:rgba(183,243,77,.62); color:#fff; box-shadow:0 0 0 2px rgba(183,243,77,.12);}
+.cond-legend{display:flex; justify-content:flex-end; gap:8px; font-size:10.5px; color:var(--ink-dim); margin-top:2px; font-weight:700;}
+
+/* ---------- board ---------- */
+.board{flex:0 0 auto; background:rgba(6,24,17,.42); border:1.5px solid var(--line); border-radius:16px; padding:6px 12px 7px; word-break:keep-all;}
+.board-head{display:flex; flex-wrap:wrap; align-items:center; gap:5px 10px; margin-bottom:4px;}
+.board-label{font-size:12px; font-weight:800; color:var(--lime); letter-spacing:.02em;}
+.board-tag{font-size:12px; font-weight:800; color:#13351f; background:var(--lime); padding:2px 10px; border-radius:99px;}
+#conceptList{margin:0; padding-left:20px; display:flex; flex-direction:column; gap:2px;}
+#conceptList li{font-size:clamp(12px,1.02vw,14.2px); line-height:1.36; color:#edf5e9;}
+#conceptList li::marker{color:var(--lime);}
+.mis-row{display:flex; flex-wrap:wrap; align-items:center; gap:3px 8px; margin-top:4px; padding-top:4px; border-top:1px dashed rgba(255,255,255,.16); font-size:clamp(11.5px,0.94vw,13.2px); line-height:1.36;}
+.ox{flex:0 0 auto; width:24px; height:24px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-weight:900; font-size:15px; border:2px solid;}
+.ox.o{color:#13351f; background:var(--lime); border-color:var(--lime);}
+.ox.x{color:#3a1206; background:#ff8a5c; border-color:#ff8a5c;}
+.mis-q{font-weight:800; color:#fff;}
+.mis-ex{color:var(--ink-dim);}
+
+/* ---------- responsive ---------- */
+@media (max-width:980px){
+  .main{grid-template-columns:minmax(0,1fr); min-height:0;}
+  .stage-wrap{height:clamp(300px,46vh,420px);}
+  .panel{overflow:visible; display:grid; grid-template-columns:minmax(0,1fr); gap:8px;}
+}
+@media (max-width:980px) and (min-width:640px){
+  .panel{grid-template-columns:minmax(0,1fr) minmax(0,1fr);}
+}
+@media (pointer:coarse){
+  .btn{min-height:44px;} .speed{min-height:44px; min-width:50px;}
+  .mode-btn{min-height:44px;} .opt-btn{min-height:44px;}
+  .tick{height:44px; font-size:11.5px;}
+  input[type=range]#timeSlider{height:44px;}
+  #timeSlider::-webkit-slider-thumb{width:26px; height:26px; margin-top:-10px;}
+}
+@media (max-width:600px){
+  #app{padding:8px 10px calc(14px + env(safe-area-inset-bottom)); gap:7px;}
+  .controls{gap:6px;}
+  .time-box{flex-basis:100%; order:5; padding:4px 10px 5px;}
+  #playBtn{flex:1 1 auto; min-width:88px; padding:0 8px; font-size:14px;}
+  .speed{min-width:42px; padding:0 4px; font-size:13px;}
+  #resetBtn{padding:0 10px; font-size:13.5px;}
+  #stageInfo{flex:1 1 auto; text-align:right; white-space:normal; font-size:12.5px;}
+  .filter-row{gap:6px;}
+  .seg{width:100%;}
+  .mode-seg .mode-btn{flex:1 1 0; padding:0 6px; font-size:12.5px;}
+  .opt-seg{display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:4px;}
+  .opt-seg .opt-btn{width:100%; padding:0 4px; font-size:12px; flex-direction:column; gap:0; line-height:1.12;}
+  #bondOpts.opt-seg{grid-template-columns:repeat(3, minmax(0,1fr));}
+  #condOpts.opt-seg{grid-template-columns:1fr 1fr;}
+  #stateOpts.opt-seg{grid-template-columns:repeat(3, minmax(0,1fr));}
+  .cond-badge,.stage-badge{font-size:11px; padding:3px 8px;}
+  .tick{font-size:10px; padding:0 1px;}
+  .card{padding:9px 10px;}
+  .board{padding:9px 11px 10px;}
+  .big-value{font-size:21px;}
+  .back-link{font-size:11px;}
+}
+
+/* ---------- physics additions ---------- */
+.rng-row{display:flex; align-items:center; gap:7px; min-width:0; padding:1.5px 0;}
+.rng-row label{font-size:11px; color:var(--ink-dim); font-weight:700; white-space:nowrap; min-width:50px;}
+.rng-row label b{color:var(--lime); font-weight:800;}
+.rng-row .rval{font-size:12px; font-weight:800; color:#fff; white-space:nowrap; min-width:60px; text-align:right; font-variant-numeric:tabular-nums;}
+.rng{flex:1 1 auto; min-width:0; -webkit-appearance:none; appearance:none; height:22px; background:transparent; margin:0; cursor:pointer; --pct:50%;}
+.rng::-webkit-slider-runnable-track{height:6px; border-radius:99px; background:linear-gradient(90deg, var(--lime) 0 var(--pct), rgba(255,255,255,.20) var(--pct) 100%);}
+.rng::-webkit-slider-thumb{-webkit-appearance:none; width:18px; height:18px; margin-top:-6px; border-radius:50%; background:var(--lime); border:3px solid #123623; box-shadow:0 0 0 2px rgba(183,243,77,.55), 0 2px 6px rgba(0,0,0,.4);}
+.rng::-moz-range-track{height:6px; border-radius:99px; background:rgba(255,255,255,.20);}
+.rng::-moz-range-progress{height:6px; border-radius:99px; background:var(--lime);}
+.rng::-moz-range-thumb{width:13px; height:13px; border-radius:50%; background:var(--lime); border:3px solid #123623;}
+.rng:focus-visible{outline:2px solid var(--lime); outline-offset:2px;}
+.var-note{font-size:10.5px; color:var(--ink-dim); font-weight:700; line-height:1.3; margin-top:2px; word-break:keep-all;}
+.mbar{display:flex; align-items:center; gap:6px; font-size:11px; line-height:1.2; margin:2.5px 0;}
+.mbar .mlbl{flex:0 0 58px; color:var(--ink-dim); font-weight:700; font-size:10.5px; white-space:nowrap;}
+.mbar .mtrack{flex:1 1 auto; height:8px; border-radius:99px; background:rgba(255,255,255,.10); overflow:hidden; min-width:0;}
+.mbar .mtrack i{display:block; height:100%; border-radius:99px; background:var(--c, var(--lime)); width:0%; transition:width .12s linear;}
+.mbar .mval{flex:0 0 auto; font-weight:800; color:#fff; white-space:nowrap; min-width:52px; text-align:right; font-variant-numeric:tabular-nums;}
+.row2{display:flex; align-items:center; gap:7px; padding:3px 7px; border-radius:9px; background:rgba(255,255,255,.05); border:1px solid transparent; margin-bottom:3px;}
+.row2:last-child{margin-bottom:0;}
+.row2.on{background:rgba(183,243,77,.10); border-color:rgba(183,243,77,.30);}
+.row2.warn{background:rgba(255,159,107,.11); border-color:rgba(255,159,107,.35);}
+.chip{flex:0 0 auto; min-width:30px; height:22px; padding:0 6px; border-radius:7px; display:inline-flex; align-items:center; justify-content:center; font-size:12px; font-weight:900; color:#0e2418; background:var(--c,#b7f34d);}
+.row2 .rmain{flex:1 1 auto; min-width:0; display:flex; flex-direction:column; line-height:1.2;}
+.row2 .rt{font-size:12px; font-weight:800; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.row2 .rs{font-size:10.5px; color:var(--ink-dim); font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.badge{flex:0 0 auto; font-size:10.5px; font-weight:800; padding:2px 7px; border-radius:99px; white-space:nowrap; border:1px solid;}
+.badge.ok{color:#13351f; background:var(--lime); border-color:var(--lime);}
+.badge.no{color:var(--orange); background:rgba(255,159,107,.16); border-color:rgba(255,159,107,.55);}
+.badge.mid{color:#3a2a00; background:var(--yellow); border-color:var(--yellow);}
+.badge.sky{color:#062a3a; background:var(--sky); border-color:var(--sky);}
+.kv b.num{font-variant-numeric:tabular-nums;}
+@media (pointer:coarse){ .rng{height:44px;} .rng::-webkit-slider-thumb{width:24px; height:24px; margin-top:-9px;} }
+
+@media (pointer:coarse){ .back-link{min-height:44px; padding:0 12px; font-size:12px;} }
+
+#graphOpts{grid-template-columns:repeat(3,minmax(0,1fr));}
+#graph{width:100%; height:96px; display:block; border-radius:9px;}
+@media (max-width:600px){
+  #graphOpts.opt-seg{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px;}
+  #graphOpts .opt-btn{width:100%;}
+  #graph{height:110px;}
+}
+
+/* ---------- photoelectric extras ---------- */
+.rval{font-variant-numeric:tabular-nums;}
+.metal-btn .sub{font-size:.84em; font-weight:700; opacity:.82; margin-left:3px;}
+.opt-btn.active .sub{opacity:.95;}
+#stateNote{min-height:1.32em;}
+#sumBody .kv{padding:1px 0;}
+@media (max-width:600px){
+  .mode-seg{flex-wrap:wrap;}
+  .mode-seg .mode-btn{flex:1 1 100%; font-size:12.5px;}
+  .metal-btn .sub{margin-left:0;}
+  .speed{min-width:46px;}
+}
+@media (pointer:coarse){ .back-link{min-height:44px; padding:0 12px; font-size:12px;} }
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <div class="title-row">
+      <div class="crumb-row">
+        <a class="back-link" href="index.html">← 목록으로</a>
+        <span class="kicker">움직이는 그림 · 물리학 · Ⅲ. 빛과 물질</span>
+      </div>
+      <h1>빛의 이중성 — 광전 효과와 Eₖ–f 그래프</h1>
+    </div>
+    <div class="controls">
+      <button id="playBtn" class="btn" type="button" aria-label="재생 또는 멈춤">⏸ 멈춤</button>
+      <div class="speed-group" role="group" aria-label="배속">
+        <button class="speed" type="button" data-speed="0.5" aria-pressed="false">0.5×</button>
+        <button class="speed active" type="button" data-speed="1" aria-pressed="true">1×</button>
+        <button class="speed" type="button" data-speed="2" aria-pressed="false">2×</button>
+      </div>
+      <div class="time-box">
+        <div class="time-head">
+          <label id="sliderLabel" for="timeSlider">빛 비추기 (한 주기 T)</label>
+          <span id="stageInfo">…</span>
+        </div>
+        <input type="range" id="timeSlider" min="0" max="1000" step="1" value="0" aria-label="시간 슬라이더">
+        <div id="stageTicks" class="stage-ticks"></div>
+      </div>
+      <button id="resetBtn" class="btn" type="button">↺ 처음부터</button>
+    </div>
+    <div class="filter-row">
+      <div class="seg mode-seg" role="group" aria-label="탐구 모드">
+        <button class="mode-btn active" type="button" data-mode="photo" aria-pressed="true">① 광전 효과 실험</button>
+        <button class="mode-btn" type="button" data-mode="graph" aria-pressed="false">② 빛의 세기 vs 진동수 (E_k–f 그래프)</button>
+      </div>
+      <div class="seg opt-seg" id="metalOpts" role="group" aria-label="금속판 선택">
+        <button class="opt-btn metal-btn active" type="button" data-metal="0" aria-pressed="true">세슘 Cs<span class="sub">2.1 eV</span></button>
+        <button class="opt-btn metal-btn" type="button" data-metal="1" aria-pressed="false">나트륨 Na<span class="sub">2.3 eV</span></button>
+        <button class="opt-btn metal-btn" type="button" data-metal="2" aria-pressed="false">아연 Zn<span class="sub">4.3 eV</span></button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main">
+    <section class="stage-wrap" id="stageWrap" aria-label="광전 효과 시뮬레이션">
+      <canvas id="stage"></canvas>
+      <div class="stage-overlay">
+        <span class="cond-badge" id="condBadge">① 광전 효과 · …</span>
+        <span class="stage-badge" id="stageBadge">…</span>
+      </div>
+    </section>
+
+    <aside class="panel" aria-label="실시간 관찰 지표">
+      <div class="card state-card">
+        <div class="card-title" id="stateTitle">광전자의 최대 운동에너지 Eₖ</div>
+        <div class="big-row">
+          <div class="big-value" id="stateValue">Eₖ = 1.00 eV</div>
+          <span class="big-sub" id="stateSub">…</span>
+        </div>
+        <div class="gauge"><div class="gauge-fill" id="progFill"></div><div class="gauge-marker" id="progMarker"></div></div>
+        <div class="scale-row"><span id="scaleL">0</span><span class="mid" id="scaleMid">Eₖ = hf − W</span><span id="scaleR">5 eV</span></div>
+        <div class="note" id="stateNote"></div>
+      </div>
+
+      <div class="card mid-card">
+        <div class="card-title" id="varTitle">실험 변수</div>
+        <div class="rng-row"><label for="rLam">파장 <b>λ</b></label><input class="rng" id="rLam" type="range" min="180" max="900" step="5" value="400" aria-label="빛의 파장 람다 조절"><span class="rval" id="vLam">400 nm</span></div>
+        <div class="rng-row"><label for="rInten">빛의 세기</label><input class="rng" id="rInten" type="range" min="1" max="10" step="1" value="5" aria-label="빛의 세기 광자 수 조절"><span class="rval" id="vInten">5 (광자 수)</span></div>
+        <div class="var-note">자외선 &lt; 400 nm · 가시광선 400~750 nm · 적외선 &gt; 750 nm</div>
+      </div>
+
+      <div class="card sum-card">
+        <div class="card-title" id="sumTitle">에너지 수지 <span class="legend-inline" id="sumLegend">hf = W + Eₖ</span></div>
+        <canvas id="graph" aria-label="실시간 그래프"></canvas>
+        <div id="sumBody"></div>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="board" aria-live="polite">
+    <div class="board-head">
+      <span class="board-label">오늘의 판서</span>
+      <span class="board-tag" id="summaryTag">① 광전 효과 실험</span>
+    </div>
+    <ul id="conceptList"></ul>
+    <div class="mis-row" id="misconception"></div>
+  </footer>
+</div>
+
+<script>
+(function(){
+'use strict';
+
+/* ===================== shared utils ===================== */
+const $ = s => document.querySelector(s);
+const clamp = (v,a,b) => Math.min(b, Math.max(a, v));
+const lerp = (a,b,t) => a + (b-a)*t;
+const smooth = (a,b,x) => { const t = clamp((x-a)/(b-a),0,1); return t*t*(3-2*t); };
+function mulberry32(a){ return function(){ a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a>>>15, 1|a); t = t + Math.imul(t ^ t>>>7, 61|t) ^ t; return ((t ^ t>>>14) >>> 0) / 4294967296; }; }
+function hexA(hex, a){ const n = parseInt(hex.slice(1),16); return 'rgba(' + (n>>16&255) + ',' + (n>>8&255) + ',' + (n&255) + ',' + a + ')'; }
+const ta = s => s.replace(/<sup>/g,'').replace(/<\/sup>/g,'');
+const DEG = Math.PI / 180;
+const FONT = '"Jua","Pretendard","Noto Sans CJK KR","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif';
+const PI = Math.PI;
+const fmt = (v, d) => (Math.abs(v) < 0.0005 ? 0 : v).toFixed(d == null ? 1 : d);
+
+function roundRect(x, y, w, h, r){
+  r = Math.min(r, w/2, h/2);
+  ctx.beginPath();
+  ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+function drawArrow(x1, y1, x2, y2, color, lw, hl){
+  const ang = Math.atan2(y2 - y1, x2 - x1);
+  ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = lw; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+  const h = hl || (6 + lw * 2);
+  ctx.beginPath(); ctx.moveTo(x2, y2);
+  ctx.lineTo(x2 - Math.cos(ang - 0.42) * h, y2 - Math.sin(ang - 0.42) * h);
+  ctx.lineTo(x2 - Math.cos(ang + 0.42) * h, y2 - Math.sin(ang + 0.42) * h);
+  ctx.closePath(); ctx.fill();
+}
+function pill(text, x, y, opt){
+  opt = opt || {};
+  const size = opt.size || (mobileLayout ? 10.5 : 13);
+  ctx.font = '800 ' + size + 'px ' + FONT;
+  const tw = ctx.measureText(text).width;
+  const padX = opt.padX == null ? 8 : opt.padX, h = size + 10;
+  const w = tw + padX * 2;
+  let x0;
+  if (opt.anchor === 'right') x0 = x - w;
+  else if (opt.anchor === 'center') x0 = x - w / 2;
+  else x0 = x;
+  if (opt.clamp !== false) x0 = clamp(x0, 4, Math.max(4, W - w - 4));
+  const y0 = clamp(y - h / 2, 2, Math.max(2, H - h - 2));
+  roundRect(x0, y0, w, h, 8);
+  ctx.fillStyle = opt.bg || 'rgba(7,26,19,0.82)'; ctx.fill();
+  if (opt.border){ ctx.strokeStyle = opt.border; ctx.lineWidth = 1.3; ctx.stroke(); }
+  ctx.fillStyle = opt.color || '#eef6ea';
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, x0 + padX, y0 + h / 2 + 1);
+  return { x:x0, y:y0, w:w, h:h };
+}
+function drawBg(tm){
+  const g = ctx.createRadialGradient(W*0.5, H*0.46, 10, W*0.5, H*0.5, Math.max(W,H)*0.78);
+  g.addColorStop(0, '#1e523b'); g.addColorStop(0.6, '#173f2e'); g.addColorStop(1, '#113122');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = 'rgba(255,255,255,.05)';
+  for (let i=0;i<70;i++){
+    const x = (i * 97.13) % 1 * W, y = (i * 53.77) % 1 * H;
+    ctx.beginPath(); ctx.arc(x, y, 0.8 + (i%3)*0.45, 0, 6.283); ctx.fill();
+  }
+  // chalk grid
+  ctx.strokeStyle = 'rgba(255,255,255,.045)'; ctx.lineWidth = 1;
+  const step = 46;
+  for (let x = step; x < W; x += step){ ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+  for (let y = step; y < H; y += step){ ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+}
+function canvasText(text, x, y, color, size, align, weight){
+  ctx.font = (weight || 800) + ' ' + (size || (mobileLayout ? 11 : 13)) + 'px ' + FONT;
+  ctx.fillStyle = color || '#eef6ea';
+  ctx.textAlign = align || 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, x, y);
+}
+function miniGraphSetup(x, y, w, h){
+  roundRect(x, y, w, h, 7);
+  ctx.fillStyle = 'rgba(6,24,17,.42)'; ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,.14)'; ctx.lineWidth = 1; ctx.stroke();
+}
+
+
+
+
+/* ===================== state ===================== */
+const METALS = [
+  { name: '세슘', sym: 'Cs', W: 2.1 },
+  { name: '나트륨', sym: 'Na', W: 2.3 },
+  { name: '아연', sym: 'Zn', W: 4.3 }
+];
+const H_EV = 4.1357e-15;    // eV·s  (h = 6.63e-34 J·s ÷ 1.602e-19)
+const HC = 1240;            // eV·nm
+const C_LIGHT = 3.0e8;
+const V_SWEEP_MIN = -3.5, V_SWEEP_MAX = 2.0;
+const state = {
+  mode: 'photo',            // photo | graph
+  t: 0, tPhoto: 0, tGraph: 0,
+  playing: true, speed: 1,
+  metal: 0, lam: 400, inten: 5
+};
+const RATE = 1000 / 2.2;
+const TICK_LAM = [
+  { v: 250, lab: '자외선' }, { v: 400, lab: '보라' }, { v: 532, lab: '초록' }, { v: 650, lab: '빨강' }, { v: 850, lab: '적외선' }
+];
+const TICK_V = [
+  { v: -3, lab: '−3V' }, { v: -1, lab: '−1V' }, { v: 0, lab: '0V' }, { v: 1, lab: '+1V' }, { v: 2, lab: '+2V' }
+];
+
+/* ===================== DOM ===================== */
+const canvas = $('#stage');
+const ctx = canvas.getContext('2d');
+const stageWrap = $('#stageWrap');
+const playBtn = $('#playBtn');
+const speedBtns = Array.from(document.querySelectorAll('.speed'));
+const timeSlider = $('#timeSlider');
+const sliderLabel = $('#sliderLabel');
+const stageInfo = $('#stageInfo');
+const stageTicks = $('#stageTicks');
+const resetBtn = $('#resetBtn');
+const modeBtns = Array.from(document.querySelectorAll('.mode-btn'));
+const metalOpts = Array.from(document.querySelectorAll('#metalOpts .opt-btn'));
+const condBadge = $('#condBadge');
+const stageBadge = $('#stageBadge');
+const stateTitle = $('#stateTitle');
+const stateValue = $('#stateValue');
+const stateSub = $('#stateSub');
+const progFill = $('#progFill');
+const progMarker = $('#progMarker');
+const scaleL = $('#scaleL');
+const scaleMid = $('#scaleMid');
+const scaleR = $('#scaleR');
+const stateNote = $('#stateNote');
+const varTitle = $('#varTitle');
+const sumTitle = $('#sumTitle');
+const sumLegend = $('#sumLegend');
+const graphCanvas = $('#graph');
+const gctx = graphCanvas.getContext('2d');
+const sumBody = $('#sumBody');
+const summaryTag = $('#summaryTag');
+const conceptList = $('#conceptList');
+const misconception = $('#misconception');
+const rLam = $('#rLam'), rInten = $('#rInten');
+const vLam = $('#vLam'), vInten = $('#vInten');
+
+let W = 0, H = 0, DPR = 1, mobileLayout = false;
+let GW = 0, GH = 0, GDPR = 1;
+
+/* ===================== physics ===================== */
+function photoCalc(){
+  const m = METALS[state.metal];
+  const lam = state.lam;
+  const f = C_LIGHT / (lam * 1e-9);       // Hz
+  const E = HC / lam;                     // eV
+  const W = m.W;
+  const f0 = W / H_EV;                    // Hz
+  const lam0 = HC / W;                    // nm
+  const emit = E > W + 1e-9;
+  const Ek = Math.max(0, E - W);
+  const V0 = Ek;
+  const cur = emit ? state.inten : 0;
+  return { m: m, lam: lam, f: f, f14: f / 1e14, E: E, W: W, f0: f0, f0_14: f0 / 1e14, lam0: lam0, emit: emit, Ek: Ek, V0: V0, cur: cur };
+}
+function sweepVoltage(){ return V_SWEEP_MIN + (state.t / 1000) * (V_SWEEP_MAX - V_SWEEP_MIN); }
+function sweepT(V){ return (V - V_SWEEP_MIN) / (V_SWEEP_MAX - V_SWEEP_MIN) * 1000; }
+function regionName(lam){ return lam < 400 ? '자외선' : (lam > 750 ? '적외선' : '가시광선'); }
+const SPEC = [
+  [180, [170, 125, 255]], [380, [170, 125, 255]], [420, [125, 110, 255]], [460, [80, 150, 255]],
+  [490, [80, 215, 235]], [520, [90, 240, 150]], [555, [180, 245, 95]], [585, [255, 225, 90]],
+  [615, [255, 165, 80]], [650, [255, 100, 90]], [700, [235, 70, 70]], [900, [190, 60, 55]]
+];
+function lamColor(lam){
+  for (let i = 0; i < SPEC.length - 1; i++){
+    const a = SPEC[i], b = SPEC[i + 1];
+    if (lam >= a[0] && lam <= b[0]){
+      const t = (lam - a[0]) / (b[0] - a[0]);
+      return [Math.round(a[1][0] + (b[1][0] - a[1][0]) * t), Math.round(a[1][1] + (b[1][1] - a[1][1]) * t), Math.round(a[1][2] + (b[1][2] - a[1][2]) * t)];
+    }
+  }
+  return [255, 100, 90];
+}
+function fmtF(f){ return (f / 1e14).toFixed(2) + '×10¹⁴ Hz'; }
+
+/* ===================== UI sync ===================== */
+let lastKey = '', lastBadge = '', lastBadgeCls = '';
+
+function buildTicks(){
+  if (state.mode === 'photo'){
+    stageTicks.innerHTML = TICK_LAM.map(t =>
+      '<button class="tick" type="button" data-val="' + t.v + '" style="flex:1 1 0">' + t.lab + '</button>'
+    ).join('');
+  } else {
+    stageTicks.innerHTML = TICK_V.map(t =>
+      '<button class="tick" type="button" data-val="' + t.v + '" style="flex:1 1 0">' + t.lab + '</button>'
+    ).join('');
+  }
+}
+
+function getBoard(){
+  if (state.mode === 'photo'){
+    return {
+      tag: '① 광전 효과 실험 · ' + METALS[state.metal].name + '(' + METALS[state.metal].sym + ') W = ' + METALS[state.metal].W + ' eV, λ = ' + state.lam + ' nm',
+      concept: [
+        '빛은 광자 한 개가 에너지 hf를 가진 알갱이처럼 행동한다. 광전 효과는 진동수 f가 문턱 진동수 f₀ = W/h 이상인 빛을 비출 때만 광전자가 방출되는 현상이다.',
+        '광전자의 최대 운동에너지는 Eₖ = hf − W (아인슈타인 광전자 방정식)이고 정지 전압은 V₀ = Eₖ/e이다. 빛의 세기는 광전자의 개수(광전류)만 늘리고 Eₖ는 바꾸지 못한다.',
+        '금속마다 일함수 W가 달라 문턱 진동수 f₀와 문턱 파장 λ₀ = hc/W가 다르다. 세슘(2.1 eV)은 가시광선에서도 방출되고, 아연(4.3 eV)은 자외선에서만 방출된다.'
+      ],
+      mis: { ox: false, text: '"빛의 세기를 아주 크게 하면 진동수가 낮아도 광전자가 방출된다"', explain: '광자 한 개의 에너지 hf가 W보다 작으면 세기를 키워(광자 수를 늘려)도 전자가 튀어나올 수 없다.' }
+    };
+  }
+  return {
+    tag: '② Eₖ–f 그래프와 I–V 곡선 · ' + METALS[state.metal].name + ' W = ' + METALS[state.metal].W + ' eV, λ = ' + state.lam + ' nm',
+    concept: [
+      'Eₖ–f 그래프는 Eₖ = hf − W인 직선이다. 기울기는 플랑크 상수 h(6.63×10⁻³⁴ J·s), x절편은 문턱 진동수 f₀ = W/h, y절편은 −W이다.',
+      'I–V 곡선: 빛의 세기를 키우면 포화 광전류가 비례해서 커지지만, 전류가 0이 되는 정지 전압 −V₀는 그대로다. (Eₖ는 빛의 세기에 무관)',
+      '진동수를 높이면 직선 위의 점이 오른쪽 위로 올라가 Eₖ와 정지 전압 V₀가 커진다. 정지 전압으로 빛의 진동수를 알고, 직선의 기울기로 h를 구한다.'
+    ],
+    mis: { ox: false, text: '"빛의 세기를 2배로 하면 정지 전압 V₀도 2배가 된다"', explain: '세기를 키우면 포화 전류만 커진다. 정지 전압 V₀ = (hf − W)/e는 진동수로 정해지므로 그대로다.' }
+  };
+}
+function renderBoard(){
+  const b = getBoard();
+  summaryTag.textContent = b.tag;
+  conceptList.innerHTML = b.concept.map(c => '<li>' + c + '</li>').join('');
+  const m = b.mis;
+  misconception.innerHTML = '<span class="ox ' + (m.ox ? 'o' : 'x') + '">' + (m.ox ? 'O' : 'X') + '</span>' +
+    '<span class="mis-q">' + m.text + '</span><span class="mis-ex">— ' + m.explain + '</span>';
+}
+
+function setRangePct(inp){
+  const min = +inp.min, max = +inp.max;
+  inp.style.setProperty('--pct', ((+inp.value - min) / (max - min) * 100).toFixed(1) + '%');
+}
+function syncRanges(){
+  rLam.value = state.lam; rInten.value = state.inten;
+  [rLam, rInten].forEach(setRangePct);
+  vLam.textContent = state.lam + ' nm';
+  vInten.textContent = state.inten + ' (광자 수)';
+  metalOpts.forEach(b => {
+    const on = +b.dataset.metal === state.metal;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+}
+function setText(el, val){ if (el.__v !== val){ el.__v = val; el.textContent = val; } }
+function setHTML(el, val){ if (el.__h !== val){ el.__h = val; el.innerHTML = val; } }
+
+function updateStatic(){
+  if (state.mode === 'photo'){
+    stateTitle.textContent = '광전자의 최대 운동에너지 Eₖ';
+    scaleL.textContent = '0'; scaleMid.textContent = 'Eₖ = hf − W'; scaleR.textContent = '5 eV';
+    sumTitle.innerHTML = '에너지 수지 <span class="legend-inline">hf = W + Eₖ</span>';
+    graphCanvas.hidden = true; sumBody.hidden = false;
+    sliderLabel.textContent = '빛 비추기 (한 주기 T)';
+    timeSlider.setAttribute('aria-label', '빛 비추기 시간 슬라이더');
+  } else {
+    stateTitle.textContent = '광전자의 최대 운동에너지 Eₖ';
+    scaleL.textContent = '0'; scaleMid.textContent = 'Eₖ = hf − W'; scaleR.textContent = '5 eV';
+    sumTitle.innerHTML = '전류-전압 (I–V) 곡선 <span class="legend-inline">세기 비교 · V 주사</span>';
+    graphCanvas.hidden = false; sumBody.hidden = true;
+    sliderLabel.textContent = '전압 V 주사 (−3.5 ~ +2.0 V)';
+    timeSlider.setAttribute('aria-label', '전압 주사 슬라이더');
+    resizeGraph();
+  }
+  renderBoard();
+  lastBadge = ''; lastBadgeCls = '';
+}
+
+function tickUI(force){
+  const c = photoCalc();
+  const key = state.mode + '|' + state.metal + '|' + state.lam + '|' + state.inten + '|' + W + 'x' + H;
+  if (force || key !== lastKey){ lastKey = key; updateStatic(); }
+  tickCommon(c);
+  timeSlider.style.setProperty('--pct', (state.t / 10).toFixed(1) + '%');
+  if (+timeSlider.value !== Math.round(state.t)) timeSlider.value = Math.round(state.t);
+  playBtn.textContent = state.playing ? '⏸ 멈춤' : '▶ 재생';
+  playBtn.classList.toggle('playing', state.playing);
+  speedBtns.forEach(b => {
+    const on = +b.dataset.speed === state.speed;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+}
+
+function tickCommon(c){
+  const pct = clamp(c.Ek / 5 * 100, 0, 100);
+  progFill.style.width = pct.toFixed(1) + '%';
+  progMarker.style.left = pct.toFixed(1) + '%';
+  setText(stateValue, c.emit ? ('Eₖ = ' + c.Ek.toFixed(2) + ' eV') : '방출 없음');
+  if (stateValue.__emit !== c.emit){ stateValue.__emit = c.emit; stateValue.style.color = c.emit ? '' : '#ff9f6b'; }
+  setText(stateSub, c.emit ? ('V₀ ' + c.V0.toFixed(2) + ' V · f ' + fmtF(c.f)) : ('hf < W · f₀ ' + fmtF(c.f0)));
+  setText(condBadge, (state.mode === 'photo' ? '① 광전 효과' : '② Eₖ–f 그래프') + ' · ' + c.m.name + '(' + c.m.sym + ') W = ' + c.W.toFixed(1) + ' eV, λ = ' + c.lam + ' nm (' + regionName(c.lam) + ')');
+  const badge = c.emit ? ('Eₖ = ' + c.Ek.toFixed(2) + ' eV · V₀ = ' + c.V0.toFixed(2) + ' V') : '방출 없음 (hf < W)';
+  const cls = 'stage-badge' + (c.emit ? '' : ' off');
+  if (badge !== lastBadge){ lastBadge = badge; stageBadge.textContent = badge; }
+  if (cls !== lastBadgeCls){ lastBadgeCls = cls; stageBadge.className = cls; }
+
+  if (state.mode === 'photo'){
+    if (c.emit){
+      setText(stateNote, 'hf = 1240/' + c.lam + ' = ' + c.E.toFixed(2) + ' eV, W = ' + c.W.toFixed(1) + ' eV → Eₖ = ' + c.E.toFixed(2) + ' − ' + c.W.toFixed(1) + ' = ' + c.Ek.toFixed(2) + ' eV, 정지 전압 V₀ = ' + c.V0.toFixed(2) + ' V.');
+    } else {
+      setText(stateNote, 'hf = ' + c.E.toFixed(2) + ' eV < W = ' + c.W.toFixed(1) + ' eV (f₀ ' + fmtF(c.f0) + ') → 진동수가 문턱보다 낮아 방출 없음!');
+    }
+    setText(stageInfo, 'λ ' + c.lam + ' nm · ' + regionName(c.lam) + ' · ' + (c.emit ? ('Eₖ ' + c.Ek.toFixed(2) + ' eV · 광전류 ' + c.cur) : '방출 없음'));
+    stageTicks.querySelectorAll('.tick').forEach(b => b.classList.toggle('active', Math.abs(state.lam - (+b.dataset.val)) < 6));
+    const maxE = 7.0;
+    const bw = v => clamp(v / maxE * 100, 0, 100).toFixed(0);
+    setHTML(sumBody,
+      '<div class="mbar"><span class="mlbl">광자 hf</span><span class="mtrack"><i style="--c:#ffd75e; width:' + bw(c.E) + '%"></i></span><b class="mval">' + c.E.toFixed(2) + ' eV</b></div>' +
+      '<div class="mbar"><span class="mlbl">일함수 W</span><span class="mtrack"><i style="--c:#ff9f6b; width:' + bw(c.W) + '%"></i></span><b class="mval">' + c.W.toFixed(1) + ' eV</b></div>' +
+      '<div class="mbar"><span class="mlbl">최대 운동 Eₖ</span><span class="mtrack"><i style="--c:#7cd6ff; width:' + bw(c.Ek) + '%"></i></span><b class="mval">' + c.Ek.toFixed(2) + ' eV</b></div>' +
+      '<div class="kv"><span>문턱 진동수 f₀ = W/h</span><b class="num">' + fmtF(c.f0) + '</b></div>' +
+      '<div class="kv"><span>문턱 파장 λ₀ = hc/W</span><b class="num">' + c.lam0.toFixed(0) + ' nm</b></div>'
+    );
+  } else {
+    const vt = sweepVoltage();
+    setText(stateNote, 'Eₖ–f 직선: 기울기 h · x절편 f₀ = ' + fmtF(c.f0) + ' · y절편 −W = −' + c.W.toFixed(1) + ' eV. 세기를 바꿔도 V₀ = ' + c.V0.toFixed(2) + ' V는 그대로!');
+    setText(stageInfo, 'f ' + fmtF(c.f) + ' · Eₖ ' + (c.emit ? c.Ek.toFixed(2) + ' eV' : '없음') + ' · I–V 주사 V = ' + vt.toFixed(2) + ' V');
+    stageTicks.querySelectorAll('.tick').forEach(b => b.classList.toggle('active', Math.abs(vt - (+b.dataset.val)) < 0.14));
+    drawIVGraph(c, vt);
+  }
+}
+
+/* ===================== panel graph: I–V curves ===================== */
+function resizeGraph(){
+  const r = graphCanvas.getBoundingClientRect();
+  const w = Math.floor(r.width), h = Math.floor(r.height);
+  if (w < 10 || h < 10) return;
+  GW = w; GH = h;
+  GDPR = Math.min(window.devicePixelRatio || 1, 2.5);
+  graphCanvas.width = Math.floor(GW * GDPR);
+  graphCanvas.height = Math.floor(GH * GDPR);
+  gctx.setTransform(GDPR, 0, 0, GDPR, 0, 0);
+}
+function gLine(x1, y1, x2, y2, color, lw, dash){
+  gctx.strokeStyle = color; gctx.lineWidth = lw; gctx.setLineDash(dash || []);
+  gctx.beginPath(); gctx.moveTo(x1, y1); gctx.lineTo(x2, y2); gctx.stroke();
+  gctx.setLineDash([]);
+}
+function ivCurrent(V, Is, V0){
+  if (V <= -V0) return 0;
+  return Is * (1 - Math.exp(-(V + V0) / 0.17));
+}
+function drawIVGraph(c, vt){
+  if (state.mode !== 'graph' || graphCanvas.hidden) return;
+  if (GW < 10) resizeGraph();
+  if (GW < 10) return;
+  gctx.clearRect(0, 0, GW, GH);
+  gctx.fillStyle = 'rgba(6,24,17,.42)';
+  gctx.fillRect(0, 0, GW, GH);
+  const L = 22, R = 8, T = 9, B = 15;
+  const pw = GW - L - R, ph = GH - T - B;
+  const x0 = L, y0 = T + ph;
+  const VMIN = -5, VMAX = 2, IMAX = 10;
+  const XV = v => x0 + (v - VMIN) / (VMAX - VMIN) * pw;
+  const YI = I => y0 - clamp(I / IMAX, 0, 1) * ph;
+  const fs = 9;
+  const txt = (s, x, y, col, align) => { gctx.font = '700 ' + fs + 'px ' + FONT; gctx.fillStyle = col || '#c2d6c6'; gctx.textAlign = align || 'center'; gctx.textBaseline = 'middle'; gctx.fillText(s, x, y); };
+  // grid
+  gctx.strokeStyle = 'rgba(255,255,255,.07)'; gctx.lineWidth = 1;
+  for (let i = 1; i < 4; i++){ gctx.beginPath(); gctx.moveTo(x0 + pw * i / 4, T); gctx.lineTo(x0 + pw * i / 4, y0); gctx.stroke(); }
+  gctx.beginPath(); gctx.moveTo(x0, T + ph / 2); gctx.lineTo(x0 + pw, T + ph / 2); gctx.stroke();
+  // axes
+  gLine(x0, T, x0, y0, 'rgba(255,255,255,.35)', 1.2);
+  gLine(x0, y0, x0 + pw, y0, 'rgba(255,255,255,.35)', 1.2);
+  // V = 0 line
+  gLine(XV(0), T, XV(0), y0, 'rgba(255,255,255,.18)', 1, [3, 3]);
+  txt('I', x0 + 4, T + 4, '#c2d6c6', 'left');
+  txt('0', x0 - 3, y0 - 3, 'rgba(194,214,198,.8)', 'right');
+  txt('10', x0 - 3, T + 4, 'rgba(194,214,198,.8)', 'right');
+  txt('−5', x0 + 1, y0 + 8, 'rgba(194,214,198,.8)', 'left');
+  txt('0V', XV(0), y0 + 8, 'rgba(194,214,198,.8)', 'center');
+  txt('+2V', x0 + pw, y0 + 8, 'rgba(194,214,198,.8)', 'right');
+
+  if (!c.emit){
+    txt('방출 없음 → 광전류 0', x0 + pw / 2, T + ph * 0.42, '#ff9f6b', 'center');
+    txt('(hf < W: 아무리 세게 비춰도 전류 0)', x0 + pw / 2, T + ph * 0.42 + 12, 'rgba(255,159,107,.8)', 'center');
+    return;
+  }
+  const V0 = Math.max(0.05, c.V0);
+  const IsHi = state.inten, IsLo = Math.max(0.5, state.inten * 0.5);
+  // curves
+  const drawCurve = (Is, color, lw, dash) => {
+    gctx.beginPath();
+    let started = false;
+    for (let V = VMIN; V <= VMAX + 1e-6; V += 0.04){
+      const I = ivCurrent(V, Is, V0);
+      const px = XV(V), py = YI(I);
+      if (!started){ gctx.moveTo(px, py); started = true; } else gctx.lineTo(px, py);
+    }
+    gctx.strokeStyle = color; gctx.lineWidth = lw; gctx.setLineDash(dash || []);
+    gctx.lineJoin = 'round'; gctx.stroke(); gctx.setLineDash([]);
+  };
+  drawCurve(IsLo, 'rgba(124,214,255,.65)', 1.5, [4, 3]);
+  drawCurve(IsHi, '#ffd75e', 2.2, []);
+  // −V0 marker
+  const xv0 = XV(-V0);
+  gLine(xv0, y0, xv0, y0 - 6, '#b7f34d', 1.6);
+  const lx = clamp(xv0, x0 + 14, x0 + pw - 14);
+  txt('−V₀', lx, T + 18, '#b7f34d', 'center');
+  gLine(xv0, T + 24, xv0, y0, 'rgba(183,243,77,.28)', 1, [3, 3]);
+  // V sweep cursor
+  const xc = XV(clamp(vt, VMIN, VMAX));
+  gLine(xc, T, xc, y0, 'rgba(255,255,255,.5)', 1.1);
+  const Ih = ivCurrent(vt, IsHi, V0), Il = ivCurrent(vt, IsLo, V0);
+  gctx.beginPath(); gctx.arc(xc, YI(Il), 2.6, 0, 6.283); gctx.fillStyle = '#7cd6ff'; gctx.fill();
+  gctx.beginPath(); gctx.arc(xc, YI(Ih), 3.2, 0, 6.283); gctx.fillStyle = '#ffd75e'; gctx.strokeStyle = '#123623'; gctx.lineWidth = 1.2; gctx.fill(); gctx.stroke();
+  txt('세기 ' + state.inten + ' (실선) vs ' + (state.inten * 0.5) + ' (점선)', x0 + pw - 2, T + 4, '#ffe9a8', 'right');
+}
+
+/* ===================== canvas ===================== */
+function resize(){
+  const r = stageWrap.getBoundingClientRect();
+  const w = Math.floor(r.width), h = Math.floor(r.height);
+  if (w < 10 || h < 10) return;
+  W = w; H = h;
+  DPR = Math.min(window.devicePixelRatio || 1, 2.5);
+  canvas.width = Math.floor(W * DPR);
+  canvas.height = Math.floor(H * DPR);
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  lastKey = '';
+  resizeGraph();
+}
+
+/* ---------- mode 1: photoelectric tube ---------- */
+function drawPhoto(c){
+  const small = mobileLayout;
+  const rgb = lamColor(state.lam);
+  const col = a => 'rgba(' + rgb[0] + ',' + rgb[1] + ',' + rgb[2] + ',' + a + ')';
+  const lampX = W * (small ? 0.12 : 0.10), lampY = H * (small ? 0.30 : 0.34);
+  const px = W * (small ? 0.40 : 0.37), cx = W * (small ? 0.68 : 0.71);
+  const cy = H * 0.54;
+  const plateH = H * (small ? 0.40 : 0.44), pw2 = small ? 6 : 8;
+  const pTop = cy - plateH / 2, pBot = cy + plateH / 2;
+  const yWire = H * 0.88;
+
+  // vacuum tube envelope
+  const tL = px - (small ? 20 : 30), tR = cx + (small ? 20 : 30), tT = pTop - (small ? 16 : 20), tB = pBot + (small ? 14 : 16);
+  roundRect(tL, tT, tR - tL, tB - tT, 16);
+  ctx.fillStyle = 'rgba(124,214,255,.045)'; ctx.fill();
+  ctx.strokeStyle = 'rgba(124,214,255,.28)'; ctx.lineWidth = 1.5; ctx.stroke();
+
+  // lamp
+  const lr = small ? 11 : 14;
+  const gr = ctx.createRadialGradient(lampX, lampY, 1, lampX, lampY, lr * 2.6);
+  gr.addColorStop(0, col(0.6)); gr.addColorStop(1, col(0));
+  ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(lampX, lampY, lr * 2.6, 0, 6.283); ctx.fill();
+  ctx.beginPath(); ctx.arc(lampX, lampY, lr, 0, 6.283); ctx.fillStyle = '#ffd75e'; ctx.fill();
+  ctx.strokeStyle = col(0.95); ctx.lineWidth = 2.2; ctx.stroke();
+  canvasText('빛 · ' + regionName(state.lam), lampX, lampY + lr + (small ? 13 : 16), col(1), small ? 9.5 : 12, 'center', 800);
+  if (!small) canvasText(state.lam + ' nm', lampX, lampY + lr + 32, 'rgba(234,246,255,.85)', 11, 'center', 700);
+
+  // photon stream (wavy packets)
+  const sx = lampX + (small ? 13 : 17), sy = lampY;
+  const ex = px - (small ? 4 : 5), ey = cy - plateH * 0.12;
+  const dx = ex - sx, dy = ey - sy, len = Math.hypot(dx, dy) || 1, ux = dx / len, uy = dy / len, nx = -uy, ny = ux;
+  const n = state.inten;
+  for (let j = 0; j < n; j++){
+    const u = ((state.t / 1000) + j / n) % 1;
+    const bx = sx + dx * u, by = sy + dy * u;
+    const wl = small ? 14 : 20;
+    ctx.strokeStyle = col(0.95); ctx.lineWidth = 2; ctx.lineCap = 'round';
+    ctx.beginPath();
+    for (let k = 0; k <= 12; k++){
+      const s = -wl + (k / 12) * wl;
+      const off = Math.sin((k / 12) * 2 * PI * 2) * (small ? 2.6 : 3.4) * (1 - (k / 12) * 0.3);
+      const qx = bx + ux * s + nx * off, qy = by + uy * s + ny * off;
+      if (k === 0) ctx.moveTo(qx, qy); else ctx.lineTo(qx, qy);
+    }
+    ctx.stroke();
+    ctx.beginPath(); ctx.arc(bx, by, small ? 2 : 2.6, 0, 6.283); ctx.fillStyle = col(1); ctx.fill();
+  }
+
+  // plates
+  roundRect(px - pw2 / 2, pTop, pw2, plateH, 3);
+  ctx.fillStyle = '#d7e6d9'; ctx.fill(); ctx.strokeStyle = 'rgba(18,54,35,.9)'; ctx.lineWidth = 1; ctx.stroke();
+  roundRect(cx - pw2 / 2, pTop, pw2, plateH, 3);
+  ctx.fillStyle = '#d7e6d9'; ctx.fill(); ctx.stroke();
+  canvasText('금속판 (' + c.m.name + ')', px, tT - (small ? 8 : 11), '#eaf6ff', small ? 9.5 : 12, 'center', 800);
+  canvasText('수집 전극', cx, tT - (small ? 8 : 11), '#eaf6ff', small ? 9.5 : 12, 'center', 800);
+
+  // electrons
+  if (c.emit){
+    const mN = Math.max(1, state.inten);
+    const ekFrac = clamp(c.Ek / 4.5, 0.06, 1);
+    for (let j = 0; j < mN; j++){
+      const u = ((state.t / 1000) + (j + 0.35) / mN) % 1;
+      const yy = pTop + plateH * (0.12 + 0.76 * ((j * 0.618) % 1));
+      const exx = px + pw2 / 2 + 2 + u * (cx - px - pw2 - 8);
+      const trail = (small ? 8 : 12) + (small ? 12 : 20) * Math.sqrt(ekFrac);
+      ctx.strokeStyle = 'rgba(124,214,255,.5)'; ctx.lineWidth = 2; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(exx - trail, yy); ctx.lineTo(exx - 3, yy); ctx.stroke();
+      ctx.beginPath(); ctx.arc(exx, yy, small ? 3.4 : 4.2, 0, 6.283); ctx.fillStyle = '#7cd6ff'; ctx.fill();
+      ctx.strokeStyle = '#062a3a'; ctx.lineWidth = 1.3; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(exx - 2, yy); ctx.lineTo(exx + 2, yy); ctx.stroke();
+    }
+  } else {
+    // absorbed: small burst marks on the plate
+    const yy = cy - plateH * 0.12;
+    ctx.strokeStyle = 'rgba(255,159,107,.9)'; ctx.lineWidth = 2; ctx.lineCap = 'round';
+    for (let a = 0; a < 4; a++){
+      const ang = PI + (a - 1.5) * 0.5;
+      const r1 = 5, r2 = 10 + 2 * Math.sin(state.t / 1000 * 2 * PI);
+      ctx.beginPath(); ctx.moveTo(px - 4 + Math.cos(ang) * r1, yy + Math.sin(ang) * r1); ctx.lineTo(px - 4 + Math.cos(ang) * r2, yy + Math.sin(ang) * r2); ctx.stroke();
+    }
+  }
+
+  // circuit + ammeter
+  ctx.strokeStyle = 'rgba(207,224,210,.75)'; ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(px, pBot); ctx.lineTo(px, yWire); ctx.lineTo(cx, yWire); ctx.lineTo(cx, pBot); ctx.stroke();
+  const ax = (px + cx) / 2, ar = small ? 11 : 13;
+  ctx.beginPath(); ctx.arc(ax, yWire, ar, 0, 6.283); ctx.fillStyle = '#143828'; ctx.fill();
+  ctx.strokeStyle = 'rgba(207,224,210,.9)'; ctx.lineWidth = 1.8; ctx.stroke();
+  const na = -PI / 2 + (clamp(c.cur / 10, 0, 1) - 0.5) * 1.9;
+  ctx.strokeStyle = c.cur > 0 ? '#b7f34d' : '#ff9f6b'; ctx.lineWidth = 2.2;
+  ctx.beginPath(); ctx.moveTo(ax, yWire); ctx.lineTo(ax + Math.cos(na) * (ar - 3), yWire + Math.sin(na) * (ar - 3)); ctx.stroke();
+  ctx.beginPath(); ctx.arc(ax, yWire, 2, 0, 6.283); ctx.fillStyle = '#eaf6ff'; ctx.fill();
+  if (!small) canvasText('전류계', ax - ar - 11, yWire, '#c2d6c6', 11, 'right', 700);
+  pill(c.emit ? ('광전류 ' + c.cur.toFixed(0) + ' (상대)') : '광전류 0', ax + ar + 7, yWire,
+    { size: small ? 9.5 : 11.5, anchor: 'left', color: c.emit ? '#0e2418' : '#3a1206', bg: c.emit ? 'rgba(183,243,77,.92)' : 'rgba(255,159,107,.92)' });
+
+  // formula pill (top right on desktop, bottom center on mobile)
+  if (!small){
+    const fTxt = c.emit
+      ? ('Eₖ = hf − W = ' + c.E.toFixed(2) + ' − ' + c.W.toFixed(1) + ' = ' + c.Ek.toFixed(2) + ' eV')
+      : ('hf = ' + c.E.toFixed(2) + ' eV < W = ' + c.W.toFixed(1) + ' eV → 방출 없음!');
+    pill(fTxt, W - 10, 22, { size: 14, anchor: 'right', color: c.emit ? '#13351f' : '#3a1206', bg: c.emit ? 'rgba(183,243,77,.94)' : 'rgba(255,159,107,.95)' });
+  } else {
+    const fTxt = c.emit ? ('Eₖ = ' + c.Ek.toFixed(2) + ' eV · V₀ = ' + c.V0.toFixed(2) + ' V') : 'hf < W → 방출 없음';
+    pill(fTxt, W * 0.5, H - 15, { size: 10.5, anchor: 'center', color: c.emit ? '#13351f' : '#3a1206', bg: c.emit ? 'rgba(183,243,77,.94)' : 'rgba(255,159,107,.95)' });
+  }
+}
+/* ---------- mode 2: Ek–f graph ---------- */
+function drawEfGraph(c){
+  const small = mobileLayout;
+  const L = small ? 40 : 56, R = small ? 10 : 16, T = small ? 74 : 40, B = small ? 30 : 26;
+  const x0 = L, x1 = W - R, yTop = T, yBot = H - B;
+  const XMAX = 17, YMIN = -5, YMAXV = 5;
+  const X = f14 => x0 + (f14 / XMAX) * (x1 - x0);
+  const Y = E => yBot - ((E - YMIN) / (YMAXV - YMIN)) * (yBot - yTop);
+  const pw = x1 - x0, ph = yBot - yTop;
+
+  roundRect(x0, yTop, pw, ph, 10);
+  ctx.fillStyle = 'rgba(6,24,17,.40)'; ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,.14)'; ctx.lineWidth = 1.2; ctx.stroke();
+
+  // grid
+  ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(255,255,255,.07)';
+  for (let g = 2; g < XMAX; g += 2){ ctx.beginPath(); ctx.moveTo(X(g), yTop); ctx.lineTo(X(g), yBot); ctx.stroke(); }
+  for (let e = -4; e <= 4; e++){ if (e === 0) continue; ctx.beginPath(); ctx.moveTo(x0, Y(e)); ctx.lineTo(x1, Y(e)); ctx.stroke(); }
+
+  // axes
+  ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.moveTo(x0, Y(0)); ctx.lineTo(x1, Y(0)); ctx.stroke();
+  drawArrow(x0 + pw * 0.5, Y(0), x1, Y(0), 'rgba(255,255,255,.55)', 1.6, 7);
+  ctx.beginPath(); ctx.moveTo(x0, yBot); ctx.lineTo(x0, yTop); ctx.stroke();
+  drawArrow(x0, yBot - ph * 0.5, x0, yTop, 'rgba(255,255,255,.55)', 1.6, 7);
+
+  // tick labels
+  const fs = small ? 8.5 : 10;
+  for (let g = 0; g <= 16; g += 4){
+    canvasText(String(g), X(g), yBot + 10, 'rgba(194,214,198,.85)', fs, 'center', 700);
+  }
+  [5, 2, 0, -2, -4].forEach(e => {
+    canvasText(String(e).replace('-', '−'), x0 - 5, Y(e), 'rgba(194,214,198,.85)', fs, 'right', 700);
+  });
+  canvasText('Eₖ (eV)', x0 + 6, yTop + 10, '#c2d6c6', small ? 9.5 : 11.5, 'left', 800);
+  canvasText('f (×10¹⁴ Hz)', x1 - 4, Y(0) + 13, '#c2d6c6', small ? 9.5 : 11.5, 'right', 800);
+
+  // no-emission band f < f0
+  const f0 = c.f0_14;
+  ctx.fillStyle = 'rgba(255,159,107,.09)';
+  ctx.fillRect(x0, yTop, X(f0) - x0, ph);
+  if (!small && (X(f0) - x0) > 90) canvasText('f < f₀ : 방출 없음', (x0 + X(f0)) / 2, yTop + 16, 'rgba(255,180,140,.9)', 11, 'center', 800);
+
+  // other metals (faint)
+  METALS.forEach((m, i) => {
+    if (i === state.metal) return;
+    const w14 = m.W / (H_EV * 1e14);
+    ctx.strokeStyle = 'rgba(255,255,255,.22)'; ctx.lineWidth = 1.4; ctx.setLineDash([5, 5]);
+    ctx.beginPath(); ctx.moveTo(X(0), Y(-m.W)); ctx.lineTo(X(XMAX), Y(H_EV * XMAX * 1e14 - m.W)); ctx.stroke();
+    ctx.setLineDash([]);
+    canvasText(m.sym, X(XMAX) - 4, Y(H_EV * XMAX * 1e14 - m.W) - 9, 'rgba(210,225,215,.55)', small ? 9 : 10.5, 'right', 800);
+  });
+
+  // selected metal line: dashed extrapolation (f < f0) + solid (f >= f0)
+  const Wm = c.W;
+  ctx.strokeStyle = 'rgba(255,159,107,.9)'; ctx.lineWidth = 2.2; ctx.setLineDash([6, 4]);
+  ctx.beginPath(); ctx.moveTo(X(0), Y(-Wm)); ctx.lineTo(X(f0), Y(0)); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.strokeStyle = '#ffd75e'; ctx.lineWidth = 3.2; ctx.lineCap = 'round';
+  ctx.globalAlpha = 0.25; ctx.beginPath(); ctx.moveTo(X(f0), Y(0)); ctx.lineTo(X(XMAX), Y(H_EV * XMAX * 1e14 - Wm)); ctx.lineWidth = 9; ctx.stroke();
+  ctx.globalAlpha = 1; ctx.lineWidth = 3.2; ctx.beginPath(); ctx.moveTo(X(f0), Y(0)); ctx.lineTo(X(XMAX), Y(H_EV * XMAX * 1e14 - Wm)); ctx.stroke();
+  canvasText(c.m.sym, X(XMAX) - 4, Y(H_EV * XMAX * 1e14 - Wm) - 4, '#ffe9a8', small ? 10 : 12, 'right', 800);
+
+  // slope triangle
+  const fB = f0 + 5;
+  const EB = H_EV * fB * 1e14 - Wm;
+  ctx.strokeStyle = '#7cd6ff'; ctx.lineWidth = 1.8; ctx.setLineDash([5, 3]);
+  ctx.beginPath(); ctx.moveTo(X(f0), Y(0)); ctx.lineTo(X(fB), Y(0)); ctx.lineTo(X(fB), Y(EB)); ctx.stroke();
+  ctx.setLineDash([]);
+  pill(small ? 'ΔEₖ' : ('ΔEₖ = ' + EB.toFixed(2) + ' eV'), X(fB) + 6, Y(EB / 2), { size: small ? 9 : 11, anchor: 'left', color: '#062a3a', bg: 'rgba(124,214,255,.92)' });
+  pill(small ? 'Δf' : 'Δf = 5.0×10¹⁴ Hz', (X(f0) + X(fB)) / 2, Y(0) + 16, { size: small ? 9 : 11, anchor: 'center', color: '#062a3a', bg: 'rgba(124,214,255,.92)' });
+  // slope pill above hypotenuse midpoint
+  const mx = (X(f0) + X(fB)) / 2, my = Y(EB / 2);
+  pill(small ? '기울기 = h' : '기울기 = ΔEₖ/Δf = h = 6.63×10⁻³⁴ J·s', small ? x0 + pw * 0.30 : mx, small ? yTop + 27 : my - 46, { size: small ? 9 : 11.5, anchor: 'center', color: '#13351f', bg: 'rgba(183,243,77,.94)' });
+
+  // intercept markers
+  ctx.beginPath(); ctx.arc(X(0), Y(-Wm), small ? 4 : 5, 0, 6.283); ctx.fillStyle = '#ff9f6b'; ctx.fill(); ctx.strokeStyle = '#123623'; ctx.lineWidth = 1.5; ctx.stroke();
+  pill(small ? ('−W') : ('y절편 −W = ' + (-Wm).toFixed(1) + ' eV'), X(0) + 9, Y(-Wm) + (small ? 14 : 15), { size: small ? 9 : 11, anchor: 'left', color: '#3a1206', bg: 'rgba(255,159,107,.92)' });
+  ctx.beginPath(); ctx.arc(X(f0), Y(0), small ? 4 : 5, 0, 6.283); ctx.fillStyle = '#b7f34d'; ctx.fill(); ctx.strokeStyle = '#123623'; ctx.lineWidth = 1.5; ctx.stroke();
+  const f0lab = small ? 'f₀' : ('x절편 f₀ = ' + c.f0_14.toFixed(2) + '×10¹⁴ Hz');
+  pill(f0lab, X(f0) - 8, Y(0) + 16, { size: small ? 9 : 11, anchor: 'right', color: '#13351f', bg: 'rgba(183,243,77,.92)' });
+
+  // current frequency point
+  const fx = c.f14;
+  const xf = X(clamp(fx, 0, XMAX));
+  if (c.emit){
+    const Ept = H_EV * fx * 1e14 - Wm;
+    const yE = Y(clamp(Ept, YMIN, YMAXV));
+    ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 1.3; ctx.setLineDash([4, 4]);
+    ctx.beginPath(); ctx.moveTo(xf, Y(0)); ctx.lineTo(xf, yE); ctx.stroke();
+    ctx.setLineDash([]);
+    const pulse = 1 + 0.12 * Math.sin(state.t / 1000 * 2 * PI);
+    ctx.beginPath(); ctx.arc(xf, yE, (small ? 6.5 : 7.5) * pulse, 0, 6.283); ctx.fillStyle = '#ffd75e'; ctx.fill();
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.2; ctx.stroke();
+    const pTxt = small ? ('Eₖ ' + c.Ek.toFixed(2) + ' eV') : ('f = ' + fmtF(c.f) + ' → Eₖ = ' + c.Ek.toFixed(2) + ' eV, V₀ = ' + c.V0.toFixed(2) + ' V');
+    ctx.font = '800 ' + (small ? 9.5 : 12) + 'px ' + FONT;
+    const tw = ctx.measureText(pTxt).width + 18;
+    const goRight = xf + 14 + tw < x1;
+    pill(pTxt, goRight ? xf + 14 : xf - 14, clamp(yE - (small ? 20 : 24), yTop + 14, yBot - 12),
+      { size: small ? 9.5 : 12, anchor: goRight ? 'left' : 'right', color: '#0e2418', bg: 'rgba(255,225,100,.95)' });
+  } else {
+    ctx.beginPath(); ctx.arc(xf, Y(0), small ? 5.5 : 6.5, 0, 6.283); ctx.fillStyle = '#143828'; ctx.fill(); ctx.strokeStyle = '#ff9f6b'; ctx.lineWidth = 2.4; ctx.stroke();
+    const pTxt = small ? 'f < f₀ → 방출 없음' : 'f < f₀ → 진동수가 문턱보다 낮아 방출 없음';
+    pill(pTxt, clamp(xf, x0 + 60, x1 - 60), Y(0) - (small ? 20 : 22), { size: small ? 9.5 : 12, anchor: 'center', color: '#3a1206', bg: 'rgba(255,159,107,.95)' });
+  }
+}
+
+function renderScene(){
+  if (!W || !H) return;
+  ctx.clearRect(0, 0, W, H);
+  drawBg(0);
+  mobileLayout = W < 520;
+  const c = photoCalc();
+  if (state.mode === 'photo') drawPhoto(c);
+  else drawEfGraph(c);
+}
+
+let lastNow = 0;
+function frame(now){
+  if (!lastNow) lastNow = now;
+  let dt = (now - lastNow) / 1000; lastNow = now;
+  dt = Math.min(dt, 0.05);
+  if (state.playing){
+    state.t += dt * RATE * state.speed;
+    if (state.t >= 1000) state.t = state.t % 1000;
+    tickUI(false);
+  }
+  renderScene();
+  requestAnimationFrame(frame);
+}
+
+/* ===================== events ===================== */
+function setMode(mode){
+  if (state.mode === mode) return;
+  if (state.mode === 'photo') state.tPhoto = state.t; else state.tGraph = state.t;
+  state.mode = mode;
+  state.t = mode === 'photo' ? state.tPhoto : state.tGraph;
+  state.playing = true;
+  modeBtns.forEach(b => {
+    const on = b.dataset.mode === mode;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+  lastKey = '';
+  buildTicks();
+  tickUI(true);
+  if (mode === 'graph') resizeGraph();
+}
+function togglePlay(){ state.playing = !state.playing; tickUI(false); }
+function seek(t){
+  t = clamp(t, 0, 1000);
+  state.t = t;
+  if (state.mode === 'photo') state.tPhoto = t; else state.tGraph = t;
+  tickUI(true);
+}
+function onVar(){
+  state.lam = +rLam.value; state.inten = +rInten.value;
+  syncRanges(); lastKey = ''; tickUI(true);
+}
+function setMetal(i){
+  state.metal = i;
+  syncRanges(); lastKey = ''; tickUI(true);
+}
+function setLam(v){
+  state.lam = v;
+  syncRanges(); lastKey = ''; tickUI(true);
+}
+
+playBtn.addEventListener('click', togglePlay);
+speedBtns.forEach(b => b.addEventListener('click', () => { state.speed = +b.dataset.speed; tickUI(false); }));
+timeSlider.addEventListener('input', () => { state.playing = false; seek(+timeSlider.value); });
+resetBtn.addEventListener('click', () => { state.t = 0; if (state.mode === 'photo') state.tPhoto = 0; else state.tGraph = 0; state.playing = true; tickUI(true); });
+modeBtns.forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+metalOpts.forEach(b => b.addEventListener('click', () => setMetal(+b.dataset.metal)));
+[rLam, rInten].forEach(inp => inp.addEventListener('input', onVar));
+stageTicks.addEventListener('click', e => {
+  const b = e.target.closest('.tick');
+  if (!b) return;
+  const v = +b.dataset.val;
+  if (state.mode === 'photo'){ setLam(v); }
+  else { state.playing = false; seek(sweepT(v)); }
+});
+window.addEventListener('keydown', e => {
+  const tag = (e.target && e.target.tagName) || '';
+  if (tag === 'INPUT' || tag === 'BUTTON' || tag === 'TEXTAREA') return;
+  if (e.code === 'Space'){ e.preventDefault(); togglePlay(); }
+  else if (e.code === 'ArrowRight'){ e.preventDefault(); state.playing = false; seek(state.t + 20); }
+  else if (e.code === 'ArrowLeft'){ e.preventDefault(); state.playing = false; seek(state.t - 20); }
+});
+window.addEventListener('resize', () => { resize(); });
+if (window.ResizeObserver){
+  try { new ResizeObserver(() => { resize(); }).observe(stageWrap); } catch (err) {}
+}
+
+/* ===================== init ===================== */
+buildTicks();
+syncRanges();
+resize();
+tickUI(true);
+requestAnimationFrame(frame);
+
+window.__physSim = { state, setMode, setMetal, setLam, seek, tickUI, photoCalc, ivCurrent };
+
+})();
+</script>
+</body>
+</html>
