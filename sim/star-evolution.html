@@ -1119,7 +1119,8 @@ function drawGiant(cx, cy, R, st, p, time, filter, cond){
     }
   }
 
-  for (const rg of rings){
+  for (let ri = 0; ri < rings.length; ri++){
+    const rg = rings[ri];
     if (!rg.sym) continue;
     const band = (rg.to - rg.from) * RS;
     if (band < 9) continue;
@@ -1128,13 +1129,15 @@ function drawGiant(cx, cy, R, st, p, time, filter, cond){
     const fs = isCore ? clamp(Math.round(band * 1.05), 8, 13) : clamp(Math.round(band * 0.5), 8, 15);
     if (!isCore && fs < 11) continue;
     if (isCore && band < 5) continue;
+    const symAng = isCore ? 0 : ((ri % 2 === 0) ? -0.46 : 0.46);
+    const sx = cx + Math.cos(symAng) * m, sy = cy + Math.sin(symAng) * m;
     ctx.font = '800 ' + fs + 'px ' + FONT;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.globalAlpha = (coreMode && !rg.core) ? 0.32 : (finalMode && rg.from > 0 ? 0.45 : 1);
     ctx.fillStyle = 'rgba(8,26,18,0.78)';
-    ctx.fillText(rg.sym, cx + m + 1, cy + 1.5);
+    ctx.fillText(rg.sym, sx + 1, sy + 1.5);
     ctx.fillStyle = rg.sym === 'Fe' ? '#44546a' : '#12301f';
-    ctx.fillText(rg.sym, cx + m, cy);
+    ctx.fillText(rg.sym, sx, sy);
     ctx.globalAlpha = 1;
   }
 
