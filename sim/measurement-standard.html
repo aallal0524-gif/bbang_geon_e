@@ -1,0 +1,976 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#143828">
+<title>측정과 측정 표준 — 표준의 필요성과 정확도·정밀도</title>
+<style>
+:root{
+  --chalk1:#143828; --chalk2:#1b4733; --chalk3:#0f2e21;
+  --ink:#f0f7ea; --ink-dim:#c2d6c6;
+  --lime:#b7f34d; --yellow:#ffd75e; --sky:#7cd6ff; --orange:#ff9f6b; --pink:#ff86b0; --violet:#c8a2ff;
+  --line:rgba(255,255,255,.16);
+  --card:rgba(6,24,17,.42);
+  --font:"Jua","Pretendard","Noto Sans CJK KR","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+}
+*{box-sizing:border-box;}
+[hidden]{display:none !important;}
+html,body{margin:0;padding:0;}
+html{-webkit-text-size-adjust:100%;}
+body{
+  min-height:100vh; min-height:100dvh;
+  color:var(--ink); font-family:var(--font);
+  -webkit-font-smoothing:antialiased; overflow-x:hidden;
+  background:
+    radial-gradient(1100px 700px at 15% -10%, #22593f 0%, rgba(34,89,63,0) 60%),
+    radial-gradient(900px 600px at 100% 100%, #1d5239 0%, rgba(29,82,57,0) 55%),
+    linear-gradient(160deg,#143828 0%, #1b4733 48%, #143828 100%);
+}
+body::before{
+  content:""; position:fixed; inset:0; pointer-events:none; opacity:.05; mix-blend-mode:overlay; z-index:0;
+  background-image:radial-gradient(rgba(255,255,255,.9) .6px, transparent .7px), radial-gradient(rgba(255,255,255,.6) .5px, transparent .6px);
+  background-size:7px 7px, 11px 11px; background-position:0 0, 3px 4px;
+}
+#app{
+  position:relative; z-index:1; max-width:1680px; margin:0 auto;
+  padding:10px 16px calc(12px + env(safe-area-inset-bottom));
+  display:flex; flex-direction:column; gap:8px;
+}
+@media (min-width:1024px) and (min-height:600px){ #app{height:100vh; height:100dvh;} }
+
+/* ---------- top bar ---------- */
+.topbar{display:flex; flex-direction:column; gap:7px; flex:0 0 auto;}
+.title-row{display:flex; flex-direction:column; gap:1px; position:relative;}
+.crumb-row{display:flex; align-items:center; gap:7px; flex-wrap:wrap; min-width:0;}
+.back-link{
+  display:inline-flex; align-items:center; gap:3px; width:max-content;
+  font-size:11px; font-weight:700; color:var(--ink-dim); text-decoration:none;
+  padding:1px 7px 1px 5px; border-radius:99px; border:1px solid var(--line);
+  background:rgba(6,24,17,.32); line-height:1.3;
+  -webkit-tap-highlight-color:transparent; transition:color .15s, border-color .15s, background .15s;
+}
+.back-link:hover{color:var(--lime); border-color:rgba(183,243,77,.5); background:rgba(183,243,77,.10);}
+.back-link:focus-visible{outline:2px solid var(--lime); outline-offset:2px;}
+.kicker{font-size:12px; color:var(--lime); font-weight:700; letter-spacing:.02em;}
+h1{margin:0; font-size:clamp(19px,2vw,26px); line-height:1.15; font-weight:800; letter-spacing:-.01em; text-shadow:0 1px 0 rgba(0,0,0,.28);}
+.controls{display:flex; flex-wrap:wrap; align-items:center; gap:8px;}
+.btn,.speed,.mode-btn,.opt-btn,.tick{
+  font-family:inherit; color:var(--ink); cursor:pointer; -webkit-tap-highlight-color:transparent;
+  background:rgba(255,255,255,.07); border:1.5px solid rgba(255,255,255,.20);
+  border-radius:11px; font-weight:800;
+  transition:background .15s, transform .05s, border-color .15s, color .15s;
+}
+.btn:active,.speed:active,.mode-btn:active,.opt-btn:active,.tick:active{transform:translateY(1px) scale(.985);}
+.btn:focus-visible,.speed:focus-visible,.mode-btn:focus-visible,.opt-btn:focus-visible,.tick:focus-visible,#timeSlider:focus-visible{outline:2px solid var(--lime); outline-offset:2px;}
+.btn{min-height:40px; padding:0 14px; font-size:14.5px; white-space:nowrap;}
+#playBtn{min-width:98px; background:rgba(183,243,77,.16); border-color:rgba(183,243,77,.65); color:var(--lime); font-size:15px;}
+#playBtn.playing{background:rgba(183,243,77,.26);}
+.speed-group{display:inline-flex; gap:4px;}
+.speed{min-height:40px; min-width:46px; padding:0 8px; font-size:13.5px;}
+.speed.active{background:var(--lime); color:#13351f; border-color:var(--lime); box-shadow:0 0 0 3px rgba(183,243,77,.16);}
+.time-box{
+  flex:1 1 320px; min-width:0; display:flex; flex-direction:column; gap:1px;
+  padding:4px 12px 4px; border-radius:13px; background:rgba(6,24,17,.36); border:1.5px solid var(--line);
+}
+.time-head{display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:0 10px; min-width:0;}
+.time-head label{font-size:11.5px; color:var(--ink-dim); white-space:nowrap; font-weight:700;}
+#stageInfo{font-size:13px; font-weight:800; color:var(--lime); min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1 1 auto; text-align:right;}
+input[type=range]#timeSlider{-webkit-appearance:none; appearance:none; width:100%; height:24px; background:transparent; margin:0; cursor:pointer; --pct:0%;}
+#timeSlider::-webkit-slider-runnable-track{height:6px; border-radius:99px; background:linear-gradient(90deg, var(--lime) 0 var(--pct), rgba(255,255,255,.20) var(--pct) 100%);}
+#timeSlider::-webkit-slider-thumb{-webkit-appearance:none; width:20px; height:20px; margin-top:-7px; border-radius:50%; background:var(--lime); border:3px solid #123623; box-shadow:0 0 0 2px rgba(183,243,77,.55), 0 2px 6px rgba(0,0,0,.4);}
+#timeSlider::-moz-range-track{height:6px; border-radius:99px; background:rgba(255,255,255,.20);}
+#timeSlider::-moz-range-progress{height:6px; border-radius:99px; background:var(--lime);}
+#timeSlider::-moz-range-thumb{width:16px; height:16px; border-radius:50%; background:var(--lime); border:3px solid #123623;}
+.stage-ticks{display:flex; gap:3px; width:100%;}
+.tick{flex:1 1 0; min-width:0; height:22px; padding:0 3px; border-radius:7px; border:1px solid transparent; background:transparent; font-size:11px; font-weight:700; color:var(--ink-dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.tick:hover{background:rgba(255,255,255,.07);}
+.tick.active{background:rgba(183,243,77,.18); color:var(--lime); border-color:rgba(183,243,77,.45);}
+.filter-row{display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px;}
+.seg{display:flex; gap:4px; padding:3px; border-radius:13px; background:rgba(6,24,17,.38); border:1.5px solid var(--line); min-width:0;}
+.mode-btn{min-height:36px; padding:0 14px; font-size:13.5px; border-radius:9px; border:1.5px solid transparent; background:transparent; white-space:nowrap;}
+.mode-btn.active{background:var(--lime); color:#13351f; border-color:var(--lime); box-shadow:0 0 0 3px rgba(183,243,77,.16);}
+.opt-btn{min-height:34px; padding:0 11px; font-size:12.5px; border-radius:9px; border:1.5px solid transparent; background:transparent; color:var(--ink-dim); white-space:nowrap; display:inline-flex; align-items:center; gap:4px; justify-content:center;}
+.opt-btn .sub{font-size:.84em; font-weight:700; opacity:.82;}
+.opt-btn.active{background:rgba(183,243,77,.16); border-color:rgba(183,243,77,.55); color:var(--lime);}
+.opt-btn.active .sub{opacity:.95;}
+#stateOpts .opt-btn.active{background:var(--yellow); color:#3a2a00; border-color:var(--yellow);}
+
+/* ---------- main ---------- */
+.main{flex:1 1 auto; min-height:300px; display:grid; grid-template-columns:minmax(0,1fr) 310px; gap:10px; align-items:stretch;}
+.stage-wrap{
+  position:relative; min-width:0; border-radius:18px; overflow:hidden;
+  border:1.5px solid rgba(255,255,255,.13); background:#153b2b;
+  box-shadow:inset 0 0 44px rgba(0,0,0,.35), 0 6px 20px rgba(0,0,0,.18);
+}
+.stage-wrap canvas{position:absolute; inset:0; width:100%; height:100%; display:block;}
+.stage-overlay{position:absolute; top:9px; left:9px; display:flex; flex-wrap:wrap; gap:5px; pointer-events:none; max-width:calc(100% - 18px); z-index:2;}
+.cond-badge,.stage-badge{padding:4px 10px; border-radius:99px; font-size:12.5px; font-weight:800; white-space:nowrap; border:1px solid; backdrop-filter:blur(3px);}
+.cond-badge{background:rgba(6,24,17,.68); color:#eaf6ff; border-color:rgba(255,255,255,.22);}
+.stage-badge{background:rgba(183,243,77,.20); color:var(--lime); border-color:rgba(183,243,77,.55);}
+.stage-badge.off{background:rgba(255,159,107,.18); color:var(--orange); border-color:rgba(255,159,107,.55);}
+.stage-badge.warn{background:rgba(255,215,94,.18); color:var(--yellow); border-color:rgba(255,215,94,.55);}
+
+.panel{display:flex; flex-direction:column; gap:4px; min-width:0; overflow-y:auto; padding-right:2px; scrollbar-width:thin; scrollbar-color:rgba(183,243,77,.45) transparent;}
+.panel::-webkit-scrollbar{width:5px;}
+.panel::-webkit-scrollbar-thumb{background:rgba(183,243,77,.42); border-radius:99px;}
+.panel::-webkit-scrollbar-track{background:transparent;}
+.card{background:var(--card); border:1.5px solid var(--line); border-radius:14px; padding:6px 10px; flex:0 0 auto; min-width:0;}
+.card-title{font-size:12px; font-weight:800; color:var(--lime); letter-spacing:.02em; margin-bottom:4px; display:flex; align-items:center; gap:6px;}
+.card-title .legend-inline{margin-left:auto; font-size:10.5px; font-weight:700; color:var(--ink-dim); letter-spacing:0; white-space:nowrap;}
+.card-title::before{content:""; width:7px; height:7px; border-radius:50%; background:var(--lime); box-shadow:0 0 8px rgba(183,243,77,.8); flex:0 0 auto;}
+.big-row{display:flex; align-items:baseline; justify-content:space-between; gap:8px;}
+.big-value{font-size:22px; font-weight:800; color:#fff; letter-spacing:-.01em; line-height:1.12;}
+.big-sub{font-size:11px; color:var(--ink-dim); font-weight:700; white-space:nowrap; text-align:right;}
+.gauge{position:relative; height:11px; border-radius:99px; background:rgba(255,255,255,.12); margin:6px 0 2px;}
+.gauge-fill{height:100%; border-radius:99px; background:linear-gradient(90deg,#7cd6ff,#b7f34d 60%,#ffd75e); width:0%; transition:width .12s linear;}
+.gauge-marker{position:absolute; top:50%; left:0%; width:16px; height:16px; margin:-8px 0 0 -8px; border-radius:50%; background:#fff; border:3px solid #123623; box-shadow:0 0 0 2px rgba(255,255,255,.75), 0 0 10px rgba(255,255,255,.55); transition:left .12s linear;}
+.scale-row{display:flex; justify-content:space-between; align-items:baseline; font-size:10.5px; color:var(--ink-dim); font-weight:700;}
+.scale-row .mid{color:var(--lime); font-size:11.5px;}
+.note{font-size:11.5px; color:#e6f1e4; margin-top:4px; line-height:1.32; min-height:1.32em; word-break:keep-all;}
+
+/* octet rows */
+.octet-row{display:flex; align-items:center; gap:7px; padding:2px 6px; border-radius:9px; background:rgba(255,255,255,.045); border:1px solid transparent; margin-bottom:3px;}
+.octet-row:last-child{margin-bottom:0;}
+.octet-row.done{background:rgba(183,243,77,.10); border-color:rgba(183,243,77,.28);}
+.octet-row.working{background:rgba(255,215,94,.10); border-color:rgba(255,215,94,.30);}
+.atom-chip{flex:0 0 auto; min-width:34px; height:24px; padding:0 6px; border-radius:8px; display:inline-flex; align-items:center; justify-content:center; font-size:13px; font-weight:900; color:#0e2418; background:var(--c,#b7f34d);}
+.octet-main{display:flex; flex-direction:column; min-width:0; flex:1 1 auto; line-height:1.2;}
+.octet-cfg{font-size:12.5px; font-weight:800; color:#fff; white-space:nowrap;}
+.octet-cfg .arr{color:var(--ink-dim); margin:0 2px; font-weight:700;}
+.octet-lbl{font-size:10.5px; color:var(--ink-dim); font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.octet-badge{flex:0 0 auto; font-size:10.5px; font-weight:800; padding:2px 7px; border-radius:99px; white-space:nowrap; border:1px solid;}
+.octet-badge.ok{color:#13351f; background:var(--lime); border-color:var(--lime);}
+.octet-badge.wait{color:var(--ink-dim); background:rgba(255,255,255,.07); border-color:rgba(255,255,255,.2);}
+.octet-badge.mid{color:#3a2a00; background:var(--yellow); border-color:var(--yellow);}
+
+/* summary kv */
+.kv{display:flex; align-items:baseline; justify-content:space-between; gap:8px; font-size:12px; padding:1.5px 0; border-bottom:1px dashed rgba(255,255,255,.10);}
+.kv:last-of-type{border-bottom:0;}
+.kv span{color:var(--ink-dim); font-weight:700; white-space:nowrap;}
+.kv b{color:#fff; font-weight:800; text-align:right; word-break:keep-all;}
+.kv b.lime{color:var(--lime);}
+
+/* carrier rows (mode 2) */
+.carrier{display:flex; align-items:center; gap:7px; padding:4px 8px; border-radius:9px; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.10); margin-bottom:4px; font-size:12px; line-height:1.22;}
+.carrier:last-child{margin-bottom:0;}
+.carrier.on{background:rgba(183,243,77,.10); border-color:rgba(183,243,77,.30);}
+.carrier .dot{flex:0 0 auto; width:22px; height:22px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-size:10.5px; font-weight:900; color:#0e2418; background:var(--c);}
+.carrier .ctxt{min-width:0; flex:1 1 auto;}
+.carrier .cname{font-weight:800; color:#f4faf0; display:block;}
+.carrier .cstat{font-size:11px; color:var(--ink-dim); font-weight:700; display:block;}
+.carrier .cbadge{flex:0 0 auto; font-size:10.5px; font-weight:800; padding:2px 7px; border-radius:99px; white-space:nowrap;}
+.carrier .cbadge.yes{background:var(--lime); color:#13351f;}
+.carrier .cbadge.no{background:rgba(255,159,107,.20); color:var(--orange); border:1px solid rgba(255,159,107,.55);}
+.carrier .cbadge.neu{background:rgba(255,215,94,.16); color:var(--yellow); border:1px solid rgba(255,215,94,.5);}
+
+/* conductivity table */
+.cond-table{width:100%; border-collapse:separate; border-spacing:3px; font-size:12px; text-align:center;}
+.cond-table th{font-weight:800; color:var(--ink-dim); font-size:11px; padding:1px 2px; white-space:nowrap;}
+.cond-table tbody th{text-align:left; color:#eaf4ff;}
+.cond-table td{padding:2px 2px; border-radius:8px; background:rgba(255,255,255,.05); font-weight:900; font-size:13px; color:rgba(240,247,234,.55); border:1px solid transparent;}
+.cond-table td.yes{color:var(--lime);}
+.cond-table td.no{color:rgba(255,159,107,.78);}
+.cond-table td.cur{background:rgba(183,243,77,.18); border-color:rgba(183,243,77,.62); color:#fff; box-shadow:0 0 0 2px rgba(183,243,77,.12);}
+.cond-legend{display:flex; justify-content:flex-end; gap:8px; font-size:10.5px; color:var(--ink-dim); margin-top:2px; font-weight:700;}
+
+/* ---------- board ---------- */
+.board{flex:0 0 auto; background:rgba(6,24,17,.42); border:1.5px solid var(--line); border-radius:16px; padding:6px 12px 7px; word-break:keep-all;}
+.board-head{display:flex; flex-wrap:wrap; align-items:center; gap:5px 10px; margin-bottom:4px;}
+.board-label{font-size:12px; font-weight:800; color:var(--lime); letter-spacing:.02em;}
+.board-tag{font-size:12px; font-weight:800; color:#13351f; background:var(--lime); padding:2px 10px; border-radius:99px;}
+#conceptList{margin:0; padding-left:20px; display:flex; flex-direction:column; gap:2px;}
+#conceptList li{font-size:clamp(12px,1.02vw,14.2px); line-height:1.36; color:#edf5e9;}
+#conceptList li::marker{color:var(--lime);}
+.mis-row{display:flex; flex-wrap:wrap; align-items:center; gap:3px 8px; margin-top:4px; padding-top:4px; border-top:1px dashed rgba(255,255,255,.16); font-size:clamp(11.5px,0.94vw,13.2px); line-height:1.36;}
+.ox{flex:0 0 auto; width:24px; height:24px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-weight:900; font-size:15px; border:2px solid;}
+.ox.o{color:#13351f; background:var(--lime); border-color:var(--lime);}
+.ox.x{color:#3a1206; background:#ff8a5c; border-color:#ff8a5c;}
+.mis-q{font-weight:800; color:#fff;}
+.mis-ex{color:var(--ink-dim);}
+
+/* ---------- responsive ---------- */
+@media (max-width:980px){
+  .main{grid-template-columns:minmax(0,1fr); min-height:0;}
+  .stage-wrap{height:clamp(300px,46vh,420px);}
+  .panel{overflow:visible; display:grid; grid-template-columns:minmax(0,1fr); gap:8px;}
+}
+@media (max-width:980px) and (min-width:640px){
+  .panel{grid-template-columns:minmax(0,1fr) minmax(0,1fr);}
+}
+@media (pointer:coarse){
+  .btn{min-height:44px;} .speed{min-height:44px; min-width:50px;}
+  .mode-btn{min-height:44px;} .opt-btn{min-height:44px;}
+  .tick{height:44px; font-size:11.5px;}
+  input[type=range]#timeSlider{height:44px;}
+  #timeSlider::-webkit-slider-thumb{width:26px; height:26px; margin-top:-10px;}
+}
+@media (max-width:600px){
+  #app{padding:8px 10px calc(14px + env(safe-area-inset-bottom)); gap:7px;}
+  .controls{gap:6px;}
+  .time-box{flex-basis:100%; order:5; padding:4px 10px 5px;}
+  #playBtn{flex:1 1 auto; min-width:88px; padding:0 8px; font-size:14px;}
+  .speed{min-width:42px; padding:0 4px; font-size:13px;}
+  #resetBtn{padding:0 10px; font-size:13.5px;}
+  #stageInfo{flex:1 1 auto; text-align:right; white-space:normal; font-size:12.5px;}
+  .filter-row{gap:6px;}
+  .seg{width:100%;}
+  .mode-seg .mode-btn{flex:1 1 0; padding:0 6px; font-size:12.5px;}
+  .opt-seg{display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:4px;}
+  .opt-seg .opt-btn{width:100%; padding:0 4px; font-size:12px; flex-direction:column; gap:0; line-height:1.12;}
+  #bondOpts.opt-seg{grid-template-columns:repeat(3, minmax(0,1fr));}
+  #condOpts.opt-seg{grid-template-columns:1fr 1fr;}
+  #stateOpts.opt-seg{grid-template-columns:repeat(3, minmax(0,1fr));}
+  .cond-badge,.stage-badge{font-size:11px; padding:3px 8px;}
+  .tick{font-size:10px; padding:0 1px;}
+  .card{padding:9px 10px;}
+  .board{padding:9px 11px 10px;}
+  .big-value{font-size:21px;}
+  .back-link{font-size:11px;}
+}
+
+/* ---------- 공통 추가 컴포넌트 (1단원) ---------- */
+.rng{-webkit-appearance:none; appearance:none; width:100%; height:22px; background:transparent; margin:0; cursor:pointer; --pct:0%;}
+.rng::-webkit-slider-runnable-track{height:6px; border-radius:99px; background:linear-gradient(90deg, var(--lime) 0 var(--pct), rgba(255,255,255,.20) var(--pct) 100%);}
+.rng::-webkit-slider-thumb{-webkit-appearance:none; width:18px; height:18px; margin-top:-6px; border-radius:50%; background:var(--lime); border:3px solid #123623; box-shadow:0 0 0 2px rgba(183,243,77,.55), 0 2px 6px rgba(0,0,0,.4);}
+.rng::-moz-range-track{height:6px; border-radius:99px; background:rgba(255,255,255,.20);}
+.rng::-moz-range-progress{height:6px; border-radius:99px; background:var(--lime);}
+.rng::-moz-range-thumb{width:13px; height:13px; border-radius:50%; background:var(--lime); border:3px solid #123623;}
+.rng-row{display:flex; align-items:center; gap:7px; min-width:0;}
+.rng-row label{font-size:11px; color:var(--ink-dim); font-weight:700; white-space:nowrap; min-width:58px;}
+.rng-row .rval{font-size:12px; font-weight:800; color:#fff; white-space:nowrap; min-width:62px; text-align:right; font-variant-numeric:tabular-nums;}
+.mbar{display:flex; align-items:center; gap:6px; font-size:11px; line-height:1.2; margin:3px 0;}
+.mbar .mlbl{flex:0 0 80px; color:var(--ink-dim); font-weight:700; font-size:10.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.mbar .mtrack{flex:1 1 auto; height:8px; border-radius:99px; background:rgba(255,255,255,.10); overflow:hidden; min-width:0;}
+.mbar .mtrack i{display:block; height:100%; border-radius:99px; background:var(--c, var(--lime)); width:0%; transition:width .16s linear;}
+.mbar .mval{flex:0 0 auto; font-weight:800; color:#fff; white-space:nowrap; font-variant-numeric:tabular-nums; min-width:52px; text-align:right;}
+.stat{display:flex; align-items:baseline; justify-content:space-between; gap:6px; font-size:11.5px; font-weight:700; color:var(--ink-dim); padding:1.5px 0;}
+.stat b{color:#fff; font-weight:800; font-size:12.5px; text-align:right; font-variant-numeric:tabular-nums; word-break:keep-all;}
+.stat b.lime{color:var(--lime);} .stat b.yellow{color:var(--yellow);} .stat b.orange{color:var(--orange);} .stat b.sky{color:var(--sky);}
+.qgrid{display:grid; grid-template-columns:1fr 1fr; gap:3px 5px;}
+.qgrid span{font-size:10.5px; font-weight:800; color:var(--ink-dim); padding:2px 6px; border-radius:7px; background:rgba(255,255,255,.05); border:1px solid transparent; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.qgrid span.on{color:#13351f; background:var(--lime); border-color:var(--lime);}
+.opt-seg.c2{grid-template-columns:repeat(2, minmax(0,1fr));}
+.opt-seg.c4{grid-template-columns:repeat(2, minmax(0,1fr));}
+@media (pointer:coarse){
+  .rng{height:44px;}
+  .rng::-webkit-slider-thumb{width:24px; height:24px; margin-top:-9px;}
+}
+.page-note{font-size:11px; color:#dfeee0; font-weight:700; line-height:1.3; word-break:keep-all;}
+
+  .carrier .dot{width:30px; height:24px; border-radius:10px; font-size:9.5px;}
+  @media (max-width:600px){
+    #stdOpts.opt-seg{grid-template-columns:repeat(2, minmax(0,1fr));}
+    #accOpts.opt-seg{grid-template-columns:repeat(2, minmax(0,1fr));}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <div class="title-row">
+      <div class="crumb-row">
+        <a class="back-link" href="index.html">← 목록으로</a>
+        <span class="kicker">움직이는 그림 · 통합과학1 · 1단원 과학의 기초</span>
+      </div>
+      <h1>측정과 측정 표준 — 표준과 정확도·정밀도</h1>
+    </div>
+    <div class="controls">
+      <button id="playBtn" class="btn" type="button" aria-label="재생 또는 멈춤">⏸ 멈춤</button>
+      <div class="speed-group" role="group" aria-label="배속">
+        <button class="speed" type="button" data-speed="0.5" aria-pressed="false">0.5×</button>
+        <button class="speed active" type="button" data-speed="1" aria-pressed="true">1×</button>
+        <button class="speed" type="button" data-speed="2" aria-pressed="false">2×</button>
+      </div>
+      <div class="time-box">
+        <div class="time-head">
+          <label id="sliderLabel" for="timeSlider">진행</label>
+          <span id="stageInfo">…</span>
+        </div>
+        <input type="range" id="timeSlider" min="0" max="1000" step="1" value="0" aria-label="진행 슬라이더">
+        <div id="stageTicks" class="stage-ticks"></div>
+      </div>
+      <button id="resetBtn" class="btn" type="button">↺ 처음부터</button>
+    </div>
+    <div class="filter-row">
+      <div class="seg mode-seg" role="group" aria-label="실험 모드">
+        <button class="mode-btn active" type="button" data-mode="standard" aria-pressed="true">① 측정 표준의 필요성</button>
+        <button class="mode-btn" type="button" data-mode="accuracy" aria-pressed="false">② 정확도와 정밀도 과녁 실험</button>
+      </div>
+      <div class="seg opt-seg" id="stdOpts" role="group" aria-label="측정 기준 선택">
+        <button class="opt-btn active" type="button" data-std="body" aria-pressed="true">표준 없음 <span class="sub">몸 기준 · 뼘</span></button>
+        <button class="opt-btn" type="button" data-std="std" aria-pressed="false">표준 있음 <span class="sub">SI · 1 m</span></button>
+      </div>
+      <div class="seg opt-seg" id="accOpts" role="group" aria-label="측정 조건 선택" hidden>
+        <button class="opt-btn active" type="button" data-cond="ok" aria-pressed="true">정확·정밀</button>
+        <button class="opt-btn" type="button" data-cond="bias" aria-pressed="false">부정확·정밀 <span class="sub">영점 오차</span></button>
+        <button class="opt-btn" type="button" data-cond="spread" aria-pressed="false">정확·부정밀</button>
+        <button class="opt-btn" type="button" data-cond="both" aria-pressed="false">부정확·부정밀</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main">
+    <section class="stage-wrap" id="stageWrap" aria-label="측정과 측정 표준 — 표준과 정확도·정밀도 시뮬레이션">
+      <canvas id="stage"></canvas>
+      <div class="stage-overlay"><span class="cond-badge" id="condBadge">측정 표준 · 표준 없음 (몸 기준)</span>
+        <span class="stage-badge" id="stageBadge">뼘으로 재기</span></div>
+    </section>
+
+    <aside class="panel" aria-label="실시간 관찰 지표">
+      <div class="card state-card">
+        <div class="card-title" id="stateTitle">측정 결과</div>
+        <div class="big-row">
+          <div class="big-value" id="stateValue">6.8 · 8.3 · 6.0 뼘</div>
+          <span class="big-sub" id="stateSub">일치도 67%</span>
+        </div>
+        <div class="gauge"><div class="gauge-fill" id="progFill"></div><div class="gauge-marker" id="progMarker"></div></div>
+        <div class="scale-row"><span id="scaleL">0%</span><span class="mid" id="scaleMid">일치도 67%</span><span id="scaleR">100%</span></div>
+        <div class="note" id="stateNote"></div>
+      </div>
+      <div class="card mid-card">
+        <div class="card-title" id="midTitle">사람별 측정값</div>
+        <div id="midBody"></div>
+      </div>
+      <div class="card sum-card">
+        <div class="card-title" id="sumTitle">표준이란</div>
+        <div id="sumBody"></div>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="board" aria-live="polite">
+    <div class="board-head">
+      <span class="board-label">오늘의 판서</span>
+      <span class="board-tag" id="summaryTag">…</span>
+    </div>
+    <ul id="conceptList"></ul>
+    <div class="mis-row" id="misconception"></div>
+  </footer>
+</div>
+
+<script>
+(function(){
+'use strict';
+
+const $ = s => document.querySelector(s);
+const clamp = (v,a,b) => Math.min(b, Math.max(a, v));
+const lerp = (a,b,t) => a + (b-a)*t;
+const smooth = (a,b,x) => { const t = clamp((x-a)/(b-a),0,1); return t*t*(3-2*t); };
+function mulberry32(a){ return function(){ a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a>>>15, 1|a); t = t + Math.imul(t ^ t>>>7, 61|t) ^ t; return ((t ^ t>>>14) >>> 0) / 4294967296; }; }
+const SUP = {'-':'⁻','+':'','0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹'};
+function sup(n){ return String(n).split('').map(c => SUP[c] === undefined ? c : SUP[c]).join(''); }
+function sci(x, digits){
+  if (!isFinite(x) || x === 0) return { m:'0', e:0 };
+  const e = Math.floor(Math.log10(Math.abs(x)));
+  let m = x / Math.pow(10, e);
+  if (Math.abs(m) >= 9.995) { m /= 10; }
+  return { m: (m < 0 ? '' : '') + m.toFixed(digits == null ? 2 : digits), e: Math.abs(m) >= 9.995 ? e + 1 : e };
+}
+function sciText(x, digits){ const s = sci(x, digits); return s.m + '×10' + sup(s.e); }
+function sciHTML(x, digits){ const s = sci(x, digits); return s.m + ' × 10<sup>' + s.e + '</sup>'; }
+function roundRect(x, y, w, h, r){
+  r = Math.min(r, w/2, h/2);
+  ctx.beginPath();
+  ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+function drawArrow(x1, y1, x2, y2, color, lw){
+  const ang = Math.atan2(y2 - y1, x2 - x1);
+  ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = lw; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+  const hl = 6 + lw * 2;
+  ctx.beginPath(); ctx.moveTo(x2, y2);
+  ctx.lineTo(x2 - Math.cos(ang - 0.45) * hl, y2 - Math.sin(ang - 0.45) * hl);
+  ctx.lineTo(x2 - Math.cos(ang + 0.45) * hl, y2 - Math.sin(ang + 0.45) * hl);
+  ctx.closePath(); ctx.fill();
+}
+function pill(text, x, y, opt){
+  opt = opt || {};
+  const size = opt.size || (mobileLayout ? 10.5 : 13);
+  ctx.font = '800 ' + size + 'px ' + FONT;
+  const tw = ctx.measureText(text).width;
+  const padX = 9, h = size + 10;
+  const w = tw + padX * 2;
+  let x0;
+  if (opt.anchor === 'right') x0 = x - w;
+  else if (opt.anchor === 'center') x0 = x - w / 2;
+  else x0 = x;
+  x0 = clamp(x0, 4, Math.max(4, W - w - 4));
+  const y0 = clamp(y - h / 2, 2, Math.max(2, H - h - 2));
+  roundRect(x0, y0, w, h, 8);
+  ctx.fillStyle = opt.bg || 'rgba(7,26,19,0.80)'; ctx.fill();
+  if (opt.border){ ctx.strokeStyle = opt.border; ctx.lineWidth = 1.3; ctx.stroke(); }
+  ctx.fillStyle = opt.color || '#eef6ea';
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, x0 + padX, y0 + h / 2 + 1);
+  return { x:x0, y:y0, w:w, h:h };
+}
+function canvasLabel(text, x, y, color, fs){
+  ctx.font = '800 ' + fs + 'px ' + FONT;
+  const tw = ctx.measureText(text).width;
+  const padX = 6, h = fs + 7;
+  roundRect(x - tw/2 - padX, y - h/2, tw + padX * 2, h, 6);
+  ctx.fillStyle = 'rgba(7,26,19,.74)'; ctx.fill();
+  ctx.fillStyle = color; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, x, y + 1);
+}
+function drawBg(tm){
+  const g = ctx.createRadialGradient(W*0.5, H*0.46, 10, W*0.5, H*0.5, Math.max(W,H)*0.78);
+  g.addColorStop(0, '#1e523b'); g.addColorStop(0.6, '#173f2e'); g.addColorStop(1, '#113122');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = 'rgba(255,255,255,.05)';
+  for (let i=0;i<70;i++){
+    const x = (i * 97.13) % 1 * W, y = (i * 53.77) % 1 * H;
+    ctx.beginPath(); ctx.arc(x, y, 0.8 + (i%3)*0.45, 0, 6.283); ctx.fill();
+  }
+}
+const DEG = Math.PI / 180;
+
+
+/* ===================== data ===================== */
+const PEOPLE = [
+  { name:'나',   span:22, color:'#7cd6ff' },
+  { name:'친구', span:18, color:'#ffd75e' },
+  { name:'상인', span:25, color:'#ff86b0' }
+];
+const STD_BOARDS = {
+  body: { tag:'측정 표준 · 몸 기준 (표준 없음)', concept:[
+    '옛날에는 뼘·자·걸음처럼 사람의 몸을 기준으로 길이를 쟀다.',
+    '사람마다 뼘의 길이가 달라 같은 물건도 측정한 값이 서로 다르게 나온다.',
+    '기준이 없으면 거래할 때 분쟁이 생기고, 측정값을 서로 비교할 수 없다.'
+  ], mis:{ ox:false, text:'"같은 물체는 누가 재도 항상 같은 값이 나온다"', explain:'기준이 사람마다 다르면 같은 물체라도 측정값이 달라진다.' } },
+  std: { tag:'측정 표준 · SI 표준 (1 m)', concept:[
+    '모든 사람이 같은 기준(표준)으로 재야 측정값을 비교하고 거래할 수 있다.',
+    '현대에는 1 m를 빛이 진공에서 1/299,792,458초 동안 간 거리로 정의한다. (과거: 미터 원기)',
+    '표준을 쓰면 누가 어디서 재도 같은 1.50 m라는 같은 값이 나온다.'
+  ], mis:{ ox:true, text:'"1 m는 빛이 진공에서 1/299,792,458초 동안 진행한 거리로 정의한다"', explain:'빛의 속력 299,792,458 m/s를 기준으로 한 SI 미터의 정의다.' } }
+};
+
+const ACC_ORDER = ['ok','bias','spread','both'];
+const ACC = {
+  ok:     { name:'정확 · 정밀', short:'정확·정밀', dx:0, dy:0, sd:0.6, seed:4,
+            note:'평균이 과녁 중심에 가깝고(정확) 흩어짐도 작아요(정밀).' },
+  bias:   { name:'부정확 · 정밀 (영점 오차)', short:'부정확·정밀', dx:2.8, dy:-1.4, sd:0.6, seed:3,
+            note:'흩어짐은 작지만 모두 한쪽으로 치우쳐 평균이 중심을 벗어나요(영점 오차).' },
+  spread: { name:'정확 · 부정밀', short:'정확·부정밀', dx:0, dy:0, sd:2.3, seed:3,
+            note:'평균은 중심에 가깝지만 값들이 넓게 흩어져 있어요.' },
+  both:   { name:'부정확 · 부정밀', short:'비정확·비정밀', dx:2.8, dy:-1.4, sd:2.3, seed:3,
+            note:'한쪽으로 치우친 데다 흩어짐도 커서 정확도와 정밀도가 모두 낮아요.' }
+};
+const ACC_BOARDS = {
+  ok: { tag:'정확도와 정밀도 · 정확 + 정밀', concept:[
+    '정확도는 측정값의 평균이 참값(과녁 중심)에 얼마나 가까운지를 뜻한다.',
+    '정밀도는 측정값들이 서로 얼마나 가깝게 모여 있는지(흩어짐이 작은지)를 뜻한다.',
+    '정확·정밀: 평균이 중심에 가깝고 흩어짐도 작아 오차가 가장 작다.'
+  ], mis:{ ox:false, text:'"정밀도가 높으면 정확도도 항상 높다"', explain:'영점 오차가 있으면 정밀해도(흩어짐이 작아도) 평균이 한쪽으로 치우쳐 정확도는 낮다.' } },
+  bias: { tag:'정확도와 정밀도 · 부정확 + 정밀 (영점 오차)', concept:[
+    '영점 오차(계통 오차)가 있으면 측정값이 한쪽으로 치우쳐 평균이 과녁 중심을 벗어난다.',
+    '한 자리에 모여 있어 정밀하지만, 평균이 참값과 달라 부정확하다.',
+    '영점 오차는 기구를 0점에 맞추거나 보정(교정)하면 줄일 수 있다.'
+  ], mis:{ ox:true, text:'"영점 오차가 있는 측정은 정밀해도 정확하지 않다"', explain:'값들이 모여 있어 정밀하지만 모두 치우쳐 평균이 참값과 다르므로 정확하지 않다.' } },
+  spread: { tag:'정확도와 정밀도 · 정확 + 부정밀', concept:[
+    '측정값의 평균은 과녁 중심에 가깝지만, 값들이 넓게 흩어져 있어 부정밀하다.',
+    '흩어짐이 크면 한 번의 측정값은 믿기 어렵고, 여러 번 측정해 평균을 내는 것이 좋다.',
+    '정밀도는 반복 측정으로 얻은 값들의 표준편차로 판단한다.'
+  ], mis:{ ox:false, text:'"평균이 중심과 가까우면 정밀도도 높다"', explain:'평균이 가까워도 값들의 흩어짐이 크면 정밀도는 낮다.' } },
+  both: { tag:'정확도와 정밀도 · 부정확 + 부정밀', concept:[
+    '평균이 한쪽으로 치우쳐 있고 값들의 흩어짐도 커서 정확도와 정밀도가 모두 낮다.',
+    '측정값의 치우침(계통 오차)과 흩어짐(우연 오차)을 모두 줄여야 신뢰할 수 있다.',
+    '기구를 보정하고 반복 측정해 평균을 내면 오차를 줄일 수 있다.'
+  ], mis:{ ox:true, text:'"정확도와 정밀도는 서로 다른 개념이라 둘 다 낮을 수도 있다"', explain:'치우침과 흩어짐은 별개의 오차 원인이라 둘 다 나쁠 수 있다.' } }
+};
+
+const LEN_MIN = 0.5, LEN_MAX = 3.0;
+const STD_TICKS = [ { t:200, label:'1 m' }, { t:400, label:'1.5 m' }, { t:600, label:'2 m' }, { t:800, label:'2.5 m' } ];
+const ACC_TICKS = [ { t:60, label:'1발' }, { t:360, label:'4발' }, { t:660, label:'7발' }, { t:960, label:'10발' } ];
+
+/* deterministic 10 shots per condition (Box-Muller, mulberry32 seed) */
+const SHOTS = {};
+ACC_ORDER.forEach(k => {
+  const c = ACC[k], rnd = mulberry32(c.seed), arr = [];
+  for (let i=0;i<10;i++){
+    const u1 = Math.max(1e-6, rnd()), u2 = rnd();
+    const g1 = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+    const g2 = Math.sqrt(-2 * Math.log(u1)) * Math.sin(2 * Math.PI * u2);
+    arr.push([ c.dx + g1 * c.sd, c.dy + g2 * c.sd ]);
+  }
+  SHOTS[k] = arr;
+});
+
+/* ===================== state ===================== */
+const state = { mode:'standard', std:'body', cond:'ok', t:400, tStd:400, tAcc:0, playing:true, speed:1 };
+const RATE = 105;
+
+
+const canvas = $('#stage');
+const ctx = canvas.getContext('2d');
+const stageWrap = $('#stageWrap');
+const playBtn = $('#playBtn');
+const speedBtns = Array.from(document.querySelectorAll('.speed'));
+const timeSlider = $('#timeSlider');
+const sliderLabel = $('#sliderLabel');
+const stageInfo = $('#stageInfo');
+const stageTicks = $('#stageTicks');
+const resetBtn = $('#resetBtn');
+const modeBtns = Array.from(document.querySelectorAll('.mode-btn'));
+const condBadge = $('#condBadge');
+const stageBadge = $('#stageBadge');
+const summaryTag = $('#summaryTag');
+const conceptList = $('#conceptList');
+const misconception = $('#misconception');
+const FONT = '"Jua","Pretendard","Noto Sans CJK KR","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif';
+const C = { lime:'#b7f34d', yellow:'#ffd75e', sky:'#7cd6ff', orange:'#ff9f6b', pink:'#ff86b0', violet:'#c8a2ff', ink:'#f0f7ea' };
+let W = 0, H = 0, DPR = 1, mobileLayout = false;
+
+function resize(){
+  const r = stageWrap.getBoundingClientRect();
+  const w = Math.floor(r.width), h = Math.floor(r.height);
+  if (w < 10 || h < 10) return;
+  W = w; H = h;
+  DPR = Math.min(window.devicePixelRatio || 1, 2.5);
+  canvas.width = Math.floor(W * DPR);
+  canvas.height = Math.floor(H * DPR);
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+}
+
+function renderBoard(b){
+  summaryTag.textContent = b.tag;
+  conceptList.innerHTML = b.concept.map(c => '<li>' + c + '</li>').join('');
+  const m = b.mis;
+  misconception.innerHTML = '<span class="ox ' + (m.ox ? 'o' : 'x') + '">' + (m.ox ? 'O' : 'X') + '</span>' +
+    '<span class="mis-q">' + m.text + '</span><span class="mis-ex">— ' + m.explain + '</span>';
+}
+
+function syncSpeedButtons(){
+  speedBtns.forEach(b => {
+    const on = +b.dataset.speed === state.speed;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+}
+function syncPlayButton(){
+  playBtn.textContent = state.playing ? '⏸ 멈춤' : '▶ 재생';
+  playBtn.classList.toggle('playing', state.playing);
+}
+function syncModeButtons(){
+  modeBtns.forEach(b => {
+    const on = b.dataset.mode === state.mode;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+}
+
+
+const stateTitle = $('#stateTitle'), stateValue = $('#stateValue'), stateSub = $('#stateSub');
+const progFill = $('#progFill'), progMarker = $('#progMarker');
+const scaleL = $('#scaleL'), scaleMid = $('#scaleMid'), scaleR = $('#scaleR'), stateNote = $('#stateNote');
+const midTitle = $('#midTitle'), midBody = $('#midBody');
+const sumTitle = $('#sumTitle'), sumBody = $('#sumBody');
+const stdBtns = Array.from(document.querySelectorAll('#stdOpts .opt-btn'));
+const accBtns = Array.from(document.querySelectorAll('#accOpts .opt-btn'));
+const stdOpts = $('#stdOpts'), accOpts = $('#accOpts');
+
+/* ===================== helpers ===================== */
+function curLen(){ return lerp(LEN_MIN, LEN_MAX, state.t / 1000); }
+function shotsShown(){ return clamp(Math.ceil(state.t / 100), 0, 10); }
+function condStats(){
+  const n = shotsShown();
+  const arr = SHOTS[state.cond].slice(0, n);
+  if (!n) return { n:0, mx:0, my:0, bias:0, sd:0 };
+  let sx = 0, sy = 0;
+  arr.forEach(p => { sx += p[0]; sy += p[1]; });
+  const mx = sx / n, my = sy / n;
+  let v = 0;
+  arr.forEach(p => { v += (p[0]-mx)*(p[0]-mx) + (p[1]-my)*(p[1]-my); });
+  return { n, mx, my, bias: Math.sqrt(mx*mx + my*my), sd: Math.sqrt(v / n) };
+}
+
+/* ===================== ticks ===================== */
+function buildTicks(){
+  if (state.mode === 'standard'){
+    stageTicks.innerHTML = STD_TICKS.map(s => '<button class="tick" type="button" data-t="' + s.t + '" style="flex:1 1 0">' + s.label + '</button>').join('');
+  } else {
+    stageTicks.innerHTML = ACC_TICKS.map(s => '<button class="tick" type="button" data-t="' + s.t + '" style="flex:1 1 0">' + s.label + '</button>').join('');
+  }
+}
+
+/* ===================== static UI ===================== */
+let lastKey = '';
+function updateStatic(key){
+  if (state.mode === 'standard'){
+    stdOpts.hidden = false; accOpts.hidden = true;
+    stateTitle.textContent = '측정 결과';
+    midTitle.textContent = '사람별 측정값';
+    sumTitle.textContent = '표준이란';
+    sliderLabel.textContent = '물체(천)의 길이 (0.5 ~ 3 m)';
+    timeSlider.setAttribute('aria-label', '물체 길이 슬라이더');
+  } else {
+    stdOpts.hidden = true; accOpts.hidden = false;
+    stateTitle.textContent = '측정 판정';
+    midTitle.textContent = '평균과 흩어짐';
+    sumTitle.textContent = '정확도 vs 정밀도';
+    sliderLabel.textContent = '측정(발사) 진행';
+    timeSlider.setAttribute('aria-label', '측정 진행 슬라이더');
+  }
+}
+
+let lastInfo = '', lastVal = '', lastSub = '', lastNote = '', lastBadge = '', lastMid = '', lastSum = '';
+
+function tickUI(force){
+  const key = state.mode + '|' + state.std + '|' + state.cond;
+  if (force || key !== lastKey){
+    lastKey = key; updateStatic(key);
+    lastInfo = ''; lastVal = ''; lastSub = ''; lastNote = ''; lastBadge = ''; lastMid = ''; lastSum = '';
+  }
+  syncPlayButton();
+  syncSpeedButtons();
+  timeSlider.style.setProperty('--pct', (state.t / 10).toFixed(1) + '%');
+  timeSlider.value = Math.round(state.t);
+
+  if (state.mode === 'standard'){
+    const L = curLen(), Lcm = L * 100;
+    const reads = PEOPLE.map(p => Lcm / p.span);
+    const mx = Math.max(...reads), mn = Math.min(...reads), mean = reads.reduce((s,v)=>s+v,0)/3;
+    const agreeBody = clamp(100 * (1 - (mx - mn) / mean), 0, 100);
+    const isStd = state.std === 'std';
+    const agree = isStd ? 100 : agreeBody;
+    progFill.style.width = agree + '%';
+    progMarker.style.left = agree + '%';
+    if (scaleMid.textContent !== '일치도 ' + Math.round(agree) + '%') scaleMid.textContent = '일치도 ' + Math.round(agree) + '%';
+    scaleL.textContent = '0%'; scaleR.textContent = '100%';
+    const vTxt = isStd ? L.toFixed(2) + ' m' : reads.map(v => v.toFixed(1)).join(' · ') + ' 뼘';
+    const sTxt = isStd ? '3명 모두 같은 값 ✓' : '사람마다 다른 값 ✗';
+    if (vTxt !== lastVal){ lastVal = vTxt; stateValue.textContent = vTxt; }
+    if (sTxt !== lastSub){ lastSub = sTxt; stateSub.textContent = sTxt; stateSub.style.color = isStd ? C.lime : C.orange; }
+    const note = isStd ? '같은 미터 자(표준)로 재면 누가 재도 같은 값이 나와요.' : '사람마다 뼘 길이가 달라(22·18·25 cm) 같은 천도 값이 달라져요!';
+    if (note !== lastNote){ lastNote = note; stateNote.textContent = note; }
+    const info = (isStd ? 'SI 표준 ' : '몸 기준 ') + L.toFixed(2) + ' m · 일치도 ' + Math.round(agree) + '%';
+    if (info !== lastInfo){ lastInfo = info; stageInfo.textContent = info; }
+    const badge = isStd ? '미터 자로 재기' : '뼘으로 재기';
+    if (badge !== lastBadge){ lastBadge = badge; stageBadge.textContent = badge; stageBadge.className = 'stage-badge' + (isStd ? '' : ' warn'); }
+    condBadge.textContent = isStd ? '측정 표준 · 표준 있음 (SI 1 m)' : '측정 표준 · 표준 없음 (몸 기준 뼘)';
+
+    let mid = '';
+    PEOPLE.forEach((p, i) => {
+      const r = reads[i];
+      mid += '<div class="carrier ' + (isStd ? 'on' : '') + '"><span class="dot" style="--c:' + p.color + '">' + p.name + '</span>' +
+        '<span class="ctxt"><span class="cname">' + p.name + ' · 뼘 ' + p.span + ' cm</span><span class="cstat">' +
+        (isStd ? L.toFixed(2) + ' m (미터 자로 측정)' : (Lcm).toFixed(0) + ' cm ÷ ' + p.span + ' cm = ' + r.toFixed(2) + '뼘') + '</span></span>' +
+        '<span class="cbadge ' + (isStd ? 'yes' : 'no') + '">' + (isStd ? '✓ 일치' : r.toFixed(1) + '뼘') + '</span></div>';
+    });
+    if (mid !== lastMid){ lastMid = mid; midBody.innerHTML = mid; }
+
+    const sumHtml = isStd
+      ? '<div class="kv"><span>옛날 기준</span><b>뼘·자·걸음 (사람마다 다름)</b></div>' +
+        '<div class="kv"><span>현대 기준</span><b class="lime">SI 1 m (빛의 속력)</b></div>' +
+        '<div class="kv"><span>결과</span><b>누가 재도 ' + L.toFixed(2) + ' m로 일치</b></div>'
+      : '<div class="kv"><span>옛날 기준</span><b>뼘·자·걸음 (사람마다 다름)</b></div>' +
+        '<div class="kv"><span>현대 기준</span><b class="lime">SI 1 m (빛의 속력)</b></div>' +
+        '<div class="kv"><span>결과</span><b class="orange">값이 ' + mn.toFixed(1) + '~' + mx.toFixed(1) + '뼘으로 불일치</b></div>';
+    if (sumHtml !== lastSum){ lastSum = sumHtml; sumBody.innerHTML = sumHtml; }
+
+    const nearest = STD_TICKS.reduce((b, s) => Math.abs(s.t - state.t) < Math.abs(b.t - state.t) ? s : b, STD_TICKS[0]);
+    stageTicks.querySelectorAll('.tick').forEach(b => b.classList.toggle('active', +b.dataset.t === nearest.t));
+    renderBoard(STD_BOARDS[state.std]);
+  } else {
+    const c = ACC[state.cond];
+    const st = condStats();
+    const biasPct = clamp(st.bias / 5, 0, 1) * 100;
+    progFill.style.width = biasPct + '%';
+    progMarker.style.left = biasPct + '%';
+    if (st.n){
+      const vTxt = c.short;
+      if (vTxt !== lastVal){ lastVal = vTxt; stateValue.textContent = vTxt; }
+      const sTxt = st.n + '발 측정 · 평균 편향 ' + st.bias.toFixed(1) + ' cm';
+      if (sTxt !== lastSub){ lastSub = sTxt; stateSub.textContent = sTxt; stateSub.style.color = ''; }
+      const mid = '평균 편향 ' + st.bias.toFixed(1) + ' cm';
+      if (mid !== scaleMid.textContent) scaleMid.textContent = mid;
+    } else {
+      if ('발사 전' !== lastVal){ lastVal = '발사 전'; stateValue.textContent = '발사 전'; }
+      if ('재생을 누르면 10발 발사' !== lastSub){ lastSub = '재생을 누르면 10발 발사'; stateSub.textContent = lastSub; stateSub.style.color = ''; }
+      if ('–' !== scaleMid.textContent) scaleMid.textContent = '–';
+    }
+    scaleL.textContent = '0 cm'; scaleR.textContent = '5 cm';
+    if (c.note !== lastNote){ lastNote = c.note; stateNote.textContent = c.note; }
+    const info = c.short + ' · ' + st.n + '발' + (st.n ? ' · 편향 ' + st.bias.toFixed(1) + ' cm · σ ' + st.sd.toFixed(2) + ' cm' : '');
+    if (info !== lastInfo){ lastInfo = info; stageInfo.textContent = info; }
+    const badge = c.name;
+    if (badge !== lastBadge){ lastBadge = badge; stageBadge.textContent = c.short; stageBadge.className = 'stage-badge' + (state.cond === 'ok' ? '' : ' warn'); }
+    condBadge.textContent = '정확도·정밀도 과녁 실험 · ' + c.name;
+
+    const midHtml = st.n
+      ? '<div class="mbar"><span class="mlbl">평균 편향</span><span class="mtrack"><i style="--c:' + C.orange + '; width:' + biasPct.toFixed(1) + '%"></i></span><span class="mval">' + st.bias.toFixed(1) + ' cm</span></div>' +
+        '<div class="mbar"><span class="mlbl">표준편차 σ</span><span class="mtrack"><i style="--c:' + C.sky + '; width:' + clamp(st.sd / 5, 0, 1) * 100 + '%"></i></span><span class="mval">' + st.sd.toFixed(2) + ' cm</span></div>' +
+        '<div class="stat"><span>평균 위치 (x, y)</span><b>(' + st.mx.toFixed(1) + ', ' + st.my.toFixed(1) + ') cm</b></div>' +
+        '<div class="stat"><span>측정 횟수</span><b>' + st.n + '발 / 10발</b></div>'
+      : '<div class="stat"><span>평균 편향</span><b>–</b></div><div class="stat"><span>표준편차 σ</span><b>–</b></div>' +
+        '<div class="stat"><span>평균 위치 (x, y)</span><b>–</b></div><div class="stat"><span>측정 횟수</span><b>0발 / 10발</b></div>';
+    if (midHtml !== lastMid){ lastMid = midHtml; midBody.innerHTML = midHtml; }
+
+    const accuracyTxt = !st.n ? '–' : (st.bias <= 1.5 ? '높음 (중심에 가까움)' : '낮음 (한쪽으로 치우침)');
+    const precisionTxt = !st.n ? '–' : (st.sd <= 1.5 ? '높음 (흩어짐 작음)' : '낮음 (흩어짐 큼)');
+    const sumHtml =
+      '<div class="kv"><span>정확도</span><b class="' + (st.n && st.bias <= 1.5 ? 'lime' : 'orange') + '">' + accuracyTxt + '</b></div>' +
+      '<div class="kv"><span>정밀도</span><b class="' + (st.n && st.sd <= 1.5 ? 'lime' : 'orange') + '">' + precisionTxt + '</b></div>' +
+      '<div class="kv"><span>판정</span><b>' + c.name + '</b></div>';
+    if (sumHtml !== lastSum){ lastSum = sumHtml; sumBody.innerHTML = sumHtml; }
+
+    let bi = 0, bd = 1e9;
+    ACC_TICKS.forEach((s, i) => { const d = Math.abs(s.t - state.t); if (d < bd){ bd = d; bi = i; } });
+    stageTicks.querySelectorAll('.tick').forEach((b, i) => b.classList.toggle('active', i === bi));
+    renderBoard(ACC_BOARDS[state.cond]);
+  }
+}
+
+/* ===================== canvas: mode 1 (standard vs body) ===================== */
+function drawStdScene(tm){
+  const L = curLen();
+  const x0 = W * 0.11, span = W * 0.80, ppm = span / LEN_MAX, cw = L * ppm;
+  const cy = H * (mobileLayout ? 0.24 : 0.26);
+  const chh = mobileLayout ? 30 : 40;
+  // cloth
+  ctx.save(); roundRect(x0, cy - chh/2, cw, chh, 8); ctx.clip();
+  for (let i=0;i<Math.ceil(cw / 18);i++){
+    ctx.fillStyle = i % 2 ? 'rgba(255,159,107,.55)' : 'rgba(255,134,176,.45)';
+    ctx.fillRect(x0 + i * 18, cy - chh/2, 18, chh);
+  }
+  ctx.restore();
+  roundRect(x0, cy - chh/2, cw, chh, 8); ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 2; ctx.stroke();
+  pill('천의 길이 = ' + L.toFixed(2) + ' m', Math.min(x0 + cw/2, W - 70), cy - chh/2 - (mobileLayout ? 14 : 18), { anchor:'center', size: mobileLayout ? 10 : 12.5, color:'#eef6ea', border:'rgba(183,243,77,.45)' });
+
+  if (state.std === 'body'){
+    const rowTop = H * 0.50, step = H * 0.155;
+    PEOPLE.forEach((p, i) => {
+      const y = rowTop + i * step;
+      const sp = (p.span / 100) * ppm; // px per hand span
+      const count = L * 100 / p.span;
+      // span ticks
+      const n = Math.floor(count + 1e-9);
+      for (let k=0;k<=n;k++){
+        const x = x0 + k * sp;
+        if (x > x0 + cw + 0.5) break;
+        ctx.beginPath(); ctx.moveTo(x, y - 9); ctx.lineTo(x, y + 9);
+        ctx.strokeStyle = p.color; ctx.lineWidth = 2; ctx.stroke();
+      }
+      // partial last segment (pulsing)
+      const lastX = x0 + n * sp, fullX = x0 + count * sp;
+      const pulse = 0.6 + 0.4 * Math.sin(tm * 4 + i);
+      ctx.beginPath(); ctx.moveTo(lastX, y); ctx.lineTo(fullX, y);
+      ctx.strokeStyle = 'rgba(255,159,107,' + pulse + ')'; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.stroke();
+      // baseline
+      ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x0 + cw, y); ctx.strokeStyle = 'rgba(255,255,255,.18)'; ctx.lineWidth = 1.4; ctx.stroke();
+      // labels
+      ctx.font = '800 ' + (mobileLayout ? 10 : 12) + 'px ' + FONT; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = p.color; ctx.fillText(p.name + ' · 뼘 ' + p.span + ' cm', x0, y - 17);
+      ctx.textAlign = 'right'; ctx.fillStyle = '#fff';
+      ctx.fillText(count.toFixed(2) + '뼘', Math.min(x0 + cw + 2, W - 4), y - 17);
+    });
+    pill('같은 천인데 값이 서로 달라요! (기준 불일치)', W / 2, cy + chh/2 + (mobileLayout ? 20 : 26), { anchor:'center', size: mobileLayout ? 10 : 12.5, color:C.orange, border:'rgba(255,159,107,.55)' });
+  } else {
+    // meter ruler
+    const ry = H * 0.52, rh = mobileLayout ? 26 : 32;
+    roundRect(x0, ry - rh/2, span, rh, 7); ctx.fillStyle = 'rgba(255,255,255,.08)'; ctx.fill();
+    roundRect(x0, ry - rh/2, cw, rh, 7); ctx.fillStyle = 'rgba(183,243,77,.28)'; ctx.fill(); ctx.strokeStyle = 'rgba(183,243,77,.85)'; ctx.lineWidth = 2; ctx.stroke();
+    for (let m=0;m<=30;m++){
+      const x = x0 + (m / 10) * ppm;
+      const major = m % 5 === 0;
+      ctx.beginPath(); ctx.moveTo(x, ry - rh/2); ctx.lineTo(x, ry - rh/2 + (major ? rh * 0.62 : rh * 0.32));
+      ctx.strokeStyle = major ? 'rgba(240,247,234,.9)' : 'rgba(240,247,234,.45)'; ctx.lineWidth = major ? 1.8 : 1.1; ctx.stroke();
+      if (m % 5 === 0 && m % 10 === 0 || (m % 5 === 0 && !mobileLayout)){
+        ctx.font = '700 ' + (mobileLayout ? 8.5 : 10.5) + 'px ' + FONT; ctx.fillStyle = 'rgba(230,241,228,.9)'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+        ctx.fillText((m / 10) + ' m', x, ry + rh/2 + 4);
+      }
+    }
+    ctx.beginPath(); ctx.moveTo(x0 + cw, ry - rh/2 - 8); ctx.lineTo(x0 + cw, ry + rh/2 + 8); ctx.strokeStyle = C.lime; ctx.lineWidth = 2.4; ctx.stroke();
+    // 3 people chips all same
+    const y2 = H * 0.80;
+    PEOPLE.forEach((p, i) => {
+      const x = W * (0.20 + i * 0.30);
+      roundRect(x - 78, y2 - 20, 156, 40, 12);
+      ctx.fillStyle = 'rgba(6,24,17,.6)'; ctx.fill(); ctx.strokeStyle = 'rgba(183,243,77,.55)'; ctx.lineWidth = 1.6; ctx.stroke();
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.font = '800 ' + (mobileLayout ? 9.5 : 11.5) + 'px ' + FONT; ctx.fillStyle = p.color;
+      ctx.fillText(p.name, x, y2 - 8);
+      ctx.font = '900 ' + (mobileLayout ? 11 : 13.5) + 'px ' + FONT; ctx.fillStyle = '#fff';
+      ctx.fillText(L.toFixed(2) + ' m ✓', x, y2 + 9);
+    });
+    pill('1 m = 빛이 진공에서 1/299,792,458초 동안 간 거리', W / 2, cy + chh/2 + (mobileLayout ? 20 : 26), { anchor:'center', size: mobileLayout ? 9 : 11.5, color:'#eef6ea', border:'rgba(183,243,77,.45)' });
+  }
+}
+
+/* ===================== canvas: mode 2 (accuracy / precision target) ===================== */
+function drawTargetScene(tm){
+  const c = ACC[state.cond], arr = SHOTS[state.cond], st = condStats();
+  const cx = W * (mobileLayout ? 0.42 : 0.44), cy = H * 0.52;
+  const R = clamp(Math.min(W * 0.17, H * 0.40), 58, mobileLayout ? 100 : 138);
+  const sc = R / 10; // cm -> px (target radius = 10 cm)
+
+  // rings
+  const rings = [[10, 'rgba(255,255,255,.10)'], [6.6, 'rgba(255,255,255,.14)'], [3.3, 'rgba(255,215,94,.16)']];
+  rings.forEach(r => {
+    ctx.beginPath(); ctx.arc(cx, cy, r[0] * sc, 0, 6.283);
+    ctx.fillStyle = r[1]; ctx.fill();
+  });
+  ctx.beginPath(); ctx.arc(cx, cy, R, 0, 6.283); ctx.strokeStyle = 'rgba(230,241,228,.55)'; ctx.lineWidth = 2.2; ctx.stroke();
+  ctx.beginPath(); ctx.arc(cx, cy, 6.6 * sc, 0, 6.283); ctx.strokeStyle = 'rgba(230,241,228,.4)'; ctx.lineWidth = 1.5; ctx.stroke();
+  ctx.beginPath(); ctx.arc(cx, cy, 3.3 * sc, 0, 6.283); ctx.strokeStyle = 'rgba(230,241,228,.4)'; ctx.lineWidth = 1.5; ctx.stroke();
+  // crosshair
+  ctx.beginPath(); ctx.moveTo(cx - R - 10, cy); ctx.lineTo(cx + R + 10, cy); ctx.moveTo(cx, cy - R - 10); ctx.lineTo(cx, cy + R + 10);
+  ctx.strokeStyle = 'rgba(230,241,228,.22)'; ctx.lineWidth = 1.2; ctx.stroke();
+  ctx.beginPath(); ctx.arc(cx, cy, 4, 0, 6.283); ctx.fillStyle = C.lime; ctx.fill();
+  // ring labels
+  ctx.font = '700 ' + (mobileLayout ? 8.5 : 10) + 'px ' + FONT; ctx.fillStyle = 'rgba(210,228,214,.8)'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillText('10 cm', cx + R + 8, cy);
+  ctx.fillText('참값(중심)', cx + 8, cy - R - 12);
+
+  const n = st.n;
+  // shots
+  for (let i=0;i<n;i++){
+    const px = cx + arr[i][0] * sc, py = cy - arr[i][1] * sc;
+    const isLast = i === n - 1 && state.playing;
+    ctx.beginPath(); ctx.arc(px, py, mobileLayout ? 5.5 : 7, 0, 6.283);
+    ctx.fillStyle = 'rgba(6,24,17,.85)'; ctx.fill();
+    ctx.strokeStyle = isLast ? C.yellow : C.lime; ctx.lineWidth = isLast ? 3 : 2.2; ctx.stroke();
+    ctx.font = '800 ' + (mobileLayout ? 7.5 : 9) + 'px ' + FONT; ctx.fillStyle = isLast ? C.yellow : '#eaf6ff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(String(i + 1), px, py + 0.5);
+  }
+  if (n){
+    const mxp = cx + st.mx * sc, myp = cy - st.my * sc;
+    // bias arrow center -> mean
+    if (st.bias > 0.15) drawArrow(cx, cy, mxp, myp, C.orange, 2.6);
+    // sd dashed circle
+    ctx.beginPath(); ctx.arc(mxp, myp, st.sd * sc, 0, 6.283);
+    ctx.strokeStyle = 'rgba(124,214,255,.75)'; ctx.lineWidth = 1.8; ctx.setLineDash([5, 5]); ctx.stroke(); ctx.setLineDash([]);
+    // mean marker (X)
+    ctx.strokeStyle = C.pink; ctx.lineWidth = 3; ctx.lineCap = 'round';
+    const s = 7;
+    ctx.beginPath(); ctx.moveTo(mxp - s, myp - s); ctx.lineTo(mxp + s, myp + s); ctx.moveTo(mxp + s, myp - s); ctx.lineTo(mxp - s, myp + s); ctx.stroke();
+    ctx.beginPath(); ctx.arc(mxp, myp, 2.2, 0, 6.283); ctx.fillStyle = C.pink; ctx.fill();
+  }
+
+  // legend / readout on right
+  const lx = W * (mobileLayout ? 0.70 : 0.70), lw = W * (mobileLayout ? 0.28 : 0.27);
+  const items = [
+    ['●', C.lime, '측정값 (1~10발)'],
+    ['✕', C.pink, '평균 위치'],
+    ['→', C.orange, '평균 편향 ' + (n ? st.bias.toFixed(1) : '–') + ' cm'],
+    ['○', C.sky, '표준편차 σ ' + (n ? st.sd.toFixed(2) : '–') + ' cm']
+  ];
+  const ly0 = cy - items.length * 13 + 4;
+  items.forEach((it, i) => {
+    const y = ly0 + i * (mobileLayout ? 24 : 26);
+    ctx.font = '900 ' + (mobileLayout ? 12 : 15) + 'px ' + FONT; ctx.fillStyle = it[1]; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    ctx.fillText(it[0], lx - (mobileLayout ? 40 : 120), y);
+    ctx.font = '800 ' + (mobileLayout ? 9.5 : 11.5) + 'px ' + FONT; ctx.fillStyle = '#eaf4ff'; ctx.textAlign = 'left';
+    ctx.fillText(it[2], lx - (mobileLayout ? 22 : 94), y);
+  });
+  pill(c.name + ' · ' + n + '/10발', cx, cy + R + (mobileLayout ? 18 : 22), { anchor:'center', size: mobileLayout ? 9.5 : 12, color: state.cond === 'ok' ? C.lime : C.yellow, border:'rgba(183,243,77,.4)' });
+  if (!n) pill('▶ 재생을 누르면 10발이 발사돼요', cx, cy - R - (mobileLayout ? 34 : 38), { anchor:'center', size: mobileLayout ? 9 : 11.5, color:'#eef6ea', border:'rgba(255,255,255,.25)' });
+}
+
+/* ===================== render loop ===================== */
+function renderScene(tm){
+  if (!W || !H) return;
+  ctx.clearRect(0, 0, W, H);
+  drawBg(tm);
+  mobileLayout = W < 520;
+  if (state.mode === 'standard') drawStdScene(tm);
+  else drawTargetScene(tm);
+}
+
+let lastNow = 0, animT = 0;
+function frame(now){
+  if (!lastNow) lastNow = now;
+  let dt = (now - lastNow) / 1000; lastNow = now;
+  dt = Math.min(dt, 0.05);
+  if (state.playing){
+    animT += dt * state.speed;
+    if (state.mode === 'accuracy'){
+      state.t += dt * RATE * state.speed;
+      if (state.t >= 1000){ state.t = 1000; state.playing = false; }
+      tickUI(false);
+    }
+  }
+  renderScene(animT);
+  requestAnimationFrame(frame);
+}
+
+/* ===================== events ===================== */
+function setMode(mode){
+  if (state.mode === mode) return;
+  if (state.mode === 'standard') state.tStd = state.t; else state.tAcc = state.t;
+  state.mode = mode;
+  if (mode === 'standard') state.t = state.tStd;
+  else { state.t = state.tAcc >= 999 ? 0 : state.tAcc; state.tAcc = state.t; }
+  state.playing = true;
+  syncModeButtons();
+  buildTicks();
+  tickUI(true);
+}
+function setStd(s){
+  if (state.std === s) return;
+  state.std = s;
+  stdBtns.forEach(b => { const on = b.dataset.std === s; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+  tickUI(true);
+}
+function setCond(c){
+  if (state.cond === c) return;
+  state.cond = c;
+  accBtns.forEach(b => { const on = b.dataset.cond === c; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+  state.t = 0; state.tAcc = 0; state.playing = true;
+  tickUI(true);
+}
+function togglePlay(){
+  if (state.mode === 'accuracy' && !state.playing && state.t >= 999.5){ state.t = 0; state.tAcc = 0; }
+  state.playing = !state.playing;
+  tickUI(false);
+}
+function seek(t){
+  t = clamp(t, 0, 1000);
+  if (state.mode === 'standard') state.tStd = t; else state.tAcc = t;
+  state.t = t;
+  tickUI(true);
+}
+
+playBtn.addEventListener('click', togglePlay);
+speedBtns.forEach(b => b.addEventListener('click', () => { state.speed = +b.dataset.speed; tickUI(false); }));
+timeSlider.addEventListener('input', () => seek(+timeSlider.value));
+resetBtn.addEventListener('click', () => {
+  state.t = 0;
+  if (state.mode === 'standard') state.tStd = 0; else state.tAcc = 0;
+  state.playing = true;
+  tickUI(true);
+});
+modeBtns.forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+stdBtns.forEach(b => b.addEventListener('click', () => setStd(b.dataset.std)));
+accBtns.forEach(b => b.addEventListener('click', () => setCond(b.dataset.cond)));
+stageTicks.addEventListener('click', e => {
+  const b = e.target.closest('.tick');
+  if (!b) return;
+  state.playing = false;
+  seek(+b.dataset.t);
+});
+window.addEventListener('keydown', e => {
+  const tag = (e.target && e.target.tagName) || '';
+  if (tag === 'INPUT' || tag === 'BUTTON' || tag === 'TEXTAREA') return;
+  if (e.code === 'Space'){ e.preventDefault(); togglePlay(); }
+  else if (e.code === 'ArrowRight'){ e.preventDefault(); state.playing = false; seek(state.t + 15); }
+  else if (e.code === 'ArrowLeft'){ e.preventDefault(); state.playing = false; seek(state.t - 15); }
+});
+window.addEventListener('resize', resize);
+if (window.ResizeObserver){ try { new ResizeObserver(resize).observe(stageWrap); } catch (err) {} }
+
+/* ===================== init ===================== */
+state.t = 400; state.tStd = 400;
+buildTicks();
+resize();
+tickUI(true);
+requestAnimationFrame(frame);
+window.__msSim = { state, setMode, setStd, setCond, seek, tickUI, condStats };
+
+})();
+</script>
+</body>
+</html>

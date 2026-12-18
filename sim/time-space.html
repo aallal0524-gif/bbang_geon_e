@@ -1,0 +1,1324 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#143828">
+<title>시간과 공간 — 공간 스케일 여행과 시간 측정의 진화</title>
+<style>
+:root{
+  --chalk1:#143828; --chalk2:#1b4733; --chalk3:#0f2e21;
+  --ink:#f0f7ea; --ink-dim:#c2d6c6;
+  --lime:#b7f34d; --yellow:#ffd75e; --sky:#7cd6ff; --orange:#ff9f6b; --pink:#ff86b0; --violet:#c8a2ff;
+  --line:rgba(255,255,255,.16);
+  --card:rgba(6,24,17,.42);
+  --font:"Jua","Pretendard","Noto Sans CJK KR","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+}
+*{box-sizing:border-box;}
+[hidden]{display:none !important;}
+html,body{margin:0;padding:0;}
+html{-webkit-text-size-adjust:100%;}
+body{
+  min-height:100vh; min-height:100dvh;
+  color:var(--ink); font-family:var(--font);
+  -webkit-font-smoothing:antialiased; overflow-x:hidden;
+  background:
+    radial-gradient(1100px 700px at 15% -10%, #22593f 0%, rgba(34,89,63,0) 60%),
+    radial-gradient(900px 600px at 100% 100%, #1d5239 0%, rgba(29,82,57,0) 55%),
+    linear-gradient(160deg,#143828 0%, #1b4733 48%, #143828 100%);
+}
+body::before{
+  content:""; position:fixed; inset:0; pointer-events:none; opacity:.05; mix-blend-mode:overlay; z-index:0;
+  background-image:radial-gradient(rgba(255,255,255,.9) .6px, transparent .7px), radial-gradient(rgba(255,255,255,.6) .5px, transparent .6px);
+  background-size:7px 7px, 11px 11px; background-position:0 0, 3px 4px;
+}
+#app{
+  position:relative; z-index:1; max-width:1680px; margin:0 auto;
+  padding:10px 16px calc(12px + env(safe-area-inset-bottom));
+  display:flex; flex-direction:column; gap:8px;
+}
+@media (min-width:1024px) and (min-height:600px){ #app{height:100vh; height:100dvh;} }
+
+/* ---------- top bar ---------- */
+.topbar{display:flex; flex-direction:column; gap:7px; flex:0 0 auto;}
+.title-row{display:flex; flex-direction:column; gap:1px; position:relative;}
+.crumb-row{display:flex; align-items:center; gap:7px; flex-wrap:wrap; min-width:0;}
+.back-link{
+  display:inline-flex; align-items:center; gap:3px; width:max-content;
+  font-size:11px; font-weight:700; color:var(--ink-dim); text-decoration:none;
+  padding:1px 7px 1px 5px; border-radius:99px; border:1px solid var(--line);
+  background:rgba(6,24,17,.32); line-height:1.3;
+  -webkit-tap-highlight-color:transparent; transition:color .15s, border-color .15s, background .15s;
+}
+.back-link:hover{color:var(--lime); border-color:rgba(183,243,77,.5); background:rgba(183,243,77,.10);}
+.back-link:focus-visible{outline:2px solid var(--lime); outline-offset:2px;}
+.kicker{font-size:12px; color:var(--lime); font-weight:700; letter-spacing:.02em;}
+h1{margin:0; font-size:clamp(19px,2vw,26px); line-height:1.15; font-weight:800; letter-spacing:-.01em; text-shadow:0 1px 0 rgba(0,0,0,.28);}
+.controls{display:flex; flex-wrap:wrap; align-items:center; gap:8px;}
+.btn,.speed,.mode-btn,.opt-btn,.tick{
+  font-family:inherit; color:var(--ink); cursor:pointer; -webkit-tap-highlight-color:transparent;
+  background:rgba(255,255,255,.07); border:1.5px solid rgba(255,255,255,.20);
+  border-radius:11px; font-weight:800;
+  transition:background .15s, transform .05s, border-color .15s, color .15s;
+}
+.btn:active,.speed:active,.mode-btn:active,.opt-btn:active,.tick:active{transform:translateY(1px) scale(.985);}
+.btn:focus-visible,.speed:focus-visible,.mode-btn:focus-visible,.opt-btn:focus-visible,.tick:focus-visible,#timeSlider:focus-visible{outline:2px solid var(--lime); outline-offset:2px;}
+.btn{min-height:40px; padding:0 14px; font-size:14.5px; white-space:nowrap;}
+#playBtn{min-width:98px; background:rgba(183,243,77,.16); border-color:rgba(183,243,77,.65); color:var(--lime); font-size:15px;}
+#playBtn.playing{background:rgba(183,243,77,.26);}
+.speed-group{display:inline-flex; gap:4px;}
+.speed{min-height:40px; min-width:46px; padding:0 8px; font-size:13.5px;}
+.speed.active{background:var(--lime); color:#13351f; border-color:var(--lime); box-shadow:0 0 0 3px rgba(183,243,77,.16);}
+.time-box{
+  flex:1 1 320px; min-width:0; display:flex; flex-direction:column; gap:1px;
+  padding:4px 12px 4px; border-radius:13px; background:rgba(6,24,17,.36); border:1.5px solid var(--line);
+}
+.time-head{display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:0 10px; min-width:0;}
+.time-head label{font-size:11.5px; color:var(--ink-dim); white-space:nowrap; font-weight:700;}
+#stageInfo{font-size:13px; font-weight:800; color:var(--lime); min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1 1 auto; text-align:right;}
+input[type=range]#timeSlider{-webkit-appearance:none; appearance:none; width:100%; height:24px; background:transparent; margin:0; cursor:pointer; --pct:0%;}
+#timeSlider::-webkit-slider-runnable-track{height:6px; border-radius:99px; background:linear-gradient(90deg, var(--lime) 0 var(--pct), rgba(255,255,255,.20) var(--pct) 100%);}
+#timeSlider::-webkit-slider-thumb{-webkit-appearance:none; width:20px; height:20px; margin-top:-7px; border-radius:50%; background:var(--lime); border:3px solid #123623; box-shadow:0 0 0 2px rgba(183,243,77,.55), 0 2px 6px rgba(0,0,0,.4);}
+#timeSlider::-moz-range-track{height:6px; border-radius:99px; background:rgba(255,255,255,.20);}
+#timeSlider::-moz-range-progress{height:6px; border-radius:99px; background:var(--lime);}
+#timeSlider::-moz-range-thumb{width:16px; height:16px; border-radius:50%; background:var(--lime); border:3px solid #123623;}
+.stage-ticks{display:flex; gap:3px; width:100%;}
+.tick{flex:1 1 0; min-width:0; height:22px; padding:0 3px; border-radius:7px; border:1px solid transparent; background:transparent; font-size:11px; font-weight:700; color:var(--ink-dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.tick:hover{background:rgba(255,255,255,.07);}
+.tick.active{background:rgba(183,243,77,.18); color:var(--lime); border-color:rgba(183,243,77,.45);}
+.filter-row{display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px;}
+.seg{display:flex; gap:4px; padding:3px; border-radius:13px; background:rgba(6,24,17,.38); border:1.5px solid var(--line); min-width:0;}
+.mode-btn{min-height:36px; padding:0 14px; font-size:13.5px; border-radius:9px; border:1.5px solid transparent; background:transparent; white-space:nowrap;}
+.mode-btn.active{background:var(--lime); color:#13351f; border-color:var(--lime); box-shadow:0 0 0 3px rgba(183,243,77,.16);}
+.opt-btn{min-height:34px; padding:0 11px; font-size:12.5px; border-radius:9px; border:1.5px solid transparent; background:transparent; color:var(--ink-dim); white-space:nowrap; display:inline-flex; align-items:center; gap:4px; justify-content:center;}
+.opt-btn .sub{font-size:.84em; font-weight:700; opacity:.82;}
+.opt-btn.active{background:rgba(183,243,77,.16); border-color:rgba(183,243,77,.55); color:var(--lime);}
+.opt-btn.active .sub{opacity:.95;}
+#stateOpts .opt-btn.active{background:var(--yellow); color:#3a2a00; border-color:var(--yellow);}
+
+/* ---------- main ---------- */
+.main{flex:1 1 auto; min-height:300px; display:grid; grid-template-columns:minmax(0,1fr) 310px; gap:10px; align-items:stretch;}
+.stage-wrap{
+  position:relative; min-width:0; border-radius:18px; overflow:hidden;
+  border:1.5px solid rgba(255,255,255,.13); background:#153b2b;
+  box-shadow:inset 0 0 44px rgba(0,0,0,.35), 0 6px 20px rgba(0,0,0,.18);
+}
+.stage-wrap canvas{position:absolute; inset:0; width:100%; height:100%; display:block;}
+.stage-overlay{position:absolute; top:9px; left:9px; display:flex; flex-wrap:wrap; gap:5px; pointer-events:none; max-width:calc(100% - 18px); z-index:2;}
+.cond-badge,.stage-badge{padding:4px 10px; border-radius:99px; font-size:12.5px; font-weight:800; white-space:nowrap; border:1px solid; backdrop-filter:blur(3px);}
+.cond-badge{background:rgba(6,24,17,.68); color:#eaf6ff; border-color:rgba(255,255,255,.22);}
+.stage-badge{background:rgba(183,243,77,.20); color:var(--lime); border-color:rgba(183,243,77,.55);}
+.stage-badge.off{background:rgba(255,159,107,.18); color:var(--orange); border-color:rgba(255,159,107,.55);}
+.stage-badge.warn{background:rgba(255,215,94,.18); color:var(--yellow); border-color:rgba(255,215,94,.55);}
+
+.panel{display:flex; flex-direction:column; gap:4px; min-width:0; overflow-y:auto; padding-right:2px; scrollbar-width:thin; scrollbar-color:rgba(183,243,77,.45) transparent;}
+.panel::-webkit-scrollbar{width:5px;}
+.panel::-webkit-scrollbar-thumb{background:rgba(183,243,77,.42); border-radius:99px;}
+.panel::-webkit-scrollbar-track{background:transparent;}
+.card{background:var(--card); border:1.5px solid var(--line); border-radius:14px; padding:6px 10px; flex:0 0 auto; min-width:0;}
+.card-title{font-size:12px; font-weight:800; color:var(--lime); letter-spacing:.02em; margin-bottom:4px; display:flex; align-items:center; gap:6px;}
+.card-title .legend-inline{margin-left:auto; font-size:10.5px; font-weight:700; color:var(--ink-dim); letter-spacing:0; white-space:nowrap;}
+.card-title::before{content:""; width:7px; height:7px; border-radius:50%; background:var(--lime); box-shadow:0 0 8px rgba(183,243,77,.8); flex:0 0 auto;}
+.big-row{display:flex; align-items:baseline; justify-content:space-between; gap:8px;}
+.big-value{font-size:22px; font-weight:800; color:#fff; letter-spacing:-.01em; line-height:1.12;}
+.big-sub{font-size:11px; color:var(--ink-dim); font-weight:700; white-space:nowrap; text-align:right;}
+.gauge{position:relative; height:11px; border-radius:99px; background:rgba(255,255,255,.12); margin:6px 0 2px;}
+.gauge-fill{height:100%; border-radius:99px; background:linear-gradient(90deg,#7cd6ff,#b7f34d 60%,#ffd75e); width:0%; transition:width .12s linear;}
+.gauge-marker{position:absolute; top:50%; left:0%; width:16px; height:16px; margin:-8px 0 0 -8px; border-radius:50%; background:#fff; border:3px solid #123623; box-shadow:0 0 0 2px rgba(255,255,255,.75), 0 0 10px rgba(255,255,255,.55); transition:left .12s linear;}
+.scale-row{display:flex; justify-content:space-between; align-items:baseline; font-size:10.5px; color:var(--ink-dim); font-weight:700;}
+.scale-row .mid{color:var(--lime); font-size:11.5px;}
+.note{font-size:11.5px; color:#e6f1e4; margin-top:4px; line-height:1.32; min-height:1.32em; word-break:keep-all;}
+
+/* octet rows */
+.octet-row{display:flex; align-items:center; gap:7px; padding:2px 6px; border-radius:9px; background:rgba(255,255,255,.045); border:1px solid transparent; margin-bottom:3px;}
+.octet-row:last-child{margin-bottom:0;}
+.octet-row.done{background:rgba(183,243,77,.10); border-color:rgba(183,243,77,.28);}
+.octet-row.working{background:rgba(255,215,94,.10); border-color:rgba(255,215,94,.30);}
+.atom-chip{flex:0 0 auto; min-width:34px; height:24px; padding:0 6px; border-radius:8px; display:inline-flex; align-items:center; justify-content:center; font-size:13px; font-weight:900; color:#0e2418; background:var(--c,#b7f34d);}
+.octet-main{display:flex; flex-direction:column; min-width:0; flex:1 1 auto; line-height:1.2;}
+.octet-cfg{font-size:12.5px; font-weight:800; color:#fff; white-space:nowrap;}
+.octet-cfg .arr{color:var(--ink-dim); margin:0 2px; font-weight:700;}
+.octet-lbl{font-size:10.5px; color:var(--ink-dim); font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.octet-badge{flex:0 0 auto; font-size:10.5px; font-weight:800; padding:2px 7px; border-radius:99px; white-space:nowrap; border:1px solid;}
+.octet-badge.ok{color:#13351f; background:var(--lime); border-color:var(--lime);}
+.octet-badge.wait{color:var(--ink-dim); background:rgba(255,255,255,.07); border-color:rgba(255,255,255,.2);}
+.octet-badge.mid{color:#3a2a00; background:var(--yellow); border-color:var(--yellow);}
+
+/* summary kv */
+.kv{display:flex; align-items:baseline; justify-content:space-between; gap:8px; font-size:12px; padding:1.5px 0; border-bottom:1px dashed rgba(255,255,255,.10);}
+.kv:last-of-type{border-bottom:0;}
+.kv span{color:var(--ink-dim); font-weight:700; white-space:nowrap;}
+.kv b{color:#fff; font-weight:800; text-align:right; word-break:keep-all;}
+.kv b.lime{color:var(--lime);}
+
+/* carrier rows (mode 2) */
+.carrier{display:flex; align-items:center; gap:7px; padding:4px 8px; border-radius:9px; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.10); margin-bottom:4px; font-size:12px; line-height:1.22;}
+.carrier:last-child{margin-bottom:0;}
+.carrier.on{background:rgba(183,243,77,.10); border-color:rgba(183,243,77,.30);}
+.carrier .dot{flex:0 0 auto; width:22px; height:22px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-size:10.5px; font-weight:900; color:#0e2418; background:var(--c);}
+.carrier .ctxt{min-width:0; flex:1 1 auto;}
+.carrier .cname{font-weight:800; color:#f4faf0; display:block;}
+.carrier .cstat{font-size:11px; color:var(--ink-dim); font-weight:700; display:block;}
+.carrier .cbadge{flex:0 0 auto; font-size:10.5px; font-weight:800; padding:2px 7px; border-radius:99px; white-space:nowrap;}
+.carrier .cbadge.yes{background:var(--lime); color:#13351f;}
+.carrier .cbadge.no{background:rgba(255,159,107,.20); color:var(--orange); border:1px solid rgba(255,159,107,.55);}
+.carrier .cbadge.neu{background:rgba(255,215,94,.16); color:var(--yellow); border:1px solid rgba(255,215,94,.5);}
+
+/* conductivity table */
+.cond-table{width:100%; border-collapse:separate; border-spacing:3px; font-size:12px; text-align:center;}
+.cond-table th{font-weight:800; color:var(--ink-dim); font-size:11px; padding:1px 2px; white-space:nowrap;}
+.cond-table tbody th{text-align:left; color:#eaf4ff;}
+.cond-table td{padding:2px 2px; border-radius:8px; background:rgba(255,255,255,.05); font-weight:900; font-size:13px; color:rgba(240,247,234,.55); border:1px solid transparent;}
+.cond-table td.yes{color:var(--lime);}
+.cond-table td.no{color:rgba(255,159,107,.78);}
+.cond-table td.cur{background:rgba(183,243,77,.18); border-color:rgba(183,243,77,.62); color:#fff; box-shadow:0 0 0 2px rgba(183,243,77,.12);}
+.cond-legend{display:flex; justify-content:flex-end; gap:8px; font-size:10.5px; color:var(--ink-dim); margin-top:2px; font-weight:700;}
+
+/* ---------- board ---------- */
+.board{flex:0 0 auto; background:rgba(6,24,17,.42); border:1.5px solid var(--line); border-radius:16px; padding:6px 12px 7px; word-break:keep-all;}
+.board-head{display:flex; flex-wrap:wrap; align-items:center; gap:5px 10px; margin-bottom:4px;}
+.board-label{font-size:12px; font-weight:800; color:var(--lime); letter-spacing:.02em;}
+.board-tag{font-size:12px; font-weight:800; color:#13351f; background:var(--lime); padding:2px 10px; border-radius:99px;}
+#conceptList{margin:0; padding-left:20px; display:flex; flex-direction:column; gap:2px;}
+#conceptList li{font-size:clamp(12px,1.02vw,14.2px); line-height:1.36; color:#edf5e9;}
+#conceptList li::marker{color:var(--lime);}
+.mis-row{display:flex; flex-wrap:wrap; align-items:center; gap:3px 8px; margin-top:4px; padding-top:4px; border-top:1px dashed rgba(255,255,255,.16); font-size:clamp(11.5px,0.94vw,13.2px); line-height:1.36;}
+.ox{flex:0 0 auto; width:24px; height:24px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-weight:900; font-size:15px; border:2px solid;}
+.ox.o{color:#13351f; background:var(--lime); border-color:var(--lime);}
+.ox.x{color:#3a1206; background:#ff8a5c; border-color:#ff8a5c;}
+.mis-q{font-weight:800; color:#fff;}
+.mis-ex{color:var(--ink-dim);}
+
+/* ---------- responsive ---------- */
+@media (max-width:980px){
+  .main{grid-template-columns:minmax(0,1fr); min-height:0;}
+  .stage-wrap{height:clamp(300px,46vh,420px);}
+  .panel{overflow:visible; display:grid; grid-template-columns:minmax(0,1fr); gap:8px;}
+}
+@media (max-width:980px) and (min-width:640px){
+  .panel{grid-template-columns:minmax(0,1fr) minmax(0,1fr);}
+}
+@media (pointer:coarse){
+  .btn{min-height:44px;} .speed{min-height:44px; min-width:50px;}
+  .mode-btn{min-height:44px;} .opt-btn{min-height:44px;}
+  .tick{height:44px; font-size:11.5px;}
+  input[type=range]#timeSlider{height:44px;}
+  #timeSlider::-webkit-slider-thumb{width:26px; height:26px; margin-top:-10px;}
+}
+@media (max-width:600px){
+  #app{padding:8px 10px calc(14px + env(safe-area-inset-bottom)); gap:7px;}
+  .controls{gap:6px;}
+  .time-box{flex-basis:100%; order:5; padding:4px 10px 5px;}
+  #playBtn{flex:1 1 auto; min-width:88px; padding:0 8px; font-size:14px;}
+  .speed{min-width:42px; padding:0 4px; font-size:13px;}
+  #resetBtn{padding:0 10px; font-size:13.5px;}
+  #stageInfo{flex:1 1 auto; text-align:right; white-space:normal; font-size:12.5px;}
+  .filter-row{gap:6px;}
+  .seg{width:100%;}
+  .mode-seg .mode-btn{flex:1 1 0; padding:0 6px; font-size:12.5px;}
+  .opt-seg{display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:4px;}
+  .opt-seg .opt-btn{width:100%; padding:0 4px; font-size:12px; flex-direction:column; gap:0; line-height:1.12;}
+  #bondOpts.opt-seg{grid-template-columns:repeat(3, minmax(0,1fr));}
+  #condOpts.opt-seg{grid-template-columns:1fr 1fr;}
+  #stateOpts.opt-seg{grid-template-columns:repeat(3, minmax(0,1fr));}
+  .cond-badge,.stage-badge{font-size:11px; padding:3px 8px;}
+  .tick{font-size:10px; padding:0 1px;}
+  .card{padding:9px 10px;}
+  .board{padding:9px 11px 10px;}
+  .big-value{font-size:21px;}
+  .back-link{font-size:11px;}
+}
+
+/* ---------- 공통 추가 컴포넌트 (1단원) ---------- */
+.rng{-webkit-appearance:none; appearance:none; width:100%; height:22px; background:transparent; margin:0; cursor:pointer; --pct:0%;}
+.rng::-webkit-slider-runnable-track{height:6px; border-radius:99px; background:linear-gradient(90deg, var(--lime) 0 var(--pct), rgba(255,255,255,.20) var(--pct) 100%);}
+.rng::-webkit-slider-thumb{-webkit-appearance:none; width:18px; height:18px; margin-top:-6px; border-radius:50%; background:var(--lime); border:3px solid #123623; box-shadow:0 0 0 2px rgba(183,243,77,.55), 0 2px 6px rgba(0,0,0,.4);}
+.rng::-moz-range-track{height:6px; border-radius:99px; background:rgba(255,255,255,.20);}
+.rng::-moz-range-progress{height:6px; border-radius:99px; background:var(--lime);}
+.rng::-moz-range-thumb{width:13px; height:13px; border-radius:50%; background:var(--lime); border:3px solid #123623;}
+.rng-row{display:flex; align-items:center; gap:7px; min-width:0;}
+.rng-row label{font-size:11px; color:var(--ink-dim); font-weight:700; white-space:nowrap; min-width:58px;}
+.rng-row .rval{font-size:12px; font-weight:800; color:#fff; white-space:nowrap; min-width:62px; text-align:right; font-variant-numeric:tabular-nums;}
+.mbar{display:flex; align-items:center; gap:6px; font-size:11px; line-height:1.2; margin:3px 0;}
+.mbar .mlbl{flex:0 0 80px; color:var(--ink-dim); font-weight:700; font-size:10.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.mbar .mtrack{flex:1 1 auto; height:8px; border-radius:99px; background:rgba(255,255,255,.10); overflow:hidden; min-width:0;}
+.mbar .mtrack i{display:block; height:100%; border-radius:99px; background:var(--c, var(--lime)); width:0%; transition:width .16s linear;}
+.mbar .mval{flex:0 0 auto; font-weight:800; color:#fff; white-space:nowrap; font-variant-numeric:tabular-nums; min-width:52px; text-align:right;}
+.stat{display:flex; align-items:baseline; justify-content:space-between; gap:6px; font-size:11.5px; font-weight:700; color:var(--ink-dim); padding:1.5px 0;}
+.stat b{color:#fff; font-weight:800; font-size:12.5px; text-align:right; font-variant-numeric:tabular-nums; word-break:keep-all;}
+.stat b.lime{color:var(--lime);} .stat b.yellow{color:var(--yellow);} .stat b.orange{color:var(--orange);} .stat b.sky{color:var(--sky);}
+.qgrid{display:grid; grid-template-columns:1fr 1fr; gap:3px 5px;}
+.qgrid span{font-size:10.5px; font-weight:800; color:var(--ink-dim); padding:2px 6px; border-radius:7px; background:rgba(255,255,255,.05); border:1px solid transparent; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.qgrid span.on{color:#13351f; background:var(--lime); border-color:var(--lime);}
+.opt-seg.c2{grid-template-columns:repeat(2, minmax(0,1fr));}
+.opt-seg.c4{grid-template-columns:repeat(2, minmax(0,1fr));}
+@media (pointer:coarse){
+  .rng{height:44px;}
+  .rng::-webkit-slider-thumb{width:24px; height:24px; margin-top:-9px;}
+}
+.page-note{font-size:11px; color:#dfeee0; font-weight:700; line-height:1.3; word-break:keep-all;}
+
+  #clockOpts.opt-btn{}
+  @media (max-width:600px){
+    #clockOpts.opt-seg{grid-template-columns:repeat(2, minmax(0,1fr));}
+    #clockOpts .opt-btn:last-child{grid-column:1 / -1;}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <div class="title-row">
+      <div class="crumb-row">
+        <a class="back-link" href="index.html">← 목록으로</a>
+        <span class="kicker">움직이는 그림 · 통합과학1 · 1단원 과학의 기초</span>
+      </div>
+      <h1>시간과 공간 — 스케일 여행과 시간 측정</h1>
+    </div>
+    <div class="controls">
+      <button id="playBtn" class="btn" type="button" aria-label="재생 또는 멈춤">⏸ 멈춤</button>
+      <div class="speed-group" role="group" aria-label="배속">
+        <button class="speed" type="button" data-speed="0.5" aria-pressed="false">0.5×</button>
+        <button class="speed active" type="button" data-speed="1" aria-pressed="true">1×</button>
+        <button class="speed" type="button" data-speed="2" aria-pressed="false">2×</button>
+      </div>
+      <div class="time-box">
+        <div class="time-head">
+          <label id="sliderLabel" for="timeSlider">진행</label>
+          <span id="stageInfo">…</span>
+        </div>
+        <input type="range" id="timeSlider" min="0" max="1000" step="1" value="0" aria-label="진행 슬라이더">
+        <div id="stageTicks" class="stage-ticks"></div>
+      </div>
+      <button id="resetBtn" class="btn" type="button">↺ 처음부터</button>
+    </div>
+    <div class="filter-row">
+      <div class="seg mode-seg" role="group" aria-label="실험 모드">
+        <button class="mode-btn active" type="button" data-mode="space" aria-pressed="true">① 공간 스케일 여행</button>
+        <button class="mode-btn" type="button" data-mode="time" aria-pressed="false">② 시간 측정의 진화</button>
+      </div>
+      <div class="seg opt-seg" id="clockOpts" role="group" aria-label="시계 종류" hidden>
+        <button class="opt-btn active" type="button" data-clock="sun" aria-pressed="true">해시계·물시계</button>
+        <button class="opt-btn" type="button" data-clock="pend" aria-pressed="false">진자 시계</button>
+        <button class="opt-btn" type="button" data-clock="cs" aria-pressed="false">세슘 원자시계 <span class="sub">1초의 정의</span></button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main">
+    <section class="stage-wrap" id="stageWrap" aria-label="시간과 공간 — 스케일 여행과 시간 측정 시뮬레이션">
+      <canvas id="stage"></canvas>
+      <div class="stage-overlay"><span class="cond-badge" id="condBadge">공간 스케일 여행 · 10⁻¹⁵ m</span>
+        <span class="stage-badge" id="stageBadge">원자핵</span></div>
+    </section>
+
+    <aside class="panel" aria-label="실시간 관찰 지표">
+      <div class="card state-card">
+        <div class="card-title" id="stateTitle">지금 보는 크기</div>
+        <div class="big-row">
+          <div class="big-value" id="stateValue">원자핵</div>
+          <span class="big-sub" id="stateSub">10⁻¹⁵ m</span>
+        </div>
+        <div class="gauge"><div class="gauge-fill" id="progFill"></div><div class="gauge-marker" id="progMarker"></div></div>
+        <div class="scale-row"><span id="scaleL">10⁻¹⁵ m</span><span class="mid" id="scaleMid">10⁻¹⁰ m</span><span id="scaleR">10²⁷ m</span></div>
+        <div class="note" id="stateNote"></div>
+      </div>
+      <div class="card mid-card">
+        <div class="card-title" id="midTitle">단위로 바꿔 보기</div>
+        <div id="midBody"></div>
+      </div>
+      <div class="card sum-card">
+        <div class="card-title" id="sumTitle">스케일 요약</div>
+        <div id="sumBody"></div>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="board" aria-live="polite">
+    <div class="board-head">
+      <span class="board-label">오늘의 판서</span>
+      <span class="board-tag" id="summaryTag">…</span>
+    </div>
+    <ul id="conceptList"></ul>
+    <div class="mis-row" id="misconception"></div>
+  </footer>
+</div>
+
+<script>
+(function(){
+'use strict';
+
+const $ = s => document.querySelector(s);
+const clamp = (v,a,b) => Math.min(b, Math.max(a, v));
+const lerp = (a,b,t) => a + (b-a)*t;
+const smooth = (a,b,x) => { const t = clamp((x-a)/(b-a),0,1); return t*t*(3-2*t); };
+function mulberry32(a){ return function(){ a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a>>>15, 1|a); t = t + Math.imul(t ^ t>>>7, 61|t) ^ t; return ((t ^ t>>>14) >>> 0) / 4294967296; }; }
+const SUP = {'-':'⁻','+':'','0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹'};
+function sup(n){ return String(n).split('').map(c => SUP[c] === undefined ? c : SUP[c]).join(''); }
+function sci(x, digits){
+  if (!isFinite(x) || x === 0) return { m:'0', e:0 };
+  const e = Math.floor(Math.log10(Math.abs(x)));
+  let m = x / Math.pow(10, e);
+  if (Math.abs(m) >= 9.995) { m /= 10; }
+  return { m: (m < 0 ? '' : '') + m.toFixed(digits == null ? 2 : digits), e: Math.abs(m) >= 9.995 ? e + 1 : e };
+}
+function sciText(x, digits){ const s = sci(x, digits); return s.m + '×10' + sup(s.e); }
+function sciHTML(x, digits){ const s = sci(x, digits); return s.m + ' × 10<sup>' + s.e + '</sup>'; }
+function roundRect(x, y, w, h, r){
+  r = Math.min(r, w/2, h/2);
+  ctx.beginPath();
+  ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+function drawArrow(x1, y1, x2, y2, color, lw){
+  const ang = Math.atan2(y2 - y1, x2 - x1);
+  ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = lw; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+  const hl = 6 + lw * 2;
+  ctx.beginPath(); ctx.moveTo(x2, y2);
+  ctx.lineTo(x2 - Math.cos(ang - 0.45) * hl, y2 - Math.sin(ang - 0.45) * hl);
+  ctx.lineTo(x2 - Math.cos(ang + 0.45) * hl, y2 - Math.sin(ang + 0.45) * hl);
+  ctx.closePath(); ctx.fill();
+}
+function pill(text, x, y, opt){
+  opt = opt || {};
+  const size = opt.size || (mobileLayout ? 10.5 : 13);
+  ctx.font = '800 ' + size + 'px ' + FONT;
+  const tw = ctx.measureText(text).width;
+  const padX = 9, h = size + 10;
+  const w = tw + padX * 2;
+  let x0;
+  if (opt.anchor === 'right') x0 = x - w;
+  else if (opt.anchor === 'center') x0 = x - w / 2;
+  else x0 = x;
+  x0 = clamp(x0, 4, Math.max(4, W - w - 4));
+  const y0 = clamp(y - h / 2, 2, Math.max(2, H - h - 2));
+  roundRect(x0, y0, w, h, 8);
+  ctx.fillStyle = opt.bg || 'rgba(7,26,19,0.80)'; ctx.fill();
+  if (opt.border){ ctx.strokeStyle = opt.border; ctx.lineWidth = 1.3; ctx.stroke(); }
+  ctx.fillStyle = opt.color || '#eef6ea';
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, x0 + padX, y0 + h / 2 + 1);
+  return { x:x0, y:y0, w:w, h:h };
+}
+function canvasLabel(text, x, y, color, fs){
+  ctx.font = '800 ' + fs + 'px ' + FONT;
+  const tw = ctx.measureText(text).width;
+  const padX = 6, h = fs + 7;
+  roundRect(x - tw/2 - padX, y - h/2, tw + padX * 2, h, 6);
+  ctx.fillStyle = 'rgba(7,26,19,.74)'; ctx.fill();
+  ctx.fillStyle = color; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, x, y + 1);
+}
+function drawBg(tm){
+  const g = ctx.createRadialGradient(W*0.5, H*0.46, 10, W*0.5, H*0.5, Math.max(W,H)*0.78);
+  g.addColorStop(0, '#1e523b'); g.addColorStop(0.6, '#173f2e'); g.addColorStop(1, '#113122');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = 'rgba(255,255,255,.05)';
+  for (let i=0;i<70;i++){
+    const x = (i * 97.13) % 1 * W, y = (i * 53.77) % 1 * H;
+    ctx.beginPath(); ctx.arc(x, y, 0.8 + (i%3)*0.45, 0, 6.283); ctx.fill();
+  }
+}
+const DEG = Math.PI / 180;
+
+
+/* ===================== data ===================== */
+const SPACE_MIN = -15, SPACE_MAX = 27;
+const logToT = l => (l - SPACE_MIN) / (SPACE_MAX - SPACE_MIN) * 1000;
+const tToLog = t => SPACE_MIN + (SPACE_MAX - SPACE_MIN) * t / 1000;
+
+const OBJECTS = [
+  { log:-15, name:'원자핵 (양성자)', icon:'nucleus', note:'양성자 하나의 크기는 약 10⁻¹⁵ m(1 fm). 원자 전체의 10만분의 1 정도예요.' },
+  { log:-10, name:'원자', icon:'atom', note:'원자의 지름은 약 10⁻¹⁰ m(0.1 nm). 원자핵과 전자 사이는 대부분 빈 공간이에요.' },
+  { log:-9, name:'DNA 이중 나선', icon:'dna', note:'DNA의 폭은 약 2 nm = 2×10⁻⁹ m. 머리카락 굵기(10⁻⁴ m)의 약 5만분의 1이에요.' },
+  { log:-7, name:'바이러스', icon:'virus', note:'코로나바이러스 같은 바이러스의 크기는 약 100 nm = 10⁻⁷ m예요.' },
+  { log:-5, name:'세포', icon:'cell', note:'동물세포의 지름은 약 10 μm = 10⁻⁵ m. 현미경으로 관찰할 수 있는 크기예요.' },
+  { log:-3, name:'개미', icon:'ant', note:'개미의 몸길이는 약 5 mm = 5×10⁻³ m. 세포보다 약 500배 커요.' },
+  { log:0, name:'사람', icon:'human', note:'사람의 키는 약 1.7 m(10⁰ m). 우리 몸은 약 60조 개의 세포로 되어 있어요.' },
+  { log:3, name:'산', icon:'mountain', note:'산의 높이는 약 1 km = 10³ m. 사람 키의 약 600배예요.' },
+  { log:7, name:'지구', icon:'earth', note:'지구의 지름은 약 1.27×10⁷ m(12,700 km). 하늘에서 본 푸른 구슬이에요.' },
+  { log:9, name:'태양', icon:'sun', note:'태양의 지름은 약 1.4×10⁹ m로, 지구보다 약 109배 커요.' },
+  { log:11.2, name:'지구–태양 거리 (1 AU)', icon:'solar', note:'1 천문단위(AU) = 1.5×10¹¹ m. 빛이 태양에서 지구까지 오는 데 약 8분 20초 걸려요.' },
+  { log:13, name:'태양계', icon:'solar', note:'해왕성 궤도 반지름은 약 4.5×10¹² m(30 AU). 태양계 전체는 약 10¹³ m 규모예요.' },
+  { log:16, name:'1 광년', icon:'star', note:'1 광년 = 빛이 1년 동안 가는 거리 ≈ 9.46×10¹⁵ m(약 9조 4,600억 km)예요.' },
+  { log:17.1, name:'가장 가까운 별 (프록시마)', icon:'star', note:'프록시마 켄타우리까지 약 4.2 광년 ≈ 4×10¹⁶ m. 빛으로도 4년 넘게 걸려요.' },
+  { log:21, name:'우리은하', icon:'galaxy', note:'우리은하의 지름은 약 10만 광년 ≈ 10²¹ m. 태양계가 속한 은하예요.' },
+  { log:23, name:'안드로메다은하', icon:'galaxy', note:'안드로메다은하까지 약 250만 광년 ≈ 2.4×10²² m예요.' },
+  { log:26.6, name:'관측 가능한 우주', icon:'universe', note:'관측 가능한 우주의 지름은 약 930억 광년 ≈ 8.8×10²⁶ m예요.' }
+];
+
+const SPACE_STOPS = [
+  { log:-15, short:'원자핵', label:'원자핵' },
+  { log:-10, short:'원자', label:'원자' },
+  { log:-5, short:'세포', label:'세포' },
+  { log:1, short:'사람·산', label:'사람과 산' },
+  { log:7.1, short:'지구', label:'지구' },
+  { log:13, short:'태양계', label:'태양계' },
+  { log:21, short:'은하', label:'우리은하' },
+  { log:26.6, short:'우주', label:'관측 가능한 우주' }
+];
+
+const SPACE_BOARDS = [
+  { tag:'공간 스케일 · 원자핵 (10⁻¹⁵ m)', concept:[
+    '원자핵(양성자)의 크기는 약 10⁻¹⁵ m(1 fm)로, 원자 전체(10⁻¹⁰ m)보다 약 10만 배 작다.',
+    '아주 작거나 아주 큰 크기는 10의 거듭제곱(지수)을 이용해 나타내면 비교하기 편리하다.',
+    '원자핵 10⁻¹⁵ m → 원자 10⁻¹⁰ m → 세포 10⁻⁵ m → 사람 10⁰ m 순으로 스케일이 커진다.'
+  ], mis:{ ox:false, text:'"원자는 눈으로 구분할 수 있을 만큼 크다"', explain:'원자는 지름 약 10⁻¹⁰ m로, 머리카락 굵기(10⁻⁴ m)의 100만분의 1 정도다.' } },
+  { tag:'공간 스케일 · 원자 (10⁻¹⁰ m)', concept:[
+    '원자의 지름은 약 10⁻¹⁰ m(0.1 nm)이며, 원자핵과 전자 사이는 대부분 빈 공간이다.',
+    '10⁻¹⁰ m = 0.1 nm = 100 pm이고, 나노미터(nm)는 10⁻⁹ m를 뜻한다.',
+    '원자 1억 개를 일렬로 세우면 약 1 cm가 된다.'
+  ], mis:{ ox:false, text:'"원자핵이 원자 크기의 대부분을 차지한다"', explain:'원자핵은 원자 지름의 약 10만분의 1로, 원자 내부는 대부분 빈 공간이다.' } },
+  { tag:'공간 스케일 · 세포 (10⁻⁵ m)', concept:[
+    '세포의 크기는 약 10 μm = 10⁻⁵ m로, 원자(10⁻¹⁰ m)보다 약 10만 배 크다.',
+    'DNA(폭 약 2 nm)와 바이러스(약 100 nm)는 세포보다 작고, 세포는 현미경으로 관찰할 수 있다.',
+    '1 μm = 10⁻⁶ m, 1 mm = 10⁻³ m이다.'
+  ], mis:{ ox:true, text:'"세포는 원자보다 약 10만 배 크다"', explain:'10⁻⁵ m ÷ 10⁻¹⁰ m = 10⁵배로, 세포가 원자보다 약 10만 배 크다.' } },
+  { tag:'공간 스케일 · 사람과 산 (10⁰ ~ 10³ m)', concept:[
+    '사람의 키는 약 1.7 m(10⁰ m), 산의 높이는 약 1 km(10³ m)로 일상 속 거리와 비교할 수 있다.',
+    '10³배씩 커질 때마다 사람 → 산 → 지구로 단위를 바꿔 볼 수 있다.',
+    '1 km = 10³ m, 1 m = 10² cm = 10³ mm이다.'
+  ], mis:{ ox:false, text:'"산의 높이 1 km는 사람 키의 100배다"', explain:'1 km ÷ 1.7 m ≈ 590배로, 약 10³배(1000배)에 가깝다.' } },
+  { tag:'공간 스케일 · 지구 (10⁷ m)', concept:[
+    '지구의 지름은 약 1.27×10⁷ m(약 12,700 km)이다.',
+    '지구 둘레(약 4만 km = 4×10⁷ m)는 사람이 하루 30 km씩 걸어도 3년 넘게 걸리는 거리다.',
+    '지구는 태양(지름 약 1.4×10⁹ m)보다 약 109배 작다.'
+  ], mis:{ ox:true, text:'"지구의 지름은 약 1.27×10⁷ m(12,700 km)이다"', explain:'지구 지름은 약 12,700 km = 1.27×10⁷ m로 약 10⁷ m 규모다.' } },
+  { tag:'공간 스케일 · 태양계 (10¹³ m)', concept:[
+    '지구–태양 거리 1 AU = 1.5×10¹¹ m를 기준으로, 해왕성 궤도 반지름은 약 30 AU ≈ 4.5×10¹² m다.',
+    '태양계 전체의 크기는 약 10¹³ m로, 지구(10⁷ m)보다 약 100만 배 크다.',
+    '태양계 밖의 거리는 광년(1광년 ≈ 9.46×10¹⁵ m)으로 나타낸다.'
+  ], mis:{ ox:false, text:'"1광년은 약 9.46×10¹² m다"', explain:'1광년 ≈ 9.46×10¹⁵ m(약 9조 4,600억 km)다.' } },
+  { tag:'공간 스케일 · 우리은하 (10²¹ m)', concept:[
+    '우리은하의 지름은 약 10만 광년 ≈ 10²¹ m로, 태양계(10¹³ m)보다 약 1억 배 크다.',
+    '1광년 ≈ 9.46×10¹⁵ m이므로 10만 광년 ≈ 9.5×10²⁰ m다.',
+    '가장 가까운 별까지 약 4.2광년, 안드로메다은하까지 약 250만 광년이다.'
+  ], mis:{ ox:false, text:'"우리은하의 지름은 약 10만 광년이다"', explain:'우리은하 지름은 약 10만 광년 ≈ 10²¹ m다.' } },
+  { tag:'공간 스케일 · 관측 가능한 우주 (10²⁶ m)', concept:[
+    '관측 가능한 우주의 지름은 약 930억 광년 ≈ 8.8×10²⁶ m다.',
+    '원자핵(10⁻¹⁵ m)부터 우주(10²⁶ m)까지 약 41자리(10⁴¹배)의 스케일을 한눈에 볼 수 있다.',
+    '은하 사이의 거리는 광년 단위로 나타낸다.'
+  ], mis:{ ox:true, text:'"관측 가능한 우주의 지름은 약 930억 광년이다"', explain:'930억 광년 ≈ 8.8×10²⁶ m로, 10²⁶ m 규모다.' } }
+];
+
+const CLOCKS = {
+  sun:  { name:'해시계·물시계', errDay:900, errText:'15분', principle:'태양의 그림자 · 물의 흐름',
+          noteDay:'태양의 그림자와 물이 새는 양으로 시간을 재요. 밤이나 흐린 날에는 측정이 어려워요.',
+          noteNight:'밤이에요! 해시계는 태양이 없으면 시간을 잴 수 없어요.' },
+  pend: { name:'진자 시계', errDay:10, errText:'10초', principle:'진자의 등시성 (주기 일정)',
+          note:'진자는 흔들리는 폭과 관계없이 주기가 일정해요. 온도·길이 변화로 조금씩 오차가 생겨요.' },
+  cs:   { name:'세슘 원자시계', errDay:1/(3e7*365), errText:'1초 / 3,000만 년', principle:'Cs-133 원자의 진동 (9,192,631,770번 = 1초)',
+          note:'1초 = 세슘-133 원자가 바닥상태에서 9,192,631,770번 진동하는 시간이에요.' }
+};
+const CLOCK_ORDER = ['sun','pend','cs'];
+
+const TIME_BOARDS = {
+  sun: { tag:'시간 측정의 진화 · 해시계·물시계', concept:[
+    '해시계는 태양 그림자의 위치로, 물시계는 일정하게 흐르는 물의 양으로 시간을 잰다.',
+    '태양의 높이와 날씨, 물의 흐름이 변하면 오차가 커져 하루에 약 15분 정도 차이가 난다.',
+    '밤이나 흐린 날에는 해시계를 사용할 수 없다는 한계가 있다.'
+  ], mis:{ ox:false, text:'"해시계와 물시계는 날씨와 계절의 영향을 받지 않는다"', explain:'해시계는 태양이 있어야 하고, 물시계는 날씨에 따른 증발·물의 흐름 변화로 오차가 생긴다.' } },
+  pend: { tag:'시간 측정의 진화 · 진자 시계', concept:[
+    '진자 시계는 진자가 왕복하는 데 걸리는 시간(주기)이 일정한 성질(등시성)을 이용한다.',
+    '추를 작은 각도로 흔들면 진폭이 변해도 주기는 거의 일정해 해시계·물시계보다 정확하다.',
+    '하루 오차는 약 10초 정도로, 온도나 진자 길이의 미세한 변화가 오차의 원인이 된다.'
+  ], mis:{ ox:true, text:'"진자는 크게 흔들수록 주기가 길어진다"', explain:'작은 각도로 흔들면 진폭이 달라도 주기는 거의 일정하다(등시성).' } },
+  cs: { tag:'시간 측정의 진화 · 세슘 원자시계', concept:[
+    '1초는 세슘-133 원자가 바닥상태에서 9,192,631,770번 진동하는 데 걸리는 시간으로 정의한다(1967년 SI).',
+    '원자의 진동은 온도·날씨·위치의 영향을 거의 받지 않아 오차가 1초/3,000만 년 정도로 매우 작다.',
+    '세슘 원자시계 덕분에 GPS·인터넷·금융 거래 같은 정밀한 시간 동기화가 가능하다.'
+  ], mis:{ ox:false, text:'"1초는 세슘-133 원자가 9,192,631,770번 진동하는 시간이다"', explain:'SI의 1초 정의가 바로 그 값이며, 세슘 원자시계가 이를 구현한다.' } }
+};
+const TIME_STOPS = [
+  { t:0, label:'0시' }, { t:250, label:'6시' }, { t:500, label:'12시' }, { t:750, label:'18시' }, { t:999, label:'24시' }
+];
+
+/* ===================== state ===================== */
+const state = { mode:'space', clock:'sun', t:0, tSpace:0, tTime:0, playing:true, speed:1 };
+const RATE = 105;
+
+
+const canvas = $('#stage');
+const ctx = canvas.getContext('2d');
+const stageWrap = $('#stageWrap');
+const playBtn = $('#playBtn');
+const speedBtns = Array.from(document.querySelectorAll('.speed'));
+const timeSlider = $('#timeSlider');
+const sliderLabel = $('#sliderLabel');
+const stageInfo = $('#stageInfo');
+const stageTicks = $('#stageTicks');
+const resetBtn = $('#resetBtn');
+const modeBtns = Array.from(document.querySelectorAll('.mode-btn'));
+const condBadge = $('#condBadge');
+const stageBadge = $('#stageBadge');
+const summaryTag = $('#summaryTag');
+const conceptList = $('#conceptList');
+const misconception = $('#misconception');
+const FONT = '"Jua","Pretendard","Noto Sans CJK KR","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif';
+const C = { lime:'#b7f34d', yellow:'#ffd75e', sky:'#7cd6ff', orange:'#ff9f6b', pink:'#ff86b0', violet:'#c8a2ff', ink:'#f0f7ea' };
+let W = 0, H = 0, DPR = 1, mobileLayout = false;
+
+function resize(){
+  const r = stageWrap.getBoundingClientRect();
+  const w = Math.floor(r.width), h = Math.floor(r.height);
+  if (w < 10 || h < 10) return;
+  W = w; H = h;
+  DPR = Math.min(window.devicePixelRatio || 1, 2.5);
+  canvas.width = Math.floor(W * DPR);
+  canvas.height = Math.floor(H * DPR);
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+}
+
+function renderBoard(b){
+  summaryTag.textContent = b.tag;
+  conceptList.innerHTML = b.concept.map(c => '<li>' + c + '</li>').join('');
+  const m = b.mis;
+  misconception.innerHTML = '<span class="ox ' + (m.ox ? 'o' : 'x') + '">' + (m.ox ? 'O' : 'X') + '</span>' +
+    '<span class="mis-q">' + m.text + '</span><span class="mis-ex">— ' + m.explain + '</span>';
+}
+
+function syncSpeedButtons(){
+  speedBtns.forEach(b => {
+    const on = +b.dataset.speed === state.speed;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+}
+function syncPlayButton(){
+  playBtn.textContent = state.playing ? '⏸ 멈춤' : '▶ 재생';
+  playBtn.classList.toggle('playing', state.playing);
+}
+function syncModeButtons(){
+  modeBtns.forEach(b => {
+    const on = b.dataset.mode === state.mode;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+}
+
+
+const stateTitle = $('#stateTitle'), stateValue = $('#stateValue'), stateSub = $('#stateSub');
+const progFill = $('#progFill'), progMarker = $('#progMarker');
+const scaleL = $('#scaleL'), scaleMid = $('#scaleMid'), scaleR = $('#scaleR'), stateNote = $('#stateNote');
+const midTitle = $('#midTitle'), midBody = $('#midBody');
+const sumTitle = $('#sumTitle'), sumBody = $('#sumBody');
+const clockBtns = Array.from(document.querySelectorAll('#clockOpts .opt-btn'));
+const clockOpts = $('#clockOpts');
+
+/* ===================== helpers ===================== */
+function expNow(){ return tToLog(state.t); }
+function lengthNow(){ return Math.pow(10, expNow()); }
+function nearestObj(L){ let best = OBJECTS[0], bd = 1e9; for (const o of OBJECTS){ const d = Math.abs(o.log - L); if (d < bd){ bd = d; best = o; } } return best; }
+function nearestStopIdx(L){ let bi = 0, bd = 1e9; for (let i=0;i<SPACE_STOPS.length;i++){ const d = Math.abs(SPACE_STOPS[i].log - L); if (d < bd){ bd = d; bi = i; } } return bi; }
+function fmtUnit(v, unit, digits){
+  const av = Math.abs(v);
+  if (v === 0) return '0 ' + unit;
+  if (av >= 0.01 && av < 10000) return (av >= 100 ? v.toFixed(0) : v.toFixed(av >= 10 ? 1 : 2)) + ' ' + unit;
+  return sciHTML(v, digits == null ? 2 : digits) + ' ' + unit;
+}
+function comma(n){ return String(Math.floor(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+function pad2(n){ return (n < 10 ? '0' : '') + n; }
+function mixRGB(a, b, t){ return 'rgb(' + Math.round(lerp(a[0],b[0],t)) + ',' + Math.round(lerp(a[1],b[1],t)) + ',' + Math.round(lerp(a[2],b[2],t)) + ')'; }
+function clockReading(){
+  const ck = CLOCKS[state.clock];
+  const hour = 24 * state.t / 1000;
+  const drift = ck.errDay * (state.t / 1000); // seconds accumulated
+  const driftHour = hour + drift / 3600;
+  return { hour, drift, driftHour, ck };
+}
+function fmtHour(h){
+  h = ((h % 24) + 24) % 24;
+  const hh = Math.floor(h), mm = Math.floor((h - hh) * 60);
+  return pad2(hh) + ':' + pad2(mm);
+}
+function fmtHourSec(h){
+  h = ((h % 24) + 24) % 24;
+  const hh = Math.floor(h), mm = Math.floor((h - hh) * 60), ss = Math.floor(((h - hh) * 60 - mm) * 60);
+  return pad2(hh) + ':' + pad2(mm) + ':' + pad2(ss);
+}
+function driftText(drift, clock){
+  if (clock === 'sun') return '+' + (drift / 60).toFixed(1) + '분';
+  if (clock === 'pend') return '+' + drift.toFixed(1) + '초';
+  return '+' + sciText(drift, 2) + '초';
+}
+
+/* ===================== ticks ===================== */
+function buildTicks(){
+  if (state.mode === 'space'){
+    stageTicks.innerHTML = SPACE_STOPS.map(s =>
+      '<button class="tick" type="button" data-log="' + s.log + '" style="flex:1 1 0">' + s.short + '</button>').join('');
+  } else {
+    stageTicks.innerHTML = TIME_STOPS.map(s =>
+      '<button class="tick" type="button" data-t="' + s.t + '" style="flex:1 1 0">' + s.label + '</button>').join('');
+  }
+}
+
+/* ===================== static UI ===================== */
+let lastKey = '';
+function updateStatic(key){
+  if (state.mode === 'space'){
+    clockOpts.hidden = true;
+    sliderLabel.textContent = '공간 스케일 (10⁻¹⁵ ~ 10²⁷ m)';
+    timeSlider.setAttribute('aria-label', '공간 스케일 슬라이더');
+    stateTitle.textContent = '지금 보는 크기';
+    midTitle.textContent = '단위로 바꿔 보기';
+    sumTitle.textContent = '스케일 요약';
+  } else {
+    clockOpts.hidden = false;
+    sliderLabel.textContent = '하루 경과 시간 (0 ~ 24시)';
+    timeSlider.setAttribute('aria-label', '하루 경과 시간 슬라이더');
+    stateTitle.textContent = '지금 시각 (측정값)';
+    midTitle.textContent = '하루 오차 비교';
+    sumTitle.textContent = '시계 요약';
+  }
+}
+
+let lastInfo = '', lastVal = '', lastSub = '', lastNote = '', lastBadge = '', lastMid = '', lastSum = '';
+
+function tickUI(force){
+  const key = state.mode + '|' + state.clock;
+  if (force || key !== lastKey){
+    lastKey = key;
+    updateStatic(key);
+    lastInfo = ''; lastVal = ''; lastSub = ''; lastNote = ''; lastBadge = ''; lastMid = ''; lastSum = '';
+  }
+  syncPlayButton();
+  syncSpeedButtons();
+  timeSlider.style.setProperty('--pct', (state.t / 10).toFixed(1) + '%');
+  timeSlider.value = Math.round(state.t);
+  progFill.style.width = (state.t / 10) + '%';
+  progMarker.style.left = (state.t / 10) + '%';
+
+  if (state.mode === 'space'){
+    const exp10 = expNow();
+    const L = Math.pow(10, exp10);
+    const obj = nearestObj(exp10);
+    const stopIdx = nearestStopIdx(exp10);
+    const exp = Math.round(exp10);
+    const pctTxt = Math.round(state.t / 10) + '%';
+    if (pctTxt !== scaleMid.textContent) scaleMid.textContent = '10' + sup(exp) + ' m';
+    if (obj.name !== lastVal){ lastVal = obj.name; stateValue.textContent = obj.name; }
+    const subTxt = sciHTML(L, 2) + ' m';
+    if (subTxt !== lastSub){ lastSub = subTxt; stateSub.innerHTML = subTxt; }
+    if (obj.note !== lastNote){ lastNote = obj.note; stateNote.textContent = obj.note; }
+    const info = obj.name + ' · ' + sciText(L, 1) + ' m';
+    if (info !== lastInfo){ lastInfo = info; stageInfo.textContent = info; }
+    if (obj.name !== lastBadge){ lastBadge = obj.name; stageBadge.textContent = obj.name; stageBadge.className = 'stage-badge'; }
+    condBadge.textContent = '공간 스케일 여행 · 10' + sup(exp) + ' m';
+
+    // units
+    const nm = L / 1e-9, km = L / 1e3, au = L / 1.496e11, ly = L / 9.4607e15;
+    const midHtml =
+      '<div class="kv"><span>미터 (m)</span><b>' + fmtUnit(L, 'm', 2) + '</b></div>' +
+      '<div class="kv"><span>나노미터 (nm)</span><b>' + fmtUnit(nm, 'nm', 2) + '</b></div>' +
+      '<div class="kv"><span>킬로미터 (km)</span><b>' + fmtUnit(km, 'km', 2) + '</b></div>' +
+      '<div class="kv"><span>천문단위 (AU)</span><b>' + fmtUnit(au, 'AU', 2) + '</b></div>' +
+      '<div class="kv"><span>광년 (ly)</span><b>' + fmtUnit(ly, '광년', 2) + '</b></div>';
+    if (midHtml !== lastMid){ lastMid = midHtml; midBody.innerHTML = midHtml; }
+
+    const sumHtml =
+      '<div class="kv"><span>줌 단계</span><b class="lime">' + (stopIdx + 1) + ' / 8 · ' + SPACE_STOPS[stopIdx].label + '</b></div>' +
+      '<div class="kv"><span>시작(10⁻¹⁵ m) 대비</span><b>' + sciHTML(L / 1e-15, 1) + '배</b></div>' +
+      '<div class="kv"><span>원자(10⁻¹⁰ m) 대비</span><b>' + sciHTML(L / 1e-10, 1) + '배</b></div>' +
+      '<div class="note">슬라이더를 오른쪽으로 밀면 더 큰 세계로 줌아웃!</div>';
+    if (sumHtml !== lastSum){ lastSum = sumHtml; sumBody.innerHTML = sumHtml; }
+
+    stageTicks.querySelectorAll('.tick').forEach((b, i) => b.classList.toggle('active', i === stopIdx));
+    renderBoard(SPACE_BOARDS[stopIdx]);
+  } else {
+    const { hour, drift, driftHour, ck } = clockReading();
+    const isCs = state.clock === 'cs';
+    const readTxt = isCs ? fmtHourSec(driftHour) : fmtHour(driftHour);
+    if (readTxt !== lastVal){ lastVal = readTxt; stateValue.textContent = readTxt; }
+    const subTxt = '오차 ' + driftText(drift, state.clock);
+    if (subTxt !== lastSub){ lastSub = subTxt; stateSub.textContent = subTxt; }
+    const midTxt = Math.round(hour) + '시';
+    if (midTxt !== scaleMid.textContent) scaleMid.textContent = midTxt;
+    scaleL.textContent = '0시'; scaleR.textContent = '24시';
+    let note;
+    if (state.clock === 'sun') note = (hour >= 6 && hour <= 18) ? ck.noteDay : ck.noteNight;
+    else note = ck.note;
+    if (note !== lastNote){ lastNote = note; stateNote.textContent = note; }
+    const info = '진행 ' + Math.round(state.t / 10) + '% · ' + readTxt + ' · 오차 ' + driftText(drift, state.clock);
+    if (info !== lastInfo){ lastInfo = info; stageInfo.textContent = info; }
+    const badge = isCs ? '세슘 원자시계' : (state.clock === 'pend' ? '진자 시계' : ((hour >= 6 && hour <= 18) ? '해시계·물시계 (낮)' : '해시계·물시계 (밤)'));
+    if (badge !== lastBadge){ lastBadge = badge; stageBadge.textContent = badge; stageBadge.className = 'stage-badge' + ((state.clock === 'sun' && (hour < 6 || hour > 18)) ? ' warn' : ''); }
+    condBadge.textContent = ck.name + ' · 하루 오차 ' + ck.errText;
+
+    // error comparison bars (log-scale from 10^-11 s to 10^3 s)
+    const barW = e => clamp((Math.log10(e) + 11) / 14.5, 0.05, 1) * 100;
+    const errLabel = { sun:'15분', pend:'10초', cs:'10⁻¹⁰초' };
+    const cols = { sun:C.orange, pend:C.yellow, cs:C.lime };
+    let midHtml = '';
+    CLOCK_ORDER.forEach(k => {
+      const on = k === state.clock;
+      midHtml += '<div class="mbar"' + (on ? ' style="background:rgba(183,243,77,.10); border-radius:7px; padding:0 4px; margin:3px -4px;"' : '') + '>' +
+        '<span class="mlbl"' + (on ? ' style="color:#fff;"' : '') + '>' + CLOCKS[k].name + '</span>' +
+        '<span class="mtrack"><i style="--c:' + cols[k] + '; width:' + barW(CLOCKS[k].errDay).toFixed(1) + '%"></i></span>' +
+        '<span class="mval">' + errLabel[k] + '</span></div>';
+    });
+    if (midHtml !== lastMid){ lastMid = midHtml; midBody.innerHTML = midHtml; }
+
+    let sumHtml =
+      '<div class="kv"><span>원리</span><b>' + ck.principle + '</b></div>' +
+      '<div class="kv"><span>하루 오차</span><b class="lime">' + ck.errText + '</b></div>' +
+      '<div class="kv"><span>현재 누적 오차</span><b>' + driftText(drift, state.clock) + '</b></div>';
+    if (isCs) sumHtml += '<div class="note">SI 1초 = 세슘-133 원자의 진동 9,192,631,770번.</div>';
+    if (sumHtml !== lastSum){ lastSum = sumHtml; sumBody.innerHTML = sumHtml; }
+
+    // active tick: nearest by t
+    let bi = 0, bd = 1e9;
+    TIME_STOPS.forEach((s, i) => { const d = Math.abs(s.t - state.t); if (d < bd){ bd = d; bi = i; } });
+    stageTicks.querySelectorAll('.tick').forEach((b, i) => b.classList.toggle('active', i === bi));
+    renderBoard(TIME_BOARDS[state.clock]);
+  }
+}
+
+/* ===================== canvas icons (space) ===================== */
+function drawIcon(kind, cx, cy, r, tm){
+  ctx.save();
+  if (kind === 'nucleus'){
+    const cols = [C.pink, C.sky, C.yellow];
+    for (let i=0;i<5;i++){
+      const a = i * 1.256 + 0.4, d = r * (i === 0 ? 0 : 0.42) * (i % 2 ? 1 : 0.72);
+      const x = cx + Math.cos(a) * d, y = cy + Math.sin(a) * d;
+      const g = ctx.createRadialGradient(x - r*0.1, y - r*0.1, 1, x, y, r*0.42);
+      g.addColorStop(0, '#ffffff'); g.addColorStop(0.3, cols[i % 3]); g.addColorStop(1, cols[i % 3]);
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r*0.42, 0, 6.283); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 1.2; ctx.stroke();
+    }
+  } else if (kind === 'atom'){
+    const g = ctx.createRadialGradient(cx, cy, 1, cx, cy, r*0.3);
+    g.addColorStop(0, '#fff'); g.addColorStop(0.4, C.pink); g.addColorStop(1, C.pink);
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, r*0.22, 0, 6.283); ctx.fill();
+    for (let k=0;k<3;k++){
+      const rot = k * Math.PI/3 + 0.2;
+      ctx.save(); ctx.translate(cx, cy); ctx.rotate(rot);
+      ctx.beginPath(); ctx.ellipse(0, 0, r*0.96, r*0.36, 0, 0, 6.283);
+      ctx.strokeStyle = 'rgba(183,243,77,.55)'; ctx.lineWidth = 1.6; ctx.stroke();
+      const a = tm * 0.9 + k * 2.1;
+      const ex = Math.cos(a) * r * 0.96, ey = Math.sin(a) * r * 0.36;
+      ctx.fillStyle = C.yellow; ctx.beginPath(); ctx.arc(ex, ey, r*0.085, 0, 6.283); ctx.fill();
+      ctx.restore();
+    }
+  } else if (kind === 'dna'){
+    const N = 44, amp = r * 0.34;
+    ctx.lineWidth = 4; ctx.lineCap = 'round';
+    for (let s=0;s<2;s++){
+      ctx.beginPath();
+      for (let i=0;i<=N;i++){
+        const p = i / N, x = cx - r + p * r * 2;
+        const y = cy + Math.sin(p * Math.PI * 3 + s * Math.PI + tm * 0.6) * amp;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = s === 0 ? C.sky : C.pink; ctx.stroke();
+    }
+    ctx.lineWidth = 2.2;
+    for (let i=2;i<N;i+=4){
+      const p = i / N, x = cx - r + p * r * 2;
+      const y1 = cy + Math.sin(p * Math.PI * 3 + tm * 0.6) * amp;
+      const y2 = cy + Math.sin(p * Math.PI * 3 + Math.PI + tm * 0.6) * amp;
+      ctx.beginPath(); ctx.moveTo(x, y1); ctx.lineTo(x, y2); ctx.strokeStyle = 'rgba(230,241,228,.55)'; ctx.stroke();
+    }
+  } else if (kind === 'virus'){
+    ctx.beginPath(); ctx.arc(cx, cy, r*0.62, 0, 6.283);
+    ctx.fillStyle = 'rgba(200,162,255,.35)'; ctx.fill();
+    ctx.strokeStyle = C.violet; ctx.lineWidth = 2.4; ctx.stroke();
+    for (let i=0;i<14;i++){
+      const a = i / 14 * 6.283 + tm * 0.2;
+      const x1 = cx + Math.cos(a) * r * 0.62, y1 = cy + Math.sin(a) * r * 0.62;
+      const x2 = cx + Math.cos(a) * r * 0.88, y2 = cy + Math.sin(a) * r * 0.88;
+      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.strokeStyle = C.violet; ctx.lineWidth = 2; ctx.stroke();
+      ctx.beginPath(); ctx.arc(x2, y2, r*0.07, 0, 6.283); ctx.fillStyle = C.pink; ctx.fill();
+    }
+    ctx.fillStyle = 'rgba(255,134,176,.6)';
+    for (let i=0;i<5;i++){ const a = i*1.7; ctx.beginPath(); ctx.arc(cx + Math.cos(a)*r*0.26, cy + Math.sin(a)*r*0.26, r*0.07, 0, 6.283); ctx.fill(); }
+  } else if (kind === 'cell'){
+    ctx.beginPath(); ctx.arc(cx, cy, r*0.9, 0, 6.283);
+    ctx.fillStyle = 'rgba(255,159,107,.16)'; ctx.fill();
+    ctx.strokeStyle = C.orange; ctx.lineWidth = 3; ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx + r*0.1, cy - r*0.05, r*0.3, 0, 6.283);
+    ctx.fillStyle = 'rgba(200,162,255,.55)'; ctx.fill(); ctx.strokeStyle = C.violet; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = C.sky;
+    for (let i=0;i<6;i++){ const a = i*1.05 + tm*0.15; const d = r*0.56; ctx.beginPath(); ctx.ellipse(cx + Math.cos(a)*d, cy + Math.sin(a)*d, r*0.11, r*0.055, a, 0, 6.283); ctx.fill(); }
+    ctx.fillStyle = C.yellow;
+    for (let i=0;i<8;i++){ const a = i*0.8 + 0.3; const d = r*0.66; ctx.beginPath(); ctx.arc(cx + Math.cos(a)*d, cy + Math.sin(a)*d, r*0.035, 0, 6.283); ctx.fill(); }
+  } else if (kind === 'ant'){
+    ctx.fillStyle = C.orange;
+    ctx.beginPath(); ctx.ellipse(cx - r*0.5, cy, r*0.3, r*0.22, 0, 0, 6.283); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(cx - r*0.08, cy, r*0.16, r*0.14, 0, 0, 6.283); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(cx + r*0.28, cy, r*0.19, r*0.17, 0, 0, 6.283); ctx.fill();
+    ctx.strokeStyle = C.orange; ctx.lineWidth = 2.2; ctx.lineCap = 'round';
+    for (let i=0;i<3;i++){
+      const bx = cx - r*0.1 + i*r*0.16;
+      ctx.beginPath(); ctx.moveTo(bx, cy + r*0.05); ctx.lineTo(bx - r*0.12, cy + r*0.42); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(bx, cy - r*0.05); ctx.lineTo(bx - r*0.12, cy - r*0.42); ctx.stroke();
+    }
+    ctx.beginPath(); ctx.moveTo(cx + r*0.42, cy - r*0.08); ctx.lineTo(cx + r*0.72, cy - r*0.5); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx + r*0.42, cy - r*0.02); ctx.lineTo(cx + r*0.76, cy - r*0.28); ctx.stroke();
+  } else if (kind === 'human'){
+    ctx.strokeStyle = C.sky; ctx.fillStyle = C.sky; ctx.lineCap = 'round';
+    ctx.lineWidth = r * 0.16;
+    ctx.beginPath(); ctx.arc(cx, cy - r*0.62, r*0.2, 0, 6.283); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(cx, cy - r*0.4); ctx.lineTo(cx, cy + r*0.18); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx, cy - r*0.26); ctx.lineTo(cx - r*0.42, cy + r*0.02); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx, cy - r*0.26); ctx.lineTo(cx + r*0.42, cy + r*0.02); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx, cy + r*0.18); ctx.lineTo(cx - r*0.3, cy + r*0.72); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx, cy + r*0.18); ctx.lineTo(cx + r*0.3, cy + r*0.72); ctx.stroke();
+  } else if (kind === 'mountain'){
+    ctx.fillStyle = '#8fd19e';
+    ctx.beginPath(); ctx.moveTo(cx - r, cy + r*0.6); ctx.lineTo(cx - r*0.25, cy - r*0.62); ctx.lineTo(cx + r*0.42, cy + r*0.6); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#6fb98a';
+    ctx.beginPath(); ctx.moveTo(cx - r*0.05, cy + r*0.6); ctx.lineTo(cx + r*0.42, cy - r*0.24); ctx.lineTo(cx + r, cy + r*0.6); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.85)';
+    ctx.beginPath(); ctx.moveTo(cx - r*0.25, cy - r*0.62); ctx.lineTo(cx - r*0.42, cy - r*0.28); ctx.lineTo(cx - r*0.08, cy - r*0.28); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = C.yellow; ctx.beginPath(); ctx.arc(cx + r*0.62, cy - r*0.62, r*0.14, 0, 6.283); ctx.fill();
+  } else if (kind === 'earth'){
+    const g = ctx.createRadialGradient(cx - r*0.3, cy - r*0.3, r*0.1, cx, cy, r*0.92);
+    g.addColorStop(0, '#9fe3ff'); g.addColorStop(0.55, '#3aa0d8'); g.addColorStop(1, '#1e6f9e');
+    ctx.beginPath(); ctx.arc(cx, cy, r*0.9, 0, 6.283); ctx.fillStyle = g; ctx.fill();
+    ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, r*0.9, 0, 6.283); ctx.clip();
+    ctx.fillStyle = 'rgba(120,220,140,.9)';
+    [[-0.35,-0.2,0.34,0.22],[0.25,-0.35,0.26,0.3],[0.12,0.3,0.32,0.2],[-0.4,0.32,0.2,0.14]].forEach(c => {
+      ctx.beginPath(); ctx.ellipse(cx + c[0]*r, cy + c[1]*r, c[2]*r, c[3]*r, 0.4, 0, 6.283); ctx.fill();
+    });
+    ctx.restore();
+    ctx.beginPath(); ctx.arc(cx, cy, r*0.9, 0, 6.283); ctx.strokeStyle = 'rgba(160,230,255,.8)'; ctx.lineWidth = 3; ctx.stroke();
+  } else if (kind === 'sun'){
+    const g = ctx.createRadialGradient(cx, cy, r*0.1, cx, cy, r*0.75);
+    g.addColorStop(0, '#fff7c9'); g.addColorStop(0.5, C.yellow); g.addColorStop(1, C.orange);
+    ctx.save();
+    ctx.shadowColor = 'rgba(255,215,94,.8)'; ctx.shadowBlur = 30;
+    ctx.beginPath(); ctx.arc(cx, cy, r*0.68, 0, 6.283); ctx.fillStyle = g; ctx.fill();
+    ctx.restore();
+    ctx.strokeStyle = 'rgba(255,215,94,.85)'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+    for (let i=0;i<12;i++){
+      const a = i / 12 * 6.283 + tm * 0.15;
+      ctx.beginPath();
+      ctx.moveTo(cx + Math.cos(a)*r*0.82, cy + Math.sin(a)*r*0.82);
+      ctx.lineTo(cx + Math.cos(a)*r*1.02, cy + Math.sin(a)*r*1.02);
+      ctx.stroke();
+    }
+  } else if (kind === 'solar'){
+    ctx.save(); ctx.shadowColor = 'rgba(255,215,94,.7)'; ctx.shadowBlur = 16;
+    const g = ctx.createRadialGradient(cx, cy, 1, cx, cy, r*0.26);
+    g.addColorStop(0, '#fff7c9'); g.addColorStop(1, C.yellow);
+    ctx.beginPath(); ctx.arc(cx, cy, r*0.2, 0, 6.283); ctx.fillStyle = g; ctx.fill();
+    ctx.restore();
+    const radii = [0.36, 0.56, 0.78, 1.0];
+    const pcols = [C.sky, C.orange, C.pink, C.violet];
+    radii.forEach((rr, i) => {
+      ctx.save(); ctx.translate(cx, cy); ctx.rotate(-0.18);
+      ctx.beginPath(); ctx.ellipse(0, 0, r*rr, r*rr*0.42, 0, 0, 6.283);
+      ctx.strokeStyle = 'rgba(230,241,228,.35)'; ctx.lineWidth = 1.4; ctx.stroke();
+      const a = tm * (0.5 - i*0.08) + i * 1.7;
+      const px = Math.cos(a) * r * rr, py = Math.sin(a) * r * rr * 0.42;
+      ctx.beginPath(); ctx.arc(px, py, Math.max(3, r * (0.07 - i*0.008)), 0, 6.283); ctx.fillStyle = pcols[i]; ctx.fill();
+      ctx.restore();
+    });
+  } else if (kind === 'star'){
+    const g = ctx.createRadialGradient(cx, cy, 1, cx, cy, r*0.95);
+    g.addColorStop(0, 'rgba(255,247,201,.95)'); g.addColorStop(0.25, 'rgba(255,215,94,.75)'); g.addColorStop(1, 'rgba(255,215,94,0)');
+    ctx.beginPath(); ctx.arc(cx, cy, r*0.95, 0, 6.283); ctx.fillStyle = g; ctx.fill();
+    ctx.fillStyle = '#fff7c9';
+    for (let k=0;k<4;k++){
+      ctx.save(); ctx.translate(cx, cy); ctx.rotate(k * Math.PI/4);
+      ctx.beginPath(); ctx.moveTo(0, -r*0.62*(k%2?0.7:1)); ctx.lineTo(r*0.05, 0); ctx.lineTo(0, r*0.62*(k%2?0.7:1)); ctx.lineTo(-r*0.05, 0); ctx.closePath(); ctx.fill();
+      ctx.restore();
+    }
+    ctx.beginPath(); ctx.ellipse(cx, cy, r*0.92, r*0.32, -0.4, 0, 6.283); ctx.strokeStyle = 'rgba(124,214,255,.45)'; ctx.lineWidth = 1.4; ctx.stroke();
+    const a = tm * 0.6; const px = cx + Math.cos(a) * r*0.92 * Math.cos(-0.4) - Math.sin(a)*r*0.32*Math.sin(-0.4);
+    const py = cy + Math.cos(a) * r*0.92 * Math.sin(-0.4) + Math.sin(a)*r*0.32*Math.cos(-0.4);
+    ctx.beginPath(); ctx.arc(px, py, Math.max(3.5, r*0.08), 0, 6.283); ctx.fillStyle = C.sky; ctx.fill();
+  } else if (kind === 'galaxy'){
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(-0.25);
+    for (let arm=0; arm<2; arm++){
+      for (let i=1;i<=64;i++){
+        const p = i / 64;
+        const ang = p * 9.4 + tm * 0.22 + arm * Math.PI;
+        const rad = r * 0.06 + r * 0.92 * p;
+        const x = Math.cos(ang) * rad, y = Math.sin(ang) * rad * 0.62;
+        const col = p < 0.3 ? '#fff3c4' : (arm === 0 ? C.sky : C.violet);
+        ctx.globalAlpha = 0.30 + 0.65 * (1 - p * 0.55);
+        ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, r * 0.024 + r * 0.030 * (1 - p), 0, 6.283); ctx.fill();
+      }
+    }
+    ctx.globalAlpha = 1;
+    ctx.restore();
+    const g = ctx.createRadialGradient(cx, cy, 1, cx, cy, r*0.34);
+    g.addColorStop(0, 'rgba(255,247,201,.98)'); g.addColorStop(0.45, 'rgba(255,215,94,.6)'); g.addColorStop(1, 'rgba(255,215,94,0)');
+    ctx.beginPath(); ctx.arc(cx, cy, r*0.34, 0, 6.283); ctx.fillStyle = g; ctx.fill();
+  } else if (kind === 'universe'){
+    const g = ctx.createRadialGradient(cx, cy, r*0.1, cx, cy, r*0.95);
+    g.addColorStop(0, 'rgba(60,80,120,.55)'); g.addColorStop(0.7, 'rgba(40,50,90,.45)'); g.addColorStop(1, 'rgba(20,30,60,.35)');
+    ctx.beginPath(); ctx.arc(cx, cy, r*0.95, 0, 6.283); ctx.fillStyle = g; ctx.fill();
+    ctx.strokeStyle = 'rgba(183,243,77,.5)'; ctx.lineWidth = 2; ctx.stroke();
+    const rnd = mulberry32(7);
+    for (let i=0;i<70;i++){
+      const a = rnd() * 6.283, d = Math.sqrt(rnd()) * r * 0.88;
+      const x = cx + Math.cos(a) * d, y = cy + Math.sin(a) * d;
+      const col = [C.sky, C.violet, C.yellow, C.pink][i % 4];
+      ctx.globalAlpha = 0.55 + rnd() * 0.4;
+      ctx.save(); ctx.translate(x, y); ctx.rotate(rnd() * 3.1);
+      ctx.beginPath(); ctx.ellipse(0, 0, r*0.055, r*0.02, 0, 0, 6.283); ctx.fillStyle = col; ctx.fill();
+      ctx.restore();
+    }
+    ctx.globalAlpha = 1;
+  }
+  ctx.restore();
+}
+
+function drawLogRuler(cy){
+  const x0 = W * (mobileLayout ? 0.09 : 0.12), x1 = W * (mobileLayout ? 0.91 : 0.88);
+  const len = x1 - x0;
+  ctx.strokeStyle = 'rgba(230,241,228,.35)'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(x0, cy); ctx.lineTo(x1, cy); ctx.stroke();
+  const fs = mobileLayout ? 9 : 11;
+  SPACE_STOPS.forEach((s, i) => {
+    const x = x0 + (s.log - SPACE_MIN) / (SPACE_MAX - SPACE_MIN) * len;
+    ctx.beginPath(); ctx.moveTo(x, cy - 5); ctx.lineTo(x, cy + 5); ctx.strokeStyle = 'rgba(230,241,228,.55)'; ctx.lineWidth = 1.6; ctx.stroke();
+    if (mobileLayout && i % 2 === 1) return;
+    ctx.font = '700 ' + fs + 'px ' + FONT;
+    ctx.fillStyle = 'rgba(210,228,214,.85)'; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+    ctx.fillText(s.short, x, cy - 7);
+  });
+  const L = expNow();
+  const mx = x0 + (L - SPACE_MIN) / (SPACE_MAX - SPACE_MIN) * len;
+  ctx.beginPath(); ctx.arc(mx, cy, 7, 0, 6.283); ctx.fillStyle = C.lime; ctx.fill();
+  ctx.strokeStyle = '#123623'; ctx.lineWidth = 2.5; ctx.stroke();
+  ctx.font = '800 ' + (mobileLayout ? 10 : 12) + 'px ' + FONT;
+  ctx.fillStyle = C.lime; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+  ctx.fillText('10' + sup(Math.round(L)) + ' m', clamp(mx, x0 + 26, x1 - 26), cy + 12);
+}
+
+function drawSpace(tm){
+  const exp10 = expNow();
+  const L = Math.pow(10, exp10);
+  const obj = nearestObj(exp10);
+  const cx = W * 0.5;
+  const cy = H * (mobileLayout ? 0.46 : 0.47);
+  const r = clamp(Math.min(W * 0.13, H * 0.20), 26, 78);
+  // zoom rings
+  for (let i=1;i<=3;i++){
+    const rr = r * (1.25 + i * 0.34) + Math.sin(tm * 1.2 + i) * 3;
+    ctx.beginPath(); ctx.arc(cx, cy, rr, 0, 6.283);
+    ctx.strokeStyle = 'rgba(183,243,77,' + (0.14 - i * 0.035) + ')'; ctx.lineWidth = 1.5; ctx.setLineDash([4, 7]); ctx.stroke(); ctx.setLineDash([]);
+  }
+  drawIcon(obj.icon, cx, cy, r, tm);
+  pill(obj.name, cx, Math.max(20, cy - r * 1.22 - (mobileLayout ? 12 : 16)), { anchor:'center', color:'#eef6ea', border:'rgba(183,243,77,.45)', size: mobileLayout ? 11 : 13.5 });
+  pill(sciText(L, 2) + ' m', cx, Math.min(H - 46, cy + r * 1.18 + (mobileLayout ? 12 : 16)), { anchor:'center', color:C.lime, bg:'rgba(6,24,17,.82)', border:'rgba(183,243,77,.5)', size: mobileLayout ? 11.5 : 14 });
+  drawLogRuler(H - (mobileLayout ? 22 : 24));
+}
+
+/* ===================== canvas: time clocks ===================== */
+function drawSundial(hour, tm){
+  const hy = H * 0.64;
+  const dayF = clamp(Math.sin(Math.PI * (hour - 6) / 12), 0, 1);
+  const skyTop = mixRGB([10,30,44], [26,78,106], dayF);
+  const skyBot = mixRGB([16,42,56], [92,150,150], dayF);
+  const g = ctx.createLinearGradient(0, 0, 0, hy);
+  g.addColorStop(0, skyTop); g.addColorStop(1, skyBot);
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, hy);
+  // stars at night
+  if (dayF < 0.35){
+    ctx.fillStyle = 'rgba(255,255,255,' + (0.55 * (1 - dayF / 0.35)) + ')';
+    for (let i=0;i<28;i++){ const x = ((i * 97.3) % 1) * W, y = ((i * 53.1) % 1) * hy * 0.8; ctx.beginPath(); ctx.arc(x, y, 1 + (i%2)*0.6, 0, 6.283); ctx.fill(); }
+  }
+  // ground
+  const gg = ctx.createLinearGradient(0, hy, 0, H);
+  gg.addColorStop(0, '#1c4a35'); gg.addColorStop(1, '#123122');
+  ctx.fillStyle = gg; ctx.fillRect(0, hy, W, H - hy);
+  ctx.strokeStyle = 'rgba(230,241,228,.25)'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(0, hy); ctx.lineTo(W, hy); ctx.stroke();
+
+  // sun / moon
+  const cx = W * 0.5, R = Math.min(W * 0.42, hy * 0.78);
+  if (hour >= 6 && hour <= 18){
+    const th = Math.PI - Math.PI * (hour - 6) / 12;
+    const sx = cx + Math.cos(th) * R, sy = hy - Math.sin(th) * R;
+    const sg = ctx.createRadialGradient(sx, sy, 2, sx, sy, 34);
+    sg.addColorStop(0, '#fff7c9'); sg.addColorStop(0.4, C.yellow); sg.addColorStop(1, 'rgba(255,215,94,0)');
+    ctx.beginPath(); ctx.arc(sx, sy, 34, 0, 6.283); ctx.fillStyle = sg; ctx.fill();
+    ctx.beginPath(); ctx.arc(sx, sy, 15, 0, 6.283); ctx.fillStyle = '#ffe27a'; ctx.fill();
+  } else {
+    const nh = hour < 6 ? hour + 6 : hour - 18; // 0..12 night progress
+    const th = Math.PI - Math.PI * nh / 12;
+    const mx = cx + Math.cos(th) * R, my = hy - Math.sin(th) * R;
+    ctx.beginPath(); ctx.arc(mx, my, 15, 0, 6.283); ctx.fillStyle = '#dfe8f0'; ctx.fill();
+    ctx.beginPath(); ctx.arc(mx + 6, my - 4, 13, 0, 6.283); ctx.fillStyle = skyTop; ctx.fill();
+  }
+
+  // --- sundial ---
+  const bx = W * (mobileLayout ? 0.28 : 0.27), by = H * 0.85;
+  const rx = clamp(W * 0.12, 44, 88), ry = rx * 0.28;
+  ctx.beginPath(); ctx.ellipse(bx, by, rx, ry, 0, 0, 6.283);
+  ctx.fillStyle = 'rgba(210,190,120,.22)'; ctx.fill();
+  ctx.strokeStyle = 'rgba(255,215,94,.75)'; ctx.lineWidth = 2.4; ctx.stroke();
+  // shadow
+  const isDay = hour >= 6 && hour <= 18;
+  if (isDay){
+    const sfrac = (hour - 12) / 6; // -1 .. 1
+    const dx = -sfrac * rx * 0.82;
+    const lenScale = 0.45 + 0.55 * Math.abs(sfrac);
+    ctx.strokeStyle = 'rgba(0,0,0,.55)'; ctx.lineWidth = 7; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx + dx, by + ry * 0.30 * lenScale); ctx.stroke();
+  } else {
+    ctx.font = '800 ' + (mobileLayout ? 10 : 12) + 'px ' + FONT;
+    ctx.fillStyle = C.orange; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('밤 → 해시계 측정 불가', bx, by - ry - 44);
+  }
+  // gnomon
+  ctx.beginPath(); ctx.moveTo(bx - 5, by + 2); ctx.lineTo(bx + 5, by + 2); ctx.lineTo(bx, by - ry * 2.3); ctx.closePath();
+  ctx.fillStyle = 'rgba(255,215,94,.85)'; ctx.fill();
+  canvasLabel('해시계', bx, by + ry + (mobileLayout ? 12 : 15), 'rgba(230,241,228,.95)', mobileLayout ? 9.5 : 11.5);
+
+  // --- water clock ---
+  const wx = W * (mobileLayout ? 0.74 : 0.76), wTop = H * 0.12;
+  const cw = clamp(W * 0.085, 34, 58), ch = clamp(H * 0.20, 44, 58);
+  const frac = clamp(1 - hour / 24, 0, 1);
+  // upper vessel (draining)
+  roundRect(wx - cw/2, wTop, cw, ch, 8);
+  ctx.fillStyle = 'rgba(6,24,17,.35)'; ctx.fill();
+  ctx.strokeStyle = 'rgba(220,235,245,.65)'; ctx.lineWidth = 2; ctx.stroke();
+  const upLevel = ch * (0.12 + 0.72 * frac);
+  ctx.save(); roundRect(wx - cw/2 + 3, wTop + 3, cw - 6, ch - 6, 6); ctx.clip();
+  ctx.fillStyle = 'rgba(124,214,255,.55)'; ctx.fillRect(wx - cw/2, wTop + ch - upLevel, cw, upLevel);
+  ctx.restore();
+  // drops
+  for (let i=0;i<3;i++){
+    const ph = ((tm * 1.4 + i / 3) % 1);
+    const dy = wTop + ch + 4 + ph * (H * 0.10);
+    ctx.beginPath(); ctx.arc(wx, dy, 3.2, 0, 6.283); ctx.fillStyle = 'rgba(124,214,255,.9)'; ctx.fill();
+  }
+  // lower vessel (collecting)
+  const ly = wTop + ch + H * 0.14;
+  roundRect(wx - cw/2, ly, cw, ch, 8);
+  ctx.fillStyle = 'rgba(6,24,17,.35)'; ctx.fill();
+  ctx.strokeStyle = 'rgba(220,235,245,.65)'; ctx.lineWidth = 2; ctx.stroke();
+  const lowLevel = ch * (0.12 + 0.72 * (1 - frac));
+  ctx.save(); roundRect(wx - cw/2 + 3, ly + 3, cw - 6, ch - 6, 6); ctx.clip();
+  ctx.fillStyle = 'rgba(124,214,255,.55)'; ctx.fillRect(wx - cw/2, ly + ch - lowLevel, cw, lowLevel);
+  ctx.restore();
+  // float
+  ctx.beginPath(); ctx.arc(wx, ly + ch - lowLevel - 3, 5, 0, 6.283); ctx.fillStyle = C.yellow; ctx.fill();
+  canvasLabel('물시계', wx, ly + ch + (mobileLayout ? 12 : 15), 'rgba(230,241,228,.95)', mobileLayout ? 9.5 : 11.5);
+
+  pill(isDay ? '해: 그림자 위치로 측정' : '해: 밤에는 측정 불가', wx, clamp(ly + ch + (mobileLayout ? 36 : 44), 0, H - 8), { anchor:'center', size: mobileLayout ? 9 : 11, color: isDay ? '#eef6ea' : C.orange, border: isDay ? 'rgba(255,255,255,.25)' : 'rgba(255,159,107,.5)' });
+}
+
+function drawPendulum(hour, tm){
+  // dial
+  const cx = W * (mobileLayout ? 0.32 : 0.32), cy = H * 0.46;
+  const R = clamp(Math.min(W * 0.2, H * 0.34), 52, 104);
+  ctx.beginPath(); ctx.arc(cx, cy, R, 0, 6.283);
+  ctx.fillStyle = 'rgba(6,24,17,.55)'; ctx.fill();
+  ctx.strokeStyle = 'rgba(183,243,77,.65)'; ctx.lineWidth = 3; ctx.stroke();
+  for (let i=0;i<12;i++){
+    const a = i / 12 * 6.283 - Math.PI/2;
+    const long = i % 3 === 0;
+    ctx.beginPath();
+    ctx.moveTo(cx + Math.cos(a) * R * (long ? 0.80 : 0.86), cy + Math.sin(a) * R * (long ? 0.80 : 0.86));
+    ctx.lineTo(cx + Math.cos(a) * R * 0.93, cy + Math.sin(a) * R * 0.93);
+    ctx.strokeStyle = 'rgba(230,241,228,.8)'; ctx.lineWidth = long ? 2.4 : 1.4; ctx.stroke();
+  }
+  const hAng = ((hour % 12) / 12) * 6.283 - Math.PI/2;
+  const mAng = ((hour * 60) % 60 / 60) * 6.283 - Math.PI/2;
+  ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(hAng) * R * 0.5, cy + Math.sin(hAng) * R * 0.5);
+  ctx.strokeStyle = '#eef6ea'; ctx.lineWidth = 5; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(mAng) * R * 0.74, cy + Math.sin(mAng) * R * 0.74);
+  ctx.strokeStyle = C.lime; ctx.lineWidth = 3.4; ctx.stroke();
+  ctx.beginPath(); ctx.arc(cx, cy, 6, 0, 6.283); ctx.fillStyle = C.yellow; ctx.fill();
+  canvasLabel('시계 문자판', cx, cy + R + (mobileLayout ? 12 : 15), 'rgba(230,241,228,.95)', mobileLayout ? 9.5 : 11.5);
+
+  // pendulum
+  const px = W * (mobileLayout ? 0.74 : 0.70), py = H * 0.10;
+  const Lp = clamp(H * 0.50, 110, 190);
+  const amp = 0.26;
+  const th = amp * Math.sin(tm * 6.283 * 0.85);
+  // arc guide
+  ctx.beginPath(); ctx.arc(px, py, Lp, Math.PI/2 - amp - 0.06, Math.PI/2 + amp + 0.06);
+  ctx.strokeStyle = 'rgba(255,215,94,.28)'; ctx.lineWidth = 2; ctx.setLineDash([5, 6]); ctx.stroke(); ctx.setLineDash([]);
+  const bx = px + Math.sin(th) * Lp, byy = py + Math.cos(th) * Lp;
+  ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(bx, byy);
+  ctx.strokeStyle = 'rgba(230,241,228,.9)'; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.stroke();
+  const bg = ctx.createRadialGradient(bx - 7, byy - 7, 2, bx, byy, 24);
+  bg.addColorStop(0, '#fff7c9'); bg.addColorStop(0.45, C.yellow); bg.addColorStop(1, '#c99a2e');
+  ctx.beginPath(); ctx.arc(bx, byy, 20, 0, 6.283); ctx.fillStyle = bg; ctx.fill();
+  ctx.strokeStyle = 'rgba(18,54,35,.9)'; ctx.lineWidth = 2; ctx.stroke();
+  // pivot
+  roundRect(px - 22, py - 12, 44, 12, 5); ctx.fillStyle = 'rgba(220,235,245,.7)'; ctx.fill();
+  // tick marks / 1 second beats
+  const beat = Math.floor(tm * 0.85 * 2) % 2;
+  ctx.font = '800 ' + (mobileLayout ? 12 : 14) + 'px ' + FONT;
+  ctx.fillStyle = beat ? C.lime : 'rgba(183,243,77,.35)';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('틱', px - 44, py + 16); ctx.fillText('톡', px + 44, py + 16);
+  canvasLabel('진자 (왕복 주기 일정)', px, py + Lp + (mobileLayout ? 26 : 32), C.lime, mobileLayout ? 9.5 : 11.5);
+}
+
+function drawCesium(hour, tm){
+  // atom left
+  const cx = W * (mobileLayout ? 0.26 : 0.24), cy = H * 0.50;
+  const r = clamp(Math.min(W * 0.14, H * 0.30), 40, 86);
+  for (let k=0;k<3;k++){
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(k * Math.PI/3 + 0.25);
+    ctx.beginPath(); ctx.ellipse(0, 0, r, r * 0.40, 0, 0, 6.283);
+    ctx.strokeStyle = 'rgba(183,243,77,.55)'; ctx.lineWidth = 1.8; ctx.stroke();
+    const a = tm * 1.3 + k * 2.1;
+    ctx.beginPath(); ctx.arc(Math.cos(a) * r, Math.sin(a) * r * 0.40, Math.max(3, r * 0.075), 0, 6.283);
+    ctx.fillStyle = C.yellow; ctx.fill();
+    ctx.restore();
+  }
+  const g = ctx.createRadialGradient(cx - 6, cy - 6, 2, cx, cy, r * 0.34);
+  g.addColorStop(0, '#fff'); g.addColorStop(0.4, C.sky); g.addColorStop(1, '#2f86c9');
+  ctx.beginPath(); ctx.arc(cx, cy, r * 0.32, 0, 6.283); ctx.fillStyle = g; ctx.fill();
+  ctx.font = '900 ' + Math.round(r * 0.28) + 'px ' + FONT; ctx.fillStyle = '#0d2317'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('Cs', cx, cy + 1);
+  canvasLabel('세슘-133 원자', cx, cy + r + (mobileLayout ? 14 : 18), 'rgba(230,241,228,.95)', mobileLayout ? 9.5 : 11.5);
+
+  // microwave waves from atom to the right
+  const wx0 = cx + r * 0.9;
+  for (let i=0;i<4;i++){
+    const ph = ((tm * 1.2 + i / 4) % 1);
+    const rad = 14 + ph * 70;
+    ctx.beginPath(); ctx.arc(wx0, cy, rad, -0.5, 0.5);
+    ctx.strokeStyle = 'rgba(124,214,255,' + (0.75 * (1 - ph)) + ')'; ctx.lineWidth = 3; ctx.stroke();
+  }
+
+  // oscillation wave (scrolling)
+  const ir = W * (mobileLayout ? 0.62 : 0.66), irw = W * (mobileLayout ? 0.32 : 0.30);
+  ctx.save();
+  ctx.beginPath(); ctx.rect(ir, 0, irw, H); ctx.clip();
+  ctx.beginPath();
+  for (let x=0; x<=irw; x+=3){
+    const y = cy + Math.sin(x * 0.42 + tm * 26) * 12 * Math.sin(x / irw * Math.PI);
+    if (x === 0) ctx.moveTo(ir + x, y); else ctx.lineTo(ir + x, y);
+  }
+  ctx.strokeStyle = C.lime; ctx.lineWidth = 2; ctx.stroke();
+  ctx.restore();
+
+  // digital counter panel
+  const frac = (hour * 3600) % 1;
+  const count = 9192631770 * frac;
+  const px = W * (mobileLayout ? 0.60 : 0.92), py = H * 0.22;
+  const pw = clamp(W * 0.34, 190, 320), ph = clamp(H * 0.26, 74, 104);
+  const x0 = clamp(px - pw/2, 8, W - pw - 8), y0 = Math.max(8, py - ph/2);
+  roundRect(x0, y0, pw, ph, 12);
+  ctx.fillStyle = 'rgba(6,24,17,.78)'; ctx.fill();
+  ctx.strokeStyle = 'rgba(183,243,77,.55)'; ctx.lineWidth = 2; ctx.stroke();
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.font = '800 ' + (mobileLayout ? 9.5 : 11) + 'px ' + FONT;
+  ctx.fillStyle = 'rgba(210,228,214,.9)';
+  ctx.fillText('1초 동안의 진동 수 (9,192,631,770번)', x0 + pw/2, y0 + 16);
+  ctx.font = '900 ' + (mobileLayout ? 15 : 21) + 'px ' + FONT;
+  ctx.fillStyle = C.lime;
+  ctx.fillText(comma(count) + ' 번', x0 + pw/2, y0 + ph * 0.56);
+  ctx.font = '700 ' + (mobileLayout ? 9 : 10.5) + 'px ' + FONT;
+  ctx.fillStyle = 'rgba(210,228,214,.75)';
+  ctx.fillText('= ' + fmtHourSec(hour) + ' (디지털 표시)', x0 + pw/2, y0 + ph - 14);
+}
+
+function drawTime(tm){
+  const hour = 24 * state.t / 1000;
+  if (state.clock === 'sun') drawSundial(hour, tm);
+  else if (state.clock === 'pend') drawPendulum(hour, tm);
+  else drawCesium(hour, tm);
+}
+
+/* ===================== render loop ===================== */
+function renderScene(tm){
+  if (!W || !H) return;
+  ctx.clearRect(0, 0, W, H);
+  drawBg(tm);
+  mobileLayout = W < 520;
+  if (state.mode === 'space') drawSpace(tm);
+  else drawTime(tm);
+}
+
+let lastNow = 0, animT = 0;
+function frame(now){
+  if (!lastNow) lastNow = now;
+  let dt = (now - lastNow) / 1000; lastNow = now;
+  dt = Math.min(dt, 0.05);
+  if (state.playing){
+    animT += dt * state.speed;
+    state.t += dt * RATE * state.speed;
+    if (state.t >= 1000){ state.t = 1000; state.playing = false; }
+    tickUI(false);
+  }
+  renderScene(animT);
+  requestAnimationFrame(frame);
+}
+
+/* ===================== events ===================== */
+function setMode(mode){
+  if (state.mode === mode) return;
+  if (state.mode === 'space') state.tSpace = state.t; else state.tTime = state.t;
+  state.mode = mode;
+  state.t = mode === 'space' ? (state.tSpace >= 999 ? 0 : state.tSpace) : state.tTime;
+  state.playing = true;
+  syncModeButtons();
+  buildTicks();
+  tickUI(true);
+}
+function setClock(clock){
+  if (state.clock === clock) return;
+  state.clock = clock;
+  clockBtns.forEach(b => {
+    const on = b.dataset.clock === clock;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+  tickUI(true);
+}
+function togglePlay(){
+  if (!state.playing && state.t >= 999.5) state.t = 0;
+  state.playing = !state.playing;
+  tickUI(false);
+}
+function seek(t){
+  t = clamp(t, 0, 1000);
+  if (state.mode === 'space'){ state.tSpace = t; state.t = t; } else { state.tTime = t; state.t = t; }
+  tickUI(true);
+}
+
+playBtn.addEventListener('click', togglePlay);
+speedBtns.forEach(b => b.addEventListener('click', () => { state.speed = +b.dataset.speed; tickUI(false); }));
+timeSlider.addEventListener('input', () => seek(+timeSlider.value));
+resetBtn.addEventListener('click', () => {
+  if (state.mode === 'space') state.tSpace = 0; else state.tTime = 0;
+  state.t = 0; state.playing = true; tickUI(true);
+});
+modeBtns.forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+clockBtns.forEach(b => b.addEventListener('click', () => setClock(b.dataset.clock)));
+stageTicks.addEventListener('click', e => {
+  const b = e.target.closest('.tick');
+  if (!b) return;
+  state.playing = false;
+  if (state.mode === 'space') seek(logToT(+b.dataset.log));
+  else seek(+b.dataset.t);
+});
+window.addEventListener('keydown', e => {
+  const tag = (e.target && e.target.tagName) || '';
+  if (tag === 'INPUT' || tag === 'BUTTON' || tag === 'TEXTAREA') return;
+  if (e.code === 'Space'){ e.preventDefault(); togglePlay(); }
+  else if (e.code === 'ArrowRight'){ e.preventDefault(); state.playing = false; seek(state.t + 15); }
+  else if (e.code === 'ArrowLeft'){ e.preventDefault(); state.playing = false; seek(state.t - 15); }
+});
+window.addEventListener('resize', resize);
+if (window.ResizeObserver){ try { new ResizeObserver(resize).observe(stageWrap); } catch (err) {} }
+
+/* ===================== init ===================== */
+buildTicks();
+resize();
+tickUI(true);
+requestAnimationFrame(frame);
+window.__tsSim = { state, setMode, setClock, seek, tickUI, expNow, lengthNow };
+
+})();
+</script>
+</body>
+</html>

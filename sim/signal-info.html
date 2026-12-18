@@ -1,0 +1,996 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#143828">
+<title>신호와 정보 — 아날로그·디지털 변환과 샘플링 비교</title>
+<style>
+:root{
+  --chalk1:#143828; --chalk2:#1b4733; --chalk3:#0f2e21;
+  --ink:#f0f7ea; --ink-dim:#c2d6c6;
+  --lime:#b7f34d; --yellow:#ffd75e; --sky:#7cd6ff; --orange:#ff9f6b; --pink:#ff86b0; --violet:#c8a2ff;
+  --line:rgba(255,255,255,.16);
+  --card:rgba(6,24,17,.42);
+  --font:"Jua","Pretendard","Noto Sans CJK KR","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+}
+*{box-sizing:border-box;}
+[hidden]{display:none !important;}
+html,body{margin:0;padding:0;}
+html{-webkit-text-size-adjust:100%;}
+body{
+  min-height:100vh; min-height:100dvh;
+  color:var(--ink); font-family:var(--font);
+  -webkit-font-smoothing:antialiased; overflow-x:hidden;
+  background:
+    radial-gradient(1100px 700px at 15% -10%, #22593f 0%, rgba(34,89,63,0) 60%),
+    radial-gradient(900px 600px at 100% 100%, #1d5239 0%, rgba(29,82,57,0) 55%),
+    linear-gradient(160deg,#143828 0%, #1b4733 48%, #143828 100%);
+}
+body::before{
+  content:""; position:fixed; inset:0; pointer-events:none; opacity:.05; mix-blend-mode:overlay; z-index:0;
+  background-image:radial-gradient(rgba(255,255,255,.9) .6px, transparent .7px), radial-gradient(rgba(255,255,255,.6) .5px, transparent .6px);
+  background-size:7px 7px, 11px 11px; background-position:0 0, 3px 4px;
+}
+#app{
+  position:relative; z-index:1; max-width:1680px; margin:0 auto;
+  padding:10px 16px calc(12px + env(safe-area-inset-bottom));
+  display:flex; flex-direction:column; gap:8px;
+}
+@media (min-width:1024px) and (min-height:600px){ #app{height:100vh; height:100dvh;} }
+
+/* ---------- top bar ---------- */
+.topbar{display:flex; flex-direction:column; gap:7px; flex:0 0 auto;}
+.title-row{display:flex; flex-direction:column; gap:1px; position:relative;}
+.crumb-row{display:flex; align-items:center; gap:7px; flex-wrap:wrap; min-width:0;}
+.back-link{
+  display:inline-flex; align-items:center; gap:3px; width:max-content;
+  font-size:11px; font-weight:700; color:var(--ink-dim); text-decoration:none;
+  padding:1px 7px 1px 5px; border-radius:99px; border:1px solid var(--line);
+  background:rgba(6,24,17,.32); line-height:1.3;
+  -webkit-tap-highlight-color:transparent; transition:color .15s, border-color .15s, background .15s;
+}
+.back-link:hover{color:var(--lime); border-color:rgba(183,243,77,.5); background:rgba(183,243,77,.10);}
+.back-link:focus-visible{outline:2px solid var(--lime); outline-offset:2px;}
+.kicker{font-size:12px; color:var(--lime); font-weight:700; letter-spacing:.02em;}
+h1{margin:0; font-size:clamp(19px,2vw,26px); line-height:1.15; font-weight:800; letter-spacing:-.01em; text-shadow:0 1px 0 rgba(0,0,0,.28);}
+.controls{display:flex; flex-wrap:wrap; align-items:center; gap:8px;}
+.btn,.speed,.mode-btn,.opt-btn,.tick{
+  font-family:inherit; color:var(--ink); cursor:pointer; -webkit-tap-highlight-color:transparent;
+  background:rgba(255,255,255,.07); border:1.5px solid rgba(255,255,255,.20);
+  border-radius:11px; font-weight:800;
+  transition:background .15s, transform .05s, border-color .15s, color .15s;
+}
+.btn:active,.speed:active,.mode-btn:active,.opt-btn:active,.tick:active{transform:translateY(1px) scale(.985);}
+.btn:focus-visible,.speed:focus-visible,.mode-btn:focus-visible,.opt-btn:focus-visible,.tick:focus-visible,#timeSlider:focus-visible{outline:2px solid var(--lime); outline-offset:2px;}
+.btn{min-height:40px; padding:0 14px; font-size:14.5px; white-space:nowrap;}
+#playBtn{min-width:98px; background:rgba(183,243,77,.16); border-color:rgba(183,243,77,.65); color:var(--lime); font-size:15px;}
+#playBtn.playing{background:rgba(183,243,77,.26);}
+.speed-group{display:inline-flex; gap:4px;}
+.speed{min-height:40px; min-width:46px; padding:0 8px; font-size:13.5px;}
+.speed.active{background:var(--lime); color:#13351f; border-color:var(--lime); box-shadow:0 0 0 3px rgba(183,243,77,.16);}
+.time-box{
+  flex:1 1 320px; min-width:0; display:flex; flex-direction:column; gap:1px;
+  padding:4px 12px 4px; border-radius:13px; background:rgba(6,24,17,.36); border:1.5px solid var(--line);
+}
+.time-head{display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:0 10px; min-width:0;}
+.time-head label{font-size:11.5px; color:var(--ink-dim); white-space:nowrap; font-weight:700;}
+#stageInfo{font-size:13px; font-weight:800; color:var(--lime); min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1 1 auto; text-align:right;}
+input[type=range]#timeSlider{-webkit-appearance:none; appearance:none; width:100%; height:24px; background:transparent; margin:0; cursor:pointer; --pct:0%;}
+#timeSlider::-webkit-slider-runnable-track{height:6px; border-radius:99px; background:linear-gradient(90deg, var(--lime) 0 var(--pct), rgba(255,255,255,.20) var(--pct) 100%);}
+#timeSlider::-webkit-slider-thumb{-webkit-appearance:none; width:20px; height:20px; margin-top:-7px; border-radius:50%; background:var(--lime); border:3px solid #123623; box-shadow:0 0 0 2px rgba(183,243,77,.55), 0 2px 6px rgba(0,0,0,.4);}
+#timeSlider::-moz-range-track{height:6px; border-radius:99px; background:rgba(255,255,255,.20);}
+#timeSlider::-moz-range-progress{height:6px; border-radius:99px; background:var(--lime);}
+#timeSlider::-moz-range-thumb{width:16px; height:16px; border-radius:50%; background:var(--lime); border:3px solid #123623;}
+.stage-ticks{display:flex; gap:3px; width:100%;}
+.tick{flex:1 1 0; min-width:0; height:22px; padding:0 3px; border-radius:7px; border:1px solid transparent; background:transparent; font-size:11px; font-weight:700; color:var(--ink-dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.tick:hover{background:rgba(255,255,255,.07);}
+.tick.active{background:rgba(183,243,77,.18); color:var(--lime); border-color:rgba(183,243,77,.45);}
+.filter-row{display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px;}
+.seg{display:flex; gap:4px; padding:3px; border-radius:13px; background:rgba(6,24,17,.38); border:1.5px solid var(--line); min-width:0;}
+.mode-btn{min-height:36px; padding:0 14px; font-size:13.5px; border-radius:9px; border:1.5px solid transparent; background:transparent; white-space:nowrap;}
+.mode-btn.active{background:var(--lime); color:#13351f; border-color:var(--lime); box-shadow:0 0 0 3px rgba(183,243,77,.16);}
+.opt-btn{min-height:34px; padding:0 11px; font-size:12.5px; border-radius:9px; border:1.5px solid transparent; background:transparent; color:var(--ink-dim); white-space:nowrap; display:inline-flex; align-items:center; gap:4px; justify-content:center;}
+.opt-btn .sub{font-size:.84em; font-weight:700; opacity:.82;}
+.opt-btn.active{background:rgba(183,243,77,.16); border-color:rgba(183,243,77,.55); color:var(--lime);}
+.opt-btn.active .sub{opacity:.95;}
+#stateOpts .opt-btn.active{background:var(--yellow); color:#3a2a00; border-color:var(--yellow);}
+
+/* ---------- main ---------- */
+.main{flex:1 1 auto; min-height:300px; display:grid; grid-template-columns:minmax(0,1fr) 310px; gap:10px; align-items:stretch;}
+.stage-wrap{
+  position:relative; min-width:0; border-radius:18px; overflow:hidden;
+  border:1.5px solid rgba(255,255,255,.13); background:#153b2b;
+  box-shadow:inset 0 0 44px rgba(0,0,0,.35), 0 6px 20px rgba(0,0,0,.18);
+}
+.stage-wrap canvas{position:absolute; inset:0; width:100%; height:100%; display:block;}
+.stage-overlay{position:absolute; top:9px; left:9px; display:flex; flex-wrap:wrap; gap:5px; pointer-events:none; max-width:calc(100% - 18px); z-index:2;}
+.cond-badge,.stage-badge{padding:4px 10px; border-radius:99px; font-size:12.5px; font-weight:800; white-space:nowrap; border:1px solid; backdrop-filter:blur(3px);}
+.cond-badge{background:rgba(6,24,17,.68); color:#eaf6ff; border-color:rgba(255,255,255,.22);}
+.stage-badge{background:rgba(183,243,77,.20); color:var(--lime); border-color:rgba(183,243,77,.55);}
+.stage-badge.off{background:rgba(255,159,107,.18); color:var(--orange); border-color:rgba(255,159,107,.55);}
+.stage-badge.warn{background:rgba(255,215,94,.18); color:var(--yellow); border-color:rgba(255,215,94,.55);}
+
+.panel{display:flex; flex-direction:column; gap:4px; min-width:0; overflow-y:auto; padding-right:2px; scrollbar-width:thin; scrollbar-color:rgba(183,243,77,.45) transparent;}
+.panel::-webkit-scrollbar{width:5px;}
+.panel::-webkit-scrollbar-thumb{background:rgba(183,243,77,.42); border-radius:99px;}
+.panel::-webkit-scrollbar-track{background:transparent;}
+.card{background:var(--card); border:1.5px solid var(--line); border-radius:14px; padding:6px 10px; flex:0 0 auto; min-width:0;}
+.card-title{font-size:12px; font-weight:800; color:var(--lime); letter-spacing:.02em; margin-bottom:4px; display:flex; align-items:center; gap:6px;}
+.card-title .legend-inline{margin-left:auto; font-size:10.5px; font-weight:700; color:var(--ink-dim); letter-spacing:0; white-space:nowrap;}
+.card-title::before{content:""; width:7px; height:7px; border-radius:50%; background:var(--lime); box-shadow:0 0 8px rgba(183,243,77,.8); flex:0 0 auto;}
+.big-row{display:flex; align-items:baseline; justify-content:space-between; gap:8px;}
+.big-value{font-size:22px; font-weight:800; color:#fff; letter-spacing:-.01em; line-height:1.12;}
+.big-sub{font-size:11px; color:var(--ink-dim); font-weight:700; white-space:nowrap; text-align:right;}
+.gauge{position:relative; height:11px; border-radius:99px; background:rgba(255,255,255,.12); margin:6px 0 2px;}
+.gauge-fill{height:100%; border-radius:99px; background:linear-gradient(90deg,#7cd6ff,#b7f34d 60%,#ffd75e); width:0%; transition:width .12s linear;}
+.gauge-marker{position:absolute; top:50%; left:0%; width:16px; height:16px; margin:-8px 0 0 -8px; border-radius:50%; background:#fff; border:3px solid #123623; box-shadow:0 0 0 2px rgba(255,255,255,.75), 0 0 10px rgba(255,255,255,.55); transition:left .12s linear;}
+.scale-row{display:flex; justify-content:space-between; align-items:baseline; font-size:10.5px; color:var(--ink-dim); font-weight:700;}
+.scale-row .mid{color:var(--lime); font-size:11.5px;}
+.note{font-size:11.5px; color:#e6f1e4; margin-top:4px; line-height:1.32; min-height:1.32em; word-break:keep-all;}
+
+/* octet rows */
+.octet-row{display:flex; align-items:center; gap:7px; padding:2px 6px; border-radius:9px; background:rgba(255,255,255,.045); border:1px solid transparent; margin-bottom:3px;}
+.octet-row:last-child{margin-bottom:0;}
+.octet-row.done{background:rgba(183,243,77,.10); border-color:rgba(183,243,77,.28);}
+.octet-row.working{background:rgba(255,215,94,.10); border-color:rgba(255,215,94,.30);}
+.atom-chip{flex:0 0 auto; min-width:34px; height:24px; padding:0 6px; border-radius:8px; display:inline-flex; align-items:center; justify-content:center; font-size:13px; font-weight:900; color:#0e2418; background:var(--c,#b7f34d);}
+.octet-main{display:flex; flex-direction:column; min-width:0; flex:1 1 auto; line-height:1.2;}
+.octet-cfg{font-size:12.5px; font-weight:800; color:#fff; white-space:nowrap;}
+.octet-cfg .arr{color:var(--ink-dim); margin:0 2px; font-weight:700;}
+.octet-lbl{font-size:10.5px; color:var(--ink-dim); font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.octet-badge{flex:0 0 auto; font-size:10.5px; font-weight:800; padding:2px 7px; border-radius:99px; white-space:nowrap; border:1px solid;}
+.octet-badge.ok{color:#13351f; background:var(--lime); border-color:var(--lime);}
+.octet-badge.wait{color:var(--ink-dim); background:rgba(255,255,255,.07); border-color:rgba(255,255,255,.2);}
+.octet-badge.mid{color:#3a2a00; background:var(--yellow); border-color:var(--yellow);}
+
+/* summary kv */
+.kv{display:flex; align-items:baseline; justify-content:space-between; gap:8px; font-size:12px; padding:1.5px 0; border-bottom:1px dashed rgba(255,255,255,.10);}
+.kv:last-of-type{border-bottom:0;}
+.kv span{color:var(--ink-dim); font-weight:700; white-space:nowrap;}
+.kv b{color:#fff; font-weight:800; text-align:right; word-break:keep-all;}
+.kv b.lime{color:var(--lime);}
+
+/* carrier rows (mode 2) */
+.carrier{display:flex; align-items:center; gap:7px; padding:4px 8px; border-radius:9px; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.10); margin-bottom:4px; font-size:12px; line-height:1.22;}
+.carrier:last-child{margin-bottom:0;}
+.carrier.on{background:rgba(183,243,77,.10); border-color:rgba(183,243,77,.30);}
+.carrier .dot{flex:0 0 auto; width:22px; height:22px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-size:10.5px; font-weight:900; color:#0e2418; background:var(--c);}
+.carrier .ctxt{min-width:0; flex:1 1 auto;}
+.carrier .cname{font-weight:800; color:#f4faf0; display:block;}
+.carrier .cstat{font-size:11px; color:var(--ink-dim); font-weight:700; display:block;}
+.carrier .cbadge{flex:0 0 auto; font-size:10.5px; font-weight:800; padding:2px 7px; border-radius:99px; white-space:nowrap;}
+.carrier .cbadge.yes{background:var(--lime); color:#13351f;}
+.carrier .cbadge.no{background:rgba(255,159,107,.20); color:var(--orange); border:1px solid rgba(255,159,107,.55);}
+.carrier .cbadge.neu{background:rgba(255,215,94,.16); color:var(--yellow); border:1px solid rgba(255,215,94,.5);}
+
+/* conductivity table */
+.cond-table{width:100%; border-collapse:separate; border-spacing:3px; font-size:12px; text-align:center;}
+.cond-table th{font-weight:800; color:var(--ink-dim); font-size:11px; padding:1px 2px; white-space:nowrap;}
+.cond-table tbody th{text-align:left; color:#eaf4ff;}
+.cond-table td{padding:2px 2px; border-radius:8px; background:rgba(255,255,255,.05); font-weight:900; font-size:13px; color:rgba(240,247,234,.55); border:1px solid transparent;}
+.cond-table td.yes{color:var(--lime);}
+.cond-table td.no{color:rgba(255,159,107,.78);}
+.cond-table td.cur{background:rgba(183,243,77,.18); border-color:rgba(183,243,77,.62); color:#fff; box-shadow:0 0 0 2px rgba(183,243,77,.12);}
+.cond-legend{display:flex; justify-content:flex-end; gap:8px; font-size:10.5px; color:var(--ink-dim); margin-top:2px; font-weight:700;}
+
+/* ---------- board ---------- */
+.board{flex:0 0 auto; background:rgba(6,24,17,.42); border:1.5px solid var(--line); border-radius:16px; padding:6px 12px 7px; word-break:keep-all;}
+.board-head{display:flex; flex-wrap:wrap; align-items:center; gap:5px 10px; margin-bottom:4px;}
+.board-label{font-size:12px; font-weight:800; color:var(--lime); letter-spacing:.02em;}
+.board-tag{font-size:12px; font-weight:800; color:#13351f; background:var(--lime); padding:2px 10px; border-radius:99px;}
+#conceptList{margin:0; padding-left:20px; display:flex; flex-direction:column; gap:2px;}
+#conceptList li{font-size:clamp(12px,1.02vw,14.2px); line-height:1.36; color:#edf5e9;}
+#conceptList li::marker{color:var(--lime);}
+.mis-row{display:flex; flex-wrap:wrap; align-items:center; gap:3px 8px; margin-top:4px; padding-top:4px; border-top:1px dashed rgba(255,255,255,.16); font-size:clamp(11.5px,0.94vw,13.2px); line-height:1.36;}
+.ox{flex:0 0 auto; width:24px; height:24px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-weight:900; font-size:15px; border:2px solid;}
+.ox.o{color:#13351f; background:var(--lime); border-color:var(--lime);}
+.ox.x{color:#3a1206; background:#ff8a5c; border-color:#ff8a5c;}
+.mis-q{font-weight:800; color:#fff;}
+.mis-ex{color:var(--ink-dim);}
+
+/* ---------- responsive ---------- */
+@media (max-width:980px){
+  .main{grid-template-columns:minmax(0,1fr); min-height:0;}
+  .stage-wrap{height:clamp(300px,46vh,420px);}
+  .panel{overflow:visible; display:grid; grid-template-columns:minmax(0,1fr); gap:8px;}
+}
+@media (max-width:980px) and (min-width:640px){
+  .panel{grid-template-columns:minmax(0,1fr) minmax(0,1fr);}
+}
+@media (pointer:coarse){
+  .btn{min-height:44px;} .speed{min-height:44px; min-width:50px;}
+  .mode-btn{min-height:44px;} .opt-btn{min-height:44px;}
+  .tick{height:44px; font-size:11.5px;}
+  input[type=range]#timeSlider{height:44px;}
+  #timeSlider::-webkit-slider-thumb{width:26px; height:26px; margin-top:-10px;}
+}
+@media (max-width:600px){
+  #app{padding:8px 10px calc(14px + env(safe-area-inset-bottom)); gap:7px;}
+  .controls{gap:6px;}
+  .time-box{flex-basis:100%; order:5; padding:4px 10px 5px;}
+  #playBtn{flex:1 1 auto; min-width:88px; padding:0 8px; font-size:14px;}
+  .speed{min-width:42px; padding:0 4px; font-size:13px;}
+  #resetBtn{padding:0 10px; font-size:13.5px;}
+  #stageInfo{flex:1 1 auto; text-align:right; white-space:normal; font-size:12.5px;}
+  .filter-row{gap:6px;}
+  .seg{width:100%;}
+  .mode-seg .mode-btn{flex:1 1 0; padding:0 6px; font-size:12.5px;}
+  .opt-seg{display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:4px;}
+  .opt-seg .opt-btn{width:100%; padding:0 4px; font-size:12px; flex-direction:column; gap:0; line-height:1.12;}
+  #bondOpts.opt-seg{grid-template-columns:repeat(3, minmax(0,1fr));}
+  #condOpts.opt-seg{grid-template-columns:1fr 1fr;}
+  #stateOpts.opt-seg{grid-template-columns:repeat(3, minmax(0,1fr));}
+  .cond-badge,.stage-badge{font-size:11px; padding:3px 8px;}
+  .tick{font-size:10px; padding:0 1px;}
+  .card{padding:9px 10px;}
+  .board{padding:9px 11px 10px;}
+  .big-value{font-size:21px;}
+  .back-link{font-size:11px;}
+}
+
+/* ---------- 공통 추가 컴포넌트 (1단원) ---------- */
+.rng{-webkit-appearance:none; appearance:none; width:100%; height:22px; background:transparent; margin:0; cursor:pointer; --pct:0%;}
+.rng::-webkit-slider-runnable-track{height:6px; border-radius:99px; background:linear-gradient(90deg, var(--lime) 0 var(--pct), rgba(255,255,255,.20) var(--pct) 100%);}
+.rng::-webkit-slider-thumb{-webkit-appearance:none; width:18px; height:18px; margin-top:-6px; border-radius:50%; background:var(--lime); border:3px solid #123623; box-shadow:0 0 0 2px rgba(183,243,77,.55), 0 2px 6px rgba(0,0,0,.4);}
+.rng::-moz-range-track{height:6px; border-radius:99px; background:rgba(255,255,255,.20);}
+.rng::-moz-range-progress{height:6px; border-radius:99px; background:var(--lime);}
+.rng::-moz-range-thumb{width:13px; height:13px; border-radius:50%; background:var(--lime); border:3px solid #123623;}
+.rng-row{display:flex; align-items:center; gap:7px; min-width:0;}
+.rng-row label{font-size:11px; color:var(--ink-dim); font-weight:700; white-space:nowrap; min-width:58px;}
+.rng-row .rval{font-size:12px; font-weight:800; color:#fff; white-space:nowrap; min-width:62px; text-align:right; font-variant-numeric:tabular-nums;}
+.mbar{display:flex; align-items:center; gap:6px; font-size:11px; line-height:1.2; margin:3px 0;}
+.mbar .mlbl{flex:0 0 80px; color:var(--ink-dim); font-weight:700; font-size:10.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.mbar .mtrack{flex:1 1 auto; height:8px; border-radius:99px; background:rgba(255,255,255,.10); overflow:hidden; min-width:0;}
+.mbar .mtrack i{display:block; height:100%; border-radius:99px; background:var(--c, var(--lime)); width:0%; transition:width .16s linear;}
+.mbar .mval{flex:0 0 auto; font-weight:800; color:#fff; white-space:nowrap; font-variant-numeric:tabular-nums; min-width:52px; text-align:right;}
+.stat{display:flex; align-items:baseline; justify-content:space-between; gap:6px; font-size:11.5px; font-weight:700; color:var(--ink-dim); padding:1.5px 0;}
+.stat b{color:#fff; font-weight:800; font-size:12.5px; text-align:right; font-variant-numeric:tabular-nums; word-break:keep-all;}
+.stat b.lime{color:var(--lime);} .stat b.yellow{color:var(--yellow);} .stat b.orange{color:var(--orange);} .stat b.sky{color:var(--sky);}
+.qgrid{display:grid; grid-template-columns:1fr 1fr; gap:3px 5px;}
+.qgrid span{font-size:10.5px; font-weight:800; color:var(--ink-dim); padding:2px 6px; border-radius:7px; background:rgba(255,255,255,.05); border:1px solid transparent; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.qgrid span.on{color:#13351f; background:var(--lime); border-color:var(--lime);}
+.opt-seg.c2{grid-template-columns:repeat(2, minmax(0,1fr));}
+.opt-seg.c4{grid-template-columns:repeat(2, minmax(0,1fr));}
+@media (pointer:coarse){
+  .rng{height:44px;}
+  .rng::-webkit-slider-thumb{width:24px; height:24px; margin-top:-9px;}
+}
+.page-note{font-size:11px; color:#dfeee0; font-weight:700; line-height:1.3; word-break:keep-all;}
+
+  @media (max-width:600px){
+    #sampOpts.opt-seg{grid-template-columns:repeat(3, minmax(0,1fr));}
+    #bitOpts.opt-seg{grid-template-columns:repeat(3, minmax(0,1fr));}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <div class="title-row">
+      <div class="crumb-row">
+        <a class="back-link" href="index.html">← 목록으로</a>
+        <span class="kicker">움직이는 그림 · 통합과학1 · 1단원 과학의 기초</span>
+      </div>
+      <h1>신호와 정보 — 아날로그에서 디지털로</h1>
+    </div>
+    <div class="controls">
+      <button id="playBtn" class="btn" type="button" aria-label="재생 또는 멈춤">⏸ 멈춤</button>
+      <div class="speed-group" role="group" aria-label="배속">
+        <button class="speed" type="button" data-speed="0.5" aria-pressed="false">0.5×</button>
+        <button class="speed active" type="button" data-speed="1" aria-pressed="true">1×</button>
+        <button class="speed" type="button" data-speed="2" aria-pressed="false">2×</button>
+      </div>
+      <div class="time-box">
+        <div class="time-head">
+          <label id="sliderLabel" for="timeSlider">진행</label>
+          <span id="stageInfo">…</span>
+        </div>
+        <input type="range" id="timeSlider" min="0" max="1000" step="1" value="0" aria-label="진행 슬라이더">
+        <div id="stageTicks" class="stage-ticks"></div>
+      </div>
+      <button id="resetBtn" class="btn" type="button">↺ 처음부터</button>
+    </div>
+    <div class="filter-row">
+      <div class="seg mode-seg" role="group" aria-label="실험 모드">
+        <button class="mode-btn active" type="button" data-mode="convert" aria-pressed="true">① 아날로그 → 디지털 변환</button>
+        <button class="mode-btn" type="button" data-mode="compare" aria-pressed="false">② 샘플링·해상도 비교</button>
+      </div>
+      <div class="seg opt-seg" id="sampOpts" role="group" aria-label="표본화 주기">
+        <button class="opt-btn" type="button" data-samp="low" aria-pressed="false">낮음 <span class="sub">8 Hz</span></button>
+        <button class="opt-btn active" type="button" data-samp="mid" aria-pressed="true">보통 <span class="sub">16 Hz</span></button>
+        <button class="opt-btn" type="button" data-samp="high" aria-pressed="false">높음 <span class="sub">32 Hz</span></button>
+      </div>
+      <div class="seg opt-seg" id="bitOpts" role="group" aria-label="양자화 비트">
+        <button class="opt-btn" type="button" data-bits="2" aria-pressed="false">2 bit</button>
+        <button class="opt-btn active" type="button" data-bits="3" aria-pressed="true">3 bit</button>
+        <button class="opt-btn" type="button" data-bits="4" aria-pressed="false">4 bit</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main">
+    <section class="stage-wrap" id="stageWrap" aria-label="신호와 정보 — 아날로그에서 디지털로 시뮬레이션">
+      <canvas id="stage"></canvas>
+      <div class="stage-overlay"><span class="cond-badge" id="condBadge">아날로그 → 디지털 변환 · 16 Hz · 3 bit</span>
+        <span class="stage-badge" id="stageBadge">① 원본 아날로그</span></div>
+    </section>
+
+    <aside class="panel" aria-label="실시간 관찰 지표">
+      <div class="card state-card">
+        <div class="card-title" id="stateTitle">변환 진행</div>
+        <div class="big-row">
+          <div class="big-value" id="stateValue">① 원본 아날로그</div>
+          <span class="big-sub" id="stateSub">16 Hz · 3 bit</span>
+        </div>
+        <div class="gauge"><div class="gauge-fill" id="progFill"></div><div class="gauge-marker" id="progMarker"></div></div>
+        <div class="scale-row"><span id="scaleL">① 아날로그</span><span class="mid" id="scaleMid">0%</span><span id="scaleR">④ 부호화</span></div>
+        <div class="note" id="stateNote"></div>
+      </div>
+      <div class="card mid-card">
+        <div class="card-title" id="midTitle">변환 데이터</div>
+        <div id="midBody"></div>
+      </div>
+      <div class="card sum-card">
+        <div class="card-title" id="sumTitle">지금 샘플</div>
+        <div id="sumBody"></div>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="board" aria-live="polite">
+    <div class="board-head">
+      <span class="board-label">오늘의 판서</span>
+      <span class="board-tag" id="summaryTag">…</span>
+    </div>
+    <ul id="conceptList"></ul>
+    <div class="mis-row" id="misconception"></div>
+  </footer>
+</div>
+
+<script>
+(function(){
+'use strict';
+
+const $ = s => document.querySelector(s);
+const clamp = (v,a,b) => Math.min(b, Math.max(a, v));
+const lerp = (a,b,t) => a + (b-a)*t;
+const smooth = (a,b,x) => { const t = clamp((x-a)/(b-a),0,1); return t*t*(3-2*t); };
+function mulberry32(a){ return function(){ a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a>>>15, 1|a); t = t + Math.imul(t ^ t>>>7, 61|t) ^ t; return ((t ^ t>>>14) >>> 0) / 4294967296; }; }
+const SUP = {'-':'⁻','+':'','0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹'};
+function sup(n){ return String(n).split('').map(c => SUP[c] === undefined ? c : SUP[c]).join(''); }
+function sci(x, digits){
+  if (!isFinite(x) || x === 0) return { m:'0', e:0 };
+  const e = Math.floor(Math.log10(Math.abs(x)));
+  let m = x / Math.pow(10, e);
+  if (Math.abs(m) >= 9.995) { m /= 10; }
+  return { m: (m < 0 ? '' : '') + m.toFixed(digits == null ? 2 : digits), e: Math.abs(m) >= 9.995 ? e + 1 : e };
+}
+function sciText(x, digits){ const s = sci(x, digits); return s.m + '×10' + sup(s.e); }
+function sciHTML(x, digits){ const s = sci(x, digits); return s.m + ' × 10<sup>' + s.e + '</sup>'; }
+function roundRect(x, y, w, h, r){
+  r = Math.min(r, w/2, h/2);
+  ctx.beginPath();
+  ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+function drawArrow(x1, y1, x2, y2, color, lw){
+  const ang = Math.atan2(y2 - y1, x2 - x1);
+  ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = lw; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+  const hl = 6 + lw * 2;
+  ctx.beginPath(); ctx.moveTo(x2, y2);
+  ctx.lineTo(x2 - Math.cos(ang - 0.45) * hl, y2 - Math.sin(ang - 0.45) * hl);
+  ctx.lineTo(x2 - Math.cos(ang + 0.45) * hl, y2 - Math.sin(ang + 0.45) * hl);
+  ctx.closePath(); ctx.fill();
+}
+function pill(text, x, y, opt){
+  opt = opt || {};
+  const size = opt.size || (mobileLayout ? 10.5 : 13);
+  ctx.font = '800 ' + size + 'px ' + FONT;
+  const tw = ctx.measureText(text).width;
+  const padX = 9, h = size + 10;
+  const w = tw + padX * 2;
+  let x0;
+  if (opt.anchor === 'right') x0 = x - w;
+  else if (opt.anchor === 'center') x0 = x - w / 2;
+  else x0 = x;
+  x0 = clamp(x0, 4, Math.max(4, W - w - 4));
+  const y0 = clamp(y - h / 2, 2, Math.max(2, H - h - 2));
+  roundRect(x0, y0, w, h, 8);
+  ctx.fillStyle = opt.bg || 'rgba(7,26,19,0.80)'; ctx.fill();
+  if (opt.border){ ctx.strokeStyle = opt.border; ctx.lineWidth = 1.3; ctx.stroke(); }
+  ctx.fillStyle = opt.color || '#eef6ea';
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, x0 + padX, y0 + h / 2 + 1);
+  return { x:x0, y:y0, w:w, h:h };
+}
+function canvasLabel(text, x, y, color, fs){
+  ctx.font = '800 ' + fs + 'px ' + FONT;
+  const tw = ctx.measureText(text).width;
+  const padX = 6, h = fs + 7;
+  roundRect(x - tw/2 - padX, y - h/2, tw + padX * 2, h, 6);
+  ctx.fillStyle = 'rgba(7,26,19,.74)'; ctx.fill();
+  ctx.fillStyle = color; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, x, y + 1);
+}
+function drawBg(tm){
+  const g = ctx.createRadialGradient(W*0.5, H*0.46, 10, W*0.5, H*0.5, Math.max(W,H)*0.78);
+  g.addColorStop(0, '#1e523b'); g.addColorStop(0.6, '#173f2e'); g.addColorStop(1, '#113122');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = 'rgba(255,255,255,.05)';
+  for (let i=0;i<70;i++){
+    const x = (i * 97.13) % 1 * W, y = (i * 53.77) % 1 * H;
+    ctx.beginPath(); ctx.arc(x, y, 0.8 + (i%3)*0.45, 0, 6.283); ctx.fill();
+  }
+}
+const DEG = Math.PI / 180;
+
+
+/* ===================== data ===================== */
+const SAMP_LIST = { low:8, mid:16, high:32 };
+const SAMP_NAME = { low:'낮음', mid:'보통', high:'높음' };
+const STAGES = [
+  { t0:0,   t1:230,  name:'① 원본 아날로그', short:'① 아날로그',
+    note:'빛·소리처럼 연속적으로 변하는 아날로그 신호예요. 파란 점선이 원본 파형이에요.' },
+  { t0:230, t1:500,  name:'② 표본화', short:'② 표본화',
+    note:'일정한 시간 간격(표본화 주기)마다 값을 떼어 내요. 주기가 짧을수록 촘촘하게 표본을 얻어요.' },
+  { t0:500, t1:760,  name:'③ 양자화', short:'③ 양자화',
+    note:'떼어 낸 값을 정해진 단계(2ⁿ개) 중 가장 가까운 값으로 반올림해 계단 모양으로 만들어요.' },
+  { t0:760, t1:1000, name:'④ 부호화', short:'④ 부호화',
+    note:'양자화된 각 값을 0과 1의 이진수(비트)로 바꿔 펄스 신호로 보내요.' }
+];
+const TICKS_CONVERT = [ { t:120, label:'① 원본 아날로그' }, { t:380, label:'② 표본화' }, { t:640, label:'③ 양자화' }, { t:900, label:'④ 부호화' } ];
+const TICKS_COMPARE = [ { t:250, label:'0.25 s' }, { t:500, label:'0.5 s' }, { t:750, label:'0.75 s' }, { t:999, label:'1 s' } ];
+
+const CONV_BOARDS = [
+  { tag:'신호와 정보 · ① 원본 아날로그 신호', concept:[
+    '빛·소리·온도처럼 시간에 따라 연속적으로 변하는 물리량을 나타낸 신호가 아날로그 신호다.',
+    '아날로그 신호는 작은 변화까지 곡선으로 이어져 있지만, 잡음이 섞이면 그대로 왜곡된다.',
+    '아날로그 신호를 디지털로 바꾸려면 표본화 → 양자화 → 부호화 과정을 거친다.'
+  ], mis:{ ox:false, text:'"아날로그 신호는 시간에 따라 불연속적으로 변한다"', explain:'아날로그 신호는 시간과 값이 모두 연속적으로 변하는 신호다.' } },
+  { tag:'신호와 정보 · ② 표본화 (샘플링)', concept:[
+    '표본화는 아날로그 신호를 일정한 시간 간격(표본화 주기)마다 떼어 내 대표값을 얻는 과정이다.',
+    '1초에 몇 번 떼어 내는지를 표본화 주기(Hz)라고 하며, 주기가 짧을수록 원래 모양에 가깝다.',
+    '표본화 주기가 너무 길면 원래 신호에 없던 낮은 주파수가 생기는 앨리어싱(접힘)이 나타난다.'
+  ], mis:{ ox:true, text:'"표본화 주기가 짧을수록(촘촘할수록) 원래 파형에 더 가깝게 재현된다"', explain:'표본이 촘촘할수록 연속 신호의 모양을 더 잘 따라간다.' } },
+  { tag:'신호와 정보 · ③ 양자화', concept:[
+    '양자화는 표본화로 얻은 연속적인 값을 정해진 개수의 이산적인 값(계단)으로 반올림하는 과정이다.',
+    '비트 수가 n이면 2ⁿ개의 준위로 나타낼 수 있어, 비트 수가 클수록 양자화 오차가 작다.',
+    '2비트는 4단계, 3비트는 8단계, 4비트는 16단계로 값을 나타낸다.'
+  ], mis:{ ox:false, text:'"비트 수가 많을수록 양자화 오차가 커진다"', explain:'비트 수가 많으면 준위가 촘촘해져 양자화 오차가 작아진다.' } },
+  { tag:'신호와 정보 · ④ 부호화', concept:[
+    '부호화는 양자화된 각 값을 0과 1의 이진수(비트) 조합으로 바꾸는 과정이다.',
+    '2비트는 00~11의 4가지, 3비트는 000~111의 8가지, 4비트는 0000~1111의 16가지로 표현한다.',
+    '디지털 신호는 잡음에 강하고 저장·전송 중 오류를 검출·수정할 수 있다.'
+  ], mis:{ ox:false, text:'"디지털 신호는 잡음이 섞이면 원래 값을 되돌릴 수 없다"', explain:'디지털은 0과 1로 구분되므로 어느 정도 잡음이 있어도 원래 값을 복원할 수 있다.' } }
+];
+
+/* ===================== signal + quantization ===================== */
+function signal(t){ return 0.55 * Math.sin(2 * Math.PI * 2 * t + 0.2) + 0.28 * Math.sin(2 * Math.PI * 5 * t) + 0.10 * Math.sin(2 * Math.PI * 8 * t); }
+function quantIdx(v, B){ const L = Math.pow(2, B); return clamp(Math.round((v + 1) / 2 * (L - 1)), 0, L - 1); }
+function quantVal(idx, B){ const L = Math.pow(2, B); return -1 + idx * 2 / (L - 1); }
+function sampleAt(k, fs, B){
+  const t = (k + 0.5) / fs;
+  const v = signal(t);
+  const qi = quantIdx(v, B);
+  return { k, t, v, qi, qv: quantVal(qi, B), code: qi.toString(2).padStart(B, '0') };
+}
+function reconAt(t, fs, B){
+  const k = clamp(Math.floor(t * fs), 0, fs - 1);
+  return quantVal(quantIdx(signal((k + 0.5) / fs), B), B);
+}
+const ERR_CACHE = {};
+function errStats(fs, B){
+  const key = fs + '|' + B;
+  if (ERR_CACHE[key]) return ERR_CACHE[key];
+  const N = 400; let se = 0;
+  for (let i=0;i<N;i++){ const t = (i + 0.5) / N; const d = signal(t) - reconAt(t, fs, B); se += d * d; }
+  const rmse = Math.sqrt(se / N);
+  const rate = clamp(100 * (1 - rmse / 0.92), 0, 100);
+  ERR_CACHE[key] = { rmse, rate };
+  return ERR_CACHE[key];
+}
+
+/* ===================== state ===================== */
+const state = { mode:'convert', samp:'mid', bits:3, t:0, tConvert:0, tCompare:0, playing:true, speed:1 };
+const RATE = 105;
+
+
+const canvas = $('#stage');
+const ctx = canvas.getContext('2d');
+const stageWrap = $('#stageWrap');
+const playBtn = $('#playBtn');
+const speedBtns = Array.from(document.querySelectorAll('.speed'));
+const timeSlider = $('#timeSlider');
+const sliderLabel = $('#sliderLabel');
+const stageInfo = $('#stageInfo');
+const stageTicks = $('#stageTicks');
+const resetBtn = $('#resetBtn');
+const modeBtns = Array.from(document.querySelectorAll('.mode-btn'));
+const condBadge = $('#condBadge');
+const stageBadge = $('#stageBadge');
+const summaryTag = $('#summaryTag');
+const conceptList = $('#conceptList');
+const misconception = $('#misconception');
+const FONT = '"Jua","Pretendard","Noto Sans CJK KR","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif';
+const C = { lime:'#b7f34d', yellow:'#ffd75e', sky:'#7cd6ff', orange:'#ff9f6b', pink:'#ff86b0', violet:'#c8a2ff', ink:'#f0f7ea' };
+let W = 0, H = 0, DPR = 1, mobileLayout = false;
+
+function resize(){
+  const r = stageWrap.getBoundingClientRect();
+  const w = Math.floor(r.width), h = Math.floor(r.height);
+  if (w < 10 || h < 10) return;
+  W = w; H = h;
+  DPR = Math.min(window.devicePixelRatio || 1, 2.5);
+  canvas.width = Math.floor(W * DPR);
+  canvas.height = Math.floor(H * DPR);
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+}
+
+function renderBoard(b){
+  summaryTag.textContent = b.tag;
+  conceptList.innerHTML = b.concept.map(c => '<li>' + c + '</li>').join('');
+  const m = b.mis;
+  misconception.innerHTML = '<span class="ox ' + (m.ox ? 'o' : 'x') + '">' + (m.ox ? 'O' : 'X') + '</span>' +
+    '<span class="mis-q">' + m.text + '</span><span class="mis-ex">— ' + m.explain + '</span>';
+}
+
+function syncSpeedButtons(){
+  speedBtns.forEach(b => {
+    const on = +b.dataset.speed === state.speed;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+}
+function syncPlayButton(){
+  playBtn.textContent = state.playing ? '⏸ 멈춤' : '▶ 재생';
+  playBtn.classList.toggle('playing', state.playing);
+}
+function syncModeButtons(){
+  modeBtns.forEach(b => {
+    const on = b.dataset.mode === state.mode;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+}
+
+
+const stateTitle = $('#stateTitle'), stateValue = $('#stateValue'), stateSub = $('#stateSub');
+const progFill = $('#progFill'), progMarker = $('#progMarker');
+const scaleL = $('#scaleL'), scaleMid = $('#scaleMid'), scaleR = $('#scaleR'), stateNote = $('#stateNote');
+const midTitle = $('#midTitle'), midBody = $('#midBody');
+const sumTitle = $('#sumTitle'), sumBody = $('#sumBody');
+const sampBtns = Array.from(document.querySelectorAll('#sampOpts .opt-btn'));
+const bitBtns = Array.from(document.querySelectorAll('#bitOpts .opt-btn'));
+
+/* ===================== helpers ===================== */
+function fsNow(){ return SAMP_LIST[state.samp]; }
+function stageIdx(t){ return t < 230 ? 0 : (t < 500 ? 1 : (t < 760 ? 2 : 3)); }
+function convInfo(){
+  const fs = fsNow(), B = state.bits, t = state.t;
+  const stage = stageIdx(t);
+  const st = STAGES[stage];
+  const prog = clamp((t - st.t0) / (st.t1 - st.t0), 0, 1);
+  const samples = []; for (let k=0;k<fs;k++) samples.push(sampleAt(k, fs, B));
+  let samplesShown, quantShown, bitsShown;
+  if (stage === 0){ samplesShown = 0; quantShown = 0; bitsShown = 0; }
+  else if (stage === 1){ samplesShown = Math.ceil(prog * fs); quantShown = 0; bitsShown = 0; }
+  else if (stage === 2){ samplesShown = fs; quantShown = Math.ceil(prog * fs); bitsShown = 0; }
+  else { samplesShown = fs; quantShown = fs; bitsShown = Math.ceil(prog * fs); }
+  const curK = stage === 0 ? -1 : clamp(Math.max(samplesShown, quantShown, bitsShown) - 1, 0, fs - 1);
+  return { fs, B, stage, prog, samples, samplesShown, quantShown, bitsShown, curK };
+}
+
+/* ===================== ticks ===================== */
+function buildTicks(){
+  const arr = state.mode === 'convert' ? TICKS_CONVERT : TICKS_COMPARE;
+  stageTicks.innerHTML = arr.map(s => '<button class="tick" type="button" data-t="' + s.t + '" style="flex:1 1 0">' + s.label + '</button>').join('');
+}
+
+/* ===================== static UI ===================== */
+let lastKey = '';
+function updateStatic(key){
+  if (state.mode === 'convert'){
+    stateTitle.textContent = '변환 진행';
+    midTitle.textContent = '변환 데이터';
+    sumTitle.textContent = '지금 샘플';
+    scaleL.textContent = '① 아날로그'; scaleR.textContent = '④ 부호화';
+    sliderLabel.textContent = '변환 단계 진행 (①→④)';
+    timeSlider.setAttribute('aria-label', '변환 단계 진행 슬라이더');
+  } else {
+    stateTitle.textContent = '재현 정확도';
+    midTitle.textContent = '샘플링·비트 비교';
+    sumTitle.textContent = '데이터량 계산';
+    scaleL.textContent = '0%'; scaleR.textContent = '100%';
+    sliderLabel.textContent = '파형 스캔 위치 (0 ~ 1초)';
+    timeSlider.setAttribute('aria-label', '파형 스캔 위치 슬라이더');
+  }
+}
+
+let lastInfo = '', lastVal = '', lastSub = '', lastNote = '', lastBadge = '', lastMid = '', lastSum = '';
+
+function tickUI(force){
+  const key = state.mode + '|' + state.samp + '|' + state.bits;
+  if (force || key !== lastKey){
+    lastKey = key; updateStatic(key);
+    lastInfo = ''; lastVal = ''; lastSub = ''; lastNote = ''; lastBadge = ''; lastMid = ''; lastSum = '';
+  }
+  syncPlayButton();
+  syncSpeedButtons();
+  timeSlider.style.setProperty('--pct', (state.t / 10).toFixed(1) + '%');
+  timeSlider.value = Math.round(state.t);
+  const fs = fsNow(), B = state.bits, levels = Math.pow(2, B);
+
+  if (state.mode === 'convert'){
+    const ci = convInfo();
+    progFill.style.width = (state.t / 10) + '%';
+    progMarker.style.left = (state.t / 10) + '%';
+    if (scaleMid.textContent !== Math.round(state.t / 10) + '%') scaleMid.textContent = Math.round(state.t / 10) + '%';
+    const valTxt = ci.stage === 3 ? '④ 부호화' : (ci.stage === 2 ? '③ 양자화' : (ci.stage === 1 ? '② 표본화' : '① 원본 아날로그'));
+    if (valTxt !== lastVal){ lastVal = valTxt; stateValue.textContent = STAGES[ci.stage].name; }
+    const subTxt = fs + ' Hz · ' + B + ' bit';
+    if (subTxt !== lastSub){ lastSub = subTxt; stateSub.textContent = subTxt; }
+    if (STAGES[ci.stage].note !== lastNote){ lastNote = STAGES[ci.stage].note; stateNote.textContent = lastNote; }
+    const info = STAGES[ci.stage].short + ' · ' + fs + ' Hz · ' + B + ' bit · ' + Math.round(ci.prog * 100) + '%';
+    if (info !== lastInfo){ lastInfo = info; stageInfo.textContent = info; }
+    const badge = STAGES[ci.stage].name;
+    if (badge !== lastBadge){ lastBadge = badge; stageBadge.textContent = badge; stageBadge.className = 'stage-badge' + (ci.stage === 3 ? '' : ' warn'); }
+    condBadge.textContent = '아날로그 → 디지털 변환 · ' + fs + ' Hz · ' + B + ' bit';
+
+    const bitsPerSec = fs * B;
+    const midHtml =
+      '<div class="stat"><span>표본화 주기</span><b class="sky">' + fs + ' Hz (1초에 ' + fs + '개)</b></div>' +
+      '<div class="stat"><span>양자화 준위</span><b class="yellow">' + levels + '단계 (' + B + ' bit)</b></div>' +
+      '<div class="stat"><span>샘플 수</span><b>' + ci.samplesShown + ' / ' + fs + '개</b></div>' +
+      '<div class="stat"><span>데이터량</span><b class="lime">' + bitsPerSec + ' bit/s (' + (bitsPerSec / 8) + ' B/s)</b></div>';
+    if (midHtml !== lastMid){ lastMid = midHtml; midBody.innerHTML = midHtml; }
+
+    let sumHtml;
+    if (ci.curK < 0 || ci.stage === 0){
+      sumHtml = '<div class="kv"><span>현재 샘플</span><b>표본화 전</b></div>' +
+        '<div class="kv"><span>아날로그 값</span><b>연속적인 곡선</b></div>' +
+        '<div class="kv"><span>양자화 · 부호</span><b class="dim">②③④ 단계에서 표시</b></div>';
+    } else {
+      const s = ci.samples[ci.curK];
+      const showQ = ci.stage >= 2, showCode = ci.stage >= 3;
+      sumHtml = '<div class="kv"><span>현재 샘플</span><b>#' + (s.k + 1) + ' · t = ' + s.t.toFixed(3) + ' s</b></div>' +
+        '<div class="kv"><span>아날로그 값</span><b class="sky">' + s.v.toFixed(3) + '</b></div>' +
+        '<div class="kv"><span>양자화 값</span><b class="yellow">' + (showQ ? s.qv.toFixed(3) : '–') + '</b></div>' +
+        '<div class="kv"><span>부호(2진수)</span><b class="lime">' + (showCode ? s.code : '–') + '</b></div>';
+    }
+    if (sumHtml !== lastSum){ lastSum = sumHtml; sumBody.innerHTML = sumHtml; }
+
+    let bi = 0, bd = 1e9;
+    TICKS_CONVERT.forEach((s, i) => { const d = Math.abs(s.t - state.t); if (d < bd){ bd = d; bi = i; } });
+    stageTicks.querySelectorAll('.tick').forEach((b, i) => b.classList.toggle('active', i === bi));
+    renderBoard(CONV_BOARDS[ci.stage]);
+  } else {
+    const es = errStats(fs, B);
+    progFill.style.width = es.rate + '%';
+    progMarker.style.left = es.rate + '%';
+    if (scaleMid.textContent !== '재현율 ' + es.rate.toFixed(1) + '%') scaleMid.textContent = '재현율 ' + es.rate.toFixed(1) + '%';
+    const valTxt = '재현율 ' + es.rate.toFixed(1) + '%';
+    if (valTxt !== lastVal){ lastVal = valTxt; stateValue.textContent = valTxt; }
+    const subTxt = 'RMSE ' + es.rmse.toFixed(3);
+    if (subTxt !== lastSub){ lastSub = subTxt; stateSub.textContent = subTxt; }
+    const tSec = state.t / 1000;
+    const k = clamp(Math.floor(tSec * fs), 0, fs - 1);
+    const s = sampleAt(k, fs, B);
+    const note = '샘플 #' + (k + 1) + ' · 아날로그 ' + s.v.toFixed(3) + ' → 양자화 ' + s.qv.toFixed(3) + ' → 부호 ' + s.code;
+    if (note !== lastNote){ lastNote = note; stateNote.textContent = note; }
+    const info = 't = ' + tSec.toFixed(2) + ' s · 샘플 #' + (k + 1) + ' (' + s.code + ') · 재현율 ' + es.rate.toFixed(1) + '%';
+    if (info !== lastInfo){ lastInfo = info; stageInfo.textContent = info; }
+    const badge = fs + ' Hz (' + SAMP_NAME[state.samp] + ') · ' + B + ' bit';
+    if (badge !== lastBadge){ lastBadge = badge; stageBadge.textContent = badge; stageBadge.className = 'stage-badge'; }
+    condBadge.textContent = '샘플링·해상도 비교 · ' + fs + ' Hz · ' + B + ' bit';
+
+    const bp = fs * B;
+    const midHtml =
+      '<div class="mbar"><span class="mlbl">표본 수(초당)</span><span class="mtrack"><i style="--c:' + C.sky + '; width:' + (fs / 32 * 100).toFixed(1) + '%"></i></span><span class="mval">' + fs + '개</span></div>' +
+      '<div class="mbar"><span class="mlbl">양자화 단계</span><span class="mtrack"><i style="--c:' + C.yellow + '; width:' + (levels / 16 * 100).toFixed(1) + '%"></i></span><span class="mval">' + levels + '단계</span></div>' +
+      '<div class="mbar"><span class="mlbl">데이터량</span><span class="mtrack"><i style="--c:' + C.lime + '; width:' + (bp / 128 * 100).toFixed(1) + '%"></i></span><span class="mval">' + bp + ' bit/s</span></div>';
+    if (midHtml !== lastMid){ lastMid = midHtml; midBody.innerHTML = midHtml; }
+
+    const sumHtml =
+      '<div class="kv"><span>표본화 주기</span><b class="sky">' + fs + ' Hz (' + SAMP_NAME[state.samp] + ')</b></div>' +
+      '<div class="kv"><span>비트 수</span><b class="yellow">' + B + ' bit = ' + levels + '단계</b></div>' +
+      '<div class="kv"><span>초당 데이터량</span><b class="lime">' + fs + ' × ' + B + ' = ' + bp + ' bit/s</b></div>' +
+      '<div class="kv"><span>바이트(1 B = 8 bit)</span><b>' + (bp / 8) + ' B/s</b></div>';
+    if (sumHtml !== lastSum){ lastSum = sumHtml; sumBody.innerHTML = sumHtml; }
+
+    let bi = 0, bd = 1e9;
+    TICKS_COMPARE.forEach((s2, i) => { const d = Math.abs(s2.t - state.t); if (d < bd){ bd = d; bi = i; } });
+    stageTicks.querySelectorAll('.tick').forEach((b, i) => b.classList.toggle('active', i === bi));
+
+    // dynamic board
+    const mis = B === 4
+      ? { ox:false, text:'"비트 수를 늘리면 재현은 좋아지지만 데이터량은 그대로다"', explain:'비트 수를 늘리면 같은 표본 수에서도 초당 데이터량이 늘어난다.' }
+      : { ox:false, text:'"표본화 주기를 짧게 하면 데이터량은 줄어든다"', explain:'표본 수(Hz)가 많아지면 초당 비트 수(데이터량)도 많아진다.' };
+    renderBoard({ tag:'샘플링·해상도 비교 · ' + fs + ' Hz · ' + B + ' bit', concept:[
+      '표본화 주기 ' + fs + 'Hz(1초에 ' + fs + '번)와 ' + B + 'bit(2^' + B + '=' + levels + '단계)로 재현하면 재현율은 약 ' + es.rate.toFixed(1) + '%다.',
+      '표본이 촘촘할수록(주기가 짧을수록) 원래 파형에 가깝고, 비트 수가 클수록 계단 오차가 작아진다.',
+      '초당 데이터량 = 표본 수 × 비트 수 = ' + fs + ' × ' + B + ' = ' + bp + ' bit/s(' + (bp / 8) + ' B/s)이며, 품질이 좋을수록 데이터가 많다.'
+    ], mis });
+  }
+}
+
+/* ===================== canvas: shared wave helpers ===================== */
+function waveGeom(){
+  const wx0 = W * 0.06, wx1 = W * 0.94, wspan = wx1 - wx0;
+  const wy = H * (mobileLayout ? 0.30 : 0.33), amp = H * (mobileLayout ? 0.15 : 0.19);
+  return { wx0, wx1, wspan, wy, amp };
+}
+function drawWaveAxes(g, levels){
+  // frame + center axis
+  ctx.strokeStyle = 'rgba(255,255,255,.12)'; ctx.lineWidth = 1.2;
+  ctx.strokeRect(g.wx0, g.wy - g.amp, g.wspan, g.amp * 2);
+  ctx.beginPath(); ctx.moveTo(g.wx0, g.wy); ctx.lineTo(g.wx1, g.wy);
+  ctx.strokeStyle = 'rgba(255,255,255,.22)'; ctx.lineWidth = 1; ctx.stroke();
+  // quantization level lines
+  if (levels){
+    const L = Math.pow(2, levels);
+    for (let i=0;i<L;i++){
+      const v = quantVal(i, levels), y = g.wy - v * g.amp;
+      ctx.beginPath(); ctx.moveTo(g.wx0, y); ctx.lineTo(g.wx1, y);
+      ctx.strokeStyle = 'rgba(255,215,94,.16)'; ctx.lineWidth = 1; ctx.stroke();
+    }
+  }
+}
+function drawAnalog(g, upto){
+  // upto: fraction 0..1 of analog to draw bold; full faint after
+  const N = Math.max(60, Math.floor(g.wspan / 2));
+  ctx.beginPath();
+  for (let i=0;i<=N;i++){
+    const p = i / N, t = p;
+    const y = g.wy - signal(t) * g.amp, x = g.wx0 + p * g.wspan;
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.strokeStyle = 'rgba(240,247,234,.30)'; ctx.lineWidth = 2; ctx.stroke();
+  const M = Math.max(2, Math.floor(N * clamp(upto, 0, 1)));
+  ctx.beginPath();
+  for (let i=0;i<=M;i++){
+    const p = i / N, t = p;
+    const y = g.wy - signal(t) * g.amp, x = g.wx0 + p * g.wspan;
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.strokeStyle = '#f0f7ea'; ctx.lineWidth = 2.6; ctx.stroke();
+}
+function drawStems(g, samples, count, color, dotR){
+  for (let k=0;k<count;k++){
+    const s = samples[k], x = g.wx0 + s.t * g.wspan, y = g.wy - s.v * g.amp;
+    ctx.beginPath(); ctx.moveTo(x, g.wy); ctx.lineTo(x, y);
+    ctx.strokeStyle = 'rgba(124,214,255,.45)'; ctx.lineWidth = 1.4; ctx.setLineDash([3, 3]); ctx.stroke(); ctx.setLineDash([]);
+    ctx.beginPath(); ctx.arc(x, y, dotR, 0, 6.283); ctx.fillStyle = color; ctx.fill();
+  }
+}
+function drawStair(g, samples, count, color, lw, quantDots){
+  const fs = samples.length;
+  ctx.beginPath();
+  let started = false;
+  for (let k=0;k<count;k++){
+    const s = samples[k];
+    const xa = g.wx0 + Math.max(0, s.t - 0.5 / fs) * g.wspan;
+    const xb = g.wx0 + Math.min(1, s.t + 0.5 / fs) * g.wspan;
+    const y = g.wy - s.qv * g.amp;
+    if (!started){ ctx.moveTo(xa, y); started = true; } else { ctx.lineTo(xa, y); }
+    ctx.lineTo(xb, y);
+  }
+  ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.lineJoin = 'round'; ctx.stroke();
+  if (quantDots){
+    for (let k=0;k<count;k++){
+      const s = samples[k], x = g.wx0 + s.t * g.wspan, y = g.wy - s.qv * g.amp;
+      ctx.beginPath(); ctx.arc(x, y, quantDots, 0, 6.283); ctx.fillStyle = C.yellow; ctx.fill();
+    }
+  }
+}
+function drawPulses(g, samples, B, bitsShown, opt){
+  opt = opt || {};
+  const M = samples.length * B;
+  const cw = g.wspan / M;
+  const yHi = H * (mobileLayout ? 0.70 : 0.70), yLo = H * (mobileLayout ? 0.86 : 0.86);
+  ctx.strokeStyle = 'rgba(255,255,255,.14)'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(g.wx0, yLo); ctx.lineTo(g.wx1, yLo); ctx.stroke();
+  ctx.font = '700 ' + (mobileLayout ? 7.5 : 9) + 'px ' + FONT; ctx.fillStyle = 'rgba(210,228,214,.75)'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillText('1', g.wx0 - (mobileLayout ? 10 : 14), yHi); ctx.fillText('0', g.wx0 - (mobileLayout ? 10 : 14), yLo);
+  let prev = null, prevX = g.wx0;
+  for (let c = 0;c < Math.min(bitsShown * B, M);c++){
+    const k = Math.floor(c / B), b = c % B;
+    const bit = samples[k].code[b] === '1' ? 1 : 0;
+    const xa = g.wx0 + c * cw, xb = xa + cw, y = bit ? yHi : yLo;
+    if (prev !== null && prev !== bit){ ctx.beginPath(); ctx.moveTo(xa, prev ? yHi : yLo); ctx.lineTo(xa, y); ctx.strokeStyle = C.lime; ctx.lineWidth = 1.6; ctx.stroke(); }
+    ctx.beginPath(); ctx.moveTo(xa + 1, y); ctx.lineTo(xb - 1, y);
+    ctx.strokeStyle = bit ? C.lime : 'rgba(183,243,77,.42)'; ctx.lineWidth = Math.max(1.6, Math.min(3.4, cw * 0.5)); ctx.lineCap = 'butt'; ctx.stroke();
+    prev = bit;
+  }
+  return { cw, yHi, yLo };
+}
+
+/* ===================== canvas: mode 1 (A/D conversion stages) ===================== */
+function drawConvert(tm){
+  const ci = convInfo();
+  const g = waveGeom();
+  drawWaveAxes(g, ci.stage >= 2 ? ci.B : 0);
+  const analogUpto = ci.stage === 0 ? ci.prog : 1;
+  drawAnalog(g, analogUpto);
+
+  if (ci.samplesShown > 0) drawStems(g, ci.samples, ci.samplesShown, C.sky, mobileLayout ? 2.8 : 3.6);
+  if (ci.quantShown > 0) drawStair(g, ci.samples, ci.quantShown, C.sky, mobileLayout ? 2.2 : 2.8, ci.stage === 2 ? (mobileLayout ? 2.6 : 3.4) : 0);
+
+  // highlight current sample
+  if (ci.curK >= 0 && ci.stage >= 1){
+    const s = ci.samples[ci.curK], fs = ci.fs;
+    const xa = g.wx0 + Math.max(0, s.t - 0.5 / fs) * g.wspan, xb = g.wx0 + Math.min(1, s.t + 0.5 / fs) * g.wspan;
+    ctx.fillStyle = 'rgba(255,215,94,.10)';
+    ctx.fillRect(xa, g.wy - g.amp, xb - xa, g.amp * 2);
+  }
+
+  // code labels under samples when cells are wide enough
+  const cells = ci.fs * ci.B;
+  if (ci.stage === 3 && cells <= 64){
+    ctx.font = '800 ' + (mobileLayout ? 7.5 : 10) + 'px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    for (let k=0;k<ci.bitsShown;k++){
+      const s = ci.samples[k], x = g.wx0 + s.t * g.wspan;
+      ctx.fillStyle = k === ci.curK ? C.yellow : 'rgba(230,241,228,.9)';
+      ctx.fillText(s.code, x, H * (mobileLayout ? 0.57 : 0.60));
+    }
+  }
+  // pulse train in stage 4
+  if (ci.bitsShown > 0) drawPulses(g, ci.samples, ci.B, ci.bitsShown);
+
+  // stage pill (desktop only: on mobile the overlay badges already show the stage)
+  if (!mobileLayout){
+    pill(STAGES[ci.stage].name, W * 0.5, H * 0.09, { anchor:'center', size: 14, color: ci.stage === 3 ? C.lime : C.yellow, border:'rgba(183,243,77,.45)' });
+    pill(ci.fs + ' Hz · ' + ci.B + ' bit (' + Math.pow(2, ci.B) + '단계)', g.wx1, H * 0.09, { anchor:'right', size: 11, color:'#eef6ea', border:'rgba(255,255,255,.25)' });
+  }
+}
+
+/* ===================== canvas: mode 2 (sampling / resolution compare) ===================== */
+function drawCompare(tm){
+  const fs = fsNow(), B = state.bits;
+  const g = waveGeom();
+  drawWaveAxes(g, B);
+  const samples = []; for (let k=0;k<fs;k++) samples.push(sampleAt(k, fs, B));
+  const tNow = state.t / 1000;
+  const kNow = clamp(Math.floor(tNow * fs), 0, fs - 1);
+
+  // error fill between analog and reconstructed
+  const N = Math.max(80, Math.floor(g.wspan / 2));
+  ctx.beginPath();
+  for (let i=0;i<=N;i++){ const p = i / N, y = g.wy - signal(p) * g.amp, x = g.wx0 + p * g.wspan; if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); }
+  for (let i=N;i>=0;i--){ const p = i / N, y = g.wy - reconAt(p, fs, B) * g.amp, x = g.wx0 + p * g.wspan; ctx.lineTo(x, y); }
+  ctx.closePath(); ctx.fillStyle = 'rgba(255,159,107,.16)'; ctx.fill();
+
+  drawAnalog(g, 1);
+  drawStems(g, samples, fs, C.sky, mobileLayout ? 2.4 : 3.2);
+  drawStair(g, samples, fs, C.sky, mobileLayout ? 2.4 : 3, 0);
+
+  // current sample highlight
+  const s = samples[kNow];
+  const xa = g.wx0 + Math.max(0, s.t - 0.5 / fs) * g.wspan, xb = g.wx0 + Math.min(1, s.t + 0.5 / fs) * g.wspan;
+  ctx.fillStyle = 'rgba(255,215,94,.16)'; ctx.fillRect(xa, g.wy - g.amp, xb - xa, g.amp * 2);
+  ctx.beginPath(); ctx.arc(g.wx0 + s.t * g.wspan, g.wy - s.qv * g.amp, mobileLayout ? 4 : 5.4, 0, 6.283);
+  ctx.fillStyle = C.yellow; ctx.fill();
+  // playhead
+  const phx = g.wx0 + tNow * g.wspan;
+  ctx.beginPath(); ctx.moveTo(phx, g.wy - g.amp - 6); ctx.lineTo(phx, H * (mobileLayout ? 0.88 : 0.88));
+  ctx.strokeStyle = 'rgba(255,215,94,.75)'; ctx.lineWidth = 1.8; ctx.setLineDash([4, 4]); ctx.stroke(); ctx.setLineDash([]);
+
+  // pulses
+  drawPulses(g, samples, B, fs);
+  // highlight current sample's bit cells
+  const cw = g.wspan / (fs * B);
+  ctx.fillStyle = 'rgba(255,215,94,.18)';
+  ctx.fillRect(g.wx0 + kNow * B * cw, H * (mobileLayout ? 0.67 : 0.67), cw * B, H * (mobileLayout ? 0.22 : 0.22));
+
+  // labels
+  const es = errStats(fs, B);
+  pill('흰 선 원본 아날로그 · 파란 선 복원(계단)', W * 0.5, H * 0.955, { anchor:'center', size: mobileLayout ? 9 : 11, color:'#eef6ea', border:'rgba(124,214,255,.45)' });
+  if (!mobileLayout) pill('재현율 ' + es.rate.toFixed(1) + '% · RMSE ' + es.rmse.toFixed(3), g.wx1, H * 0.09, { anchor:'right', size: 11.5, color:C.lime, border:'rgba(183,243,77,.5)' });
+  pill('샘플 #' + (kNow + 1) + ': ' + s.v.toFixed(2) + ' → ' + s.qv.toFixed(2) + ' → ' + s.code, g.wx0 + clamp(s.t, 0.14, 0.86) * g.wspan, H * (mobileLayout ? 0.55 : 0.60), { anchor:'center', size: mobileLayout ? 8.5 : 10.5, color:C.yellow, border:'rgba(255,215,94,.5)' });
+}
+
+/* ===================== render loop ===================== */
+function renderScene(tm){
+  if (!W || !H) return;
+  ctx.clearRect(0, 0, W, H);
+  drawBg(tm);
+  mobileLayout = W < 520;
+  if (state.mode === 'convert') drawConvert(tm);
+  else drawCompare(tm);
+}
+
+let lastNow = 0, animT = 0;
+function frame(now){
+  if (!lastNow) lastNow = now;
+  let dt = (now - lastNow) / 1000; lastNow = now;
+  dt = Math.min(dt, 0.05);
+  if (state.playing){
+    animT += dt * state.speed;
+    state.t += dt * RATE * state.speed;
+    if (state.t >= 1000){
+      if (state.mode === 'convert'){ state.t = 1000; state.playing = false; }
+      else { state.t = 0; }
+    }
+    tickUI(false);
+  }
+  renderScene(animT);
+  requestAnimationFrame(frame);
+}
+
+/* ===================== events ===================== */
+function setMode(mode){
+  if (state.mode === mode) return;
+  if (state.mode === 'convert') state.tConvert = state.t; else state.tCompare = state.t;
+  state.mode = mode;
+  if (mode === 'convert') state.t = state.tConvert >= 999 ? 0 : state.tConvert;
+  else state.t = state.tCompare;
+  state.playing = true;
+  syncModeButtons();
+  buildTicks();
+  tickUI(true);
+}
+function setSamp(s){
+  if (state.samp === s) return;
+  state.samp = s;
+  sampBtns.forEach(b => { const on = b.dataset.samp === s; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+  tickUI(true);
+}
+function setBits(b){
+  b = +b;
+  if (state.bits === b) return;
+  state.bits = b;
+  bitBtns.forEach(bt => { const on = +bt.dataset.bits === b; bt.classList.toggle('active', on); bt.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+  tickUI(true);
+}
+function togglePlay(){
+  if (!state.playing && state.mode === 'convert' && state.t >= 999.5){ state.t = 0; state.tConvert = 0; }
+  state.playing = !state.playing;
+  tickUI(false);
+}
+function seek(t){
+  t = clamp(t, 0, 1000);
+  if (state.mode === 'convert') state.tConvert = t; else state.tCompare = t;
+  state.t = t;
+  tickUI(true);
+}
+
+playBtn.addEventListener('click', togglePlay);
+speedBtns.forEach(b => b.addEventListener('click', () => { state.speed = +b.dataset.speed; tickUI(false); }));
+timeSlider.addEventListener('input', () => seek(+timeSlider.value));
+resetBtn.addEventListener('click', () => {
+  state.t = 0; state.playing = true;
+  if (state.mode === 'convert') state.tConvert = 0; else state.tCompare = 0;
+  tickUI(true);
+});
+modeBtns.forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+sampBtns.forEach(b => b.addEventListener('click', () => setSamp(b.dataset.samp)));
+bitBtns.forEach(b => b.addEventListener('click', () => setBits(b.dataset.bits)));
+stageTicks.addEventListener('click', e => {
+  const b = e.target.closest('.tick');
+  if (!b) return;
+  state.playing = false;
+  seek(+b.dataset.t);
+});
+window.addEventListener('keydown', e => {
+  const tag = (e.target && e.target.tagName) || '';
+  if (tag === 'INPUT' || tag === 'BUTTON' || tag === 'TEXTAREA') return;
+  if (e.code === 'Space'){ e.preventDefault(); togglePlay(); }
+  else if (e.code === 'ArrowRight'){ e.preventDefault(); seek(state.t + 15); }
+  else if (e.code === 'ArrowLeft'){ e.preventDefault(); seek(state.t - 15); }
+});
+window.addEventListener('resize', resize);
+if (window.ResizeObserver){ try { new ResizeObserver(resize).observe(stageWrap); } catch (err) {} }
+
+/* ===================== init ===================== */
+buildTicks();
+resize();
+tickUI(true);
+requestAnimationFrame(frame);
+window.__siSim = { state, setMode, setSamp, setBits, seek, tickUI, errStats, convInfo };
+
+})();
+</script>
+</body>
+</html>
