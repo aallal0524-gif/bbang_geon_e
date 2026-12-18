@@ -1,0 +1,1535 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#143828">
+<title>별의 진화 시뮬레이터</title>
+<style>
+:root{
+  --chalk1:#143828; --chalk2:#1b4733; --chalk3:#0f2e21;
+  --ink:#f0f7ea; --ink-dim:#c2d6c6;
+  --lime:#b7f34d; --yellow:#ffd75e; --sky:#7cd6ff; --orange:#ff9f6b; --pink:#ff86b0;
+  --line:rgba(255,255,255,.16);
+  --card:rgba(6,24,17,.42);
+  --font:"Jua","Pretendard","Noto Sans CJK KR","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+html{-webkit-text-size-adjust:100%;}
+body{
+  min-height:100vh; min-height:100dvh;
+  color:var(--ink); font-family:var(--font);
+  -webkit-font-smoothing:antialiased; overflow-x:hidden;
+  background:
+    radial-gradient(1100px 700px at 15% -10%, #22593f 0%, rgba(34,89,63,0) 60%),
+    radial-gradient(900px 600px at 100% 100%, #1d5239 0%, rgba(29,82,57,0) 55%),
+    linear-gradient(160deg,#143828 0%, #1b4733 48%, #143828 100%);
+}
+body::before{
+  content:""; position:fixed; inset:0; pointer-events:none; opacity:.05; mix-blend-mode:overlay; z-index:0;
+  background-image:radial-gradient(rgba(255,255,255,.9) .6px, transparent .7px), radial-gradient(rgba(255,255,255,.6) .5px, transparent .6px);
+  background-size:7px 7px, 11px 11px; background-position:0 0, 3px 4px;
+}
+#app{
+  position:relative; z-index:1; max-width:1680px; margin:0 auto;
+  padding:10px 16px calc(12px + env(safe-area-inset-bottom));
+  display:flex; flex-direction:column; gap:8px;
+}
+@media (min-width:1024px) and (min-height:600px){ #app{height:100vh; height:100dvh;} }
+
+/* ---------- top bar ---------- */
+.topbar{display:flex; flex-direction:column; gap:7px; flex:0 0 auto;}
+.title-row{display:flex; flex-direction:column; gap:1px;}
+.kicker{font-size:12px; color:var(--lime); font-weight:700; letter-spacing:.02em;}
+h1{margin:0; font-size:clamp(19px,2vw,26px); line-height:1.15; font-weight:800; letter-spacing:-.01em; text-shadow:0 1px 0 rgba(0,0,0,.28);}
+.controls{display:flex; flex-wrap:wrap; align-items:center; gap:8px;}
+.btn,.speed,.mass,.ef,.tick{
+  font-family:inherit; color:var(--ink); cursor:pointer; -webkit-tap-highlight-color:transparent;
+  background:rgba(255,255,255,.07); border:1.5px solid rgba(255,255,255,.20);
+  border-radius:11px; font-weight:800;
+  transition:background .15s, transform .05s, border-color .15s, color .15s;
+}
+.btn:active,.speed:active,.mass:active,.ef:active,.tick:active{transform:translateY(1px) scale(.985);}
+.btn:focus-visible,.speed:focus-visible,.mass:focus-visible,.ef:focus-visible,.tick:focus-visible,#timeSlider:focus-visible{outline:2px solid var(--lime); outline-offset:2px;}
+.btn{min-height:40px; padding:0 14px; font-size:14.5px; white-space:nowrap;}
+#playBtn{min-width:98px; background:rgba(183,243,77,.16); border-color:rgba(183,243,77,.65); color:var(--lime); font-size:15px;}
+#playBtn.playing{background:rgba(183,243,77,.26);}
+.speed-group{display:inline-flex; gap:4px;}
+.speed{min-height:40px; min-width:46px; padding:0 8px; font-size:13.5px;}
+.speed.active{background:var(--lime); color:#13351f; border-color:var(--lime); box-shadow:0 0 0 3px rgba(183,243,77,.16);}
+.time-box{
+  flex:1 1 320px; min-width:0; display:flex; flex-direction:column; gap:1px;
+  padding:4px 12px 4px; border-radius:13px; background:rgba(6,24,17,.36); border:1.5px solid var(--line);
+}
+.time-head{display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:0 10px; min-width:0;}
+.time-head label{font-size:11.5px; color:var(--ink-dim); white-space:nowrap; font-weight:700;}
+#stageInfo{font-size:13px; font-weight:800; color:var(--lime); min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1 1 auto; text-align:right;}
+input[type=range]#timeSlider{-webkit-appearance:none; appearance:none; width:100%; height:24px; background:transparent; margin:0; cursor:pointer; --pct:0%;}
+#timeSlider::-webkit-slider-runnable-track{height:6px; border-radius:99px; background:linear-gradient(90deg, var(--lime) 0 var(--pct), rgba(255,255,255,.20) var(--pct) 100%);}
+#timeSlider::-webkit-slider-thumb{-webkit-appearance:none; width:20px; height:20px; margin-top:-7px; border-radius:50%; background:var(--lime); border:3px solid #123623; box-shadow:0 0 0 2px rgba(183,243,77,.55), 0 2px 6px rgba(0,0,0,.4);}
+#timeSlider::-moz-range-track{height:6px; border-radius:99px; background:rgba(255,255,255,.20);}
+#timeSlider::-moz-range-progress{height:6px; border-radius:99px; background:var(--lime);}
+#timeSlider::-moz-range-thumb{width:16px; height:16px; border-radius:50%; background:var(--lime); border:3px solid #123623;}
+.stage-ticks{display:flex; gap:3px; width:100%;}
+.tick{flex:1 1 0; min-width:0; height:22px; padding:0 3px; border-radius:7px; border:1px solid transparent; background:transparent; font-size:11px; font-weight:700; color:var(--ink-dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.tick:hover{background:rgba(255,255,255,.07);}
+.tick.active{background:rgba(183,243,77,.18); color:var(--lime); border-color:rgba(183,243,77,.45);}
+.filter-row{display:flex; flex-wrap:wrap; align-items:center; gap:6px 12px;}
+.seg{display:flex; gap:4px; padding:3px; border-radius:13px; background:rgba(6,24,17,.38); border:1.5px solid var(--line); min-width:0;}
+.mass{min-height:34px; padding:0 12px; font-size:13px; border-radius:9px; border:1.5px solid transparent; background:transparent; white-space:nowrap;}
+.mass.active[data-cond="low"]{background:var(--yellow); color:#3a2a00; border-color:var(--yellow);}
+.mass.active[data-cond="high"]{background:var(--lime); color:#13351f; border-color:var(--lime);}
+.ef{min-height:34px; padding:0 11px; font-size:12.5px; border-radius:9px; border:1.5px solid transparent; background:transparent; color:var(--ink-dim); white-space:nowrap;}
+.ef.active{background:rgba(183,243,77,.16); border-color:rgba(183,243,77,.55); color:var(--lime);}
+
+/* ---------- main ---------- */
+.main{flex:1 1 auto; min-height:300px; display:grid; grid-template-columns:minmax(0,1fr) 304px; gap:10px; align-items:stretch;}
+.stage-wrap{
+  position:relative; min-width:0; border-radius:18px; overflow:hidden;
+  border:1.5px solid rgba(255,255,255,.13); background:#153b2b;
+  box-shadow:inset 0 0 44px rgba(0,0,0,.35), 0 6px 20px rgba(0,0,0,.18);
+}
+.stage-wrap canvas{position:absolute; inset:0; width:100%; height:100%; display:block;}
+.stage-overlay{position:absolute; top:9px; left:9px; display:flex; flex-wrap:wrap; gap:5px; pointer-events:none; max-width:calc(100% - 18px); z-index:2;}
+.cond-badge,.stage-badge{padding:4px 10px; border-radius:99px; font-size:12.5px; font-weight:800; white-space:nowrap; border:1px solid; backdrop-filter:blur(3px);}
+.cond-badge{background:rgba(6,24,17,.68); color:#eaf6ff; border-color:rgba(255,255,255,.22);}
+.stage-badge{background:rgba(183,243,77,.20); color:var(--lime); border-color:rgba(183,243,77,.55);}
+
+.panel{display:flex; flex-direction:column; gap:7px; min-width:0; overflow:hidden; padding-right:1px;}
+.card{background:var(--card); border:1.5px solid var(--line); border-radius:14px; padding:8px 11px; flex:0 0 auto; min-width:0;}
+.layers-card{flex:1 1 auto; min-height:104px; display:flex; flex-direction:column;}
+.layer-list{overflow-y:auto; min-height:0; padding-right:3px; scrollbar-width:thin; scrollbar-color:rgba(183,243,77,.45) transparent;}
+.layer-list::-webkit-scrollbar{width:5px;}
+.layer-list::-webkit-scrollbar-thumb{background:rgba(183,243,77,.42); border-radius:99px;}
+.layer-list::-webkit-scrollbar-track{background:transparent;}
+.layers-card.scrollable .card-title::after{content:"↕ 스크롤"; margin-left:auto; font-size:10px; font-weight:700; color:var(--ink-dim); letter-spacing:0;}
+.card-title{font-size:12px; font-weight:800; color:var(--lime); letter-spacing:.02em; margin-bottom:6px; display:flex; align-items:center; gap:6px;}
+.card-title::before{content:""; width:7px; height:7px; border-radius:50%; background:var(--lime); box-shadow:0 0 8px rgba(183,243,77,.8); flex:0 0 auto;}
+.temp-head{display:flex; align-items:baseline; justify-content:space-between; gap:8px;}
+.temp-value{font-size:22px; font-weight:800; color:#fff; letter-spacing:-.01em; line-height:1.12;}
+.temp-value sup{font-size:.62em; vertical-align:super;}
+.temp-sub{font-size:11px; color:var(--ink-dim); font-weight:700; white-space:nowrap;}
+.temp-gauge{position:relative; height:12px; border-radius:99px; background:rgba(255,255,255,.12); margin:8px 0 3px;}
+.temp-fill{height:100%; border-radius:99px; background:linear-gradient(90deg,#7cd6ff,#ffd75e 55%,#ff9f6b 78%,#ff5a5a); width:30%; transition:width .12s linear;}
+.temp-marker{position:absolute; top:50%; left:30%; width:16px; height:16px; margin:-8px 0 0 -8px; border-radius:50%; background:#fff; border:3px solid #123623; box-shadow:0 0 0 2px rgba(255,255,255,.75), 0 0 10px rgba(255,255,255,.55); transition:left .12s linear;}
+.temp-scale{display:flex; justify-content:space-between; font-size:10.5px; color:var(--ink-dim);}
+.temp-note{font-size:11.5px; color:#e6f1e4; margin-top:4px; line-height:1.32; min-height:1.32em;}
+.layer-list{display:flex; flex-direction:column; gap:4px;}
+.layer{display:flex; align-items:flex-start; gap:5px; font-size:12px; line-height:1.28; padding:3px 6px; border-radius:8px; background:rgba(255,255,255,.045); color:#dcebdb; border:1px solid transparent;}
+.layer.on{background:rgba(183,243,77,.10); color:#f5fbf0; border-color:rgba(183,243,77,.25);}
+.layer.dimmed{opacity:.3;}
+.layer .dots{display:inline-flex; gap:2px; flex:0 0 auto; margin-top:3px;}
+.el-dot{width:9px; height:9px; border-radius:50%; background:var(--c); box-shadow:0 0 6px var(--c); flex:0 0 auto;}
+.ltxt{min-width:0;}
+.final-preview{margin-top:8px; padding:8px 9px; border-radius:10px; border:1px dashed rgba(183,243,77,.55); background:rgba(183,243,77,.08);}
+.fp-title{font-size:11.5px; font-weight:800; color:var(--lime); margin-bottom:5px;}
+.fp-chips{display:flex; flex-wrap:wrap; gap:4px;}
+.chip{display:inline-flex; align-items:center; gap:4px; padding:2px 8px; border-radius:99px; font-size:11.5px; font-weight:800; background:rgba(0,0,0,.28); border:1px solid var(--c); color:var(--c); white-space:nowrap;}
+.fp-note{margin-top:6px; font-size:11.5px; line-height:1.35; color:#dcebdb; word-break:keep-all;}
+.bal-row{display:flex; flex-direction:column; gap:5px;}
+.bal-side{display:grid; grid-template-columns:70px 1fr; align-items:center; gap:6px;}
+.bal-label{font-size:11.5px; font-weight:700; color:var(--ink-dim); white-space:nowrap;}
+.bal-bar{height:10px; border-radius:99px; background:rgba(255,255,255,.10); overflow:hidden;}
+.grav .bal-bar i{display:block; height:100%; width:50%; background:linear-gradient(90deg,#ffb27a,#ff6250); border-radius:99px; transition:width .18s;}
+.pres .bal-bar i{display:block; height:100%; width:50%; background:linear-gradient(90deg,#7cd6ff,#b7f34d); border-radius:99px; transition:width .18s;}
+.bal-status{margin-top:6px; font-size:12px; font-weight:800; color:var(--yellow); line-height:1.32;}
+
+/* ---------- board ---------- */
+.board{flex:0 0 auto; background:rgba(6,24,17,.42); border:1.5px solid var(--line); border-radius:16px; padding:7px 13px 9px; word-break:keep-all;}
+.board-head{display:flex; flex-wrap:wrap; align-items:center; gap:5px 10px; margin-bottom:4px;}
+.board-label{font-size:12px; font-weight:800; color:var(--lime); letter-spacing:.02em;}
+.board-tag{font-size:12px; font-weight:800; color:#13351f; background:var(--lime); padding:2px 10px; border-radius:99px;}
+#conceptList{margin:0; padding-left:20px; display:flex; flex-direction:column; gap:2px;}
+#conceptList li{font-size:clamp(12.5px,1.06vw,14.8px); line-height:1.42; color:#edf5e9;}
+#conceptList li::marker{color:var(--lime);}
+.mis-row{display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; margin-top:5px; padding-top:5px; border-top:1px dashed rgba(255,255,255,.16); font-size:clamp(12px,0.98vw,13.8px); line-height:1.4;}
+.ox{flex:0 0 auto; width:24px; height:24px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-weight:900; font-size:15px; border:2px solid;}
+.ox.o{color:#13351f; background:var(--lime); border-color:var(--lime);}
+.ox.x{color:#3a1206; background:#ff8a5c; border-color:#ff8a5c;}
+.mis-q{font-weight:800; color:#fff;}
+.mis-ex{color:var(--ink-dim);}
+
+/* ---------- responsive ---------- */
+@media (max-width:980px){
+  .main{grid-template-columns:minmax(0,1fr); min-height:0;}
+  .stage-wrap{height:clamp(280px,46vh,400px);}
+  .panel{overflow:visible; display:grid; grid-template-columns:minmax(0,1fr); gap:8px;}
+  .layers-card{min-height:0;}
+  .layer-list{overflow:visible;}
+}
+@media (max-width:980px) and (min-width:640px){
+  .panel{grid-template-columns:minmax(0,1fr) minmax(0,1fr);}
+  .layers-card{grid-column:1 / -1;}
+}
+@media (pointer:coarse){
+  .btn{min-height:44px;} .speed{min-height:44px; min-width:50px;} .mass{min-height:44px;} .ef{min-height:44px;}
+  .tick{height:44px; font-size:11.5px;}
+  input[type=range]#timeSlider{height:44px;}
+  #timeSlider::-webkit-slider-thumb{width:26px; height:26px; margin-top:-10px;}
+}
+@media (max-width:600px){
+  #app{padding:8px 10px calc(14px + env(safe-area-inset-bottom)); gap:7px;}
+  .controls{gap:6px;}
+  .time-box{flex-basis:100%; order:5; padding:4px 10px 5px;}
+  #playBtn{flex:1 1 auto; min-width:88px; padding:0 8px; font-size:14px;}
+  .speed{min-width:42px; padding:0 4px; font-size:13px;}
+  #resetBtn{padding:0 10px; font-size:13.5px;}
+  #stageInfo{flex:1 1 auto; text-align:right; white-space:normal; font-size:12.5px;}
+  .filter-row{gap:6px;}
+  .seg{width:100%;}
+  .seg.mass-seg .mass{flex:1 1 0; padding:0 5px; font-size:12.5px;}
+  .seg.elem{display:grid; grid-template-columns:1fr 1fr; gap:4px;}
+  .ef{width:100%; padding:0 4px; font-size:12.5px;}
+  .cond-badge,.stage-badge{font-size:11px; padding:3px 8px;}
+  .tick{font-size:10px; padding:0 1px;}
+  .card{padding:9px 10px;}
+  .board{padding:9px 11px 10px;}
+  .temp-value{font-size:21px;}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <div class="title-row">
+      <div class="kicker">움직이는 그림 · 통합과학1 · 2단원 물질과 규칙성</div>
+      <h1>별의 진화와 무거운 원소의 생성</h1>
+    </div>
+    <div class="controls">
+      <button id="playBtn" class="btn" type="button" aria-label="재생 또는 멈춤">⏸ 멈춤</button>
+      <div class="speed-group" role="group" aria-label="배속">
+        <button class="speed" type="button" data-speed="0.5" aria-pressed="false">0.5×</button>
+        <button class="speed active" type="button" data-speed="1" aria-pressed="true">1×</button>
+        <button class="speed" type="button" data-speed="2" aria-pressed="false">2×</button>
+      </div>
+      <div class="time-box">
+        <div class="time-head">
+          <label for="timeSlider">경과 시간(진화 단계)</label>
+          <span id="stageInfo">…</span>
+        </div>
+        <input type="range" id="timeSlider" min="0" max="1000" step="1" value="0" aria-label="경과 시간(진화 단계) 슬라이더">
+        <div id="stageTicks" class="stage-ticks"></div>
+      </div>
+      <button id="resetBtn" class="btn" type="button">↺ 처음부터</button>
+    </div>
+    <div class="filter-row">
+      <div class="seg mass-seg" role="group" aria-label="별의 질량 조건">
+        <button class="mass active" type="button" data-cond="low" aria-pressed="true">질량이 태양 정도인 별</button>
+        <button class="mass" type="button" data-cond="high" aria-pressed="false">질량이 태양의 10배 이상인 별</button>
+      </div>
+      <div class="seg elem" role="group" aria-label="요소·관찰 필터">
+        <button class="ef active" type="button" data-filter="all" aria-pressed="true">전체 보기</button>
+        <button class="ef" type="button" data-filter="core" aria-pressed="false">중심부 핵융합</button>
+        <button class="ef" type="button" data-filter="shell" aria-pressed="false">겉껍질(양파 구조)</button>
+        <button class="ef" type="button" data-filter="final" aria-pressed="false">최종 방출 원소</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main">
+    <section class="stage-wrap" id="stageWrap" aria-label="별의 진화 애니메이션">
+      <canvas id="stage"></canvas>
+      <div class="stage-overlay">
+        <span class="cond-badge" id="condBadge">질량이 태양 정도인 별</span>
+        <span class="stage-badge" id="stageBadge">성운 수축</span>
+      </div>
+    </section>
+
+    <aside class="panel" aria-label="실시간 관찰 지표">
+      <div class="card temp-card">
+        <div class="card-title">실시간 중심 온도</div>
+        <div class="temp-head">
+          <div class="temp-value" id="tempValue">1.0×10<sup>5</sup> K</div>
+          <span class="temp-sub">중심부 기준</span>
+        </div>
+        <div class="temp-gauge"><div class="temp-fill" id="tempFill"></div><div class="temp-marker" id="tempMarker"></div></div>
+        <div class="temp-scale"><span>10⁵</span><span>10⁶</span><span>10⁷</span><span>10⁸</span><span>10⁹</span><span>10¹⁰</span><span>10¹¹ K</span></div>
+        <div class="temp-note" id="tempNote"></div>
+      </div>
+
+      <div class="card layers-card" id="layersCard">
+        <div class="card-title">현재 생성 중인 원소 · 층</div>
+        <div id="layerList" class="layer-list"></div>
+        <div id="finalPreview" class="final-preview" hidden>
+          <div class="fp-title">최종 방출 원소 (이 조건)</div>
+          <div class="fp-chips" id="fpChips"></div>
+          <div class="fp-note" id="fpNote"></div>
+        </div>
+      </div>
+
+      <div class="card balance-card">
+        <div class="card-title">중력 수축 ↔ 내부 압력</div>
+        <div class="bal-row">
+          <div class="bal-side grav"><span class="bal-label">중력 수축 ↓</span><div class="bal-bar"><i id="gravBar"></i></div></div>
+          <div class="bal-side pres"><span class="bal-label">내부 압력 ↑</span><div class="bal-bar"><i id="presBar"></i></div></div>
+        </div>
+        <div class="bal-status" id="balStatus">…</div>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="board" aria-live="polite">
+    <div class="board-head">
+      <span class="board-label">오늘의 판서</span>
+      <span class="board-tag" id="summaryTag">질량이 태양 정도인 별 · 성운 수축</span>
+    </div>
+    <ul id="conceptList"></ul>
+    <div class="mis-row" id="misconception"></div>
+  </footer>
+</div>
+
+<script>
+(function(){
+'use strict';
+
+/* ===================== utils ===================== */
+const $ = s => document.querySelector(s);
+const clamp = (v,a,b) => Math.min(b, Math.max(a, v));
+const lerp = (a,b,t) => a + (b-a)*t;
+const easeOut = t => 1 - Math.pow(1 - clamp(t,0,1), 3);
+const easeIn = t => Math.pow(clamp(t,0,1), 3);
+const easeOutQuad = t => 1 - (1 - clamp(t,0,1))*(1 - clamp(t,0,1));
+function lerpLog(a,b,p){ p = clamp(p,0,1); if (a <= 0) return b*p; return a * Math.pow(b/a, p); }
+function mulberry32(a){ return function(){ a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a>>>15, 1|a); t = t + Math.imul(t ^ t>>>7, 61|t) ^ t; return ((t ^ t>>>14) >>> 0) / 4294967296; }; }
+function hexA(hex, a){ const n = parseInt(hex.slice(1),16); return 'rgba(' + (n>>16&255) + ',' + (n>>8&255) + ',' + (n&255) + ',' + a + ')'; }
+function mix(h1, h2, t){
+  const a = parseInt(h1.slice(1),16), b = parseInt(h2.slice(1),16); t = clamp(t,0,1);
+  const r = Math.round(lerp(a>>16&255, b>>16&255, t)), g = Math.round(lerp(a>>8&255, b>>8&255, t)), bl = Math.round(lerp(a&255, b&255, t));
+  return 'rgb(' + r + ',' + g + ',' + bl + ')';
+}
+function fmtAge(years){
+  if (years == null) return '';
+  if (years < 1e4) return '약 ' + Math.max(1, Math.round(years)) + '년';
+  if (years < 1e8){
+    const man = years/1e4;
+    if (man >= 100) return '약 ' + Math.round(man).toLocaleString('ko-KR') + '만 년';
+    return '약 ' + (man >= 10 ? man.toFixed(0) : man.toFixed(1)) + '만 년';
+  }
+  const eok = years/1e8;
+  if (eok >= 100) return '약 ' + Math.round(eok).toLocaleString('ko-KR') + '억 년';
+  return '약 ' + (eok >= 10 ? eok.toFixed(0) : eok.toFixed(1)) + '억 년';
+}
+function fmtTempHTML(logT){
+  let exp = Math.floor(logT), m = Math.pow(10, logT - exp);
+  if (m >= 9.95){ m /= 10; exp += 1; }
+  const ms = m >= 9.90 ? m.toFixed(0) : m.toFixed(1);
+  return ms + '×10<sup>' + exp + '</sup> K';
+}
+
+/* ===================== element palette ===================== */
+const EL = {
+  H:  {sym:'H',  ko:'수소',   c:'#7cd6ff'},
+  He: {sym:'He', ko:'헬륨',   c:'#c7ecff'},
+  C:  {sym:'C',  ko:'탄소',   c:'#ffd75e'},
+  O:  {sym:'O',  ko:'산소',   c:'#ff9f6b'},
+  Ne: {sym:'Ne', ko:'네온',   c:'#ff86b0'},
+  Mg: {sym:'Mg', ko:'마그네슘', c:'#c8a2ff'},
+  Si: {sym:'Si', ko:'규소',   c:'#b7f34d'},
+  Fe: {sym:'Fe', ko:'철',     c:'#eef4ff'},
+  Au: {sym:'Au', ko:'금',     c:'#ffd23f'},
+  Ag: {sym:'Ag', ko:'은',     c:'#dbe7f2'},
+  Pt: {sym:'Pt', ko:'백금',   c:'#e9eef7'},
+  U:  {sym:'U',  ko:'우라늄', c:'#7ef0a2'},
+  N:  {sym:'N',  ko:'질소',   c:'#a5ff9b'}
+};
+
+/* ===================== seeded particles ===================== */
+const stars = (()=>{ const rnd = mulberry32(1234); const a=[]; for(let i=0;i<150;i++) a.push({x:rnd(), y:rnd(), r:0.4+rnd()*1.2, a:0.12+rnd()*0.32, ph:rnd()*6.283}); return a; })();
+const cloudParts = (()=>{ const rnd = mulberry32(77); const a=[]; for(let i=0;i<200;i++) a.push({a:rnd()*6.283, r:0.18+Math.pow(rnd(),0.65)*0.82, sz:1.1+rnd()*2.2, al:0.35+rnd()*0.55, sp:0.08+rnd()*0.22, dir:rnd()<0.5?-1:1, t:rnd()}); return a; })();
+const convParts = (()=>{ const rnd = mulberry32(55); const cs=['#ffd28a','#ffb37a','#ffe6a8','#ff9f6b']; const a=[]; for(let i=0;i<34;i++) a.push({a:rnd()*6.283, r:rnd(), dir:rnd()<0.5?-1:1, al:0.35+rnd()*0.5, c:cs[i%cs.length]}); return a; })();
+const pnebParts = (()=>{ const rnd = mulberry32(303); const els=['H','He','C','O','C','O','H','He','C','O']; const a=[]; for(let i=0;i<120;i++) a.push({a:rnd()*6.283, r0:0.2+rnd()*0.5, sp:0.55+rnd()*0.75, sz:1.5+rnd()*2.4, el:els[i%els.length], d:rnd()}); return a; })();
+const wdParts = (()=>{ const rnd = mulberry32(404); const a=[]; for(let i=0;i<24;i++) a.push({a:rnd()*6.283, r:0.42+rnd()*0.5, sp:0.05+rnd()*0.14, sz:1.3+rnd()*1.6, el: i%3===0?'O':(i%3===1?'C':'He')}); return a; })();
+const snParts = (()=>{ const rnd = mulberry32(909); const arr=[]; const heavy=['Au','U','Ag','Pt','Au','U','Ag','Pt']; const light=['C','O','Si','Fe','Fe','Si','O','C','He','H'];
+  for(let i=0;i<200;i++){
+    const isHeavy = i < 46;
+    const el = isHeavy ? heavy[i%heavy.length] : light[i%light.length];
+    arr.push({a: rnd()*6.283, sp: 0.35 + Math.pow(rnd(),0.7)*0.75, sz: isHeavy ? 2.4+rnd()*1.6 : 1.3+rnd()*1.8, el: el, heavy: isHeavy, d: rnd(), label:false});
+  }
+  return arr;
+})();
+const HEAVY_LABELS = [ {el:'Au', a:-0.82}, {el:'U', a:0.42}, {el:'Ag', a:2.28}, {el:'Pt', a:3.78} ];
+
+/* ===================== ring builders ===================== */
+function lowGiantRings(p){
+  const co = 0.10 + 0.18*easeOut(p);
+  return [
+    {key:'env', el:'H',  from:0.80, to:1.0,  color:'#e2653f'},
+    {key:'hsh', el:'H',  from:0.68, to:0.80, color:'#7cd6ff', sym:'H'},
+    {key:'he',  el:'He', from:co,   to:0.68, color:'#bfeaff', sym:'He', core:true},
+    {key:'co',  el:'C',  from:0,    to:co,   color:'#ffd75e', sym:'C',  core:true}
+  ];
+}
+function heGiantRings(p){
+  return [
+    {key:'env', el:'H',  from:0.84, to:1.0,  color:'#e2653f'},
+    {key:'hsh', el:'H',  from:0.74, to:0.84, color:'#7cd6ff', sym:'H'},
+    {key:'he',  el:'He', from:0.32, to:0.74, color:'#bfeaff', sym:'He', core:true},
+    {key:'co',  el:'C',  from:0,    to:0.32, color:'#ffd75e', sym:'C',  core:true}
+  ];
+}
+function carbonRings(p){
+  return [
+    {key:'env', el:'H',  from:0.86, to:1.0,  color:'#e2653f'},
+    {key:'hsh', el:'H',  from:0.78, to:0.86, color:'#7cd6ff', sym:'H'},
+    {key:'he',  el:'He', from:0.62, to:0.78, color:'#bfeaff', sym:'He'},
+    {key:'c',   el:'C',  from:0.44, to:0.62, color:'#ffd75e', sym:'C',  core:true},
+    {key:'o',   el:'O',  from:0.24, to:0.44, color:'#ff9f6b', sym:'O',  core:true},
+    {key:'nem', el:'Ne', from:0,    to:0.24, color:'#ff86b0', sym:'Ne', core:true}
+  ];
+}
+function siRings(q){
+  const fe = 0.08 + 0.14*clamp(q,0,1);
+  return [
+    {key:'env', el:'H',  from:0.88, to:1.0,  color:'#e2653f'},
+    {key:'hsh', el:'H',  from:0.80, to:0.88, color:'#7cd6ff', sym:'H'},
+    {key:'he',  el:'He', from:0.66, to:0.80, color:'#bfeaff', sym:'He'},
+    {key:'c',   el:'C',  from:0.54, to:0.66, color:'#ffd75e', sym:'C'},
+    {key:'onm', el:'O',  from:0.40, to:0.54, color:'#ff9f6b', sym:'O',  core:true},
+    {key:'si',  el:'Si', from:fe,   to:0.40, color:'#b7f34d', sym:'Si', core:true},
+    {key:'fe',  el:'Fe', from:0,    to:fe,   color:'#eef4ff', sym:'Fe', core:true}
+  ];
+}
+
+/* ===================== stage data ===================== */
+const LOW_STAGES = [
+{
+  id:'lo-neb', kind:'nebula', short:'성운', name:'성운 수축 · 원시별', from:0, to:90,
+  tempLog: p => 5 + 2*p,
+  tempNote: p => '중력 수축으로 중심 온도 상승',
+  age: p => lerpLog(1e4, 1e7, p),
+  balance: p => ({g:0.88, pr:0.32, status:'중력 수축 우세 → 원시별 형성'}),
+  layers:[{elems:['H','He'], text:'성간 성운: 수소(H)·헬륨(He) 기체와 먼지', active:true, roles:['core','shell','final']}],
+  concept:[
+    '성간 성운(수소·헬륨 기체와 먼지)이 중력 수축으로 밀도와 온도가 높아진다.',
+    '중심 온도가 약 1,000만 K에 달하면 수소 핵융합이 시작되며 원시별이 주계열성이 된다.',
+    '태양 정도 질량인 별은 수축에 시간이 걸려 약 1,000만 년 동안 원시별 단계를 거친다.'
+  ],
+  mis:{ox:false, text:'"별은 성운이 식으면서 만들어진다"', explain:'중력 수축으로 중심 온도가 높아져야 핵융합이 시작된다.'}
+},
+{
+  id:'lo-main', kind:'main', short:'주계열성', name:'주계열성', from:90, to:440,
+  tempLog: p => lerp(6.95, 7.18, clamp(p*5,0,1)),
+  tempNote: p => '수소 핵융합 (중심 온도 약 1,500만 K)',
+  age: p => lerpLog(1e7, 1e10, p),
+  balance: p => ({g:0.5, pr:0.5, status:'내부 압력 = 중력 (정수압 평형)'}),
+  layers:[
+    {elems:['H','He'], text:'중심핵: 수소(H) → 헬륨(He)', active:true, roles:['core']},
+    {elems:['H'], text:'겉껍질: 수소(H) 기체', active:false, roles:['shell']}
+  ],
+  concept:[
+    '중심부에서 수소 핵융합(4H → He + 에너지)이 일어나 헬륨이 만들어진다.',
+    '핵융합이 밖으로 밀어내는 압력과 중력이 균형을 이뤄 별의 크기가 안정적으로 유지된다.',
+    '태양 정도 질량인 별은 약 100억 년 동안 주계열성으로 머문다.'
+  ],
+  mis:{ox:false, text:'"주계열성 중심부에서 헬륨이 수소로 바뀐다"', explain:'수소 핵융합은 수소(H)를 헬륨(He)으로 융합하는 반응이다.'}
+},
+{
+  id:'lo-giant', kind:'giant', short:'적색거성', name:'적색 거성', from:440, to:720,
+  tempLog: p => lerp(7.96, 8.05, p),
+  tempNote: p => '헬륨 핵융합 (중심 온도 약 1억 K)',
+  age: p => lerpLog(1e10, 1.01e10, p),
+  balance: p => ({g:0.62, pr:0.74, status:'중심핵은 수축 · 겉껍질은 팽창'}),
+  size: p => 1.55 + 0.80*easeOut(p),
+  rings: lowGiantRings,
+  coreText: p => '헬륨 핵융합: He → 탄소(C)·산소(O)',
+  outerLabel: '겉껍질: 수소(H) — 크게 팽창',
+  layers:[
+    {elems:['He','C','O'], text:'중심핵: 헬륨(He) → 탄소(C)·산소(O)', active:true, roles:['core']},
+    {elems:['H','He'], text:'수소 껍질: 수소(H) → 헬륨(He)', active:true, roles:['shell']},
+    {elems:['H'], text:'겉껍질: 수소(H) — 크게 팽창', active:false, roles:['shell','final']}
+  ],
+  concept:[
+    '중심부 수소가 모두 헬륨으로 바뀌면 중심핵이 수축하고, 바깥쪽 수소 껍질의 핵융합이 활발해진다.',
+    '중심 온도가 약 1억 K로 높아지면 헬륨 핵융합으로 탄소(C)와 산소(O)가 만들어진다.',
+    '겉껍질이 크게 부풀어 적색 거성이 되고 표면 온도는 오히려 낮아진다.'
+  ],
+  mis:{ox:false, text:'"태양 정도 별 내부에서 철(Fe)이 만들어진다"', explain:'태양 정도 별의 핵융합은 탄소(C)·산소(O)까지 — 철은 만들지 못한다.'}
+},
+{
+  id:'lo-pneb', kind:'pneb', short:'행성상', name:'행성상 성운', from:720, to:870,
+  tempLog: p => lerp(8.0, 7.2, p),
+  tempNote: p => '핵융합 멈춤 — 남은 열을 내보내며 식음',
+  age: p => lerpLog(1.01e10, 1.02e10, p),
+  balance: p => ({g:0.5, pr:0.88, status:'겉껍질이 내부 압력에 밀려 우주로 방출'}),
+  layers:[
+    {elems:['C','O'], text:'남은 핵: 탄소(C)·산소(O)', active:false, roles:['core']},
+    {elems:['H','He','C','O'], text:'방출되는 겉껍질: 수소·헬륨·탄소·산소', active:true, roles:['shell','final']}
+  ],
+  concept:[
+    '중심부 핵융합이 끝나고, 별의 바깥 껍질이 우주 공간으로 천천히 방출된다.',
+    '방출된 기체(수소·헬륨·탄소·산소)는 행성상 성운을 이루며, 다음 세대 별과 행성의 재료가 된다.',
+    '중심에는 탄소·산소로 이루어진 뜨거운 핵이 남는다.'
+  ],
+  mis:{ox:false, text:'"행성상 성운은 행성이 만들어지는 곳이다"', explain:'이름과 달리 별이 방출한 가스 껍질이다.'}
+},
+{
+  id:'lo-wd', kind:'wd', short:'백색왜성', name:'백색 왜성', from:870, to:1000,
+  tempLog: p => lerp(7.2, 6.0, p),
+  tempNote: p => '핵융합 멈춤 — 열을 내보내며 서서히 냉각',
+  age: p => lerpLog(1.02e10, 2e10, p),
+  balance: p => ({g:0.5, pr:0.5, status:'전자 축퇴압 = 중력 (평형)'}),
+  layers:[
+    {elems:['C','O'], text:'백색 왜성 핵: 탄소(C)·산소(O) — 핵융합 멈춤', active:true, roles:['core','final']},
+    {elems:['H','He'], text:'방출된 껍질: 수소·헬륨 (성운으로 확산)', active:false, roles:['shell']}
+  ],
+  concept:[
+    '탄소·산소 핵이 남아 전자 축퇴압으로 중력 수축을 버티는 백색 왜성이 된다.',
+    '핵융합이 멈춰 더 이상 새 원소가 만들어지지 않고, 남은 열을 식히며 서서히 어두워진다.',
+    '태양 정도 질량의 별에서 만들어지는 가장 무거운 원소는 탄소(C)·산소(O)까지이다.'
+  ],
+  mis:{ox:true, text:'"태양 정도 질량의 별에서는 탄소·산소까지만 만들어진다"', explain:'철(Fe)은 질량이 태양의 10배 이상인 별에서만 만들어진다.'}
+}
+];
+
+const HIGH_STAGES = [
+{
+  id:'hi-neb', kind:'nebula', short:'성운', name:'성운 수축 · 원시별', from:0, to:70,
+  tempLog: p => 5 + 2.5*p,
+  tempNote: p => '강한 중력으로 빠르게 수축 · 온도 급상승',
+  age: p => lerpLog(1e4, 1e6, p),
+  balance: p => ({g:0.92, pr:0.28, status:'강한 중력 수축 → 빠른 원시별 형성'}),
+  layers:[{elems:['H','He'], text:'성간 성운: 수소(H)·헬륨(He) 기체와 먼지', active:true, roles:['core','shell','final']}],
+  concept:[
+    '질량이 태양의 10배 이상이면 중력이 훨씬 강해 성운이 빠르게 수축한다.',
+    '중심 온도가 약 3,000만 K까지 높아지며 수소 핵융합이 시작된다.',
+    '질량이 클수록 원시별 단계를 짧게 지나간다(약 100만 년).'
+  ],
+  mis:{ox:false, text:'"질량이 큰 별은 수축이 느려서 더 오래 걸린다"', explain:'중력이 강해 오히려 더 빠르게 수축한다.'}
+},
+{
+  id:'hi-main', kind:'main', short:'주계열성', name:'주계열성', from:70, to:250,
+  tempLog: p => lerp(7.45, 7.55, p),
+  tempNote: p => '수소 핵융합 (중심 온도 약 3,000만 K)',
+  age: p => lerpLog(1e6, 1e7, p),
+  balance: p => ({g:0.5, pr:0.5, status:'내부 압력 = 중력 (정수압 평형)'}),
+  layers:[
+    {elems:['H','He'], text:'중심핵: 수소(H) → 헬륨(He)', active:true, roles:['core']},
+    {elems:['H'], text:'겉껍질: 수소(H) 기체', active:false, roles:['shell']}
+  ],
+  concept:[
+    '중심부에서 수소 핵융합(4H → He)이 활발하게 일어난다.',
+    '질량이 클수록 중심 온도가 높아 핵융합이 빠르게 진행되고, 주계열성 수명이 짧다(약 1,000만 년).',
+    '무거운 별은 수명이 짧아 우주에 무거운 원소를 빠르게 공급한다.'
+  ],
+  mis:{ox:false, text:'"질량이 큰 별일수록 수명이 길다"', explain:'연료를 훨씬 빠르게 쓰기 때문에 수명이 짧다.'}
+},
+{
+  id:'hi-super', kind:'giant', short:'초거성', name:'적색 초거성 (헬륨 핵융합)', from:250, to:410,
+  tempLog: p => lerp(8.0, 8.35, p),
+  tempNote: p => '헬륨 핵융합 (중심 온도 약 2억 K)',
+  age: p => lerpLog(1e7, 1.1e7, p),
+  balance: p => ({g:0.62, pr:0.74, status:'중심핵은 수축 · 겉껍질은 팽창'}),
+  size: p => 1.70 + 0.75*easeOut(p),
+  rings: heGiantRings,
+  coreText: p => '헬륨 핵융합: He → 탄소(C)·산소(O)',
+  outerLabel: '겉껍질: 수소(H) — 초거성으로 팽창',
+  layers:[
+    {elems:['He','C','O'], text:'중심핵: 헬륨(He) → 탄소(C)·산소(O)', active:true, roles:['core']},
+    {elems:['H','He'], text:'수소 껍질: 수소(H) → 헬륨(He)', active:true, roles:['shell']},
+    {elems:['H'], text:'겉껍질: 수소(H) — 초거성으로 팽창', active:false, roles:['shell','final']}
+  ],
+  concept:[
+    '중심부 수소를 다 쓰면 중심핵이 수축하고 겉껍질이 거대하게 팽창해 적색 초거성이 된다.',
+    '중심 온도가 약 2억 K에 이르면 헬륨 핵융합으로 탄소(C)·산소(O)가 만들어진다.',
+    '바깥쪽 껍질에서도 수소 핵융합이 계속되어 겹겹의 껍질 구조가 만들어지기 시작한다.'
+  ],
+  mis:{ox:false, text:'"헬륨 핵융합으로 곧바로 철(Fe)이 만들어진다"', explain:'헬륨 핵융합으로는 탄소·산소까지 만들어진다.'}
+},
+{
+  id:'hi-carbon', kind:'giant', short:'탄소핵', name:'탄소·산소 핵융합', from:410, to:540,
+  tempLog: p => lerp(8.85, 9.25, p),
+  tempNote: p => '탄소·산소 핵융합 (약 8억~20억 K)',
+  age: p => lerpLog(1.1e7, 1.11e7, p),
+  balance: p => ({g:0.57, pr:0.64, status:'중심핵 수축 · 껍질 핵융합 활발'}),
+  size: p => 2.45 - 0.10*p,
+  rings: carbonRings,
+  coreText: p => '탄소 → 네온·마그네슘 / 산소 → 규소',
+  outerLabel: '겉껍질: 수소(H)',
+  layers:[
+    {elems:['C','Ne','Mg'], text:'탄소 핵융합: 탄소(C) → 네온(Ne)·마그네슘(Mg)', active:true, roles:['core']},
+    {elems:['O','Si'], text:'산소 핵융합: 산소(O) → 규소(Si)', active:true, roles:['core']},
+    {elems:['He','C','O'], text:'헬륨 껍질: 헬륨(He) → 탄소(C)·산소(O)', active:true, roles:['shell']},
+    {elems:['H'], text:'수소 껍질: 수소(H) → 헬륨(He)', active:true, roles:['shell']}
+  ],
+  concept:[
+    '중심 온도가 약 6억~10억 K로 높아지면 탄소가 네온(Ne)·마그네슘(Mg)으로, 산소가 규소(Si)로 융합된다.',
+    '겉껍질 쪽에서는 헬륨·수소 핵융합이 계속되어 껍질이 점점 쌓인다.',
+    '중심으로 갈수록 무거운 원소가 만들어지는 ‘양파 껍질 구조’가 갖춰진다.'
+  ],
+  mis:{ox:false, text:'"모든 별이 모든 원소를 만들 수 있다"', explain:'질량이 태양의 10배 이상인 별만 철까지 만들 수 있다.'}
+},
+{
+  id:'hi-si', kind:'giant', short:'규소핵', name:'규소 핵융합 → 철(Fe) 핵', from:540, to:650,
+  tempLog: p => lerp(9.48, 9.56, p),
+  tempNote: p => '규소 핵융합 (중심 온도 약 30억 K) — 철 핵 생성',
+  age: p => lerpLog(1.11e7, 1.115e7, p),
+  balance: p => ({g:0.74, pr:0.42, status:'철 핵에 중력 집중 — 붕괴 직전'}),
+  size: p => 2.35 - 0.10*p,
+  rings: siRings,
+  coreText: p => '규소 핵융합: Si → 철(Fe)',
+  outerLabel: '겉껍질: 수소(H)',
+  layers:[
+    {elems:['Si','Fe'], text:'중심핵: 규소(Si) → 철(Fe)', active:true, roles:['core']},
+    {elems:['O','Mg','Si'], text:'산소·네온·마그네슘 껍질: 산소(O) → 규소(Si)', active:true, roles:['shell','core']},
+    {elems:['C','Ne','Mg'], text:'탄소 껍질: 탄소(C) → 네온(Ne)·마그네슘(Mg)', active:true, roles:['shell']},
+    {elems:['He','C','O'], text:'헬륨 껍질: 헬륨(He) → 탄소(C)·산소(O)', active:true, roles:['shell']},
+    {elems:['H'], text:'수소 껍질: 수소(H) → 헬륨(He)', active:true, roles:['shell']}
+  ],
+  concept:[
+    '중심 온도가 약 30억 K에 이르면 규소(Si)가 융합해 철(Fe)이 만들어진다.',
+    '철은 원자핵이 가장 안정해, 철보다 무거운 원소는 별 내부 핵융합으로 만들 수 없다.',
+    '철 핵이 쌓일수록 핵융합으로 더 이상 에너지를 얻지 못해 별은 곧 붕괴를 맞는다.'
+  ],
+  mis:{ox:true, text:'"별 내부 핵융합으로는 철(Fe)까지만 만들어진다"', explain:'철보다 무거운 원소는 초신성 폭발 같은 극한에서 만들어진다.'}
+},
+{
+  id:'hi-sn', kind:'sn', short:'초신성', name:'철 핵 붕괴 · 초신성 폭발', from:650, to:770,
+  tempLog: p => p < 0.42 ? lerp(9.5, 10.2, p/0.42) : lerp(10.2, 11.0, (p-0.42)/0.58),
+  tempNote: p => p < 0.42 ? '철 핵 붕괴 — 중력이 압도' : '초신성 폭발 — 중심 온도 1,000억 K 이상',
+  ageText: p => p < 0.42 ? '붕괴까지 0.1초 이내' : '폭발 후 0.1초',
+  balance: p => p < 0.42 ? {g:0.97, pr:0.22, status:'중력 수축 급격 — 철 핵 붕괴 중'} : {g:0.28, pr:0.98, status:'폭발적 압력 — 별이 밖으로 폭발'},
+  layers: p => p < 0.42 ? [
+    {elems:['Fe'], text:'철 핵: 더 이상 핵융합 불가 → 중력 붕괴', active:true, roles:['core']},
+    {elems:['Si','O','C','He','H'], text:'바깥 껍질: 규소·산소·탄소·헬륨·수소', active:false, roles:['shell']}
+  ] : [
+    {elems:['Au','Ag','Pt','U'], text:'초신성 폭발: 철보다 무거운 원소 생성', active:true, roles:['final','core']},
+    {elems:['C','O','Si','Fe'], text:'함께 방출되는 원소: 탄소·산소·규소·철', active:true, roles:['final','shell']}
+  ],
+  concept:[
+    '철 핵이 더 이상 핵융합 에너지를 내지 못하자 중력이 압도해 별이 순식간에 무너져 내린다.',
+    '핵 붕괴 뒤 거대한 에너지로 초신성으로 폭발하며, 철보다 무거운 금(Au)·은(Ag)·백금(Pt)·우라늄(U) 등이 만들어져 우주로 방출된다.',
+    '폭발 후 중심에는 중성자별이나 블랙홀이 남는다.'
+  ],
+  mis:{ox:false, text:'"초신성 폭발은 별 내부 핵융합의 한 단계이다"', explain:'철 핵 붕괴 뒤 일어나는 폭발이며, 중원소는 이때 만들어진다.'}
+},
+{
+  id:'hi-remnant', kind:'remnant', short:'잔해', name:'초신성 잔해 — 중원소 확산', from:770, to:1000,
+  tempLog: p => lerp(10.0, 7.5, p),
+  tempNote: p => '잔해가 식어 감 — 중원소는 우주로 확산',
+  ageText: p => '폭발 후 수년 ~ 수억 년',
+  balance: p => ({g:0.5, pr:0.5, status:'중성자 축퇴압 = 중력 (중성자별)'}),
+  layers:[
+    {elems:['Au','Ag','Pt','U'], text:'우주로 방출된 중원소: 금(Au)·은(Ag)·백금(Pt)·우라늄(U)', active:true, roles:['final']},
+    {elems:['C','O','Si','Fe'], text:'함께 방출된 원소: 탄소·산소·규소·철', active:true, roles:['final','shell']},
+    {elems:['Fe'], text:'중심 잔해: 중성자별 (또는 블랙홀)', active:false, roles:['core']}
+  ],
+  concept:[
+    '초신성 폭발로 만들어진 금·은·백금·우라늄 같은 무거운 원소가 우주 공간으로 퍼져 나간다.',
+    '이 물질은 다음 세대 별과 행성, 생명체를 이루는 재료가 된다(태양계도 이러한 잔해에서 태어났다).',
+    '중심에는 중성자별(또는 블랙홀)이 남는다.'
+  ],
+  mis:{ox:false, text:'"금·우라늄 같은 무거운 원소는 항상 별 내부 핵융합으로 만들어진다"', explain:'철보다 무거운 원소는 초신성 폭발 같은 극한에서 만들어진다.'}
+}
+];
+
+const STAGES = { low: LOW_STAGES, high: HIGH_STAGES };
+
+/* ===================== state & dom ===================== */
+const state = { cond:'low', filter:'all', t:0, playing:true, speed:1 };
+const RATE = 1000/54; // 1× → 54초에 전체 진화
+
+const stageWrap = $('#stageWrap');
+const canvas = $('#stage');
+const ctx = canvas.getContext('2d');
+const playBtn = $('#playBtn');
+const speedBtns = Array.from(document.querySelectorAll('.speed'));
+const timeSlider = $('#timeSlider');
+const stageInfo = $('#stageInfo');
+const stageTicks = $('#stageTicks');
+const resetBtn = $('#resetBtn');
+const massBtns = Array.from(document.querySelectorAll('.mass'));
+const efBtns = Array.from(document.querySelectorAll('.ef'));
+const condBadge = $('#condBadge');
+const stageBadge = $('#stageBadge');
+const tempValue = $('#tempValue');
+const tempFill = $('#tempFill');
+const tempMarker = $('#tempMarker');
+const tempNote = $('#tempNote');
+const layerList = $('#layerList');
+const finalPreview = $('#finalPreview');
+const fpChips = $('#fpChips');
+const fpNote = $('#fpNote');
+const gravBar = $('#gravBar');
+const presBar = $('#presBar');
+const balStatus = $('#balStatus');
+const summaryTag = $('#summaryTag');
+const conceptList = $('#conceptList');
+const misconception = $('#misconception');
+
+const FONT = '"Jua","Pretendard","Noto Sans CJK KR","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif';
+let W = 0, H = 0, DPR = 1, FS = 13, mobileLayout = false;
+
+let lastKey = '', lastLayersSig = '', lastTemp = '', lastNote = '', lastBal = '', lastInfo = '';
+
+function getStage(cond, t){
+  const arr = STAGES[cond];
+  for (let i = 0; i < arr.length; i++){ if (t < arr[i].to) return arr[i]; }
+  return arr[arr.length - 1];
+}
+function stageProgress(t, st){ return clamp((t - st.from) / (st.to - st.from), 0, 1); }
+
+/* ===================== UI sync ===================== */
+function buildTicks(){
+  stageTicks.innerHTML = STAGES[state.cond].map(st =>
+    '<button class="tick" type="button" data-from="' + st.from + '" style="flex:' + (st.to - st.from) + ' 1 0">' + st.short + '</button>'
+  ).join('');
+}
+
+function renderFinalPreview(){
+  const show = state.filter === 'final';
+  finalPreview.hidden = !show;
+  if (!show) return;
+  const chips = state.cond === 'low'
+    ? [['He','헬륨'],['C','탄소'],['O','산소'],['N','질소']]
+    : [['Fe','철'],['Au','금'],['Ag','은'],['Pt','백금'],['U','우라늄']];
+  fpChips.innerHTML = chips.map(c => '<span class="chip" style="--c:' + EL[c[0]].c + '">' + c[0] + ' ' + c[1] + '</span>').join('');
+  fpNote.textContent = state.cond === 'low'
+    ? '행성상 성운으로 방출 · 철(Fe)은 만들어지지 않는다'
+    : '초신성 폭발로 우주에 방출 · 철(Fe)보다 무거운 원소가 만들어진다';
+}
+
+function renderLayers(layers){
+  layerList.innerHTML = layers.map(l => {
+    const roleHit = state.filter === 'all' || (l.roles || []).indexOf(state.filter) >= 0;
+    const dots = l.elems.map(e => '<span class="el-dot" style="--c:' + EL[e].c + '"></span>').join('');
+    return '<div class="layer ' + (l.active ? 'on ' : '') + (roleHit ? '' : 'dimmed') + '"><span class="dots">' + dots + '</span><span class="ltxt">' + l.text + '</span></div>';
+  }).join('');
+  const lc = document.getElementById('layersCard');
+  lc.classList.toggle('scrollable', layerList.scrollHeight > layerList.clientHeight + 2);
+}
+
+function renderStatic(st){
+  const condText = state.cond === 'low' ? '질량이 태양 정도인 별' : '질량이 태양의 10배 이상인 별';
+  condBadge.textContent = condText;
+  summaryTag.textContent = condText + ' · ' + st.name;
+  conceptList.innerHTML = st.concept.map(c => '<li>' + c + '</li>').join('');
+  const m = st.mis;
+  misconception.innerHTML = '<span class="ox ' + (m.ox ? 'o' : 'x') + '">' + (m.ox ? 'O' : 'X') + '</span>' +
+    '<span class="mis-q">' + m.text + '</span><span class="mis-ex">— ' + m.explain + '</span>';
+  stageTicks.querySelectorAll('.tick').forEach(b => {
+    b.classList.toggle('active', +b.dataset.from === st.from);
+  });
+  renderFinalPreview();
+}
+
+function tickUI(force){
+  const st = getStage(state.cond, state.t);
+  const p = stageProgress(state.t, st);
+  const key = state.cond + '|' + state.filter + '|' + st.id;
+  if (force || key !== lastKey){
+    lastKey = key;
+    renderStatic(st);
+  }
+  const layers = typeof st.layers === 'function' ? st.layers(p) : st.layers;
+  const lsig = state.filter + '|' + JSON.stringify(layers);
+  if (force || lsig !== lastLayersSig){
+    lastLayersSig = lsig;
+    renderLayers(layers);
+  }
+
+  // live values
+  const logT = st.tempLog(p);
+  const tHTML = fmtTempHTML(logT);
+  if (tHTML !== lastTemp){ lastTemp = tHTML; tempValue.innerHTML = tHTML; }
+  const pct = clamp((logT - 5) / 6 * 100, 0, 100);
+  tempFill.style.width = pct + '%';
+  tempMarker.style.left = pct + '%';
+  const note = typeof st.tempNote === 'function' ? st.tempNote(p) : st.tempNote;
+  if (note !== lastNote){ lastNote = note; tempNote.textContent = note; }
+
+  const b = st.balance(p);
+  gravBar.style.width = Math.round(clamp(b.g, 0, 1) * 100) + '%';
+  presBar.style.width = Math.round(clamp(b.pr, 0, 1) * 100) + '%';
+  if (b.status !== lastBal){ lastBal = b.status; balStatus.textContent = b.status; }
+
+  const age = st.ageText ? st.ageText(p) : fmtAge(st.age(p));
+  const info = st.name + ' · ' + age;
+  if (info !== lastInfo){ lastInfo = info; stageInfo.textContent = info; }
+  stageBadge.textContent = st.name;
+
+  timeSlider.value = Math.round(state.t);
+  timeSlider.style.setProperty('--pct', (state.t / 10).toFixed(1) + '%');
+  measureOverlay();
+  playBtn.textContent = state.playing ? '⏸ 멈춤' : '▶ 재생';
+  playBtn.classList.toggle('playing', state.playing);
+  speedBtns.forEach(b2 => {
+    const on = +b2.dataset.speed === state.speed;
+    b2.classList.toggle('active', on);
+    b2.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+}
+
+/* ===================== canvas helpers ===================== */
+function resize(){
+  const r = stageWrap.getBoundingClientRect();
+  const w = Math.floor(r.width), h = Math.floor(r.height);
+  if (w < 10 || h < 10) return;
+  W = w; H = h;
+  DPR = Math.min(window.devicePixelRatio || 1, 2.5);
+  canvas.width = Math.floor(W * DPR);
+  canvas.height = Math.floor(H * DPR);
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  measureOverlay();
+}
+
+function radialGlow(cx, cy, r0, r1, c0, c1){
+  const g = ctx.createRadialGradient(cx, cy, r0, cx, cy, r1);
+  g.addColorStop(0, c0); g.addColorStop(1, c1);
+  return g;
+}
+function roundRect(x, y, w, h, r){
+  r = Math.min(r, w/2, h/2);
+  ctx.beginPath();
+  ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+function drawDot(x, y, r, color, alpha, glow){
+  if (alpha <= 0.005) return;
+  if (glow){
+    ctx.globalAlpha = clamp(alpha * 0.28, 0, 1); ctx.fillStyle = color;
+    ctx.beginPath(); ctx.arc(x, y, r * 2.4, 0, 6.283); ctx.fill();
+  }
+  ctx.globalAlpha = clamp(alpha, 0, 1); ctx.fillStyle = color;
+  ctx.beginPath(); ctx.arc(x, y, r, 0, 6.283); ctx.fill();
+  ctx.globalAlpha = 1;
+}
+function drawArrow(x1, y1, x2, y2, color, lw){
+  const ang = Math.atan2(y2 - y1, x2 - x1);
+  ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = lw; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+  const hl = 7 + lw * 2;
+  ctx.beginPath(); ctx.moveTo(x2, y2);
+  ctx.lineTo(x2 - Math.cos(ang - 0.45) * hl, y2 - Math.sin(ang - 0.45) * hl);
+  ctx.lineTo(x2 - Math.cos(ang + 0.45) * hl, y2 - Math.sin(ang + 0.45) * hl);
+  ctx.closePath(); ctx.fill();
+}
+function pill(text, x, y, opt){
+  opt = opt || {};
+  const size = opt.size || FS;
+  ctx.font = '800 ' + size + 'px ' + FONT;
+  const tw = ctx.measureText(text).width;
+  const padX = 9, h = size + 10;
+  const w = tw + padX * 2;
+  let x0;
+  if (opt.anchor === 'right') x0 = x - w;
+  else if (opt.anchor === 'center') x0 = x - w / 2;
+  else x0 = x;
+  x0 = clamp(x0, 4, Math.max(4, W - w - 4));
+  const y0 = clamp(y - h / 2, 2, Math.max(2, H - h - 2));
+  roundRect(x0, y0, w, h, 8);
+  ctx.fillStyle = opt.bg || 'rgba(7,26,19,0.76)'; ctx.fill();
+  if (opt.border){ ctx.strokeStyle = opt.border; ctx.lineWidth = 1.3; ctx.stroke(); }
+  ctx.fillStyle = opt.color || '#eef6ea';
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, x0 + padX, y0 + h / 2 + 1);
+  return {x:x0, y:y0, w:w, h:h};
+}
+function callout(px, py, bx, by, text, color, anchor, size){
+  size = size || FS;
+  ctx.font = '800 ' + size + 'px ' + FONT;
+  const tw = ctx.measureText(text).width;
+  const pw = tw + 18, ph = size + 12;
+  let x0;
+  if (anchor === 'right') x0 = bx - pw;
+  else if (anchor === 'center') x0 = bx - pw / 2;
+  else x0 = bx;
+  x0 = clamp(x0, 4, Math.max(4, W - pw - 4));
+  const y0 = clamp(by - ph / 2, 2, Math.max(2, H - ph - 2));
+  const ex = anchor === 'right' ? x0 + pw : (anchor === 'center' ? (px < x0 ? x0 : (px > x0 + pw ? x0 + pw : bx)) : x0);
+  const ey = clamp(py, y0 + 4, y0 + ph - 4);
+  ctx.setLineDash([4, 4]); ctx.strokeStyle = color; ctx.lineWidth = 1.4; ctx.globalAlpha = 0.9;
+  ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(ex, ey); ctx.stroke();
+  ctx.setLineDash([]); ctx.globalAlpha = 1;
+  ctx.fillStyle = color; ctx.beginPath(); ctx.arc(px, py, 3.2, 0, 6.283); ctx.fill();
+  roundRect(x0, y0, pw, ph, 8); ctx.fillStyle = 'rgba(7,26,19,0.80)'; ctx.fill();
+  ctx.strokeStyle = hexA(color, 0.6); ctx.lineWidth = 1.2; ctx.stroke();
+  ctx.fillStyle = color; ctx.font = '800 ' + size + 'px ' + FONT; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, x0 + 9, y0 + ph / 2 + 1);
+  return {x:x0, y:y0, w:pw, h:ph};
+}
+function headline(text, x, y, size, color){
+  ctx.font = '900 ' + size + 'px ' + FONT;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(4, size * 0.22);
+  ctx.strokeStyle = 'rgba(6,22,15,0.88)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color; ctx.fillText(text, x, y);
+}
+const stageOverlay = document.querySelector('.stage-overlay');
+let ovRight = 160, ovBottom = 36;
+function measureOverlay(){
+  const wr = stageWrap.getBoundingClientRect();
+  const or = stageOverlay.getBoundingClientRect();
+  if (wr.width < 10 || or.width < 1) return;
+  ovRight = Math.max(0, or.right - wr.left);
+  ovBottom = Math.max(0, or.bottom - wr.top);
+}
+function topAnchor(w, wantY){
+  const right = ovRight + 10;
+  let x = W / 2;
+  if (x - w / 2 < right) x = right + w / 2;
+  if (x + w / 2 > W - 4) return {x: W / 2, y: ovBottom + 16 + 12};
+  return {x: x, y: (wantY == null ? 25 : wantY)};
+}
+function topLabel(text, opt){
+  opt = opt || {};
+  const size = opt.size || FS;
+  ctx.font = '800 ' + size + 'px ' + FONT;
+  const w = ctx.measureText(text).width + 18;
+  const a = topAnchor(w, opt.y);
+  return pill(text, a.x, a.y, Object.assign({anchor:'center'}, opt));
+}
+function topHeadline(text, size, color, wantY){
+  ctx.font = '900 ' + size + 'px ' + FONT;
+  const w = ctx.measureText(text).width;
+  const a = topAnchor(w, wantY == null ? 25 : wantY);
+  headline(text, a.x, a.y, size, color);
+  return a;
+}
+
+function drawBackground(time){
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, '#194431'); g.addColorStop(0.55, '#163d2c'); g.addColorStop(1, '#123223');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  for (const s of stars){
+    const tw = 0.62 + 0.38 * Math.sin(time * 1.3 + s.ph);
+    ctx.globalAlpha = s.a * tw;
+    ctx.fillStyle = '#eaf6ff';
+    ctx.beginPath(); ctx.arc(s.x * W, s.y * H, s.r, 0, 6.283); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  const v = ctx.createRadialGradient(W * 0.5, H * 0.5, Math.min(W, H) * 0.25, W * 0.5, H * 0.5, Math.max(W, H) * 0.76);
+  v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(2,12,8,0.42)');
+  ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
+}
+
+/* ===================== scene painters ===================== */
+function drawNebula(cx, cy, R, cond, p, time){
+  const hi = cond === 'high';
+  const cloudR = R * (3.0 - 1.95 * easeOut(p)) * (hi ? 1.12 : 1);
+  ctx.fillStyle = radialGlow(cx, cy, cloudR * 0.05, cloudR, hi ? 'rgba(150,215,255,0.32)' : 'rgba(130,200,255,0.28)', 'rgba(0,0,0,0)');
+  ctx.beginPath(); ctx.arc(cx, cy, cloudR, 0, 6.283); ctx.fill();
+  const blobs = [[0.55, 0.30, 0.50, 'rgba(120,200,255,0.18)'], [0.36, 0.44, 0.42, 'rgba(255,170,120,0.13)'], [0.50, 0.62, 0.42, 'rgba(183,243,77,0.10)'], [0.62, 0.70, 0.34, 'rgba(255,134,176,0.10)']];
+  for (let bi = 0; bi < blobs.length; bi++){
+    const b = blobs[bi], ba = b[1] * 6.283 + time * 0.06 * (bi % 2 ? 1 : -1);
+    const bx = cx + Math.cos(ba) * cloudR * 0.28, by = cy + Math.sin(ba) * cloudR * 0.22;
+    const br = cloudR * b[2];
+    ctx.fillStyle = radialGlow(bx, by, 0, br, b[3], 'rgba(0,0,0,0)');
+    ctx.beginPath(); ctx.arc(bx, by, br, 0, 6.283); ctx.fill();
+  }
+  for (const q of cloudParts){
+    const ang = q.a + time * 0.25 * q.sp * q.dir + p * 0.8 * q.dir;
+    const rr = q.r * cloudR * (1 - 0.08 * Math.sin(time * 0.7 + q.a * 3));
+    const x = cx + Math.cos(ang) * rr * 1.16;
+    const y = cy + Math.sin(ang) * rr * 0.86;
+    const col = q.t < 0.5 ? EL.H.c : (q.t < 0.84 ? EL.He.c : '#d8c39a');
+    drawDot(x, y, q.sz * (0.9 + 0.25 * Math.sin(time + q.a * 5)), col, q.al * (0.38 + 0.55 * p));
+  }
+  if (p > 0.15){
+    const ps = clamp((p - 0.15) / 0.85, 0, 1);
+    const rs = R * (0.22 + 0.85 * ps);
+    const ga = 0.28 + 0.55 * ps;
+    ctx.fillStyle = radialGlow(cx, cy, rs * 0.2, rs * 2.8, hi ? 'rgba(180,230,255,' + ga + ')' : 'rgba(255,232,160,' + ga + ')', 'rgba(0,0,0,0)');
+    ctx.beginPath(); ctx.arc(cx, cy, rs * 2.8, 0, 6.283); ctx.fill();
+    const sg = ctx.createRadialGradient(cx - rs * 0.22, cy - rs * 0.22, rs * 0.06, cx, cy, rs);
+    if (hi){ sg.addColorStop(0, '#ffffff'); sg.addColorStop(0.55, '#cfeeff'); sg.addColorStop(1, '#79c2ff'); }
+    else { sg.addColorStop(0, '#fffbe8'); sg.addColorStop(0.55, '#ffe596'); sg.addColorStop(1, '#ffbd4a'); }
+    ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(cx, cy, rs, 0, 6.283); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.lineWidth = 1.4; ctx.stroke();
+  }
+  for (let i = 0; i < 6; i++){
+    const a = i / 6 * 6.283 + 0.35;
+    const r1 = cloudR * 1.08, r2 = cloudR * (0.86 - 0.08 * Math.sin(time * 2.2 + i * 1.3));
+    drawArrow(cx + Math.cos(a) * r1 * 0.98, cy + Math.sin(a) * r1 * 0.74, cx + Math.cos(a) * r2, cy + Math.sin(a) * r2, 'rgba(183,243,77,0.72)', 1.8);
+  }
+  const yBot = Math.min(H - 16, cy + R * 2.9);
+  if (!mobileLayout){
+    topLabel(hi ? '성간 성운 (질량 큰 별: 더 빠르게 수축)' : '성간 성운: 수소(H)·헬륨(He) 기체와 먼지', {size:13, color:'#eaf4ff', border:'rgba(255,255,255,.2)'});
+  }
+  let bot;
+  if (state.filter === 'final') bot = hi ? '최종적으로 철(Fe)보다 무거운 원소까지 (초신성 폭발)' : '최종적으로 탄소(C)·산소(O)까지 (행성상 성운)';
+  else if (state.filter === 'core') bot = '중력 수축 → 중심 온도 상승 → 수소 핵융합 시작';
+  else if (state.filter === 'shell') bot = '겉껍질이 수축하며 밀도가 높아진다';
+  else bot = '중력 수축 → 중심 온도 상승';
+  pill(bot, cx, yBot, {anchor:'center', size: mobileLayout ? 11 : 13, color: state.filter === 'final' ? '#b7f34d' : '#eaf4ff', border: state.filter === 'final' ? 'rgba(183,243,77,.5)' : 'rgba(255,255,255,.2)'});
+}
+
+function drawFusionInCore(cx, cy, coreR, time, hi){
+  const n = 12;
+  for (let i = 0; i < n; i++){
+    const ph = ((time * 0.5 + i / n) % 1);
+    const baseA = i * 2.399 + time * 0.5;
+    if (ph < 0.55){
+      const q = ph / 0.55;
+      const rr = coreR * (1.0 - 0.7 * q);
+      drawDot(cx + Math.cos(baseA + q * 1.2) * rr, cy + Math.sin(baseA + q * 1.2) * rr, 3.0, EL.H.c, 0.95);
+    } else {
+      const q = (ph - 0.55) / 0.45;
+      const rr = coreR * (0.2 + 0.85 * q);
+      const a = baseA + q * 2.4;
+      drawDot(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr, 2.8, EL.He.c, 0.9 * (1 - 0.45 * q), true);
+    }
+  }
+  const f = 0.72 + 0.28 * Math.sin(time * 4.2);
+  ctx.fillStyle = radialGlow(cx, cy, 0, coreR * 0.75, 'rgba(255,255,255,' + (0.8 * f) + ')', 'rgba(255,255,255,0)');
+  ctx.beginPath(); ctx.arc(cx, cy, coreR * 0.75, 0, 6.283); ctx.fill();
+}
+
+function drawMain(cx, cy, R, cond, p, time, filter){
+  const hi = cond === 'high';
+  const pulse = 1 + 0.016 * Math.sin(time * 2.3);
+  const RS = R * (hi ? 1.2 : 1.0) * pulse;
+  const dim = filter === 'core' ? 0.3 : (filter === 'final' ? 0.55 : 1);
+  ctx.globalAlpha = dim;
+  ctx.fillStyle = radialGlow(cx, cy, RS * 0.55, RS * 2.5, hi ? 'rgba(140,210,255,0.42)' : 'rgba(255,220,120,0.42)', 'rgba(0,0,0,0)');
+  ctx.beginPath(); ctx.arc(cx, cy, RS * 2.5, 0, 6.283); ctx.fill();
+  const sg = ctx.createRadialGradient(cx - RS * 0.22, cy - RS * 0.22, RS * 0.06, cx, cy, RS);
+  if (hi){ sg.addColorStop(0, '#ffffff'); sg.addColorStop(0.42, '#e3f5ff'); sg.addColorStop(0.78, '#9bd9ff'); sg.addColorStop(1, '#5cb2f1'); }
+  else { sg.addColorStop(0, '#fffbe8'); sg.addColorStop(0.46, '#ffe98a'); sg.addColorStop(0.82, '#ffd24f'); sg.addColorStop(1, '#f3a43a'); }
+  ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(cx, cy, RS, 0, 6.283); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.lineWidth = 1.8; ctx.stroke();
+  ctx.globalAlpha = 1;
+
+  const coreR = RS * (hi ? 0.36 : 0.44);
+  const cr = filter === 'core' ? coreR * 1.35 : coreR;
+  const coreA = filter === 'shell' ? 0.45 : 1;
+  ctx.globalAlpha = coreA;
+  ctx.fillStyle = radialGlow(cx, cy, 0, cr * 1.9, 'rgba(255,252,224,0.95)', 'rgba(255,246,190,0)');
+  ctx.beginPath(); ctx.arc(cx, cy, cr * 1.9, 0, 6.283); ctx.fill();
+  ctx.save();
+  ctx.beginPath(); ctx.arc(cx, cy, cr, 0, 6.283); ctx.clip();
+  const cg = ctx.createRadialGradient(cx, cy, 0, cx, cy, cr);
+  cg.addColorStop(0, '#ffffff'); cg.addColorStop(0.7, hi ? '#d6f0ff' : '#fff0b0'); cg.addColorStop(1, hi ? '#9ed8ff' : '#ffd75e');
+  ctx.fillStyle = cg; ctx.fillRect(cx - cr, cy - cr, cr * 2, cr * 2);
+  drawFusionInCore(cx, cy, cr * 0.9, time, hi);
+  ctx.restore();
+  ctx.globalAlpha = 1;
+  if (filter !== 'core'){
+    ctx.setLineDash([5, 5]); ctx.strokeStyle = 'rgba(255,255,255,0.6)'; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.arc(cx, cy, coreR, 0, 6.283); ctx.stroke(); ctx.setLineDash([]);
+  }
+  if (filter === 'shell'){
+    ctx.setLineDash([8, 6]); ctx.strokeStyle = 'rgba(124,214,255,0.95)'; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.arc(cx, cy, RS - 5, 0, 6.283); ctx.stroke(); ctx.setLineDash([]);
+  }
+
+  const yBot = Math.min(H - 16, cy + R * 2.55);
+  const useSides = (cx - RS - 10) >= 96 && (W - cx - RS - 10) >= 96;
+  if (filter === 'core'){
+    const ptx = cx + Math.cos(-0.6) * cr, pty = cy + Math.sin(-0.6) * cr;
+    const txt = hi ? '중심부 핵융합: 4H → He (약 3,000만 K)' : '중심부 핵융합: 4H → He (약 1,500만 K)';
+    if (useSides) callout(ptx, pty, cx + RS + 22, cy - RS * 0.2, txt, '#b7f34d', 'left');
+    else pill(txt, cx, yBot, {anchor:'center', size: mobileLayout ? 11 : 13, color:'#b7f34d', border:'rgba(183,243,77,.5)'});
+  } else if (filter === 'shell'){
+    const ptx = cx + Math.cos(2.5) * RS * 0.96, pty = cy + Math.sin(2.5) * RS * 0.96;
+    if (useSides) callout(ptx, pty, cx - RS - 22, cy - RS * 0.15, '겉껍질: 수소(H) 기체', '#7cd6ff', 'right');
+    else pill('겉껍질: 수소(H) 기체 — 핵융합은 중심부에서만', cx, yBot, {anchor:'center', size: mobileLayout ? 10.5 : 13, color:'#7cd6ff', border:'rgba(124,214,255,.5)'});
+  } else if (filter === 'final'){
+    pill(hi ? '최종 방출: 금(Au)·은(Ag)·백금(Pt)·우라늄(U) (초신성)' : '최종 방출: 탄소(C)·산소(O) (행성상 성운)', cx, yBot, {anchor:'center', size: mobileLayout ? 10.5 : 13, color:'#b7f34d', border:'rgba(183,243,77,.5)'});
+  } else if (useSides){
+    const ptx = cx + Math.cos(-0.6) * coreR, pty = cy + Math.sin(-0.6) * coreR;
+    callout(ptx, pty, cx + RS + 22, cy - RS * 0.25, hi ? '중심핵: H → He (약 3,000만 K)' : '중심핵: H → He (약 1,500만 K)', '#b7f34d', 'left');
+    const ex = cx + Math.cos(2.5) * RS * 0.96, ey = cy + Math.sin(2.5) * RS * 0.96;
+    callout(ex, ey, cx - RS - 22, cy + RS * 0.3, '겉껍질: 수소(H)', '#7cd6ff', 'right');
+  } else {
+    pill('중심부: 수소 핵융합 4H → He', cx, yBot, {anchor:'center', size:11, color:'#b7f34d', border:'rgba(183,243,77,.4)'});
+  }
+}
+
+function drawRings(cx, cy, RS, rings, opts){
+  opts = opts || {};
+  const sorted = rings.slice().sort((a, b) => b.from - a.from);
+  for (const rg of sorted){
+    const ro = Math.max(0.5, rg.to * RS), ri = rg.from * RS;
+    ctx.beginPath();
+    ctx.arc(cx, cy, ro, 0, 6.283, false);
+    if (ri > 0.5) ctx.arc(cx, cy, ri, 0, 6.283, true);
+    ctx.closePath();
+    ctx.fillStyle = rg.color;
+    ctx.globalAlpha = opts.alpha == null ? 1 : opts.alpha;
+    ctx.fill('evenodd');
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = opts.line || 'rgba(8,26,18,0.55)'; ctx.lineWidth = opts.lw || 1.2;
+    ctx.beginPath(); ctx.arc(cx, cy, ro, 0, 6.283); ctx.stroke();
+  }
+}
+
+function drawGiant(cx, cy, R, st, p, time, filter, cond){
+  const RS = R * st.size(p) * (1 + 0.012 * Math.sin(time * 1.5));
+  const rings = st.rings(p);
+  const coreMode = filter === 'core';
+  const shellMode = filter === 'shell';
+  const finalMode = filter === 'final';
+
+  ctx.fillStyle = radialGlow(cx, cy, RS * 0.7, RS * 1.5, 'rgba(255,120,70,0.30)', 'rgba(0,0,0,0)');
+  ctx.beginPath(); ctx.arc(cx, cy, RS * 1.5, 0, 6.283); ctx.fill();
+
+  const sorted = rings.slice().sort((a, b) => b.from - a.from);
+  for (const rg of sorted){
+    const ro = rg.to * RS, ri = rg.from * RS;
+    ctx.beginPath();
+    ctx.arc(cx, cy, ro, 0, 6.283, false);
+    if (ri > 0.5) ctx.arc(cx, cy, ri, 0, 6.283, true);
+    ctx.closePath();
+    ctx.fillStyle = rg.color;
+    let alpha = 1;
+    if (coreMode && !rg.core) alpha = 0.20;
+    if (finalMode) alpha = (rg.key === 'env' ? 0.55 : 0.30);
+    ctx.globalAlpha = alpha;
+    ctx.fill('evenodd');
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = 'rgba(8,26,18,0.5)'; ctx.lineWidth = Math.max(1, RS * 0.012);
+    ctx.beginPath(); ctx.arc(cx, cy, ro, 0, 6.283); ctx.stroke();
+  }
+  ctx.strokeStyle = 'rgba(255,225,200,0.55)'; ctx.lineWidth = Math.max(1.5, RS * 0.02);
+  ctx.beginPath(); ctx.arc(cx, cy, RS, 0, 6.283); ctx.stroke();
+  ctx.fillStyle = radialGlow(cx - RS * 0.35, cy - RS * 0.4, 0, RS * 0.9, 'rgba(255,255,255,0.20)', 'rgba(255,255,255,0)');
+  ctx.beginPath(); ctx.arc(cx - RS * 0.35, cy - RS * 0.4, RS * 0.9, 0, 6.283); ctx.fill();
+
+  if (!coreMode && !finalMode){
+    for (const q of convParts){
+      const ang = q.a + time * 0.12 * q.dir;
+      const rr = RS * (0.87 + 0.10 * q.r);
+      drawDot(cx + Math.cos(ang) * rr, cy + Math.sin(ang) * rr * 0.95, 1.5 + 1.4 * q.r, q.c, 0.5 * q.al);
+    }
+  }
+
+  const coreRing = rings.reduce((a, b) => (a.from < b.from ? a : b));
+  const coreOuter = coreRing.to * RS;
+  const cgA = coreMode ? 1.2 : (finalMode ? 0.35 : 1);
+  ctx.globalAlpha = cgA;
+  ctx.fillStyle = radialGlow(cx, cy, 0, coreOuter * 1.2, coreMode ? 'rgba(255,255,255,0.55)' : 'rgba(255,250,220,0.32)', 'rgba(255,255,255,0)');
+  ctx.beginPath(); ctx.arc(cx, cy, coreOuter * 1.2, 0, 6.283); ctx.fill();
+  ctx.globalAlpha = 1;
+
+  if (coreMode){
+    const rp = 0.5 + 0.5 * Math.sin(time * 3);
+    ctx.setLineDash([6, 5]); ctx.strokeStyle = hexA('#b7f34d', 0.75 + 0.25 * rp); ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(cx, cy, coreOuter * 1.16, 0, 6.283); ctx.stroke(); ctx.setLineDash([]);
+  }
+  if (finalMode){
+    const rp = 0.5 + 0.5 * Math.sin(time * 2.5);
+    ctx.setLineDash([9, 7]); ctx.strokeStyle = hexA('#b7f34d', 0.6 + 0.4 * rp); ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.arc(cx, cy, RS * 0.90, 0, 6.283); ctx.stroke(); ctx.setLineDash([]);
+    for (let i = 0; i < 8; i++){
+      const a = i / 8 * 6.283 + time * 0.25;
+      drawArrow(cx + Math.cos(a) * RS * 1.02, cy + Math.sin(a) * RS * 1.02, cx + Math.cos(a) * RS * 1.16, cy + Math.sin(a) * RS * 1.16, 'rgba(183,243,77,0.8)', 2);
+    }
+  }
+
+  for (const rg of rings){
+    if (!rg.sym) continue;
+    const band = (rg.to - rg.from) * RS;
+    if (band < 9) continue;
+    const m = (rg.from + rg.to) / 2 * RS;
+    const isCore = rg.from < 0.001;
+    const fs = isCore ? clamp(Math.round(band * 1.05), 8, 13) : clamp(Math.round(band * 0.5), 8, 15);
+    if (!isCore && fs < 11) continue;
+    if (isCore && band < 5) continue;
+    ctx.font = '800 ' + fs + 'px ' + FONT;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.globalAlpha = (coreMode && !rg.core) ? 0.32 : (finalMode && rg.from > 0 ? 0.45 : 1);
+    ctx.fillStyle = 'rgba(8,26,18,0.78)';
+    ctx.fillText(rg.sym, cx + m + 1, cy + 1.5);
+    ctx.fillStyle = rg.sym === 'Fe' ? '#44546a' : '#12301f';
+    ctx.fillText(rg.sym, cx + m, cy);
+    ctx.globalAlpha = 1;
+  }
+
+  const leftSpace = cx - RS - 10, rightSpace = W - (cx + RS) - 10;
+  const useSides = Math.min(leftSpace, rightSpace) >= 96;
+  const coreTxt = st.coreText(p);
+  const cp = {x: cx + Math.cos(-0.55) * coreOuter, y: cy + Math.sin(-0.55) * coreOuter};
+  const op = {x: cx + Math.cos(2.55) * RS * 0.94, y: cy + Math.sin(2.55) * RS * 0.94};
+  const yBelow = Math.min(H - 16, cy + RS + 17);
+
+  if (useSides){
+    if (!finalMode && !coreMode) callout(cp.x, cp.y, cx + RS + 20, cy - RS * 0.42, coreTxt, '#b7f34d', 'left');
+    if (coreMode){
+      callout(cp.x, cp.y, cx + RS + 20, cy - RS * 0.2, coreTxt, '#b7f34d', 'left', Math.max(13, FS + 1));
+      pill('중심부 핵융합에 집중', cx + RS + 20, cy - RS * 0.42, {anchor:'left', size:12, color:'#eaf4ff', border:'rgba(255,255,255,.2)'});
+    } else if (shellMode){
+      callout(op.x, op.y, cx - RS - 20, cy + RS * 0.42, st.outerLabel, '#ffd7b0', 'right');
+      topLabel('양파 껍질 구조 — 중심으로 갈수록 무거운 원소', {y: Math.max(25, cy - RS - 14), size: 13, color:'#eaf4ff', border:'rgba(255,255,255,.28)'});
+    } else if (!finalMode){
+      callout(op.x, op.y, cx - RS - 20, cy + RS * 0.42, st.outerLabel, '#ffd7b0', 'right');
+    }
+  } else {
+    if (finalMode){
+      // bottom handled below
+    } else if (shellMode){
+      pill('양파 껍질 구조 (중심일수록 무거움)', cx, yBelow, {anchor:'center', size: mobileLayout ? 10.5 : 13, color:'#eaf4ff', border:'rgba(255,255,255,.25)'});
+    } else {
+      callout(cp.x, cp.y, cx, yBelow, coreTxt, '#b7f34d', 'center', Math.max(11, FS - 1));
+    }
+  }
+
+  if (finalMode){
+    const fTxt = cond === 'low' ? '이 겉껍질이 방출 → 탄소(C)·산소(O)' : '이 껍질들이 초신성으로 폭발 → 철보다 무거운 원소';
+    pill(fTxt, cx, yBelow, {anchor:'center', size: mobileLayout ? 10.5 : 13, color:'#b7f34d', border:'rgba(183,243,77,.5)', bg:'rgba(7,26,19,0.86)'});
+  } else if (coreMode && !useSides){
+    pill(coreTxt, cx, yBelow, {anchor:'center', size: mobileLayout ? 11 : 13, color:'#b7f34d', border:'rgba(183,243,77,.5)'});
+  }
+}
+
+function drawPneb(cx, cy, R, p, time, filter){
+  const maxR = Math.min(W * 0.44, H * 0.42);
+  const eo = easeOut(p);
+  const cols = ['#7cd6ff', '#ff9f6b', '#ffd75e', '#bfeaff'];
+  for (let i = 0; i < 4; i++){
+    const f = (0.42 + 0.58 * eo) * (1 - i * 0.16);
+    const rr = Math.max(8, maxR * f);
+    const a = (0.62 - i * 0.08) * Math.max(0, 1 - 0.72 * p);
+    ctx.strokeStyle = hexA(cols[i], a);
+    ctx.lineWidth = Math.max(3, maxR * 0.085 * (1 - 0.35 * eo));
+    ctx.beginPath(); ctx.arc(cx, cy, rr, 0, 6.283); ctx.stroke();
+  }
+  ctx.fillStyle = radialGlow(cx, cy, maxR * 0.1, maxR * (0.66 + 0.30 * eo), 'rgba(120,200,255,0.12)', 'rgba(0,0,0,0)');
+  ctx.beginPath(); ctx.arc(cx, cy, maxR * (0.66 + 0.30 * eo), 0, 6.283); ctx.fill();
+
+  for (const q of pnebParts){
+    const f = Math.min(1, (0.16 + 0.86 * eo) * (0.42 + 0.66 * q.sp) + q.r0 * 0.1);
+    const rr = maxR * f;
+    const x = cx + Math.cos(q.a + p * 0.25 * (q.d - 0.5)) * rr;
+    const y = cy + Math.sin(q.a + p * 0.25 * (q.d - 0.5)) * rr * 0.85;
+    const boost = filter === 'final' ? ((q.el === 'C' || q.el === 'O') ? 1.35 : 0.28) : 1;
+    drawDot(x, y, q.sz * (boost > 1 ? 1.2 : 1), EL[q.el].c, (1 - 0.42 * p) * 0.95 * (boost < 1 ? 0.28 : 1), true);
+  }
+  const coreR = Math.max(6, R * 0.30 * (1 - 0.12 * p));
+  ctx.fillStyle = radialGlow(cx, cy, 0, coreR * 5, 'rgba(210,238,255,0.95)', 'rgba(160,215,255,0)');
+  ctx.beginPath(); ctx.arc(cx, cy, coreR * 5, 0, 6.283); ctx.fill();
+  ctx.fillStyle = '#f6fbff'; ctx.beginPath(); ctx.arc(cx, cy, coreR, 0, 6.283); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.lineWidth = 1.4; ctx.stroke();
+  if (filter === 'core'){
+    ctx.setLineDash([5, 5]); ctx.strokeStyle = 'rgba(183,243,77,0.85)'; ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.arc(cx, cy, coreR * 1.9, 0, 6.283); ctx.stroke(); ctx.setLineDash([]);
+  }
+
+  const yBot = Math.min(H - 16, cy + maxR * 0.98);
+  if (!mobileLayout){
+    topLabel(filter === 'core' ? '중심에 남은 핵: 탄소(C)·산소(O)' : '행성상 성운 — 방출된 겉껍질', {size:13, color: filter === 'core' ? '#b7f34d' : '#eaf4ff', border: filter === 'core' ? 'rgba(183,243,77,.45)' : 'rgba(255,255,255,.2)'});
+  }
+  if (filter === 'final'){
+    pill('최종 방출 원소: 탄소(C)·산소(O) 등 (겉껍질)', cx, yBot, {anchor:'center', size: mobileLayout ? 10.5 : 13, color:'#b7f34d', border:'rgba(183,243,77,.5)'});
+  } else if (filter === 'core'){
+    pill('남은 핵: 탄소(C)·산소(O) — 핵융합 멈춤', cx, yBot, {anchor:'center', size: mobileLayout ? 10.5 : 13, color:'#b7f34d', border:'rgba(183,243,77,.45)'});
+  } else if (filter === 'shell'){
+    pill('방출된 껍질: 수소(H)·헬륨(He)·탄소(C)·산소(O)', cx, yBot, {anchor:'center', size: mobileLayout ? 10 : 13, color:'#eaf4ff', border:'rgba(255,255,255,.2)'});
+  } else {
+    pill('방출: 수소(H)·헬륨(He)·탄소(C)·산소(O)', cx, yBot, {anchor:'center', size: mobileLayout ? 10.5 : 13, color:'#eaf4ff', border:'rgba(255,255,255,.2)'});
+  }
+}
+
+function drawWd(cx, cy, R, p, time, filter){
+  const maxR = Math.min(W * 0.44, H * 0.42);
+  const fade = Math.max(0, 1 - p * 1.15);
+  if (fade > 0.01){
+    const cols = ['#7cd6ff', '#ff9f6b', '#ffd75e'];
+    for (let i = 0; i < 3; i++){
+      const rr = Math.min(maxR, maxR * (0.62 + 0.12 * i) * (0.95 + 0.12 * p));
+      ctx.strokeStyle = hexA(cols[i], 0.30 * fade); ctx.lineWidth = Math.max(2, maxR * 0.05 * (1 - 0.4 * p));
+      ctx.beginPath(); ctx.arc(cx, cy, rr, 0, 6.283); ctx.stroke();
+    }
+    for (const q of wdParts){
+      const rr = Math.min(maxR, maxR * (q.r + q.sp * p));
+      drawDot(cx + Math.cos(q.a) * rr, cy + Math.sin(q.a) * rr * 0.86, q.sz, EL[q.el].c, 0.75 * fade, true);
+    }
+  }
+  const r = Math.max(14, R * 0.42 * (1 - 0.12 * p));
+  const cool = p;
+  const c0 = mix('#ffffff', '#dfeaff', cool);
+  const c1 = mix('#c4e4ff', '#8fb5e8', cool);
+  const c2 = mix('#8ec2ff', '#527fbe', cool);
+  ctx.fillStyle = radialGlow(cx, cy, r * 0.4, r * 4.6, 'rgba(200,232,255,' + (0.75 - 0.3 * p) + ')', 'rgba(150,200,255,0)');
+  ctx.beginPath(); ctx.arc(cx, cy, r * 4.6, 0, 6.283); ctx.fill();
+  const g = ctx.createRadialGradient(cx - r * 0.22, cy - r * 0.22, r * 0.06, cx, cy, r);
+  g.addColorStop(0, c0); g.addColorStop(0.62, c1); g.addColorStop(1, c2);
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, r, 0, 6.283); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.8)'; ctx.lineWidth = 1.6; ctx.stroke();
+  ctx.save(); ctx.translate(cx, cy); ctx.rotate(time * 0.14);
+  ctx.setLineDash([4, 7]);
+  ctx.strokeStyle = filter === 'final' ? 'rgba(255,215,94,0.45)' : 'rgba(183,243,77,0.7)';
+  ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(0, 0, r * 1.7, 0, 6.283); ctx.stroke();
+  ctx.restore(); ctx.setLineDash([]);
+
+  const yBot = Math.min(H - 16, cy + maxR * 0.82);
+  if (!mobileLayout) topLabel('백색 왜성 — 탄소(C)·산소(O) 핵', {size:13, color:'#eaf4ff', border:'rgba(255,255,255,.2)'});
+  let bot, col = '#eaf4ff', brd = 'rgba(255,255,255,.2)';
+  if (filter === 'final'){ bot = '태양 정도 별의 최종 원소: 탄소(C)·산소(O) — 철(Fe) 없음'; col = '#b7f34d'; brd = 'rgba(183,243,77,.5)'; }
+  else if (filter === 'core'){ bot = '핵융합 멈춤 · 남은 핵: 탄소(C)·산소(O)'; col = '#b7f34d'; brd = 'rgba(183,243,77,.45)'; }
+  else if (filter === 'shell'){ bot = '겉껍질은 빠져나가고 탄소·산소 핵만 남음'; }
+  else { bot = '핵융합 멈춤 · 서서히 냉각 (전자 축퇴압으로 버팀)'; }
+  pill(bot, cx, yBot, {anchor:'center', size: mobileLayout ? 10.5 : 13, color: col, border: brd});
+}
+
+function drawSN(cx, cy, R, p, time, filter){
+  const maxR = Math.min(W * 0.44, H * 0.42);
+  const yBot = Math.min(H - 16, cy + maxR * 0.94);
+
+  if (p < 0.42){
+    const q = p / 0.42;
+    const Rs = R * 2.2;
+    const shrink = 1 - 0.60 * easeIn(q);
+    const shake = q > 0.55 ? Math.sin(time * 58) * (q - 0.55) * 6 : 0;
+    const x0 = cx + shake, y0 = cy;
+    ctx.fillStyle = radialGlow(cx, cy, 0, maxR * 1.1, 'rgba(255,90,60,' + (0.12 + 0.25 * q) + ')', 'rgba(0,0,0,0)');
+    ctx.beginPath(); ctx.arc(cx, cy, maxR * 1.1, 0, 6.283); ctx.fill();
+
+    drawRings(x0, y0, Rs * shrink, siRings(1), {alpha: filter === 'core' ? 0.32 : 0.95});
+
+    for (let i = 0; i < 8; i++){
+      const a = i / 8 * 6.283 + time * 0.5;
+      const r1 = Rs * shrink * 1.28, r2 = Rs * shrink * (0.86 - 0.18 * q);
+      drawArrow(x0 + Math.cos(a) * r1, y0 + Math.sin(a) * r1, x0 + Math.cos(a) * r2, y0 + Math.sin(a) * r2, 'rgba(255,150,110,' + (0.55 + 0.4 * q) + ')', 2.2);
+    }
+    const cr = Math.max(5, Rs * shrink * 0.16);
+    ctx.fillStyle = radialGlow(x0, y0, 0, cr * 8, 'rgba(255,255,255,' + (0.35 + 0.6 * q) + ')', 'rgba(255,230,170,0)');
+    ctx.beginPath(); ctx.arc(x0, y0, cr * 8, 0, 6.283); ctx.fill();
+    ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(x0, y0, cr, 0, 6.283); ctx.fill();
+
+    if (mobileLayout){
+      pill('철 핵 붕괴 — 중력이 압도해 무너져 내린다', cx, yBot, {anchor:'center', size:10.5, color:'#ffb27a', border:'rgba(255,159,107,.5)'});
+    } else {
+      const ha = topHeadline('철 핵 붕괴 — 별이 무너져 내린다', 22, '#ffb27a');
+      pill(filter === 'core' ? '철(Fe) 핵에 중력이 집중 — 0.1초 만에 붕괴' : '더 이상 핵융합으로 에너지를 낼 수 없다', ha.x, ha.y + 29, {anchor:'center', size:12.5, color:'#ffd7b0', border:'rgba(255,159,107,.4)'});
+      if (filter === 'final') pill('초신성 폭발 순간 철보다 무거운 원소가 만들어진다', cx, yBot, {anchor:'center', size:13, color:'#b7f34d', border:'rgba(183,243,77,.5)'});
+    }
+    return;
+  }
+
+  // ----- explosion -----
+  const q = (p - 0.42) / 0.58;
+  const eo = easeOut(q);
+  for (let k = 0; k < 3; k++){
+    const f = clamp((eo - k * 0.12) / 0.88, 0, 1);
+    if (f <= 0) continue;
+    const rr = maxR * (0.06 + 0.94 * f);
+    ctx.lineWidth = Math.max(3, R * 0.12 * (1 - f * 0.72)) * (k === 0 ? 1.25 : 1);
+    ctx.strokeStyle = hexA(['#fff7cf', '#ffd75e', '#ff9f6b'][k], 0.9 * (1 - f * 0.8));
+    ctx.beginPath(); ctx.arc(cx, cy, rr, 0, 6.283); ctx.stroke();
+  }
+  for (const q2 of snParts){
+    const f = clamp((eo - q2.d * 0.06) / (1 - q2.d * 0.06), 0, 1);
+    const rr = maxR * Math.min(1.0, 0.08 + 0.92 * f * (0.5 + 0.5 * q2.sp));
+    const a2 = q2.a + f * 0.25 * (q2.d - 0.5);
+    let alpha = 0.95, size = q2.sz;
+    if (filter === 'final'){
+      if (!q2.heavy) alpha = 0.22; else { size = q2.sz * 1.3; alpha = 1; }
+    }
+    drawDot(cx + Math.cos(a2) * rr, cy + Math.sin(a2) * rr, size, EL[q2.el].c, alpha, q2.heavy);
+  }
+  HEAVY_LABELS.forEach((h, i) => {
+    const f = clamp((eo - i * 0.04) / 0.92, 0, 1);
+    const rr = maxR * Math.min(0.97, 0.10 + 0.86 * f);
+    const x = cx + Math.cos(h.a) * rr, y = cy + Math.sin(h.a) * rr;
+    drawDot(x, y, 5.2 + 1.2 * Math.sin(time * 3 + i), EL[h.el].c, 1, true);
+    if ((q > 0.12 && !mobileLayout) || q > 0.34){
+      if (mobileLayout && i >= 2) return;
+      const right = Math.cos(h.a) >= 0;
+      const lx = x + (right ? 14 : -14), ly = y + (Math.sin(h.a) >= 0 ? 14 : -14);
+      pill(EL[h.el].ko + ' ' + h.el, lx, clamp(ly, 46, H - 30), {anchor: right ? 'left' : 'right', size: mobileLayout ? 11 : 13, color: EL[h.el].c, border: hexA(EL[h.el].c, 0.6), bg:'rgba(7,26,19,0.85)'});
+    }
+  });
+  const cr = Math.max(4, R * 0.13);
+  ctx.fillStyle = radialGlow(cx, cy, 0, cr * 7, 'rgba(215,240,255,0.8)', 'rgba(150,200,255,0)');
+  ctx.beginPath(); ctx.arc(cx, cy, cr * 7, 0, 6.283); ctx.fill();
+  ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(cx, cy, cr, 0, 6.283); ctx.fill();
+
+  const flash = Math.pow(Math.max(0, 1 - q * 2.6), 2);
+  if (flash > 0.01){ ctx.fillStyle = 'rgba(255,250,228,' + (flash * 0.88) + ')'; ctx.fillRect(0, 0, W, H); }
+
+  if (q > 0.03){
+    if (mobileLayout){
+      topHeadline('초신성 폭발!', 20, '#ffe27a', ovBottom + 26);
+    } else {
+      headline('초신성 폭발!', cx, 40, 30, '#ffe27a');
+      pill('철보다 무거운 원소 생성 → 우주로 방출', cx, 74, {anchor:'center', size:13.5, color:'#b7f34d', border:'rgba(183,243,77,.5)'});
+    }
+  }
+  if (q > 0.15){
+    if (filter === 'final'){
+      pill(mobileLayout ? '금·은·백금·우라늄 방출' : '최종 방출 원소: 금(Au)·은(Ag)·백금(Pt)·우라늄(U)', cx, yBot, {anchor:'center', size: mobileLayout ? 10.5 : 13, color:'#b7f34d', border:'rgba(183,243,77,.5)', bg:'rgba(7,26,19,0.88)'});
+    } else if (mobileLayout){
+      pill('금(Au)·은(Ag)·백금(Pt)·우라늄(U) 방출', cx, yBot, {anchor:'center', size:10, color:'#b7f34d', border:'rgba(183,243,77,.5)', bg:'rgba(7,26,19,0.88)'});
+    } else if (filter === 'core'){
+      pill('철 핵이 중성자별·블랙홀로 남는다', cx, yBot, {anchor:'center', size:13, color:'#eaf4ff', border:'rgba(255,255,255,.2)'});
+    } else if (filter === 'shell'){
+      pill('양파 껍질들이 통째로 우주로 날아간다', cx, yBot, {anchor:'center', size:13, color:'#eaf4ff', border:'rgba(255,255,255,.2)'});
+    }
+  }
+}
+
+function drawRemnant(cx, cy, R, p, time, filter){
+  const maxR = Math.min(W * 0.44, H * 0.42);
+  const eo = easeOut(p);
+  const cols = ['#7cd6ff', '#ff9f6b', '#ffd75e', '#ff86b0', '#b7f34d', '#bfeaff'];
+  for (let i = 0; i < 9; i++){
+    const rr = maxR * (0.22 + 0.68 * eo) * (0.55 + 0.06 * i);
+    if (rr > maxR * 1.02) continue;
+    const a0 = i * 1.9 + time * 0.015 * (i % 2 ? 1 : -1);
+    ctx.strokeStyle = hexA(cols[i % cols.length], (0.34 - i * 0.022) * (1 - 0.35 * p));
+    ctx.lineWidth = Math.max(1.8, maxR * 0.05 * (1 - i * 0.07));
+    ctx.beginPath(); ctx.arc(cx, cy, rr, a0, a0 + 1.5 + (i % 3) * 0.4); ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx, cy, rr * 0.82, a0 + 2.6, a0 + 3.6); ctx.stroke();
+  }
+  ctx.fillStyle = radialGlow(cx, cy, 0, maxR * (0.72 + 0.22 * eo), 'rgba(150,190,255,0.10)', 'rgba(0,0,0,0)');
+  ctx.beginPath(); ctx.arc(cx, cy, maxR * (0.72 + 0.22 * eo), 0, 6.283); ctx.fill();
+
+  for (const q2 of snParts){
+    const rr = maxR * Math.min(0.99, (0.30 + 0.58 * eo) * (0.55 + 0.45 * q2.sp));
+    const x = cx + Math.cos(q2.a) * rr, y = cy + Math.sin(q2.a) * rr * 0.92;
+    let alpha = 0.8, size = q2.sz * 0.95;
+    if (filter === 'final'){
+      if (!q2.heavy) alpha = 0.2; else { size = q2.sz * 1.2; alpha = 1; }
+    }
+    drawDot(x, y, size, EL[q2.el].c, alpha, q2.heavy);
+  }
+  HEAVY_LABELS.forEach((h, i) => {
+    const rr = maxR * (0.70 + 0.07 * i) * (0.86 + 0.14 * eo);
+    const x = cx + Math.cos(h.a) * rr, y = cy + Math.sin(h.a) * rr;
+    drawDot(x, y, 5.0 + 1.1 * Math.sin(time * 2.6 + i), EL[h.el].c, 1, true);
+    if (!mobileLayout || i < 2){
+      const right = Math.cos(h.a) >= 0;
+      pill(EL[h.el].ko + ' ' + h.el, x + (right ? 13 : -13), y + (Math.sin(h.a) >= 0 ? 13 : -13), {anchor: right ? 'left' : 'right', size: mobileLayout ? 11 : 13, color: EL[h.el].c, border: hexA(EL[h.el].c, 0.6), bg:'rgba(7,26,19,0.85)'});
+    }
+  });
+
+  const nr = Math.max(4, R * 0.16);
+  ctx.save(); ctx.translate(cx, cy); ctx.rotate(time * 0.7);
+  const bg = ctx.createLinearGradient(-nr * 5, 0, nr * 5, 0);
+  bg.addColorStop(0, 'rgba(160,220,255,0)'); bg.addColorStop(0.5, 'rgba(205,240,255,0.7)'); bg.addColorStop(1, 'rgba(160,220,255,0)');
+  ctx.fillStyle = bg;
+  ctx.beginPath(); ctx.moveTo(0, -nr * 0.55); ctx.lineTo(nr * 5, 0); ctx.lineTo(0, nr * 0.55); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(0, -nr * 0.55); ctx.lineTo(-nr * 5, 0); ctx.lineTo(0, nr * 0.55); ctx.closePath(); ctx.fill();
+  ctx.restore();
+  ctx.fillStyle = radialGlow(cx, cy, 0, nr * 5, 'rgba(210,240,255,0.95)', 'rgba(150,200,255,0)');
+  ctx.beginPath(); ctx.arc(cx, cy, nr * 5, 0, 6.283); ctx.fill();
+  ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(cx, cy, nr, 0, 6.283); ctx.fill();
+
+  const yBot = Math.min(H - 16, cy + maxR * 0.94);
+  if (!mobileLayout) topLabel('초신성 잔해 — 중원소가 우주로 퍼져 나간다', {size:13, color:'#eaf4ff', border:'rgba(255,255,255,.2)'});
+  let bot, col = '#eaf4ff', brd = 'rgba(255,255,255,.2)';
+  if (filter === 'final'){ bot = mobileLayout ? '금·은·백금·우라늄 → 우주의 재료' : '최종 방출 원소: 금(Au)·은(Ag)·백금(Pt)·우라늄(U)'; col = '#b7f34d'; brd = 'rgba(183,243,77,.5)'; }
+  else if (filter === 'core'){ bot = '중심 잔해: 중성자별 (또는 블랙홀)'; }
+  else if (filter === 'shell'){ bot = '폭발로 흩어진 껍질 = 초신성 잔해'; }
+  else { bot = '다음 세대 별·행성의 재료가 된다'; }
+  pill(bot, cx, yBot, {anchor:'center', size: mobileLayout ? 10.5 : 13, color: col, border: brd});
+}
+
+/* ===================== render loop ===================== */
+function renderScene(time){
+  if (!W || !H) return;
+  ctx.clearRect(0, 0, W, H);
+  drawBackground(time);
+  const cond = state.cond, filter = state.filter, t = state.t;
+  const st = getStage(cond, t);
+  const p = stageProgress(t, st);
+  const cx = W * 0.5, cy = H * 0.52;
+  const R = Math.min(W, H) * 0.135;
+  FS = Math.max(11, Math.min(16, Math.round(Math.min(W, H) / 30)));
+  mobileLayout = W < 520;
+
+  switch (st.kind){
+    case 'nebula': drawNebula(cx, cy, R, cond, p, time); break;
+    case 'main': drawMain(cx, cy, R, cond, p, time, filter); break;
+    case 'giant': drawGiant(cx, cy, R, st, p, time, filter, cond); break;
+    case 'pneb': drawPneb(cx, cy, R, p, time, filter); break;
+    case 'wd': drawWd(cx, cy, R, p, time, filter); break;
+    case 'sn': drawSN(cx, cy, R, p, time, filter); break;
+    case 'remnant': drawRemnant(cx, cy, R, p, time, filter); break;
+  }
+}
+
+let lastNow = 0;
+function frame(now){
+  if (!lastNow) lastNow = now;
+  let dt = (now - lastNow) / 1000; lastNow = now;
+  dt = Math.min(dt, 0.05);
+  if (state.playing){
+    state.t += dt * RATE * state.speed;
+    if (state.t >= 1000){ state.t = 1000; state.playing = false; }
+    tickUI(false);
+  }
+  renderScene(now / 1000);
+  requestAnimationFrame(frame);
+}
+
+/* ===================== events ===================== */
+function setCond(cond){
+  if (state.cond === cond) return;
+  state.cond = cond;
+  massBtns.forEach(b => {
+    const on = b.dataset.cond === cond;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+  buildTicks();
+  lastKey = ''; lastLayersSig = ''; lastInfo = '';
+  tickUI(true);
+}
+function setFilter(f){
+  state.filter = f;
+  efBtns.forEach(b => {
+    const on = b.dataset.filter === f;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+  lastKey = ''; lastLayersSig = '';
+  tickUI(true);
+}
+function togglePlay(){
+  if (!state.playing && state.t >= 999.5) state.t = 0;
+  state.playing = !state.playing;
+  tickUI(false);
+}
+function seek(t){ state.t = clamp(t, 0, 1000); tickUI(true); }
+
+playBtn.addEventListener('click', togglePlay);
+speedBtns.forEach(b => b.addEventListener('click', () => {
+  state.speed = +b.dataset.speed;
+  tickUI(false);
+}));
+timeSlider.addEventListener('input', () => {
+  state.t = clamp(+timeSlider.value, 0, 1000);
+  tickUI(true);
+});
+resetBtn.addEventListener('click', () => {
+  state.t = 0; state.playing = true;
+  tickUI(true);
+});
+massBtns.forEach(b => b.addEventListener('click', () => setCond(b.dataset.cond)));
+efBtns.forEach(b => b.addEventListener('click', () => setFilter(b.dataset.filter)));
+stageTicks.addEventListener('click', e => {
+  const b = e.target.closest('.tick');
+  if (!b) return;
+  state.playing = false;
+  state.t = Math.min(999, +b.dataset.from + 1);
+  tickUI(true);
+});
+window.addEventListener('keydown', e => {
+  const tag = (e.target && e.target.tagName) || '';
+  if (tag === 'INPUT' || tag === 'BUTTON' || tag === 'TEXTAREA') return;
+  if (e.code === 'Space'){ e.preventDefault(); togglePlay(); }
+  else if (e.code === 'ArrowRight'){ e.preventDefault(); state.playing = false; seek(state.t + 12); }
+  else if (e.code === 'ArrowLeft'){ e.preventDefault(); state.playing = false; seek(state.t - 12); }
+});
+window.addEventListener('resize', resize);
+if (window.ResizeObserver){
+  try { new ResizeObserver(resize).observe(stageWrap); } catch (err) {}
+}
+
+/* ===================== init ===================== */
+buildTicks();
+resize();
+tickUI(true);
+requestAnimationFrame(frame);
+
+// optional debug/test handle (harmless)
+window.__starSim = { state: state, setCond: setCond, setFilter: setFilter, seek: seek, tickUI: tickUI };
+
+})();
+</script>
+</body>
+</html>
