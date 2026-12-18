@@ -1,0 +1,1097 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#f8fafc">
+<title>사인법칙과 코사인법칙 — 외접원·삼각형 넓이</title>
+<style>
+:root{
+  --paper:#f8fafc; --card:#ffffff; --ink:#0f172a; --ink-dim:#475569; --muted:#64748b;
+  --line:#e2e8f0; --line2:#cbd5e1; --blue:#2563eb; --blue-d:#1d4ed8; --blue-s:#eff6ff;
+  --emerald:#059669; --em-s:#ecfdf5; --amber:#b45309; --am-s:#fffbeb;
+  --orange:#ea580c; --or-s:#fff7ed; --violet:#7c3aed; --vi-s:#f5f3ff; --pink:#db2777; --sky:#0284c7; --red:#dc2626;
+  --grid:rgba(15,23,42,.05);
+  --font:"Jua","Pretendard","Noto Sans CJK KR","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+}
+*{box-sizing:border-box;}
+[hidden]{display:none !important;}
+html,body{margin:0;padding:0;}
+html{-webkit-text-size-adjust:100%;}
+body{
+  min-height:100vh; min-height:100dvh;
+  color:var(--ink); font-family:var(--font);
+  -webkit-font-smoothing:antialiased; overflow-x:hidden;
+  background-color:var(--paper);
+  background-image:
+    radial-gradient(1100px 520px at 8% -12%, rgba(219,234,254,.85) 0%, rgba(219,234,254,0) 62%),
+    radial-gradient(900px 520px at 102% 108%, rgba(209,250,229,.55) 0%, rgba(209,250,229,0) 60%),
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size:auto, auto, 24px 24px, 24px 24px;
+}
+#app{
+  position:relative; z-index:1; max-width:1680px; margin:0 auto;
+  padding:10px 16px calc(12px + env(safe-area-inset-bottom));
+  display:flex; flex-direction:column; gap:8px;
+}
+@media (min-width:1024px) and (min-height:600px){ #app{height:100vh; height:100dvh;} }
+
+/* ---------- top bar ---------- */
+.topbar{display:flex; flex-direction:column; gap:7px; flex:0 0 auto;}
+.title-row{display:flex; flex-direction:column; gap:1px; position:relative;}
+.crumb-row{display:flex; align-items:center; gap:7px; flex-wrap:wrap; min-width:0;}
+.back-link{
+  display:inline-flex; align-items:center; gap:3px; width:max-content;
+  font-size:11px; font-weight:700; color:var(--ink-dim); text-decoration:none;
+  padding:1px 8px 1px 6px; border-radius:99px; border:1px solid var(--line);
+  background:#fff; line-height:1.3; box-shadow:0 1px 2px rgba(15,23,42,.05);
+  -webkit-tap-highlight-color:transparent; transition:color .15s, border-color .15s, background .15s;
+}
+.back-link:hover{color:var(--blue); border-color:rgba(37,99,235,.45); background:var(--blue-s);}
+.back-link:focus-visible{outline:2px solid var(--blue); outline-offset:2px;}
+.kicker{font-size:12px; color:var(--blue); font-weight:700; letter-spacing:.02em;}
+h1{margin:0; font-size:clamp(19px,2vw,26px); line-height:1.15; font-weight:800; letter-spacing:-.01em; color:var(--ink);}
+.controls{display:flex; flex-wrap:wrap; align-items:center; gap:8px;}
+.btn,.speed,.mode-btn,.opt-btn,.tick{
+  font-family:inherit; color:var(--ink); cursor:pointer; -webkit-tap-highlight-color:transparent;
+  background:#fff; border:1.5px solid var(--line2);
+  border-radius:11px; font-weight:800;
+  transition:background .15s, transform .05s, border-color .15s, color .15s, box-shadow .15s;
+}
+.btn:active,.speed:active,.mode-btn:active,.opt-btn:active,.tick:active{transform:translateY(1px) scale(.985);}
+.btn:focus-visible,.speed:focus-visible,.mode-btn:focus-visible,.opt-btn:focus-visible,.tick:focus-visible,#timeSlider:focus-visible{outline:2px solid var(--blue); outline-offset:2px;}
+.btn{min-height:40px; padding:0 14px; font-size:14.5px; white-space:nowrap; box-shadow:0 1px 2px rgba(15,23,42,.05);}
+.btn:hover{border-color:#94a3b8;}
+#playBtn{min-width:98px; background:var(--blue); border-color:var(--blue); color:#fff; font-size:15px;}
+#playBtn:hover{background:var(--blue-d); border-color:var(--blue-d);}
+#playBtn.playing{background:var(--blue-d); border-color:var(--blue-d);}
+.speed-group{display:inline-flex; gap:4px;}
+.speed{min-height:40px; min-width:46px; padding:0 8px; font-size:13.5px; color:var(--ink-dim);}
+.speed.active{background:var(--blue); color:#fff; border-color:var(--blue); box-shadow:0 0 0 3px rgba(37,99,235,.15);}
+.time-box{
+  flex:1 1 320px; min-width:0; display:flex; flex-direction:column; gap:1px;
+  padding:4px 12px 4px; border-radius:13px; background:#fff; border:1.5px solid var(--line);
+  box-shadow:0 1px 2px rgba(15,23,42,.05);
+}
+.time-head{display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:0 10px; min-width:0;}
+.time-head label{font-size:11.5px; color:var(--ink-dim); white-space:nowrap; font-weight:700;}
+#stageInfo{font-size:13px; font-weight:800; color:var(--blue); min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1 1 auto; text-align:right;}
+input[type=range]#timeSlider{-webkit-appearance:none; appearance:none; width:100%; height:24px; background:transparent; margin:0; cursor:pointer; --pct:0%;}
+#timeSlider::-webkit-slider-runnable-track{height:6px; border-radius:99px; background:linear-gradient(90deg, var(--blue) 0 var(--pct), #e2e8f0 var(--pct) 100%);}
+#timeSlider::-webkit-slider-thumb{-webkit-appearance:none; width:20px; height:20px; margin-top:-7px; border-radius:50%; background:var(--blue); border:3px solid #fff; box-shadow:0 0 0 1.5px var(--blue), 0 2px 5px rgba(15,23,42,.28);}
+#timeSlider::-moz-range-track{height:6px; border-radius:99px; background:#e2e8f0;}
+#timeSlider::-moz-range-progress{height:6px; border-radius:99px; background:var(--blue);}
+#timeSlider::-moz-range-thumb{width:16px; height:16px; border-radius:50%; background:var(--blue); border:3px solid #fff;}
+.stage-ticks{display:flex; gap:3px; width:100%;}
+.tick{flex:1 1 0; min-width:0; height:22px; padding:0 3px; border-radius:7px; border:1px solid transparent; background:transparent; font-size:11px; font-weight:700; color:var(--ink-dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; box-shadow:none;}
+.tick:hover{background:#f1f5f9;}
+.tick.active{background:var(--blue-s); color:var(--blue); border-color:rgba(37,99,235,.4);}
+.filter-row{display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px;}
+.seg{display:flex; gap:4px; padding:3px; border-radius:13px; background:#f1f5f9; border:1.5px solid var(--line); min-width:0;}
+.mode-btn{min-height:36px; padding:0 14px; font-size:13.5px; border-radius:9px; border:1.5px solid transparent; background:transparent; white-space:nowrap; color:var(--ink-dim);}
+.mode-btn.active{background:var(--blue); color:#fff; border-color:var(--blue); box-shadow:0 2px 4px rgba(37,99,235,.25);}
+.opt-btn{min-height:34px; padding:0 11px; font-size:12.5px; border-radius:9px; border:1.5px solid transparent; background:transparent; color:var(--ink-dim); white-space:nowrap; display:inline-flex; align-items:center; gap:4px; justify-content:center;}
+.opt-btn .sub{font-size:.84em; font-weight:700; opacity:.82;}
+.opt-btn.active{background:var(--blue-s); border-color:rgba(37,99,235,.55); color:var(--blue);}
+.opt-btn.active .sub{opacity:.95;}
+
+/* ---------- main ---------- */
+.main{flex:1 1 auto; min-height:300px; display:grid; grid-template-columns:minmax(0,1fr) 310px; gap:10px; align-items:stretch;}
+.stage-wrap{
+  position:relative; min-width:0; border-radius:18px; overflow:hidden;
+  border:1.5px solid var(--line); background:#ffffff;
+  box-shadow:0 2px 8px rgba(15,23,42,.06);
+}
+.stage-wrap canvas{position:absolute; inset:0; width:100%; height:100%; display:block;}
+.stage-overlay{position:absolute; top:9px; left:9px; display:flex; flex-wrap:wrap; gap:5px; pointer-events:none; max-width:calc(100% - 18px); z-index:2;}
+.cond-badge,.stage-badge{padding:4px 10px; border-radius:99px; font-size:12.5px; font-weight:800; white-space:nowrap; border:1px solid; backdrop-filter:blur(2px);}
+.cond-badge{background:rgba(255,255,255,.92); color:var(--ink); border-color:var(--line2);}
+.stage-badge{background:var(--blue-s); color:var(--blue); border-color:rgba(37,99,235,.4);}
+.stage-badge.off{background:var(--or-s); color:var(--orange); border-color:rgba(234,88,12,.45);}
+.stage-badge.warn{background:var(--am-s); color:var(--amber); border-color:rgba(217,119,6,.45);}
+.stage-badge.ok{background:var(--em-s); color:var(--emerald); border-color:rgba(5,150,105,.4);}
+
+.panel{display:flex; flex-direction:column; gap:4px; min-width:0; overflow-y:auto; padding-right:2px; scrollbar-width:thin; scrollbar-color:rgba(37,99,235,.4) transparent;}
+.panel::-webkit-scrollbar{width:5px;}
+.panel::-webkit-scrollbar-thumb{background:rgba(37,99,235,.35); border-radius:99px;}
+.panel::-webkit-scrollbar-track{background:transparent;}
+.card{background:var(--card); border:1.5px solid var(--line); border-radius:14px; padding:6px 10px; flex:0 0 auto; min-width:0; box-shadow:0 1px 2px rgba(15,23,42,.04);}
+.card-title{font-size:12px; font-weight:800; color:var(--blue); letter-spacing:.02em; margin-bottom:4px; display:flex; align-items:center; gap:6px;}
+.card-title .legend-inline{margin-left:auto; font-size:10.5px; font-weight:700; color:var(--ink-dim); letter-spacing:0; white-space:nowrap;}
+.card-title::before{content:""; width:7px; height:7px; border-radius:50%; background:var(--blue); flex:0 0 auto;}
+.big-row{display:flex; align-items:baseline; justify-content:space-between; gap:8px;}
+.big-value{font-size:22px; font-weight:800; color:var(--ink); letter-spacing:-.01em; line-height:1.12;}
+.big-value .acc{color:var(--blue);}
+.big-sub{font-size:11px; color:var(--ink-dim); font-weight:700; white-space:nowrap; text-align:right;}
+.gauge{position:relative; height:11px; border-radius:99px; background:#e2e8f0; margin:6px 0 2px;}
+.gauge-fill{height:100%; border-radius:99px; background:linear-gradient(90deg,#60a5fa,#2563eb 60%,#059669); width:0%; transition:width .12s linear;}
+.gauge-marker{position:absolute; top:50%; left:0%; width:16px; height:16px; margin:-8px 0 0 -8px; border-radius:50%; background:#fff; border:3px solid var(--blue); box-shadow:0 2px 5px rgba(15,23,42,.25); transition:left .12s linear;}
+.scale-row{display:flex; justify-content:space-between; align-items:baseline; font-size:10.5px; color:var(--ink-dim); font-weight:700;}
+.scale-row .mid{color:var(--blue); font-size:11.5px;}
+.note{font-size:11.5px; color:var(--ink-dim); margin-top:4px; line-height:1.32; min-height:1.32em; word-break:keep-all;}
+.note b{color:var(--ink);}
+
+.kv{display:flex; align-items:baseline; justify-content:space-between; gap:8px; font-size:12px; padding:1.5px 0; border-bottom:1px dashed rgba(15,23,42,.1);}
+.kv:last-of-type{border-bottom:0;}
+.kv span{color:var(--ink-dim); font-weight:700; white-space:nowrap;}
+.kv b{color:var(--ink); font-weight:800; text-align:right; word-break:keep-all;}
+.kv b.acc{color:var(--blue);}
+.kv b.num{font-variant-numeric:tabular-nums;}
+
+/* ---------- board ---------- */
+.board{flex:0 0 auto; background:#fff; border:1.5px solid var(--line); border-radius:16px; padding:6px 12px 7px; word-break:keep-all; box-shadow:0 1px 2px rgba(15,23,42,.04);}
+.board-head{display:flex; flex-wrap:wrap; align-items:center; gap:5px 10px; margin-bottom:4px;}
+.board-label{font-size:12px; font-weight:800; color:var(--blue); letter-spacing:.02em;}
+.board-tag{font-size:12px; font-weight:800; color:#fff; background:var(--blue); padding:2px 10px; border-radius:99px;}
+#conceptList{margin:0; padding-left:20px; display:flex; flex-direction:column; gap:2px;}
+#conceptList li{font-size:clamp(12px,1.02vw,14.2px); line-height:1.36; color:var(--ink);}
+#conceptList li::marker{color:var(--blue); font-weight:800;}
+.mis-row{display:flex; flex-wrap:wrap; align-items:center; gap:3px 8px; margin-top:4px; padding-top:4px; border-top:1px dashed var(--line2); font-size:clamp(11.5px,0.94vw,13.2px); line-height:1.36;}
+.ox{flex:0 0 auto; width:24px; height:24px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-weight:900; font-size:15px; border:2px solid; color:#fff;}
+.ox.o{background:var(--emerald); border-color:var(--emerald);}
+.ox.x{background:var(--orange); border-color:var(--orange);}
+.mis-q{font-weight:800; color:var(--ink);}
+.mis-ex{color:var(--ink-dim);}
+
+/* ---------- responsive ---------- */
+@media (max-width:980px){
+  .main{grid-template-columns:minmax(0,1fr); min-height:0;}
+  .stage-wrap{height:clamp(300px,46vh,420px);}
+  .panel{overflow:visible; display:grid; grid-template-columns:minmax(0,1fr); gap:8px;}
+}
+@media (max-width:980px) and (min-width:640px){
+  .panel{grid-template-columns:minmax(0,1fr) minmax(0,1fr);}
+}
+@media (pointer:coarse){
+  .btn{min-height:44px;} .speed{min-height:44px; min-width:50px;}
+  .mode-btn{min-height:44px;} .opt-btn{min-height:44px;}
+  .tick{height:44px; font-size:11.5px;}
+  input[type=range]#timeSlider{height:44px;}
+  #timeSlider::-webkit-slider-thumb{width:26px; height:26px; margin-top:-10px;}
+  .rng{height:44px;} .rng::-webkit-slider-thumb{width:24px; height:24px; margin-top:-9px;}
+  .back-link{min-height:44px; padding:0 12px; font-size:12px;}
+}
+@media (max-width:600px){
+  #app{padding:8px 10px calc(14px + env(safe-area-inset-bottom)); gap:7px;}
+  .controls{gap:6px;}
+  .time-box{flex-basis:100%; order:5; padding:4px 10px 5px;}
+  #playBtn{flex:1 1 auto; min-width:88px; padding:0 8px; font-size:14px;}
+  .speed{min-width:44px; padding:0 4px; font-size:13px;}
+  #resetBtn{padding:0 10px; font-size:13.5px;}
+  #stageInfo{flex:1 1 auto; text-align:right; white-space:normal; font-size:12.5px;}
+  .filter-row{gap:6px;}
+  .seg{width:100%;}
+  .mode-seg .mode-btn{flex:1 1 0; padding:0 6px; font-size:12px; white-space:normal; line-height:1.15;}
+  .cond-badge,.stage-badge{font-size:11px; padding:3px 8px;}
+  .tick{font-size:10px; padding:0 1px;}
+  .card{padding:9px 10px;}
+  .board{padding:9px 11px 10px;}
+  .big-value{font-size:21px;}
+}
+
+/* ---------- math additions ---------- */
+.rng-row{display:flex; align-items:center; gap:7px; min-width:0; padding:1.5px 0;}
+.rng-row label{font-size:11px; color:var(--ink-dim); font-weight:700; white-space:nowrap; min-width:50px;}
+.rng-row label b{color:var(--blue); font-weight:800;}
+.rng-row .rval{font-size:12px; font-weight:800; color:var(--ink); white-space:nowrap; min-width:60px; text-align:right; font-variant-numeric:tabular-nums;}
+.rng{flex:1 1 auto; min-width:0; -webkit-appearance:none; appearance:none; height:22px; background:transparent; margin:0; cursor:pointer; --pct:50%;}
+.rng::-webkit-slider-runnable-track{height:6px; border-radius:99px; background:linear-gradient(90deg, var(--blue) 0 var(--pct), #e2e8f0 var(--pct) 100%);}
+.rng::-webkit-slider-thumb{-webkit-appearance:none; width:18px; height:18px; margin-top:-6px; border-radius:50%; background:var(--blue); border:3px solid #fff; box-shadow:0 0 0 1.5px var(--blue), 0 2px 5px rgba(15,23,42,.25);}
+.rng::-moz-range-track{height:6px; border-radius:99px; background:#e2e8f0;}
+.rng::-moz-range-progress{height:6px; border-radius:99px; background:var(--blue);}
+.rng::-moz-range-thumb{width:13px; height:13px; border-radius:50%; background:var(--blue); border:3px solid #fff;}
+.rng:focus-visible{outline:2px solid var(--blue); outline-offset:2px;}
+.var-note{font-size:10.5px; color:var(--ink-dim); font-weight:700; line-height:1.3; margin-top:2px; word-break:keep-all;}
+
+@media (pointer:coarse){ .rng{height:44px;} .rng::-webkit-slider-thumb{width:24px; height:24px; margin-top:-9px;} }
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <div class="title-row">
+      <div class="crumb-row">
+        <a class="back-link" href="index.html">← 목록으로</a>
+        <span class="kicker">움직이는 그림 · 대수 · Ⅱ. 삼각함수</span>
+      </div>
+      <h1>사인법칙과 코사인법칙 — 외접원·삼각형 넓이</h1>
+    </div>
+    <div class="controls">
+      <button id="playBtn" class="btn" type="button" aria-label="재생 또는 멈춤">⏸ 멈춤</button>
+      <div class="speed-group" role="group" aria-label="배속">
+        <button class="speed" type="button" data-speed="0.5" aria-pressed="false">0.5×</button>
+        <button class="speed active" type="button" data-speed="1" aria-pressed="true">1×</button>
+        <button class="speed" type="button" data-speed="2" aria-pressed="false">2×</button>
+      </div>
+      <div class="time-box">
+        <div class="time-head">
+          <label id="sliderLabel" for="timeSlider">꼭짓점 C를 외접원 위에서 이동</label>
+          <span id="stageInfo">…</span>
+        </div>
+        <input type="range" id="timeSlider" min="0" max="1000" step="1" value="0" aria-label="꼭짓점 C 이동 슬라이더">
+        <div id="stageTicks" class="stage-ticks"></div>
+      </div>
+      <button id="resetBtn" class="btn" type="button">↺ 처음부터</button>
+    </div>
+    <div class="filter-row">
+      <div class="seg mode-seg" role="group" aria-label="탐구 모드">
+        <button class="mode-btn active" type="button" data-mode="sine" aria-pressed="true">① 사인법칙과 외접원</button>
+        <button class="mode-btn" type="button" data-mode="cosine" aria-pressed="false">② 코사인법칙과 삼각형 넓이</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main">
+    <section class="stage-wrap" id="stageWrap" aria-label="사인법칙과 코사인법칙 시뮬레이션">
+      <canvas id="stage"></canvas>
+      <div class="stage-overlay">
+        <span class="cond-badge" id="condBadge">① 사인법칙과 외접원 · R = 2.0</span>
+        <span class="stage-badge ok" id="stageBadge">예각삼각형 · 2R = 4.00</span>
+      </div>
+    </section>
+
+    <aside class="panel" aria-label="실시간 관찰 지표">
+      <div class="card state-card">
+        <div class="card-title" id="stateTitle">사인법칙 비율</div>
+        <div class="big-row">
+          <div class="big-value" id="stateValue">a/sin A = 4.00</div>
+          <span class="big-sub" id="stateSub">…</span>
+        </div>
+        <div class="gauge"><div class="gauge-fill" id="progFill"></div><div class="gauge-marker" id="progMarker"></div></div>
+        <div class="scale-row"><span id="scaleL">R = 1</span><span class="mid" id="scaleMid">…</span><span id="scaleR">R = 3</span></div>
+        <div class="note" id="stateNote"></div>
+      </div>
+
+      <div class="card mid-card">
+        <div class="card-title" id="varTitle">외접원의 반지름</div>
+        <div id="sineVars">
+          <div class="rng-row"><label for="rR">반지름 <b>R</b></label><input class="rng" id="rR" type="range" min="1" max="3" step="0.25" value="2" aria-label="외접원의 반지름 R 조절"><span class="rval" id="vR">2.00</span></div>
+          <div class="var-note">꼭짓점 A·B·C를 캔버스에서 끌어 원 위를 움직여 보세요.</div>
+        </div>
+        <div id="cosineVars" hidden>
+          <div class="rng-row"><label for="rCosB">변 <b>b</b></label><input class="rng" id="rCosB" type="range" min="2" max="8" step="0.5" value="5" aria-label="변 b의 길이 조절"><span class="rval" id="vCosB">5.0</span></div>
+          <div class="rng-row"><label for="rCosC">변 <b>c</b></label><input class="rng" id="rCosC" type="range" min="2" max="8" step="0.5" value="4" aria-label="변 c의 길이 조절"><span class="rval" id="vCosC">4.0</span></div>
+          <div class="rng-row"><label for="rCosA">끼인각 <b>A</b></label><input class="rng" id="rCosA" type="range" min="20" max="160" step="5" value="60" aria-label="끼인각 A 조절"><span class="rval" id="vCosA">60°</span></div>
+          <div class="var-note">A는 변 b와 c 사이의 끼인각 · 90°에서 피타고라스 정리</div>
+        </div>
+      </div>
+
+      <div class="card sum-card">
+        <div class="card-title" id="sumTitle">세 비율 확인</div>
+        <div id="sumBody"></div>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="board" aria-live="polite">
+    <div class="board-head">
+      <span class="board-label">오늘의 판서</span>
+      <span class="board-tag" id="summaryTag">…</span>
+    </div>
+    <ul id="conceptList"></ul>
+    <div class="mis-row" id="misconception"></div>
+  </footer>
+</div>
+
+<script>
+(function(){
+'use strict';
+
+/* ===================== shared utils ===================== */
+const $ = s => document.querySelector(s);
+const clamp = (v,a,b) => Math.min(b, Math.max(a, v));
+const DEG = Math.PI / 180;
+const PI = Math.PI;
+const FONT = '"Jua","Pretendard","Noto Sans CJK KR","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif';
+const fmt = (v, d) => (Math.abs(v) < 0.0005 ? 0 : v).toFixed(d == null ? 1 : d).replace('-', '−');
+const norm = d => ((d % 360) + 360) % 360;
+const trimNum = v => { const r = Math.round(v * 100) / 100; return (Object.is(r, -0) ? 0 : r).toString().replace('-', '−'); };
+const angStr = v => (Math.abs(v - Math.round(v)) < 0.05 ? String(Math.round(v)) : v.toFixed(1));
+
+function roundRect(x, y, w, h, r){
+  r = Math.min(r, w/2, h/2);
+  ctx.beginPath();
+  ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+function pill(text, x, y, opt){
+  opt = opt || {};
+  const size = opt.size || (mobileLayout ? 10.5 : 13);
+  ctx.font = '800 ' + size + 'px ' + FONT;
+  const tw = ctx.measureText(text).width;
+  const padX = opt.padX == null ? 8 : opt.padX, h = size + 10;
+  const w = tw + padX * 2;
+  let x0;
+  if (opt.anchor === 'right') x0 = x - w;
+  else if (opt.anchor === 'center') x0 = x - w / 2;
+  else x0 = x;
+  if (opt.clamp !== false) x0 = clamp(x0, 4, Math.max(4, W - w - 4));
+  const y0 = clamp(y - h / 2, 2, Math.max(2, H - h - 2));
+  roundRect(x0, y0, w, h, 8);
+  ctx.fillStyle = opt.bg || 'rgba(255,255,255,0.92)'; ctx.fill();
+  if (opt.border){ ctx.strokeStyle = opt.border; ctx.lineWidth = 1.3; ctx.stroke(); }
+  ctx.fillStyle = opt.color || '#0f172a';
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, x0 + padX, y0 + h / 2 + 1);
+  return { x:x0, y:y0, w:w, h:h };
+}
+function canvasText(text, x, y, color, size, align, weight){
+  ctx.font = (weight || 800) + ' ' + (size || (mobileLayout ? 11 : 13)) + 'px ' + FONT;
+  ctx.fillStyle = color || '#0f172a';
+  ctx.textAlign = align || 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, x, y);
+}
+function haloText(text, x, y, color, size, weight){
+  ctx.font = (weight || 800) + ' ' + size + 'px ' + FONT;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 4.5; ctx.strokeStyle = 'rgba(255,255,255,.95)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color; ctx.fillText(text, x, y);
+}
+function drawGrid(){
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = 'rgba(15,23,42,0.05)'; ctx.lineWidth = 1;
+  const step = 28;
+  for (let x = step; x < W; x += step){ ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+  for (let y = step; y < H; y += step){ ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+}
+function line(x1, y1, x2, y2, color, lw, dash){
+  ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.setLineDash(dash || []);
+  ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+  ctx.setLineDash([]);
+}
+
+/* ===================== state ===================== */
+const SINE_PRESETS = [
+  { key:'acute',  label:'예각삼각형',  phiA:90, phiB:190, phiC:330 },
+  { key:'right',  label:'직각삼각형',  phiA:90, phiB:270, phiC:30 },
+  { key:'obtuse', label:'둔각삼각형',  phiA:90, phiB:310, phiC:30 },
+  { key:'equi',   label:'정삼각형',    phiA:90, phiB:210, phiC:330 }
+];
+const COSINE_TICKS = [45, 60, 90, 120];
+const state = {
+  mode: 'sine',                 // sine | cosine
+  t: 0, tSine: 0, tCos: 286,
+  playing: true, speed: 1,
+  R: 2,                         // circumradius
+  phiA: 90, phiB:190, phiC:330, // vertices on the circumcircle (math degrees)
+  b: 5, c: 4, A: 60             // cosine mode: sides b, c and included angle A(deg)
+};
+const RATE_SINE = 1000 / 3.4;
+const RATE_COS = 1000 / 3.0;
+
+/* ===================== DOM ===================== */
+const canvas = $('#stage');
+const ctx = canvas.getContext('2d');
+const stageWrap = $('#stageWrap');
+const playBtn = $('#playBtn');
+const speedBtns = Array.from(document.querySelectorAll('.speed'));
+const timeSlider = $('#timeSlider');
+const sliderLabel = $('#sliderLabel');
+const stageInfo = $('#stageInfo');
+const stageTicks = $('#stageTicks');
+const resetBtn = $('#resetBtn');
+const modeBtns = Array.from(document.querySelectorAll('.mode-btn'));
+const condBadge = $('#condBadge');
+const stageBadge = $('#stageBadge');
+const stateTitle = $('#stateTitle');
+const stateValue = $('#stateValue');
+const stateSub = $('#stateSub');
+const progFill = $('#progFill');
+const progMarker = $('#progMarker');
+const scaleL = $('#scaleL');
+const scaleMid = $('#scaleMid');
+const scaleR = $('#scaleR');
+const stateNote = $('#stateNote');
+const varTitle = $('#varTitle');
+const sineVars = $('#sineVars');
+const cosineVars = $('#cosineVars');
+const sumTitle = $('#sumTitle');
+const sumBody = $('#sumBody');
+const summaryTag = $('#summaryTag');
+const conceptList = $('#conceptList');
+const misconception = $('#misconception');
+const rR = $('#rR'), rCosB = $('#rCosB'), rCosC = $('#rCosC'), rCosA = $('#rCosA');
+const vR = $('#vR'), vCosB = $('#vCosB'), vCosC = $('#vCosC'), vCosA = $('#vCosA');
+
+let W = 0, H = 0, DPR = 1, mobileLayout = false;
+
+/* ===================== sine mode geometry ===================== */
+function triFromPhi(){
+  const R = state.R;
+  const P = phi => [Math.cos(phi * DEG), Math.sin(phi * DEG)];
+  const A = P(state.phiA), B = P(state.phiB), C = P(state.phiC);
+  const dist = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]);
+  const a = dist(B, C) * R, b = dist(C, A) * R, c = dist(A, B) * R;
+  const angA = Math.acos(clamp((b * b + c * c - a * a) / (2 * b * c), -1, 1)) / DEG;
+  const angB = Math.acos(clamp((c * c + a * a - b * b) / (2 * c * a), -1, 1)) / DEG;
+  const angC = 180 - angA - angB;
+  return { A, B, C, a, b, c, angA, angB, angC };
+}
+function triType(angA, angB, angC){
+  const mx = Math.max(angA, angB, angC), mn = Math.min(angA, angB, angC);
+  if (Math.abs(angA - 60) < 0.6 && Math.abs(angB - 60) < 0.6) return { name:'정삼각형', cls:'stage-badge ok', key:'equi' };
+  if (Math.abs(mx - 90) < 0.8) return { name:'직각삼각형', cls:'stage-badge warn', key:'right' };
+  if (mx > 90) return { name:'둔각삼각형', cls:'stage-badge off', key:'obtuse' };
+  if (Math.abs(angA - angB) < 0.6 || Math.abs(angB - angC) < 0.6 || Math.abs(angA - angC) < 0.6) return { name:'이등변삼각형', cls:'stage-badge ok', key:'iso' };
+  if (mn < 89) return { name:'예각삼각형', cls:'stage-badge ok', key:'acute' };
+  return { name:'예각삼각형', cls:'stage-badge ok', key:'acute' };
+}
+function cArcInfo(){
+  const a = norm(state.phiA), b = norm(state.phiB), c = norm(state.phiC);
+  const span1 = norm(b - a);
+  const pos1 = norm(c - a);
+  let arcStart, arcSpan;
+  if (pos1 > 1e-6 && pos1 < span1 - 1e-6){ arcStart = a; arcSpan = span1; }
+  else { arcStart = b; arcSpan = 360 - span1; }
+  const inset = Math.min(55, arcSpan * 0.28);
+  const cmin = arcStart + inset;
+  const len = Math.max(arcSpan - 2 * inset, 1e-6);
+  return { cmin: cmin, len: len, pos: norm(c - cmin) };
+}
+function cFromT(){
+  const info = cArcInfo();
+  return norm(info.cmin + state.t / 1000 * info.len);
+}
+function tFromC(){
+  const info = cArcInfo();
+  return clamp(info.pos / info.len * 1000, 0, 1000);
+}
+function activeSinePreset(){
+  const tr = triFromPhi();
+  const type = triType(tr.angA, tr.angB, tr.angC);
+  for (let i = 0; i < SINE_PRESETS.length; i++) if (SINE_PRESETS[i].key === type.key) return i;
+  return -1;
+}
+
+/* ===================== cosine mode geometry ===================== */
+function cosData(){
+  const b = state.b, c = state.c, A = state.A;
+  const rad = A * DEG;
+  const a2 = b * b + c * c - 2 * b * c * Math.cos(rad);
+  const a = Math.sqrt(Math.max(a2, 0));
+  const S = 0.5 * b * c * Math.sin(rad);
+  return { b: b, c: c, A: A, rad: rad, a2: a2, a: a, S: S };
+}
+
+/* ===================== UI sync ===================== */
+let lastKey = '', lastBadge = '', lastBadgeCls = '';
+
+function buildTicks(){
+  if (state.mode === 'sine'){
+    stageTicks.innerHTML = SINE_PRESETS.map((p, i) =>
+      '<button class="tick" type="button" data-preset="' + i + '" style="flex:1 1 0">' + p.label + '</button>'
+    ).join('');
+  } else {
+    stageTicks.innerHTML = COSINE_TICKS.map(d =>
+      '<button class="tick" type="button" data-deg="' + d + '" style="flex:1 1 0">' + d + '°' + (d === 90 ? ' · 피타고라스' : '') + '</button>'
+    ).join('');
+  }
+}
+
+function getBoard(){
+  if (state.mode === 'sine'){
+    const t = triFromPhi();
+    const type = triType(t.angA, t.angB, t.angC);
+    return {
+      tag: '① 사인법칙과 외접원 · ' + type.name + ' · 2R = ' + fmt(2 * state.R, 2),
+      concept: [
+        '사인법칙: 삼각형 ABC의 외접원의 반지름이 R일 때 a/sin A = b/sin B = c/sin C = 2R이다.',
+        '외접원에서 변 a는 원주각 A에 대한 중심각이 2A인 현이므로 a = 2R sin A로도 나타낼 수 있다.',
+        'A가 예각·직각·둔각 어느 것이어도 sin(180°−A) = sin A이므로 세 비율은 항상 2R로 같다.'
+      ],
+      mis: { ox:false, text:'“a/sin A = 2R은 직각삼각형일 때만 성립한다”', explain:'모든 삼각형에서 성립한다. 직각삼각형에서는 빗변이 지름 2R이고 sin 90° = 1이므로 빗변 = 2R이 된다.' }
+    };
+  }
+  return {
+    tag: '② 코사인법칙과 삼각형 넓이 · b = ' + fmt(state.b, 1) + ', c = ' + fmt(state.c, 1) + ', A = ' + angStr(state.A) + '°',
+    concept: [
+      '코사인법칙: a² = b² + c² − 2bc cos A. A = 90°이면 cos A = 0이므로 a² = b² + c²인 피타고라스 정리가 된다.',
+      'A가 예각이면 cos A > 0이어서 a² < b² + c²이고, A가 둔각이면 cos A < 0이어서 a² > b² + c²이다.',
+      '삼각형의 넓이는 S = ½bc sin A이고, 나머지 두 각에 대해서도 S = ½ab sin C = ½ca sin B로 모두 같다.'
+    ],
+    mis: { ox:false, text:'“A가 둔각이면 a²은 b² + c²보다 작다”', explain:'cos A < 0이면 −2bc cos A > 0이므로 a² = b² + c² − 2bc cos A > b² + c²이다.' }
+  };
+}
+function renderBoard(){
+  const b = getBoard();
+  summaryTag.textContent = b.tag;
+  conceptList.innerHTML = b.concept.map(c => '<li>' + c + '</li>').join('');
+  const m = b.mis;
+  misconception.innerHTML = '<span class="ox ' + (m.ox ? 'o' : 'x') + '">' + (m.ox ? 'O' : 'X') + '</span>' +
+    '<span class="mis-q">' + m.text + '</span><span class="mis-ex">— ' + m.explain + '</span>';
+}
+function setRangePct(inp){
+  const min = +inp.min, max = +inp.max;
+  inp.style.setProperty('--pct', ((+inp.value - min) / (max - min) * 100).toFixed(1) + '%');
+}
+function syncRanges(){
+  rR.value = state.R;
+  rCosB.value = state.b; rCosC.value = state.c; rCosA.value = state.A;
+  [rR, rCosB, rCosC, rCosA].forEach(setRangePct);
+  vR.textContent = fmt(state.R, 2);
+  vCosB.textContent = fmt(state.b, 1);
+  vCosC.textContent = fmt(state.c, 1);
+  vCosA.textContent = angStr(state.A) + '°';
+  sineVars.hidden = state.mode !== 'sine';
+  cosineVars.hidden = state.mode !== 'cosine';
+  stageTicks.querySelectorAll('.tick').forEach(b => {
+    if (state.mode === 'sine'){
+      b.classList.toggle('active', +b.dataset.preset === activeSinePreset());
+    } else {
+      b.classList.toggle('active', Math.abs(+b.dataset.deg - state.A) < 0.6);
+    }
+  });
+}
+function setText(el, val){ if (el.__v !== val){ el.__v = val; el.textContent = val; } }
+function setHTML(el, val){ if (el.__h !== val){ el.__h = val; el.innerHTML = val; } }
+
+function updateStatic(){
+  if (state.mode === 'sine'){
+    stateTitle.textContent = '사인법칙 비율';
+    varTitle.textContent = '외접원의 반지름';
+    sumTitle.textContent = '세 비율 확인';
+    scaleL.textContent = 'R = 1'; scaleR.textContent = 'R = 3';
+    sliderLabel.textContent = '꼭짓점 C를 외접원 위에서 이동';
+    canvas.style.touchAction = 'none';
+    stageOverlayHide(false);
+  } else {
+    stateTitle.textContent = '변 a의 길이';
+    varTitle.textContent = '변 b, c와 끼인각 A';
+    sumTitle.textContent = '코사인법칙 · 넓이';
+    scaleL.textContent = '20°'; scaleR.textContent = '160°';
+    sliderLabel.textContent = '끼인각 A를 20° → 160°로';
+    canvas.style.touchAction = 'auto';
+  }
+  renderBoard();
+}
+function stageOverlayHide(){ /* reserved */ }
+
+function tickUI(force){
+  if (state.mode === 'sine'){
+    const p = activeSinePreset();
+    const key = 's|' + state.R + '|' + p;
+    if (force || key !== lastKey){ lastKey = key; updateStatic(); }
+    tickSine();
+  } else {
+    const key = 'c|' + state.b + '|' + state.c;
+    if (force || key !== lastKey){ lastKey = key; updateStatic(); }
+    tickCosine();
+  }
+  timeSlider.style.setProperty('--pct', (state.t / 10).toFixed(1) + '%');
+  if (+timeSlider.value !== Math.round(state.t)) timeSlider.value = Math.round(state.t);
+  playBtn.textContent = state.playing ? '⏸ 멈춤' : '▶ 재생';
+  playBtn.classList.toggle('playing', state.playing);
+  speedBtns.forEach(b => {
+    const on = +b.dataset.speed === state.speed;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+}
+
+function sineNote(type){
+  if (type.key === 'right') return '직각삼각형 — 빗변은 지름 2R이고 sin 90° = 1이므로 빗변 / sin 90° = 2R.';
+  if (type.key === 'obtuse') return '둔각삼각형 — 둔각 A에서도 sin A = sin(180° − A) > 0이어서 사인법칙이 그대로 성립.';
+  if (type.key === 'equi') return '정삼각형 — 세 각 60°, 세 변 모두 2R sin 60° = √3 R로 a/sin A = 2R.';
+  if (type.key === 'iso') return '이등변삼각형 — 같은 변에는 같은 각이 대응되므로 두 비율이 먼저 같고, 모두 2R.';
+  return '예각삼각형 — C를 원 위에서 움직여 변과 각이 변해도 a/sinA = b/sinB = c/sinC = 2R 그대로!';
+}
+
+function tickSine(){
+  const tr = triFromPhi();
+  const twoR = 2 * state.R;
+  const type = triType(tr.angA, tr.angB, tr.angC);
+  const ratioA = tr.a / Math.sin(tr.angA * DEG);
+  const ratioB = tr.b / Math.sin(tr.angB * DEG);
+  const ratioC = tr.c / Math.sin(tr.angC * DEG);
+
+  const pct = clamp((state.R - 1) / 2 * 100, 0, 100);
+  progFill.style.width = pct.toFixed(1) + '%';
+  progMarker.style.left = pct.toFixed(1) + '%';
+
+  setText(stateValue, 'a/sin A = ' + fmt(ratioA, 2));
+  setText(stateSub, 'b/sinB = ' + fmt(ratioB, 2) + ' · c/sinC = ' + fmt(ratioC, 2));
+  setText(scaleMid, 'R = ' + fmt(state.R, 2) + ' · 2R = ' + fmt(twoR, 2) + ' · ' + type.name);
+  setText(stateNote, sineNote(type));
+  setText(stageInfo, 'a/sinA = b/sinB = c/sinC = 2R = ' + fmt(twoR, 2) + ' · ' + type.name);
+  const badge = type.name + ' · 2R = ' + fmt(twoR, 2);
+  if (badge !== lastBadge || type.cls !== lastBadgeCls){ lastBadge = badge; lastBadgeCls = type.cls; stageBadge.textContent = badge; stageBadge.className = type.cls; }
+  setText(condBadge, '① 사인법칙과 외접원 · R = ' + fmt(state.R, 2) + ' · ' + type.name);
+  setText(summaryTag, '① 사인법칙과 외접원 · ' + type.name + ' · 2R = ' + fmt(twoR, 2));
+  timeSlider.setAttribute('aria-label', '꼭짓점 C 이동 슬라이더');
+
+  // keep the preset highlight live while C slides (A, B fixed)
+  const ap = activeSinePreset();
+  stageTicks.querySelectorAll('.tick').forEach(b => b.classList.toggle('active', +b.dataset.preset === ap));
+
+  const rows =
+    '<div class="kv"><span>각 A · B · C</span><b class="num">' + angStr(tr.angA) + '° · ' + angStr(tr.angB) + '° · ' + angStr(tr.angC) + '°</b></div>' +
+    '<div class="kv"><span>a / sin A</span><b class="num acc">' + fmt(tr.a, 2) + ' / ' + fmt(Math.sin(tr.angA * DEG), 3) + ' = ' + fmt(ratioA, 2) + '</b></div>' +
+    '<div class="kv"><span>b / sin B</span><b class="num acc">' + fmt(tr.b, 2) + ' / ' + fmt(Math.sin(tr.angB * DEG), 3) + ' = ' + fmt(ratioB, 2) + '</b></div>' +
+    '<div class="kv"><span>c / sin C</span><b class="num acc">' + fmt(tr.c, 2) + ' / ' + fmt(Math.sin(tr.angC * DEG), 3) + ' = ' + fmt(ratioC, 2) + '</b></div>' +
+    '<div class="kv"><span>2R</span><b class="num">' + fmt(twoR, 2) + ' ✓ 세 비율 모두 같음</b></div>';
+  setHTML(sumBody, rows);
+}
+
+function cosineNote(d){
+  if (Math.abs(d.A - 90) < 0.5){
+    return 'A = 90° → cos 90° = 0이므로 a² = b² + c² = ' + fmt(d.b * d.b + d.c * d.c, 2) + ' → a = ' + fmt(d.a, 2) + ' (피타고라스 정리!)';
+  }
+  return 'a² = ' + fmt(d.b, 1) + '² + ' + fmt(d.c, 1) + '² − 2×' + fmt(d.b, 1) + '×' + fmt(d.c, 1) + '×cos ' + angStr(d.A) + '° = ' + fmt(d.a2, 2) + ' → a = ' + fmt(d.a, 2) + ' (' + (d.A < 90 ? '예각 → a² < b²+c²' : '둔각 → a² > b²+c²') + ')';
+}
+
+function tickCosine(){
+  const d = cosData();
+  const twoBcCos = 2 * d.b * d.c * Math.cos(d.rad);
+  const pct = clamp((d.A - 20) / 140 * 100, 0, 100);
+  progFill.style.width = pct.toFixed(1) + '%';
+  progMarker.style.left = pct.toFixed(1) + '%';
+
+  setText(stateValue, 'a = ' + fmt(d.a, 2));
+  setText(stateSub, 'a² = ' + fmt(d.a2, 2) + ' · S = ' + fmt(d.S, 2));
+  setText(scaleMid, 'A = ' + angStr(d.A) + '°' + (Math.abs(d.A - 90) < 0.5 ? ' · 피타고라스!' : ''));
+  setText(stateNote, cosineNote(d));
+  setText(stageInfo, 'b = ' + fmt(d.b, 1) + ', c = ' + fmt(d.c, 1) + ', A = ' + angStr(d.A) + '° → a = ' + fmt(d.a, 2) + ' · S = ' + fmt(d.S, 2));
+  const isRight = Math.abs(d.A - 90) < 0.5;
+  const badge = isRight ? 'A = 90° → a² = b² + c² (피타고라스!)' : ('a = ' + fmt(d.a, 2) + ' · S = ' + fmt(d.S, 2));
+  const cls = isRight ? 'stage-badge ok' : 'stage-badge';
+  if (badge !== lastBadge || cls !== lastBadgeCls){ lastBadge = badge; lastBadgeCls = cls; stageBadge.textContent = badge; stageBadge.className = cls; }
+  setText(condBadge, '② 코사인법칙과 넓이 · b = ' + fmt(d.b, 1) + ', c = ' + fmt(d.c, 1) + ', A = ' + angStr(d.A) + '°');
+  setText(summaryTag, '② 코사인법칙과 삼각형 넓이 · b = ' + fmt(d.b, 1) + ', c = ' + fmt(d.c, 1) + ', A = ' + angStr(d.A) + '°');
+  timeSlider.setAttribute('aria-label', '끼인각 A 슬라이더');
+
+  // keep A slider / label in step during animation
+  const aInt = Math.round(d.A);
+  if (+rCosA.value !== aInt){ rCosA.value = aInt; setRangePct(rCosA); }
+  setText(vCosA, angStr(d.A) + '°');
+  stageTicks.querySelectorAll('.tick').forEach(b => b.classList.toggle('active', Math.abs(+b.dataset.deg - d.A) < 0.6));
+
+  const rows =
+    '<div class="kv"><span>a² = b² + c² − 2bc cos A</span><b class="num acc">' + fmt(d.a2, 2) + '</b></div>' +
+    '<div class="kv"><span>b² + c²</span><b class="num">' + fmt(d.b * d.b + d.c * d.c, 2) + '</b></div>' +
+    '<div class="kv"><span>2bc cos A</span><b class="num">' + fmt(twoBcCos, 2) + '</b></div>' +
+    '<div class="kv"><span>넓이 S = ½bc sin A</span><b class="num">½ × ' + fmt(d.b, 1) + ' × ' + fmt(d.c, 1) + ' × sin ' + angStr(d.A) + '° = ' + fmt(d.S, 2) + '</b></div>' +
+    '<div class="kv"><span>a (둘레 변 BC)</span><b class="num">√' + fmt(d.a2, 2) + ' = ' + fmt(d.a, 2) + '</b></div>';
+  setHTML(sumBody, rows);
+}
+
+/* ===================== scene: sine law ===================== */
+let sineGeo = { cx: 0, cy: 0, Rpx: 0 };
+let sineHits = [];
+
+function drawAngleArc(px, py, qx, qy, rx, ry, radius, color){
+  const a1 = Math.atan2(qy - py, qx - px);
+  const a2 = Math.atan2(ry - py, rx - px);
+  let d = a2 - a1;
+  while (d <= -PI) d += 2 * PI;
+  while (d > PI) d -= 2 * PI;
+  let start, end;
+  if (d >= 0){ start = a1; end = a2; } else { start = a2; end = a1; }
+  ctx.strokeStyle = color; ctx.lineWidth = 2.2; ctx.setLineDash([]);
+  ctx.beginPath(); ctx.arc(px, py, radius, start, end, false); ctx.stroke();
+  const bx = Math.cos(a1) + Math.cos(a2), by = Math.sin(a1) + Math.sin(a2);
+  const L = Math.hypot(bx, by) || 1;
+  return { bx: bx / L, by: by / L, a1: a1, a2: a2 };
+}
+
+function drawSine(){
+  drawGrid();
+  const m = mobileLayout;
+  const cx = W * 0.5, cy = H * 0.53;
+  const unitPx = Math.min(H * 0.40, W * (m ? 0.32 : 0.30)) / 3;
+  const Rpx = state.R * unitPx;
+  sineGeo = { cx: cx, cy: cy, Rpx: Rpx };
+
+  // circumcircle
+  ctx.strokeStyle = '#bfdbfe'; ctx.lineWidth = 2.2;
+  ctx.beginPath(); ctx.arc(cx, cy, Rpx, 0, 2 * PI); ctx.stroke();
+  // center + radius drawn into the widest empty arc between vertices
+  ctx.beginPath(); ctx.arc(cx, cy, 3, 0, 2 * PI); ctx.fillStyle = '#94a3b8'; ctx.fill();
+  const angs = [norm(state.phiA), norm(state.phiB), norm(state.phiC)].sort((p, q) => p - q);
+  let bestGap = null;
+  for (let i = 0; i < 3; i++){
+    const ga = angs[i], gb = angs[(i + 1) % 3] + (i === 2 ? 360 : 0);
+    if (!bestGap || (gb - ga) > bestGap.span) bestGap = { span: gb - ga, mid: ((ga + gb) / 2) % 360 };
+  }
+  const ra = bestGap.mid * DEG;
+  const rx = cx + Rpx * Math.cos(ra), ry = cy - Rpx * Math.sin(ra);
+  line(cx, cy, rx, ry, '#60a5fa', 1.6, [5, 4]);
+  const rlx = cx + (Rpx + (m ? 11 : 15)) * Math.cos(ra);
+  const rly = cy - (Rpx + (m ? 11 : 15)) * Math.sin(ra);
+  haloText('R = ' + fmt(state.R, 2), rlx, rly, '#1d4ed8', m ? 9 : 12, 800);
+  haloText('O', cx - (m ? 8 : 10), cy + (m ? 10 : 12), '#64748b', m ? 9 : 11.5, 800);
+
+  const tr = triFromPhi();
+  const toPx = p => [cx + Rpx * p[0], cy - Rpx * p[1]];
+  const A = toPx(tr.A), B = toPx(tr.B), C = toPx(tr.C);
+  sineHits = [ { key:'A', x:A[0], y:A[1] }, { key:'B', x:B[0], y:B[1] }, { key:'C', x:C[0], y:C[1] } ];
+
+  // triangle fill
+  ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.lineTo(B[0], B[1]); ctx.lineTo(C[0], C[1]); ctx.closePath();
+  ctx.fillStyle = 'rgba(37,99,235,0.07)'; ctx.fill();
+
+  // sides: a=BC blue, b=CA emerald, c=AB orange
+  line(B[0], B[1], C[0], C[1], '#2563eb', m ? 2.8 : 3.4);
+  line(C[0], C[1], A[0], A[1], '#059669', m ? 2.6 : 3.2);
+  line(A[0], A[1], B[0], B[1], '#ea580c', m ? 2.6 : 3.2);
+
+  const gx = (A[0] + B[0] + C[0]) / 3, gy = (A[1] + B[1] + C[1]) / 3;
+  const out = (p, d) => {
+    const dx = p[0] - gx, dy = p[1] - gy, L = Math.hypot(dx, dy) || 1;
+    return [p[0] + dx / L * d, p[1] + dy / L * d];
+  };
+  // side labels
+  const sideLabel = (P, Q, txt, col, d) => {
+    const mx = (P[0] + Q[0]) / 2, my = (P[1] + Q[1]) / 2;
+    const o = out([mx, my], d);
+    haloText(txt, o[0], o[1], col, m ? 9.5 : 12.5, 800);
+  };
+  sideLabel(B, C, 'a = ' + fmt(tr.a, 2), '#1d4ed8', m ? 12 : 17);
+  sideLabel(C, A, 'b = ' + fmt(tr.b, 2), '#047857', m ? 12 : 17);
+  sideLabel(A, B, 'c = ' + fmt(tr.c, 2), '#c2410c', m ? 12 : 17);
+
+  // angle arcs + labels
+  const arcR = clamp(unitPx * state.R * 0.26, m ? 14 : 20, m ? 20 : 30);
+  const arcAt = (V, P, Q, txt, col) => {
+    const bis = drawAngleArc(V[0], V[1], P[0], P[1], Q[0], Q[1], arcR, col);
+    haloText(txt, V[0] + bis.bx * (arcR + (m ? 13 : 17)), V[1] + bis.by * (arcR + (m ? 13 : 17)), col, m ? 9 : 12, 800);
+    return bis;
+  };
+  arcAt(A, B, C, 'A = ' + angStr(tr.angA) + '°', '#6d28d9');
+  arcAt(B, C, A, 'B = ' + angStr(tr.angB) + '°', '#6d28d9');
+  arcAt(C, A, B, 'C = ' + angStr(tr.angC) + '°', '#6d28d9');
+
+  // right angle square
+  if (Math.abs(Math.max(tr.angA, tr.angB, tr.angC) - 90) < 0.8){
+    const vs = [ [A, B, C, tr.angA], [B, C, A, tr.angB], [C, A, B, tr.angC] ];
+    for (const [V, P, Q, ang] of vs){
+      if (Math.abs(ang - 90) < 0.8){
+        const u1 = [(P[0] - V[0]), (P[1] - V[1])], u2 = [(Q[0] - V[0]), (Q[1] - V[1])];
+        const L1 = Math.hypot(u1[0], u1[1]) || 1, L2 = Math.hypot(u2[0], u2[1]) || 1;
+        const s = m ? 10 : 14;
+        const p1 = [V[0] + u1[0] / L1 * s, V[1] + u1[1] / L1 * s];
+        const p2 = [V[0] + u1[0] / L1 * s + u2[0] / L2 * s, V[1] + u1[1] / L1 * s + u2[1] / L2 * s];
+        const p3 = [V[0] + u2[0] / L2 * s, V[1] + u2[1] / L2 * s];
+        ctx.strokeStyle = '#059669'; ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.moveTo(p1[0], p1[1]); ctx.lineTo(p2[0], p2[1]); ctx.lineTo(p3[0], p3[1]); ctx.stroke();
+      }
+    }
+  }
+
+  // vertices
+  const vd = m ? 13 : 17;
+  const drawV = (V, name, col) => {
+    ctx.beginPath(); ctx.arc(V[0], V[1], m ? 5 : 6, 0, 2 * PI);
+    ctx.fillStyle = '#ffffff'; ctx.fill();
+    ctx.strokeStyle = col; ctx.lineWidth = 2.6; ctx.stroke();
+    const o = out(V, vd);
+    haloText(name, o[0], o[1], col, m ? 11.5 : 15, 900);
+  };
+  drawV(A, 'A', '#6d28d9'); drawV(B, 'B', '#1d4ed8'); drawV(C, 'C', '#c2410c');
+
+  // drag hint
+  canvasText('꼭짓점 A·B·C를 끌어 원 위에서 움직여 보세요', W / 2, H - (m ? 10 : 13), '#94a3b8', m ? 8.5 : 11, 'center', 700);
+}
+
+/* ===================== scene: cosine law ===================== */
+function drawCosine(){
+  drawGrid();
+  const m = mobileLayout;
+  const d = cosData();
+  const b = d.b, c = d.c, A = d.rad;
+  // math coords: A=(0,0), B=(c,0), C=(b cosA, b sinA)
+  const mA = [0, 0], mB = [c, 0], mC = [b * Math.cos(A), b * Math.sin(A)];
+  const sc = Math.min(W * 0.80 / (b + c + 0.5), (H - 66) * 0.88 / (b + 0.5));
+  const minX = Math.min(mA[0], mB[0], mC[0]), maxX = Math.max(mA[0], mB[0], mC[0]);
+  const minY = Math.min(mA[1], mB[1], mC[1]), maxY = Math.max(mA[1], mB[1], mC[1]);
+  const bcx = (minX + maxX) / 2, bcy = (minY + maxY) / 2;
+  const ox = W * 0.5 - bcx * sc, oy = H * 0.505 + bcy * sc;
+  const T = p => [ox + p[0] * sc, oy - p[1] * sc];
+  const A0 = T(mA), B0 = T(mB), C0 = T(mC);
+
+  // triangle area fill (violet = S)
+  ctx.beginPath(); ctx.moveTo(A0[0], A0[1]); ctx.lineTo(B0[0], B0[1]); ctx.lineTo(C0[0], C0[1]); ctx.closePath();
+  ctx.fillStyle = 'rgba(124,58,237,0.13)'; ctx.fill();
+
+  // sides: a=BC blue, b=CA emerald, c=AB orange
+  line(B0[0], B0[1], C0[0], C0[1], '#2563eb', m ? 3 : 3.6);
+  line(C0[0], C0[1], A0[0], A0[1], '#059669', m ? 2.6 : 3.2);
+  line(A0[0], A0[1], B0[0], B0[1], '#ea580c', m ? 2.6 : 3.2);
+
+  const gx = (A0[0] + B0[0] + C0[0]) / 3, gy = (A0[1] + B0[1] + C0[1]) / 3;
+  const out = (p, dist) => {
+    const dx = p[0] - gx, dy = p[1] - gy, L = Math.hypot(dx, dy) || 1;
+    return [p[0] + dx / L * dist, p[1] + dy / L * dist];
+  };
+  const sideLabel = (P, Q, txt, col, dist) => {
+    const mx = (P[0] + Q[0]) / 2, my = (P[1] + Q[1]) / 2;
+    const o = out([mx, my], dist);
+    haloText(txt, o[0], o[1], col, m ? 10 : 13, 800);
+  };
+  sideLabel(B0, C0, 'a = ' + fmt(d.a, 2), '#1d4ed8', m ? 14 : 19);
+  sideLabel(C0, A0, 'b = ' + fmt(b, 1), '#047857', m ? 14 : 19);
+  sideLabel(A0, B0, 'c = ' + fmt(c, 1), '#c2410c', m ? 14 : 19);
+
+  // angle A arc (violet)
+  const arcR = clamp(Math.min(b, c) * sc * 0.24, m ? 14 : 20, m ? 22 : 30);
+  const isRight = Math.abs(state.A - 90) < 0.5;
+  const bis = drawAngleArc(A0[0], A0[1], B0[0], B0[1], C0[0], C0[1], arcR, '#7c3aed');
+  const aLd = (isRight || state.A < 35) ? (arcR + (m ? 14 : 18)) : (arcR * 0.5 + 2);
+  haloText('A = ' + angStr(state.A) + '°', A0[0] + bis.bx * aLd, A0[1] + bis.by * aLd, '#6d28d9', m ? 10 : 13, 800);
+
+  // right angle marker
+  if (isRight){
+    const u1 = [Math.cos(bis.a1), Math.sin(bis.a1)], u2 = [Math.cos(bis.a2), Math.sin(bis.a2)];
+    const s = m ? 12 : 16;
+    const p1 = [A0[0] + u1[0] * s, A0[1] + u1[1] * s];
+    const p2 = [A0[0] + u1[0] * s + u2[0] * s, A0[1] + u1[1] * s + u2[1] * s];
+    const p3 = [A0[0] + u2[0] * s, A0[1] + u2[1] * s];
+    ctx.strokeStyle = '#059669'; ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.moveTo(p1[0], p1[1]); ctx.lineTo(p2[0], p2[1]); ctx.lineTo(p3[0], p3[1]); ctx.stroke();
+  }
+
+  // area label (moved toward side a on flat obtuse triangles to avoid the angle label)
+  let spx = gx, spy = gy;
+  if (state.A >= 115){
+    const mbcx = (B0[0] + C0[0]) / 2, mbcy = (B0[1] + C0[1]) / 2;
+    spx = gx + 0.8 * (mbcx - gx); spy = gy + 0.8 * (mbcy - gy);
+  }
+  pill('S = ' + fmt(d.S, 2), spx, spy, { size: m ? 10 : 12.5, anchor: 'center', color: '#6d28d9', border: 'rgba(124,58,237,.4)', bg: 'rgba(245,243,255,.94)', padX: m ? 6 : 8 });
+
+  // vertices
+  const vd = m ? 13 : 17;
+  const drawV = (V, name, col) => {
+    ctx.beginPath(); ctx.arc(V[0], V[1], m ? 5 : 6, 0, 2 * PI);
+    ctx.fillStyle = '#ffffff'; ctx.fill();
+    ctx.strokeStyle = col; ctx.lineWidth = 2.6; ctx.stroke();
+    const o = out(V, vd);
+    haloText(name, o[0], o[1], col, m ? 11.5 : 15, 900);
+  };
+  drawV(A0, 'A', '#6d28d9'); drawV(B0, 'B', '#1d4ed8'); drawV(C0, 'C', '#c2410c');
+
+  // formula pill bottom-left (desktop)
+  if (!m) pill((isRight ? 'A = 90° → ' : '') + 'a² = b² + c² − 2bc cos A' + (isRight ? ' → a² = b² + c²' : ''), 14, H - 18, { size: 12, color: isRight ? '#047857' : '#1d4ed8', border: isRight ? 'rgba(5,150,105,.45)' : 'rgba(37,99,235,.45)', bg: isRight ? 'rgba(236,253,245,.96)' : 'rgba(239,246,255,.95)' });
+}
+
+/* ===================== scene loop ===================== */
+function renderScene(){
+  if (!W || !H) return;
+  ctx.clearRect(0, 0, W, H);
+  mobileLayout = W < 520;
+  if (state.mode === 'sine') drawSine();
+  else drawCosine();
+}
+
+let lastNow = 0;
+function frame(now){
+  if (!lastNow) lastNow = now;
+  let dt = (now - lastNow) / 1000; lastNow = now;
+  dt = Math.min(dt, 0.05);
+  if (state.playing){
+    const rate = state.mode === 'sine' ? RATE_SINE : RATE_COS;
+    if (state.t < 1000){
+      state.t = Math.min(1000, state.t + dt * rate * state.speed);
+      if (state.mode === 'sine'){ state.phiC = cFromT(); }
+      else { state.A = 20 + state.t / 1000 * 140; }
+      if (state.t >= 1000) state.playing = false;
+      tickUI(false);
+    } else {
+      state.playing = false;
+      tickUI(false);
+    }
+  }
+  renderScene();
+  requestAnimationFrame(frame);
+}
+
+/* ===================== pointer drag (sine mode) ===================== */
+let dragKey = null;
+function pointerPos(e){
+  const r = canvas.getBoundingClientRect();
+  return { x: e.clientX - r.left, y: e.clientY - r.top };
+}
+canvas.addEventListener('pointerdown', e => {
+  if (state.mode !== 'sine') return;
+  const p = pointerPos(e);
+  const hit = sineHits.find(h => Math.hypot(h.x - p.x, h.y - p.y) <= (mobileLayout ? 34 : 28));
+  if (!hit) return;
+  dragKey = hit.key;
+  state.playing = false;
+  try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+  tickUI(false);
+  e.preventDefault();
+});
+canvas.addEventListener('pointermove', e => {
+  if (!dragKey) return;
+  const p = pointerPos(e);
+  let ang = Math.atan2(sineGeo.cy - p.y, p.x - sineGeo.cx) / DEG;
+  ang = norm(ang);
+  const others = ['A', 'B', 'C'].filter(k => k !== dragKey).map(k => state['phi' + k]);
+  for (const o of others){
+    const dd = norm(ang - o);
+    if (dd < 14) ang = norm(o + 14);
+    else if (dd > 346) ang = norm(o - 14);
+  }
+  state['phi' + dragKey] = ang;
+  state.t = tFromC();
+  state.tSine = state.t;
+  lastKey = '';
+  tickUI(true);
+  e.preventDefault();
+});
+const endDrag = () => { dragKey = null; };
+canvas.addEventListener('pointerup', endDrag);
+canvas.addEventListener('pointercancel', endDrag);
+canvas.addEventListener('pointerleave', e => { if (dragKey && e.pointerType === 'mouse' && e.buttons === 0) dragKey = null; });
+
+/* ===================== events ===================== */
+function restart(){
+  state.t = 0;
+  state.playing = true;
+}
+function setMode(mode){
+  if (state.mode === mode) return;
+  if (state.mode === 'sine') state.tSine = state.t; else state.tCos = state.t;
+  state.mode = mode;
+  state.t = mode === 'sine' ? state.tSine : state.tCos;
+  if (state.t >= 999){ state.t = 0; }
+  if (mode === 'sine'){ state.t = tFromC(); state.tSine = state.t; }
+  else { state.A = 20 + state.t / 1000 * 140; }
+  state.playing = true;
+  modeBtns.forEach(b => {
+    const on = b.dataset.mode === mode;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+  buildTicks();
+  syncRanges();
+  lastKey = ''; lastBadge = '';
+  tickUI(true);
+}
+function togglePlay(){
+  if (!state.playing && state.t >= 999.5) state.t = 0;
+  state.playing = !state.playing;
+  tickUI(false);
+}
+function seek(t){
+  t = clamp(t, 0, 1000);
+  state.t = t;
+  if (state.mode === 'sine'){
+    state.tSine = t;
+    state.phiC = cFromT();
+  } else {
+    state.tCos = t;
+    state.A = 20 + t / 1000 * 140;
+  }
+  tickUI(true);
+}
+function applySinePreset(i){
+  const p = SINE_PRESETS[i];
+  if (!p) return;
+  state.phiA = p.phiA; state.phiB = p.phiB; state.phiC = p.phiC;
+  state.playing = false;
+  state.t = tFromC();
+  state.tSine = state.t;
+  syncRanges(); lastKey = ''; tickUI(true);
+}
+function onRInput(){
+  state.R = +rR.value;
+  syncRanges(); lastKey = ''; tickUI(true);
+}
+function onCosVar(){
+  state.b = +rCosB.value; state.c = +rCosC.value;
+  syncRanges(); lastKey = ''; tickUI(true);
+}
+function onCosAInput(){
+  state.playing = false;
+  state.A = +rCosA.value;
+  state.t = (state.A - 20) / 140 * 1000;
+  state.tCos = state.t;
+  ticksSyncCos();
+  tickUI(true);
+}
+function ticksSyncCos(){
+  stageTicks.querySelectorAll('.tick').forEach(b => b.classList.toggle('active', Math.abs(+b.dataset.deg - state.A) < 0.6));
+}
+
+playBtn.addEventListener('click', togglePlay);
+speedBtns.forEach(b => b.addEventListener('click', () => { state.speed = +b.dataset.speed; tickUI(false); }));
+timeSlider.addEventListener('input', () => {
+  state.playing = false;
+  seek(+timeSlider.value);
+});
+resetBtn.addEventListener('click', () => {
+  state.t = 0;
+  if (state.mode === 'sine'){
+    state.tSine = 0;
+    state.playing = true;
+    state.phiC = cFromT();
+  } else {
+    state.tCos = 0;
+    state.A = 20;
+    state.playing = true;
+  }
+  tickUI(true);
+});
+modeBtns.forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+rR.addEventListener('input', onRInput);
+rCosB.addEventListener('input', onCosVar);
+rCosC.addEventListener('input', onCosVar);
+rCosA.addEventListener('input', onCosAInput);
+stageTicks.addEventListener('click', e => {
+  const b = e.target.closest('.tick');
+  if (!b) return;
+  if (state.mode === 'sine'){
+    applySinePreset(+b.dataset.preset);
+  } else {
+    state.playing = false;
+    const deg = +b.dataset.deg;
+    state.A = deg;
+    state.t = (deg - 20) / 140 * 1000;
+    state.tCos = state.t;
+    syncRanges();
+    tickUI(true);
+  }
+});
+window.addEventListener('keydown', e => {
+  const tag = (e.target && e.target.tagName) || '';
+  if (tag === 'INPUT' || tag === 'BUTTON' || tag === 'TEXTAREA') return;
+  if (e.code === 'Space'){ e.preventDefault(); togglePlay(); }
+  else if (e.code === 'ArrowRight'){ e.preventDefault(); state.playing = false; seek(state.t + 20); }
+  else if (e.code === 'ArrowLeft'){ e.preventDefault(); state.playing = false; seek(state.t - 20); }
+});
+window.addEventListener('resize', () => { resize(); });
+if (window.ResizeObserver){
+  try { new ResizeObserver(() => { resize(); }).observe(stageWrap); } catch (err) {}
+}
+
+/* ===================== canvas ===================== */
+function resize(){
+  const r = stageWrap.getBoundingClientRect();
+  const w = Math.floor(r.width), h = Math.floor(r.height);
+  if (w < 10 || h < 10) return;
+  W = w; H = h;
+  DPR = Math.min(window.devicePixelRatio || 1, 2.5);
+  canvas.width = Math.floor(W * DPR);
+  canvas.height = Math.floor(H * DPR);
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+}
+
+/* ===================== init ===================== */
+buildTicks();
+syncRanges();
+resize();
+state.t = tFromC(); state.tSine = state.t;
+tickUI(true);
+requestAnimationFrame(frame);
+
+window.__algSim = { state, setMode, seek, tickUI, restart, triFromPhi, cosData, applySinePreset, tFromC, getHits: () => sineHits.map(h => ({ key: h.key, x: h.x, y: h.y })), geo: () => ({ cx: sineGeo.cx, cy: sineGeo.cy, Rpx: sineGeo.Rpx }) };
+})();
+</script>
+</body>
+</html>

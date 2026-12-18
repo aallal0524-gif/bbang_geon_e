@@ -1,0 +1,1216 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#f8fafc">
+<title>로그의 뜻과 성질</title>
+<style>
+:root{
+  --paper:#f8fafc; --card:#ffffff; --ink:#0f172a; --ink-dim:#475569; --muted:#64748b;
+  --line:#e2e8f0; --line2:#cbd5e1; --blue:#2563eb; --blue-d:#1d4ed8; --blue-s:#eff6ff;
+  --emerald:#059669; --em-s:#ecfdf5; --amber:#b45309; --am-s:#fffbeb;
+  --orange:#ea580c; --or-s:#fff7ed; --violet:#7c3aed; --vi-s:#f5f3ff; --pink:#db2777; --sky:#0284c7; --red:#dc2626;
+  --grid:rgba(15,23,42,.05);
+  --font:"Jua","Pretendard","Noto Sans CJK KR","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+}
+*{box-sizing:border-box;}
+[hidden]{display:none !important;}
+html,body{margin:0;padding:0;}
+html{-webkit-text-size-adjust:100%;}
+body{
+  min-height:100vh; min-height:100dvh;
+  color:var(--ink); font-family:var(--font);
+  -webkit-font-smoothing:antialiased; overflow-x:hidden;
+  background-color:var(--paper);
+  background-image:
+    radial-gradient(1100px 520px at 8% -12%, rgba(219,234,254,.85) 0%, rgba(219,234,254,0) 62%),
+    radial-gradient(900px 520px at 102% 108%, rgba(209,250,229,.55) 0%, rgba(209,250,229,0) 60%),
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size:auto, auto, 24px 24px, 24px 24px;
+}
+#app{
+  position:relative; z-index:1; max-width:1680px; margin:0 auto;
+  padding:10px 16px calc(12px + env(safe-area-inset-bottom));
+  display:flex; flex-direction:column; gap:8px;
+}
+@media (min-width:1024px) and (min-height:600px){ #app{height:100vh; height:100dvh;} }
+
+/* ---------- top bar ---------- */
+.topbar{display:flex; flex-direction:column; gap:7px; flex:0 0 auto;}
+.title-row{display:flex; flex-direction:column; gap:1px; position:relative;}
+.crumb-row{display:flex; align-items:center; gap:7px; flex-wrap:wrap; min-width:0;}
+.back-link{
+  display:inline-flex; align-items:center; gap:3px; width:max-content;
+  font-size:11px; font-weight:700; color:var(--ink-dim); text-decoration:none;
+  padding:1px 8px 1px 6px; border-radius:99px; border:1px solid var(--line);
+  background:#fff; line-height:1.3; box-shadow:0 1px 2px rgba(15,23,42,.05);
+  -webkit-tap-highlight-color:transparent; transition:color .15s, border-color .15s, background .15s;
+}
+.back-link:hover{color:var(--blue); border-color:rgba(37,99,235,.45); background:var(--blue-s);}
+.back-link:focus-visible{outline:2px solid var(--blue); outline-offset:2px;}
+.kicker{font-size:12px; color:var(--blue); font-weight:700; letter-spacing:.02em;}
+h1{margin:0; font-size:clamp(19px,2vw,26px); line-height:1.15; font-weight:800; letter-spacing:-.01em; color:var(--ink);}
+.controls{display:flex; flex-wrap:wrap; align-items:center; gap:8px;}
+.btn,.speed,.mode-btn,.opt-btn,.tick{
+  font-family:inherit; color:var(--ink); cursor:pointer; -webkit-tap-highlight-color:transparent;
+  background:#fff; border:1.5px solid var(--line2);
+  border-radius:11px; font-weight:800;
+  transition:background .15s, transform .05s, border-color .15s, color .15s, box-shadow .15s;
+}
+.btn:active,.speed:active,.mode-btn:active,.opt-btn:active,.tick:active{transform:translateY(1px) scale(.985);}
+.btn:focus-visible,.speed:focus-visible,.mode-btn:focus-visible,.opt-btn:focus-visible,.tick:focus-visible,#timeSlider:focus-visible{outline:2px solid var(--blue); outline-offset:2px;}
+.btn{min-height:40px; padding:0 14px; font-size:14.5px; white-space:nowrap; box-shadow:0 1px 2px rgba(15,23,42,.05);}
+.btn:hover{border-color:#94a3b8;}
+#playBtn{min-width:98px; background:var(--blue); border-color:var(--blue); color:#fff; font-size:15px;}
+#playBtn:hover{background:var(--blue-d); border-color:var(--blue-d);}
+#playBtn.playing{background:var(--blue-d); border-color:var(--blue-d);}
+.speed-group{display:inline-flex; gap:4px;}
+.speed{min-height:40px; min-width:46px; padding:0 8px; font-size:13.5px; color:var(--ink-dim);}
+.speed.active{background:var(--blue); color:#fff; border-color:var(--blue); box-shadow:0 0 0 3px rgba(37,99,235,.15);}
+.time-box{
+  flex:1 1 320px; min-width:0; display:flex; flex-direction:column; gap:1px;
+  padding:4px 12px 4px; border-radius:13px; background:#fff; border:1.5px solid var(--line);
+  box-shadow:0 1px 2px rgba(15,23,42,.05);
+}
+.time-head{display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:0 10px; min-width:0;}
+.time-head label{font-size:11.5px; color:var(--ink-dim); white-space:nowrap; font-weight:700;}
+#stageInfo{font-size:13px; font-weight:800; color:var(--blue); min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1 1 auto; text-align:right;}
+input[type=range]#timeSlider{-webkit-appearance:none; appearance:none; width:100%; height:24px; background:transparent; margin:0; cursor:pointer; --pct:0%;}
+#timeSlider::-webkit-slider-runnable-track{height:6px; border-radius:99px; background:linear-gradient(90deg, var(--blue) 0 var(--pct), #e2e8f0 var(--pct) 100%);}
+#timeSlider::-webkit-slider-thumb{-webkit-appearance:none; width:20px; height:20px; margin-top:-7px; border-radius:50%; background:var(--blue); border:3px solid #fff; box-shadow:0 0 0 1.5px var(--blue), 0 2px 5px rgba(15,23,42,.28);}
+#timeSlider::-moz-range-track{height:6px; border-radius:99px; background:#e2e8f0;}
+#timeSlider::-moz-range-progress{height:6px; border-radius:99px; background:var(--blue);}
+#timeSlider::-moz-range-thumb{width:16px; height:16px; border-radius:50%; background:var(--blue); border:3px solid #fff;}
+.stage-ticks{display:flex; gap:3px; width:100%;}
+.tick{flex:1 1 0; min-width:0; height:22px; padding:0 3px; border-radius:7px; border:1px solid transparent; background:transparent; font-size:11px; font-weight:700; color:var(--ink-dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; box-shadow:none;}
+.tick:hover{background:#f1f5f9;}
+.tick.active{background:var(--blue-s); color:var(--blue); border-color:rgba(37,99,235,.4);}
+.filter-row{display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px;}
+.seg{display:flex; gap:4px; padding:3px; border-radius:13px; background:#f1f5f9; border:1.5px solid var(--line); min-width:0;}
+.mode-btn{min-height:36px; padding:0 14px; font-size:13.5px; border-radius:9px; border:1.5px solid transparent; background:transparent; white-space:nowrap; color:var(--ink-dim);}
+.mode-btn.active{background:var(--blue); color:#fff; border-color:var(--blue); box-shadow:0 2px 4px rgba(37,99,235,.25);}
+.opt-btn{min-height:34px; padding:0 11px; font-size:12.5px; border-radius:9px; border:1.5px solid transparent; background:transparent; color:var(--ink-dim); white-space:nowrap; display:inline-flex; align-items:center; gap:4px; justify-content:center;}
+.opt-btn .sub{font-size:.84em; font-weight:700; opacity:.82;}
+.opt-btn.active{background:var(--blue-s); border-color:rgba(37,99,235,.55); color:var(--blue);}
+.opt-btn.active .sub{opacity:.95;}
+
+/* ---------- main ---------- */
+.main{flex:1 1 auto; min-height:300px; display:grid; grid-template-columns:minmax(0,1fr) 310px; gap:10px; align-items:stretch;}
+.stage-wrap{
+  position:relative; min-width:0; border-radius:18px; overflow:hidden;
+  border:1.5px solid var(--line); background:#ffffff;
+  box-shadow:0 2px 8px rgba(15,23,42,.06);
+}
+.stage-wrap canvas{position:absolute; inset:0; width:100%; height:100%; display:block;}
+.stage-overlay{position:absolute; top:9px; left:9px; display:flex; flex-wrap:wrap; gap:5px; pointer-events:none; max-width:calc(100% - 18px); z-index:2;}
+.cond-badge,.stage-badge{padding:4px 10px; border-radius:99px; font-size:12.5px; font-weight:800; white-space:nowrap; border:1px solid; backdrop-filter:blur(2px);}
+.cond-badge{background:rgba(255,255,255,.92); color:var(--ink); border-color:var(--line2);}
+.stage-badge{background:var(--blue-s); color:var(--blue); border-color:rgba(37,99,235,.4);}
+.stage-badge.off{background:var(--or-s); color:var(--orange); border-color:rgba(234,88,12,.45);}
+.stage-badge.warn{background:var(--am-s); color:var(--amber); border-color:rgba(217,119,6,.45);}
+.stage-badge.ok{background:var(--em-s); color:var(--emerald); border-color:rgba(5,150,105,.4);}
+
+.panel{display:flex; flex-direction:column; gap:4px; min-width:0; overflow-y:auto; padding-right:2px; scrollbar-width:thin; scrollbar-color:rgba(37,99,235,.4) transparent;}
+.panel::-webkit-scrollbar{width:5px;}
+.panel::-webkit-scrollbar-thumb{background:rgba(37,99,235,.35); border-radius:99px;}
+.panel::-webkit-scrollbar-track{background:transparent;}
+.card{background:var(--card); border:1.5px solid var(--line); border-radius:14px; padding:6px 10px; flex:0 0 auto; min-width:0; box-shadow:0 1px 2px rgba(15,23,42,.04);}
+.card-title{font-size:12px; font-weight:800; color:var(--blue); letter-spacing:.02em; margin-bottom:4px; display:flex; align-items:center; gap:6px;}
+.card-title .legend-inline{margin-left:auto; font-size:10.5px; font-weight:700; color:var(--ink-dim); letter-spacing:0; white-space:nowrap;}
+.card-title::before{content:""; width:7px; height:7px; border-radius:50%; background:var(--blue); flex:0 0 auto;}
+.big-row{display:flex; align-items:baseline; justify-content:space-between; gap:8px;}
+.big-value{font-size:22px; font-weight:800; color:var(--ink); letter-spacing:-.01em; line-height:1.12;}
+.big-value .acc{color:var(--blue);}
+.big-value .or{color:var(--orange);}
+.big-value .em{color:var(--emerald);}
+.big-value .vi{color:var(--violet);}
+.big-sub{font-size:11px; color:var(--ink-dim); font-weight:700; white-space:nowrap; text-align:right;}
+.gauge{position:relative; height:11px; border-radius:99px; background:#e2e8f0; margin:6px 0 2px;}
+.gauge-fill{height:100%; border-radius:99px; background:linear-gradient(90deg,#60a5fa,#2563eb 60%,#059669); width:0%; transition:width .12s linear;}
+.gauge-marker{position:absolute; top:50%; left:0%; width:16px; height:16px; margin:-8px 0 0 -8px; border-radius:50%; background:#fff; border:3px solid var(--blue); box-shadow:0 2px 5px rgba(15,23,42,.25); transition:left .12s linear;}
+.scale-row{display:flex; justify-content:space-between; align-items:baseline; font-size:10.5px; color:var(--ink-dim); font-weight:700;}
+.scale-row .mid{color:var(--blue); font-size:11.5px;}
+.note{font-size:11.5px; color:var(--ink-dim); margin-top:4px; line-height:1.32; min-height:1.32em; word-break:keep-all;}
+.note b{color:var(--ink);}
+.note .warnT{color:var(--orange); font-weight:800;}
+.note .okT{color:var(--emerald); font-weight:800;}
+
+.kv{display:flex; align-items:baseline; justify-content:space-between; gap:8px; font-size:12px; padding:1.5px 0; border-bottom:1px dashed rgba(15,23,42,.1);}
+.kv:last-of-type{border-bottom:0;}
+.kv span{color:var(--ink-dim); font-weight:700; white-space:nowrap;}
+.kv b{color:var(--ink); font-weight:800; text-align:right; word-break:keep-all;}
+.kv b.acc{color:var(--blue);}
+.kv b.num{font-variant-numeric:tabular-nums;}
+
+.row2{display:flex; align-items:center; gap:7px; padding:3px 7px; border-radius:9px; background:#f8fafc; border:1px solid transparent; margin-bottom:3px;}
+.row2:last-child{margin-bottom:0;}
+.row2.on{background:var(--blue-s); border-color:rgba(37,99,235,.32);}
+.row2.warn{background:var(--or-s); border-color:rgba(234,88,12,.32);}
+.row2.dim{opacity:.42;}
+.chip{flex:0 0 auto; min-width:30px; height:22px; padding:0 6px; border-radius:7px; display:inline-flex; align-items:center; justify-content:center; font-size:12px; font-weight:900; color:#fff; background:var(--c,#2563eb);}
+.row2 .rmain{flex:1 1 auto; min-width:0; display:flex; flex-direction:column; line-height:1.2;}
+.row2 .rt{font-size:12px; font-weight:800; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.row2 .rs{font-size:10.5px; color:var(--ink-dim); font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.badge{flex:0 0 auto; font-size:10.5px; font-weight:800; padding:2px 7px; border-radius:99px; white-space:nowrap; border:1px solid;}
+.badge.ok{color:#fff; background:var(--emerald); border-color:var(--emerald);}
+.badge.no{color:var(--orange); background:var(--or-s); border-color:rgba(234,88,12,.45);}
+.badge.mid{color:#fff; background:var(--amber); border-color:var(--amber);}
+.badge.sky{color:#fff; background:var(--sky); border-color:var(--sky);}
+.badge.blue{color:#fff; background:var(--blue); border-color:var(--blue);}
+
+/* ---------- board ---------- */
+.board{flex:0 0 auto; background:#fff; border:1.5px solid var(--line); border-radius:16px; padding:6px 12px 7px; word-break:keep-all; box-shadow:0 1px 2px rgba(15,23,42,.04);}
+.board-head{display:flex; flex-wrap:wrap; align-items:center; gap:5px 10px; margin-bottom:4px;}
+.board-label{font-size:12px; font-weight:800; color:var(--blue); letter-spacing:.02em;}
+.board-tag{font-size:12px; font-weight:800; color:#fff; background:var(--blue); padding:2px 10px; border-radius:99px;}
+#conceptList{margin:0; padding-left:20px; display:flex; flex-direction:column; gap:2px;}
+#conceptList li{font-size:clamp(12px,1.02vw,14.2px); line-height:1.36; color:var(--ink);}
+#conceptList li::marker{color:var(--blue); font-weight:800;}
+.mis-row{display:flex; flex-wrap:wrap; align-items:center; gap:3px 8px; margin-top:4px; padding-top:4px; border-top:1px dashed var(--line2); font-size:clamp(11.5px,0.94vw,13.2px); line-height:1.36;}
+.ox{flex:0 0 auto; width:24px; height:24px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-weight:900; font-size:15px; border:2px solid; color:#fff;}
+.ox.o{background:var(--emerald); border-color:var(--emerald);}
+.ox.x{background:var(--orange); border-color:var(--orange);}
+.mis-q{font-weight:800; color:var(--ink);}
+.mis-ex{color:var(--ink-dim);}
+
+/* ---------- responsive ---------- */
+@media (max-width:980px){
+  .main{grid-template-columns:minmax(0,1fr); min-height:0;}
+  .stage-wrap{height:clamp(300px,46vh,420px);}
+  .panel{overflow:visible; display:grid; grid-template-columns:minmax(0,1fr); gap:8px;}
+}
+@media (max-width:980px) and (min-width:640px){
+  .panel{grid-template-columns:minmax(0,1fr) minmax(0,1fr);}
+}
+@media (pointer:coarse){
+  .btn{min-height:44px;} .speed{min-height:44px; min-width:50px;}
+  .mode-btn{min-height:44px;} .opt-btn{min-height:44px;}
+  .tick{height:44px; font-size:11.5px;}
+  input[type=range]#timeSlider{height:44px;}
+  #timeSlider::-webkit-slider-thumb{width:26px; height:26px; margin-top:-10px;}
+  .rng{height:44px;} .rng::-webkit-slider-thumb{width:24px; height:24px; margin-top:-9px;}
+  .back-link{min-height:44px; padding:0 12px; font-size:12px;}
+}
+@media (max-width:600px){
+  #app{padding:8px 10px calc(14px + env(safe-area-inset-bottom)); gap:7px;}
+  .controls{gap:6px;}
+  .time-box{flex-basis:100%; order:5; padding:4px 10px 5px;}
+  #playBtn{flex:1 1 auto; min-width:88px; padding:0 8px; font-size:14px;}
+  .speed{min-width:44px; padding:0 4px; font-size:13px;}
+  #resetBtn{padding:0 10px; font-size:13.5px;}
+  #stageInfo{flex:1 1 auto; text-align:right; white-space:normal; font-size:12.5px;}
+  .filter-row{gap:6px;}
+  .seg{width:100%;}
+  .mode-seg .mode-btn{flex:1 1 0; padding:0 6px; font-size:12px; white-space:normal; line-height:1.15;}
+  .opt-seg{display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:4px;}
+  .opt-seg .opt-btn{width:100%; padding:0 4px; font-size:12px; flex-direction:column; gap:0; line-height:1.12;}
+  #adjOpts{grid-template-columns:repeat(2, minmax(0,1fr));}
+  #baseOpts{grid-template-columns:repeat(3, minmax(0,1fr));}
+  .cond-badge,.stage-badge{font-size:11px; padding:3px 8px;}
+  .tick{font-size:10px; padding:0 1px;}
+  .card{padding:9px 10px;}
+  .board{padding:9px 11px 10px;}
+  .big-value{font-size:19px;}
+}
+
+/* ---------- math additions ---------- */
+.rng-row{display:flex; align-items:center; gap:7px; min-width:0; padding:1.5px 0;}
+.rng-row label{font-size:11px; color:var(--ink-dim); font-weight:700; white-space:nowrap; min-width:50px;}
+.rng-row label b{color:var(--blue); font-weight:800;}
+.rng-row .rval{font-size:12px; font-weight:800; color:var(--ink); white-space:nowrap; min-width:60px; text-align:right; font-variant-numeric:tabular-nums;}
+.rng{flex:1 1 auto; min-width:0; -webkit-appearance:none; appearance:none; height:22px; background:transparent; margin:0; cursor:pointer; --pct:50%;}
+.rng::-webkit-slider-runnable-track{height:6px; border-radius:99px; background:linear-gradient(90deg, var(--blue) 0 var(--pct), #e2e8f0 var(--pct) 100%);}
+.rng::-webkit-slider-thumb{-webkit-appearance:none; width:18px; height:18px; margin-top:-6px; border-radius:50%; background:var(--blue); border:3px solid #fff; box-shadow:0 0 0 1.5px var(--blue), 0 2px 5px rgba(15,23,42,.25);}
+.rng::-moz-range-track{height:6px; border-radius:99px; background:#e2e8f0;}
+.rng::-moz-range-progress{height:6px; border-radius:99px; background:var(--blue);}
+.rng::-moz-range-thumb{width:13px; height:13px; border-radius:50%; background:var(--blue); border:3px solid #fff;}
+.rng:focus-visible{outline:2px solid var(--blue); outline-offset:2px;}
+.var-note{font-size:10.5px; color:var(--ink-dim); font-weight:700; line-height:1.3; margin-top:2px; word-break:keep-all;}
+.var-note .warnT{color:var(--orange); font-weight:800;}
+.var-note .okT{color:var(--emerald); font-weight:800;}
+.big-value sup{font-size:.62em;}
+
+@media (pointer:coarse){
+  .rng{height:44px;}
+  .rng::-webkit-slider-thumb{width:24px; height:24px; margin-top:-9px;}
+  input[type=range]#timeSlider{height:44px;}
+  #timeSlider::-webkit-slider-thumb{width:26px; height:26px; margin-top:-10px;}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <div class="title-row">
+      <div class="crumb-row">
+        <a class="back-link" href="index.html">← 목록으로</a>
+        <span class="kicker">움직이는 그림 · 대수 · Ⅰ. 지수함수와 로그함수</span>
+      </div>
+      <h1>로그의 뜻과 성질</h1>
+    </div>
+    <div class="controls">
+      <button id="playBtn" class="btn" type="button" aria-label="재생 또는 멈춤">▶ 재생</button>
+      <div class="speed-group" role="group" aria-label="배속">
+        <button class="speed" type="button" data-speed="0.5" aria-pressed="false">0.5×</button>
+        <button class="speed active" type="button" data-speed="1" aria-pressed="true">1×</button>
+        <button class="speed" type="button" data-speed="2" aria-pressed="false">2×</button>
+      </div>
+      <div class="time-box">
+        <div class="time-head">
+          <label id="sliderLabel" for="timeSlider">지수 x</label>
+          <span id="stageInfo">…</span>
+        </div>
+        <input type="range" id="timeSlider" min="0" max="1000" step="1" value="0" aria-label="시간 슬라이더">
+        <div id="stageTicks" class="stage-ticks"></div>
+      </div>
+      <button id="resetBtn" class="btn" type="button">↺ 처음부터</button>
+    </div>
+    <div class="filter-row">
+      <div class="seg mode-seg" role="group" aria-label="탐구 모드">
+        <button class="mode-btn active" type="button" data-mode="link" aria-pressed="true">① 지수와 로그의 연결</button>
+        <button class="mode-btn" type="button" data-mode="prop" aria-pressed="false">② 로그의 성질과 밑변환</button>
+      </div>
+      <div class="seg opt-seg" id="adjOpts" role="group" aria-label="조절할 값">
+        <button class="opt-btn active" type="button" data-adj="x" aria-pressed="true">지수 x 조절</button>
+        <button class="opt-btn" type="button" data-adj="N" aria-pressed="false">진수 N 조절</button>
+      </div>
+      <div class="seg opt-seg" id="baseOpts" hidden role="group" aria-label="밑 a 선택">
+        <button class="opt-btn active" type="button" data-a="2" aria-pressed="true">a = 2</button>
+        <button class="opt-btn" type="button" data-a="3" aria-pressed="false">a = 3</button>
+        <button class="opt-btn" type="button" data-a="10" aria-pressed="false">a = 10</button>
+      </div>
+      <div class="seg opt-seg" id="cOpts" hidden role="group" aria-label="새 밑 c 선택">
+        <button class="opt-btn" type="button" data-c="2" aria-pressed="false">c = 2</button>
+        <button class="opt-btn" type="button" data-c="3" aria-pressed="false">c = 3</button>
+        <button class="opt-btn" type="button" data-c="e" aria-pressed="false">c = e</button>
+        <button class="opt-btn active" type="button" data-c="10" aria-pressed="true">c = 10</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main">
+    <section class="stage-wrap" id="stageWrap" aria-label="로그의 뜻과 성질 시뮬레이션">
+      <canvas id="stage"></canvas>
+      <div class="stage-overlay">
+        <span class="cond-badge" id="condBadge">① 지수와 로그 · a = 2</span>
+        <span class="stage-badge" id="stageBadge">2¹ = 2 ⇔ 1 = log₂2</span>
+      </div>
+    </section>
+
+    <aside class="panel" aria-label="실시간 관찰 지표">
+      <div class="card state-card">
+        <div class="card-title" id="c1Title">지수식 ⇔ 로그식</div>
+        <div class="big-row">
+          <div class="big-value" id="c1Value">…</div>
+          <span class="big-sub" id="c1Sub">…</span>
+        </div>
+        <div class="note" id="c1Note"></div>
+      </div>
+
+      <div class="card" id="baseCard">
+        <div class="card-title">밑 a 설정 <span class="legend-inline" id="baseStat">a &gt; 0, a ≠ 1</span></div>
+        <div class="rng-row">
+          <label for="rBase">밑 <b>a</b></label>
+          <input class="rng" id="rBase" type="range" min="-1" max="4" step="0.25" value="2" aria-label="밑 a 조절">
+          <span class="rval" id="vBase">a = 2</span>
+        </div>
+        <div class="var-note" id="baseNote"></div>
+      </div>
+
+      <div class="card" id="valCard">
+        <div class="card-title" id="valTitle">지수 x 조절</div>
+        <div class="rng-row">
+          <label for="rVal" id="valLabel">지수 <b>x</b></label>
+          <input class="rng" id="rVal" type="range" min="-2" max="2" step="0.05" value="1" aria-label="지수 x 조절">
+          <span class="rval" id="vVal">x = 1</span>
+        </div>
+        <div class="var-note" id="valNote"></div>
+      </div>
+
+      <div class="card" id="xyCard" hidden>
+        <div class="card-title">진수 x, y 조절 <span class="legend-inline">x &gt; 0, y &gt; 0</span></div>
+        <div class="rng-row">
+          <label for="rX">진수 <b>x</b></label>
+          <input class="rng" id="rX" type="range" min="1" max="8" step="0.5" value="4" aria-label="진수 x 조절">
+          <span class="rval" id="vX">x = 4</span>
+        </div>
+        <div class="rng-row">
+          <label for="rY">진수 <b>y</b></label>
+          <input class="rng" id="rY" type="range" min="1" max="8" step="0.5" value="8" aria-label="진수 y 조절">
+          <span class="rval" id="vY">y = 8</span>
+        </div>
+      </div>
+
+      <div class="card" id="changeCard" hidden>
+        <div class="card-title">밑변환 검증 <span class="legend-inline" id="changeLegend">c = 10</span></div>
+        <div id="changeBody"></div>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="board" aria-live="polite">
+    <div class="board-head">
+      <span class="board-label">오늘의 판서</span>
+      <span class="board-tag" id="summaryTag">…</span>
+    </div>
+    <ul id="conceptList"></ul>
+    <div class="mis-row" id="misconception"></div>
+  </footer>
+</div>
+
+<script>
+(function(){
+'use strict';
+
+/* ===================== shared utils ===================== */
+const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+const clamp = (v,a,b) => Math.min(b, Math.max(a, v));
+const FONT = '"Jua","Pretendard","Noto Sans CJK KR","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif';
+const PAL = { ink:'#0f172a', dim:'#475569', grid:'rgba(15,23,42,.07)', axis:'rgba(15,23,42,.5)', blue:'#2563eb', emerald:'#059669', orange:'#ea580c', amber:'#d97706', violet:'#7c3aed', pink:'#db2777', sky:'#0284c7', red:'#dc2626' };
+const SUBD = {'0':'₀','1':'₁','2':'₂','3':'₃','4':'₄','5':'₅','6':'₆','7':'₇','8':'₈','9':'₉','.':'·'};
+const SUPD = {'0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹','-':'⁻','.':'·'};
+const subNum = s => String(s).split('').map(ch => SUBD[ch] || ch).join('');
+const supNum = s => String(s).split('').map(ch => SUPD[ch] || ch).join('');
+const minus = s => String(s).replace(/-/g, '−');
+function fmtNum(v){
+  if (!isFinite(v)) return '—';
+  const r = Math.round(v * 1000) / 1000;
+  return (r < 0 ? '−' : '') + String(Math.abs(r));
+}
+function fmtFix(v, d){
+  if (!isFinite(v)) return '—';
+  return (v < 0 ? '−' : '') + Math.abs(v).toFixed(d);
+}
+
+function roundRect(x, y, w, h, r){
+  r = Math.min(r, Math.abs(w)/2, Math.abs(h)/2);
+  ctx.beginPath();
+  ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+function pill(text, x, y, opt){
+  opt = opt || {};
+  const size = opt.size || (mobileLayout ? 11 : 13);
+  ctx.font = '800 ' + size + 'px ' + FONT;
+  const tw = ctx.measureText(text).width;
+  const padX = opt.padX == null ? 9 : opt.padX, h = size + 12;
+  const w = tw + padX * 2;
+  let x0;
+  if (opt.anchor === 'right') x0 = x - w;
+  else if (opt.anchor === 'center') x0 = x - w / 2;
+  else x0 = x;
+  if (opt.clamp !== false) x0 = clamp(x0, 4, Math.max(4, W - w - 4));
+  let y0 = opt.top != null ? opt.top : y - h / 2;
+  y0 = clamp(y0, 2, Math.max(2, H - h - 2));
+  roundRect(x0, y0, w, h, 8);
+  ctx.fillStyle = opt.bg || 'rgba(255,255,255,.94)'; ctx.fill();
+  ctx.strokeStyle = opt.border || 'rgba(15,23,42,.16)'; ctx.lineWidth = 1.2; ctx.stroke();
+  ctx.fillStyle = opt.color || PAL.ink;
+  ctx.font = '800 ' + size + 'px ' + FONT;
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, x0 + padX, y0 + h / 2 + 1);
+  return { x:x0, y:y0, w:w, h:h };
+}
+function canvasText(text, x, y, color, size, align, weight){
+  ctx.font = (weight || 800) + ' ' + (size || (mobileLayout ? 11 : 13)) + 'px ' + FONT;
+  ctx.fillStyle = color || PAL.ink;
+  ctx.textAlign = align || 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, x, y);
+}
+function drawBg(){
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = 'rgba(15,23,42,.055)'; ctx.lineWidth = 1;
+  const step = mobileLayout ? 22 : 28;
+  for (let x = step; x < W; x += step){ ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+  for (let y = step; y < H; y += step){ ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+}
+/* equation renderer with sub/sup parts */
+function eqWidth(parts, size){
+  let w = 0;
+  parts.forEach(p => {
+    const s = (p.sup || p.sub) ? size * 0.62 : size;
+    ctx.font = '900 ' + s + 'px ' + FONT;
+    w += ctx.measureText(p.t).width + (p.gap || 0);
+  });
+  return w;
+}
+function drawEq(parts, cx, y, size){
+  const w = eqWidth(parts, size);
+  let x = cx - w / 2;
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  parts.forEach(p => {
+    const s = (p.sup || p.sub) ? size * 0.62 : size;
+    ctx.font = '900 ' + s + 'px ' + FONT;
+    ctx.fillStyle = p.c || PAL.ink;
+    const yy = p.sup ? y - size * 0.42 : (p.sub ? y + size * 0.16 : y);
+    ctx.fillText(p.t, x, yy);
+    x += ctx.measureText(p.t).width + (p.gap || 0);
+  });
+  ctx.textBaseline = 'middle';
+}
+
+/* ===================== state ===================== */
+const C_MAP = { '2':2, '3':3, 'e':Math.E, '10':10 };
+const state = {
+  mode:'link', t:750, tLinkX:750, tLinkN:400, tProp:1000, playing:false, speed:1,
+  adj:'x', a:2,
+  propA:2, x:4, y:8, cName:'10'
+};
+
+/* ===================== DOM ===================== */
+const canvas = $('#stage');
+const ctx = canvas.getContext('2d');
+const stageWrap = $('#stageWrap');
+const playBtn = $('#playBtn');
+const speedBtns = $$('.speed');
+const timeSlider = $('#timeSlider');
+const sliderLabel = $('#sliderLabel');
+const stageInfo = $('#stageInfo');
+const stageTicks = $('#stageTicks');
+const resetBtn = $('#resetBtn');
+const modeBtns = $$('.mode-btn');
+const adjBtns = $$('#adjOpts .opt-btn');
+const baseBtns = $$('#baseOpts .opt-btn');
+const cBtns = $$('#cOpts .opt-btn');
+const adjOpts = $('#adjOpts'), baseOpts = $('#baseOpts'), cOpts = $('#cOpts');
+const condBadge = $('#condBadge'), stageBadge = $('#stageBadge');
+const c1Title = $('#c1Title'), c1Value = $('#c1Value'), c1Sub = $('#c1Sub'), c1Note = $('#c1Note');
+const baseCard = $('#baseCard'), valCard = $('#valCard'), xyCard = $('#xyCard'), changeCard = $('#changeCard');
+const baseStat = $('#baseStat'), baseNote = $('#baseNote');
+const rBase = $('#rBase'), vBase = $('#vBase');
+const valTitle = $('#valTitle'), valLabel = $('#valLabel'), rVal = $('#rVal'), vVal = $('#vVal'), valNote = $('#valNote');
+const rX = $('#rX'), rY = $('#rY'), vX = $('#vX'), vY = $('#vY');
+const changeLegend = $('#changeLegend'), changeBody = $('#changeBody');
+const summaryTag = $('#summaryTag'), conceptList = $('#conceptList'), misconception = $('#misconception');
+
+let W = 0, H = 0, DPR = 1, mobileLayout = false;
+
+/* ===================== model ===================== */
+function linkValues(){
+  const a = state.a;
+  const baseOk = a > 0 && Math.abs(a - 1) > 1e-9;
+  if (state.adj === 'x'){
+    const x = -2 + 4 * state.t / 1000;
+    const N = baseOk ? Math.pow(a, x) : NaN;
+    return { a, x, N, baseOk, nOk: baseOk ? N > 0 : false, defined: baseOk };
+  }
+  const N = -2 + 10 * state.t / 1000;
+  const nOk = N > 0;
+  const defined = baseOk && nOk;
+  const x = defined ? Math.log(N) / Math.log(a) : NaN;
+  return { a, x, N, baseOk, nOk, defined };
+}
+function curStep(){ return Math.min(3, Math.floor(Math.max(0, state.t - 0.001) / 250)); }
+function stepProg(){ const st = curStep(); return clamp((state.t - st * 250) / 250, 0, 1); }
+function logAt(base, v){ return Math.log(v) / Math.log(base); }
+
+/* ===================== canvas ===================== */
+function resize(){
+  const r = stageWrap.getBoundingClientRect();
+  const w = Math.floor(r.width), h = Math.floor(r.height);
+  if (w < 10 || h < 10) return;
+  W = w; H = h;
+  DPR = Math.min(window.devicePixelRatio || 1, 2.5);
+  canvas.width = Math.floor(W * DPR);
+  canvas.height = Math.floor(H * DPR);
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  mobileLayout = W < 560;
+  renderScene();
+}
+function renderScene(){
+  if (!W) return;
+  if (state.mode === 'link') drawLink(); else drawProp();
+}
+
+/* ---------- mode 1 : link ---------- */
+function drawLink(){
+  drawBg();
+  const v = linkValues();
+  const narrow = W < 640;
+  const gx0 = narrow ? 36 : 50, gx1 = narrow ? W - 14 : Math.floor(W * 0.585), gy0 = narrow ? 54 : 44, gy1 = narrow ? Math.floor(H * 0.62) : H - 30;
+  const sideX = narrow ? 12 : gx1 + 22, sideY = narrow ? gy1 + 12 : gy0 - 4;
+  const sideW = narrow ? W - 24 : W - sideX - 14;
+  const sideH = narrow ? H - sideY - 8 : H - sideY - 14;
+
+  const xMin = -2.6, xMax = 2.6;
+  const yMaxVal = v.baseOk ? Math.min(16, Math.max(6, Math.pow(v.a, 2), Math.pow(v.a, -2))) : 9;
+  const yMin = -Math.max(1.2, yMaxVal * 0.14), yMax = yMaxVal;
+  const px = x => gx0 + (x - xMin) / (xMax - xMin) * (gx1 - gx0);
+  const py = y => gy1 - (y - yMin) / (yMax - yMin) * (gy1 - gy0);
+
+  // forbidden zone N <= 0
+  ctx.fillStyle = 'rgba(234,88,12,.09)';
+  ctx.fillRect(gx0, py(0), gx1 - gx0, gy1 - py(0));
+  ctx.strokeStyle = 'rgba(234,88,12,.25)'; ctx.lineWidth = 1;
+  for (let hx = gx0 - (gy1 - py(0)); hx < gx1; hx += 12){
+    ctx.beginPath();
+    ctx.moveTo(Math.max(gx0, hx), gy1 - Math.max(0, gx0 - hx));
+    ctx.lineTo(Math.min(gx1, hx + (gy1 - py(0))), gy1 - (Math.min(gx1, hx + (gy1 - py(0))) - hx));
+    ctx.stroke();
+  }
+  const bandH = gy1 - py(0);
+  if (bandH > 26){
+    canvasText('진수 N ≤ 0 : 로그가 정의되지 않는 구역', gx0 + 8, gy1 - 12, 'rgba(194,65,12,.9)', narrow ? 9.5 : 11.5, 'left', 800);
+  }
+
+  // grid (unit x, unit y if room)
+  ctx.strokeStyle = 'rgba(15,23,42,.06)'; ctx.lineWidth = 1;
+  for (let gx = -2; gx <= 2; gx++){
+    if (!gx) continue;
+    ctx.beginPath(); ctx.moveTo(px(gx), gy0); ctx.lineTo(px(gx), gy1); ctx.stroke();
+  }
+  const yStep = yMax > 11 ? 4 : (yMax > 7 ? 2 : 1);
+  for (let gy = yStep; gy <= yMax; gy += yStep){
+    ctx.beginPath(); ctx.moveTo(gx0, py(gy)); ctx.lineTo(gx1, py(gy)); ctx.stroke();
+  }
+
+  // axes
+  ctx.strokeStyle = PAL.axis; ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.moveTo(gx0, py(0)); ctx.lineTo(gx1 + 8, py(0)); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(px(0), gy1); ctx.lineTo(px(0), gy0 - 8); ctx.stroke();
+  ctx.fillStyle = PAL.axis;
+  ctx.beginPath(); ctx.moveTo(gx1 + 15, py(0)); ctx.lineTo(gx1 + 5, py(0) - 5); ctx.lineTo(gx1 + 5, py(0) + 5); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(px(0), gy0 - 15); ctx.lineTo(px(0) - 5, gy0 - 5); ctx.lineTo(px(0) + 5, gy0 - 5); ctx.closePath(); ctx.fill();
+
+  const fs = narrow ? 10 : 11.5;
+  ctx.font = '700 ' + fs + 'px ' + FONT; ctx.fillStyle = PAL.dim; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  for (let gx = -2; gx <= 2; gx++){ if (!gx) continue; ctx.fillText(minus(String(gx)), px(gx), py(0) + 12); }
+  ctx.textAlign = 'right';
+  for (let gy = yStep; gy <= yMax; gy += yStep) ctx.fillText(String(gy), px(0) - 6, py(gy));
+  ctx.textAlign = 'left'; ctx.fillText('O', px(0) + 6, py(0) + 12);
+  ctx.font = '800 ' + (narrow ? 11 : 13) + 'px ' + FONT; ctx.fillStyle = PAL.dim;
+  ctx.textAlign = 'right'; ctx.fillText('x', gx1 - 2, py(0) - 13);
+  ctx.textAlign = 'left'; ctx.fillText('N', px(0) + 8, gy0 - 2);
+
+  if (v.baseOk){
+    // curve y = a^x
+    ctx.save();
+    ctx.beginPath(); ctx.rect(gx0, gy0, gx1 - gx0, gy1 - gy0); ctx.clip();
+    ctx.strokeStyle = PAL.blue; ctx.lineWidth = 3.2; ctx.lineJoin = 'round'; ctx.beginPath();
+    let pen = false;
+    for (let i = 0; i <= 240; i++){
+      const xx = xMin + (xMax - xMin) * i / 240, yy = Math.pow(v.a, xx);
+      if (yy > yMax || yy < yMin){ pen = false; continue; }
+      const X = px(xx), Y = py(yy);
+      if (!pen){ ctx.moveTo(X, Y); pen = true; } else ctx.lineTo(X, Y);
+    }
+    ctx.stroke();
+    ctx.restore();
+
+    // horizontal line y = N
+    if (isFinite(v.N) && v.N >= yMin && v.N <= yMax){
+      ctx.save(); ctx.setLineDash([7, 5]); ctx.strokeStyle = PAL.emerald; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.moveTo(gx0, py(v.N)); ctx.lineTo(gx1, py(v.N)); ctx.stroke(); ctx.restore();
+      pill('N = ' + fmtNum(v.N), gx1 - 4, py(v.N) - 13, { anchor:'right', size: narrow ? 10 : 12, color: PAL.emerald, border:'rgba(5,150,105,.45)' });
+    }
+    // point + guides
+    if (v.defined && isFinite(v.x) && isFinite(v.N)){
+      const inX = v.x >= xMin && v.x <= xMax, inY = v.N >= yMin && v.N <= yMax;
+      if (inX && inY){
+        const X = px(v.x), Y = py(v.N);
+        ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = 'rgba(234,88,12,.8)'; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.moveTo(X, Y); ctx.lineTo(X, py(0)); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(X, Y); ctx.lineTo(px(0), Y); ctx.stroke();
+        ctx.restore();
+        ctx.beginPath(); ctx.arc(X, Y, 8.5, 0, 6.283); ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = PAL.orange; ctx.lineWidth = 3.2; ctx.stroke();
+        ctx.beginPath(); ctx.arc(X, Y, 3.2, 0, 6.283); ctx.fillStyle = PAL.orange; ctx.fill();
+        pill('x = ' + fmtNum(v.x), X, py(0) + 30, { anchor:'center', size: narrow ? 10 : 12, color: PAL.orange, border:'rgba(234,88,12,.45)' });
+        pill('(' + fmtNum(v.x) + ', ' + fmtNum(v.N) + ')', X + (v.x > 1.2 ? -12 : 12), Y - 22, { anchor: v.x > 1.2 ? 'right' : 'left', size: narrow ? 10 : 12, color: PAL.orange, border:'rgba(234,88,12,.45)' });
+      } else {
+        // point off-window: edge marker
+        if (!inX){
+          const edge = v.x > xMax ? gx1 - 4 : gx0 + 4;
+          pill('x = ' + fmtNum(v.x) + ' (화면 밖)', edge, Math.min(gy1 - 16, Math.max(gy0 + 16, py(clamp(v.N, yMin, yMax)))), { anchor: v.x > xMax ? 'right' : 'left', size: narrow ? 10 : 12, color: PAL.orange, border:'rgba(234,88,12,.45)' });
+        } else {
+          pill('N = ' + fmtNum(v.N) + ' (화면 밖)', clamp(px(v.x), gx0 + 60, gx1 - 40), v.N > yMax ? gy0 + 16 : gy1 - 16, { anchor:'center', size: narrow ? 10 : 12, color: PAL.orange, border:'rgba(234,88,12,.45)' });
+        }
+      }
+    }
+    // curve label
+    pill('y = ' + fmtNum(v.a) + 'ˣ', gx0 + 6, gy0 + 14, { size: narrow ? 10 : 12, color: PAL.blue, border:'rgba(37,99,235,.4)' });
+  } else {
+    // invalid base overlay warning
+    pill('밑 조건 위반 · a는 0보다 크고 1이 아니어야 해요', (gx0 + gx1) / 2, (gy0 + gy1) / 2 - 10, { anchor:'center', size: narrow ? 11 : 14, color: PAL.orange, border:'rgba(234,88,12,.55)', padX: 14 });
+    pill('a ≤ 0 이면 지수함수가 정의되지 않음', (gx0 + gx1) / 2, (gy0 + gy1) / 2 + 20, { anchor:'center', size: narrow ? 9.5 : 11.5, color: PAL.dim, border:'rgba(15,23,42,.16)' });
+  }
+
+  drawLinkSide(v, sideX, sideY, sideW, sideH, narrow);
+}
+
+function drawLinkSide(v, sx, sy, sw, sh, narrow){
+  const aStr = fmtNum(v.a);
+  const boxH = narrow ? 46 : Math.min(84, sh * 0.24);
+  const eqSize = narrow ? 16 : Math.min(26, sw / 11);
+  const gap = narrow ? 6 : 12;
+
+  function eqBox(y, label, parts, ok){
+    roundRect(sx, y, sw, boxH, 12);
+    ctx.fillStyle = ok ? '#ffffff' : '#fff7ed'; ctx.fill();
+    ctx.strokeStyle = ok ? 'rgba(37,99,235,.35)' : 'rgba(234,88,12,.4)'; ctx.lineWidth = 1.5; ctx.stroke();
+    canvasText(label, sx + 12, y + (narrow ? 12 : 15), ok ? PAL.blue : PAL.orange, narrow ? 10 : 12, 'left', 800);
+    if (ok){
+      drawEq(parts, sx + sw / 2, y + boxH - (narrow ? 11 : 20), eqSize);
+    } else {
+      canvasText('정의되지 않음', sx + sw / 2, y + boxH / 2 + (narrow ? 5 : 9), PAL.orange, narrow ? 13 : 18, 'center', 800);
+    }
+  }
+  const ok = v.defined;
+  const xStr = ok ? fmtNum(v.x) : 'x';
+  const nStr = ok ? fmtNum(v.N) : 'N';
+  const aDisp = (v.baseOk ? aStr : 'a');
+
+  // exponential equation
+  eqBox(sy, '지수식', [
+    { t: aDisp, c: PAL.blue }, { t: xStr, c: PAL.orange, sup: true }, { t: ' = ', c: PAL.ink }, { t: nStr, c: PAL.emerald }
+  ], ok);
+
+  // arrow between
+  const midY = sy + boxH + gap / 2;
+  if (gap >= 10){
+    ctx.fillStyle = ok ? PAL.blue : PAL.orange; ctx.font = '900 ' + (narrow ? 12 : 16) + 'px ' + FONT;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('⇕', sx + sw / 2, midY);
+  }
+
+  // log equation
+  eqBox(sy + boxH + gap, '로그식', [
+    { t: xStr, c: PAL.orange }, { t: ' = log', c: PAL.ink }, { t: aDisp, c: PAL.blue, sub: true }, { t: ' ' + nStr, c: PAL.emerald }
+  ], ok);
+
+  // condition checklist
+  let cy = sy + 2 * boxH + gap + (narrow ? 8 : 14);
+  const rows = [
+    { ok: v.a > 0, txt: '밑 a > 0   (' + (v.a > 0 ? 'a = ' + aStr : 'a = ' + aStr + '  ✕') + ')' },
+    { ok: Math.abs(v.a - 1) > 1e-9, txt: '밑 a ≠ 1   (' + (Math.abs(v.a - 1) > 1e-9 ? 'OK' : 'a = 1  ✕') + ')' },
+    { ok: isFinite(v.N) && v.N > 0, txt: '진수 N > 0   (' + (isFinite(v.N) ? 'N = ' + fmtNum(v.N) + (v.N > 0 ? '' : '  ✕') : '—') + ')' }
+  ];
+  if (narrow){
+    // compact single line of three chips
+    const cw = sw / 3;
+    rows.forEach((r, i) => {
+      const cx = sx + i * cw;
+      roundRect(cx + 2, cy, cw - 4, 24, 7);
+      ctx.fillStyle = r.ok ? '#ecfdf5' : '#fff7ed'; ctx.fill();
+      ctx.strokeStyle = r.ok ? 'rgba(5,150,105,.4)' : 'rgba(234,88,12,.45)'; ctx.lineWidth = 1.2; ctx.stroke();
+      canvasText((r.ok ? '✓ ' : '✕ ') + r.txt.replace(/\s*\(.*\)/, ''), cx + cw / 2, cy + 13, r.ok ? PAL.emerald : PAL.orange, 9.5, 'center', 800);
+    });
+    cy += 30;
+    if (cy + 34 < sy + sh){
+      drawBaseRuler(sx, cy, sw, 34, v.a, true);
+    }
+  } else {
+    rows.forEach((r, i) => {
+      const ry = cy + i * 26;
+      roundRect(sx, ry, sw, 22, 7);
+      ctx.fillStyle = r.ok ? '#ecfdf5' : '#fff7ed'; ctx.fill();
+      ctx.strokeStyle = r.ok ? 'rgba(5,150,105,.35)' : 'rgba(234,88,12,.45)'; ctx.lineWidth = 1.1; ctx.stroke();
+      canvasText((r.ok ? '✓' : '✕'), sx + 14, ry + 11, r.ok ? PAL.emerald : PAL.orange, 12, 'center', 900);
+      canvasText(r.txt, sx + 26, ry + 11, r.ok ? PAL.ink : PAL.orange, 11.5, 'left', 800);
+    });
+    cy += 3 * 26 + 8;
+    if (cy + 44 < sy + sh) drawBaseRuler(sx, cy, sw, Math.min(52, sy + sh - cy), v.a, false);
+  }
+}
+
+function drawBaseRuler(x, y, w, h, a, compact){
+  canvasText('밑 a 수직선', x, y + 9, PAL.blue, compact ? 9.5 : 12, 'left', 800);
+  const y0 = y + (compact ? 24 : 34);
+  const x0 = x + 10, x1 = x + w - 10;
+  const aMin = -1, aMax = 4;
+  const X = v => x0 + (clamp(v, aMin, aMax) - aMin) / (aMax - aMin) * (x1 - x0);
+  // allowed region (0, 4]
+  ctx.strokeStyle = PAL.emerald; ctx.lineWidth = 6; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(X(0), y0); ctx.lineTo(X(4), y0); ctx.stroke();
+  // forbidden region [-1, 0]
+  ctx.strokeStyle = PAL.orange; ctx.lineWidth = 6;
+  ctx.beginPath(); ctx.moveTo(X(-1), y0); ctx.lineTo(X(0), y0); ctx.stroke();
+  // hole at 1
+  ctx.beginPath(); ctx.arc(X(1), y0, 6, 0, 6.283); ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = PAL.orange; ctx.lineWidth = 2.4; ctx.stroke();
+  // ticks
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  [-1, 0, 1, 2, 3, 4].forEach(t => {
+    ctx.font = '700 ' + (compact ? 9 : 10.5) + 'px ' + FONT; ctx.fillStyle = PAL.dim;
+    ctx.fillText(minus(String(t)), X(t), y0 + 14);
+  });
+  ctx.font = '700 ' + (compact ? 8.5 : 10) + 'px ' + FONT; ctx.fillStyle = PAL.orange;
+  ctx.fillText('a ≤ 0 불가', X(-0.5), y0 - 13);
+  ctx.fillText('a = 1 불가', X(1), y0 - 13);
+  // marker
+  const okA = a > 0 && Math.abs(a - 1) > 1e-9;
+  ctx.beginPath(); ctx.arc(X(a), y0, 5, 0, 6.283); ctx.fillStyle = okA ? PAL.blue : PAL.orange; ctx.fill();
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+  ctx.font = '800 ' + (compact ? 9 : 11) + 'px ' + FONT; ctx.fillStyle = okA ? PAL.blue : PAL.orange;
+  ctx.fillText('a = ' + fmtNum(a), X(a), y0 - 26);
+  ctx.lineCap = 'butt';
+}
+
+/* ---------- mode 2 : properties & base change ---------- */
+function drawProp(){
+  drawBg();
+  const a = state.propA, x = state.x, y = state.y;
+  const cName = state.cName, cVal = C_MAP[cName];
+  const narrow = W < 640;
+  const step = curStep(), sp = stepProg();
+  const T = narrow ? 56 : 46, L = narrow ? 10 : 18;
+  const leftR = narrow ? W - 10 : Math.floor(W * 0.535);
+  const bx0 = L + (narrow ? 74 : 116), bx1 = leftR - (narrow ? 8 : 14);
+  const barMax = bx1 - bx0;
+  const lx = logAt(a, x), ly = logAt(a, y), lsum = logAt(a, x * y);
+  const unit = barMax / Math.max(logAt(a, 64), 0.0001);
+  const rowH = narrow ? 42 : Math.min(64, (H - T - 46) / 4);
+
+  const grow1 = step === 0 ? sp : 1;
+  const grow2 = step < 1 ? 0 : (step === 1 ? sp : 1);
+  const grow3 = step < 2 ? 0 : (step === 2 ? sp : 1);
+  const anc = subNum(String(a));
+
+  function drawRow(i, label, val, len, col, grow){
+    const yc = T + 14 + i * rowH + rowH / 2;
+    const bh = narrow ? 14 : 20;
+    // label
+    ctx.font = '800 ' + (narrow ? 10.5 : 13) + 'px ' + FONT; ctx.fillStyle = col;
+    ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    ctx.fillText(label, bx0 - 8, yc);
+    // track
+    roundRect(bx0, yc - bh / 2, barMax, bh, 6);
+    ctx.fillStyle = '#f1f5f9'; ctx.fill();
+    ctx.strokeStyle = 'rgba(15,23,42,.08)'; ctx.lineWidth = 1; ctx.stroke();
+    // bar
+    const wpx = Math.max(0, len * unit * grow);
+    if (wpx > 0.5){
+      roundRect(bx0, yc - bh / 2, Math.max(wpx, 3), bh, 6);
+      ctx.fillStyle = col; ctx.fill();
+    }
+    // value label
+    if (grow >= 0.999){
+      const txt = fmtNum(val);
+      const vx = bx0 + wpx + 8;
+      ctx.font = '800 ' + (narrow ? 10.5 : 13) + 'px ' + FONT;
+      if (vx + ctx.measureText(txt).width < bx1 + (narrow ? 8 : 40)){
+        ctx.textAlign = 'left'; ctx.fillStyle = PAL.ink; ctx.fillText(txt, vx, yc);
+      } else {
+        ctx.textAlign = 'right'; ctx.fillStyle = '#fff'; ctx.fillText(txt, bx0 + wpx - 8, yc);
+      }
+    }
+  }
+  drawRow(0, 'log' + anc + ' ' + fmtNum(x), lx, Math.max(lx, 0), PAL.blue, grow1);
+  drawRow(1, 'log' + anc + ' ' + fmtNum(y), ly, Math.max(ly, 0), PAL.violet, grow2);
+
+  // row 3 stacked
+  {
+    const i = 2;
+    const yc = T + 14 + i * rowH + rowH / 2;
+    const bh = narrow ? 14 : 20;
+    ctx.font = '800 ' + (narrow ? 10.5 : 13) + 'px ' + FONT; ctx.fillStyle = PAL.emerald;
+    ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    ctx.fillText('log' + anc + ' ' + fmtNum(x * y), bx0 - 8, yc);
+    roundRect(bx0, yc - bh / 2, barMax, bh, 6);
+    ctx.fillStyle = '#f1f5f9'; ctx.fill();
+    ctx.strokeStyle = 'rgba(15,23,42,.08)'; ctx.lineWidth = 1; ctx.stroke();
+    if (grow3 > 0){
+      const w1 = Math.max(lx, 0) * unit;
+      const w2 = Math.max(ly, 0) * unit * grow3;
+      if (w1 > 0.5){ roundRect(bx0, yc - bh / 2, w1 + 2, bh, 6); ctx.fillStyle = PAL.blue; ctx.fill(); }
+      if (w2 > 0.5){
+        roundRect(bx0 + w1, yc - bh / 2, Math.max(w2 - 2, 3), bh, 6);
+        ctx.fillStyle = PAL.violet; ctx.fill();
+        // connector label "+"
+        if (grow3 > 0.5){
+          ctx.font = '900 ' + (narrow ? 12 : 15) + 'px ' + FONT; ctx.fillStyle = '#fff';
+          ctx.textAlign = 'center'; ctx.fillText('+', bx0 + w1 + 7, yc + 1);
+        }
+      }
+      if (grow3 >= 0.999){
+        const tot = bx0 + w1 + w2;
+        const txt = fmtNum(lsum);
+        ctx.font = '800 ' + (narrow ? 10.5 : 13) + 'px ' + FONT;
+        if (tot + 8 + ctx.measureText(txt).width < bx1 + (narrow ? 8 : 40)){
+          ctx.textAlign = 'left'; ctx.fillStyle = PAL.emerald; ctx.fillText(txt, tot + 8, yc);
+        } else {
+          ctx.textAlign = 'right'; ctx.fillStyle = '#fff'; ctx.fillText(txt, tot - 8, yc);
+        }
+      }
+    }
+  }
+
+  // formula pill
+  const fy = T + 14 + 3 * rowH + (narrow ? 2 : 8);
+  if (step >= 2){
+    pill('log' + anc + ' ' + fmtNum(x) + ' + log' + anc + ' ' + fmtNum(y) + ' = log' + anc + '(' + fmtNum(x) + '×' + fmtNum(y) + ')  →  ' + fmtNum(lx) + ' + ' + fmtNum(ly) + ' = ' + fmtNum(lsum), bx0, fy + 10, { size: narrow ? 9.5 : 12.5, color: PAL.emerald, border:'rgba(5,150,105,.45)' });
+  } else {
+    pill(step === 0 ? '① log' + anc + ' ' + fmtNum(x) + ' 막대의 길이를 재어 보자' : '② log' + anc + ' ' + fmtNum(y) + ' 막대를 이어 붙이면?', bx0, fy + 10, { size: narrow ? 10 : 12.5, color: PAL.blue, border:'rgba(37,99,235,.4)' });
+  }
+
+  // right: base-change verification
+  const rhsx = narrow ? 10 : leftR + 12, rhsy = narrow ? fy + 28 : T, rhsw = narrow ? W - 20 : W - rhsx - 14, rhsh = narrow ? H - rhsy - 8 : H - T - 14;
+  drawChangeBox(cVal, cName, a, x * y, lsum, rhsx, rhsy, rhsw, rhsh, narrow, step);
+}
+
+function drawChangeBox(cVal, cName, a, b, lhs, x, y, w, h, narrow, step){
+  roundRect(x, y, w, h, 14);
+  ctx.fillStyle = step === 3 ? '#f5f3ff' : '#ffffff'; ctx.fill();
+  ctx.strokeStyle = step === 3 ? 'rgba(124,58,237,.5)' : 'rgba(15,23,42,.12)'; ctx.lineWidth = 1.5; ctx.stroke();
+  const pad = narrow ? 8 : 14;
+  const aStr = fmtNum(a), bStr = fmtNum(b);
+  const size1 = narrow ? 11.5 : Math.min(19, w / 24);
+  const size2 = narrow ? 10.5 : Math.min(16, w / 30);
+  let cy = y + pad + (narrow ? 8 : 14);
+  canvasText('밑변환 공식으로 검증', x + pad, cy, PAL.violet, narrow ? 10.5 : 13.5, 'left', 800);
+  canvasText('c = ' + cName, x + w - pad, cy, PAL.dim, narrow ? 10 : 12, 'right', 700);
+  cy += narrow ? 18 : 28;
+
+  const num = logAt(cVal, b), den = logAt(cVal, a), q = num / den;
+  // line 1 : log_a b = log_c b / log_c a (symbolic)
+  drawEq([
+    { t: 'log', c: PAL.ink }, { t: aStr, c: PAL.blue, sub: true }, { t: ' ' + bStr, c: PAL.emerald },
+    { t: ' = ', c: PAL.ink },
+    { t: 'log', c: PAL.ink }, { t: cName, c: PAL.violet, sub: true }, { t: ' ' + bStr, c: PAL.emerald },
+    { t: ' ÷ ', c: PAL.ink },
+    { t: 'log', c: PAL.ink }, { t: cName, c: PAL.violet, sub: true }, { t: ' ' + aStr, c: PAL.blue }
+  ], x + w / 2, cy + size1 * 0.7, size1);
+  cy += narrow ? 20 : 32;
+
+  // line 2 : numbers
+  const row2 = fmtNum(lhs) + ' = ' + fmtFix(num, 4) + ' ÷ ' + fmtFix(den, 4);
+  canvasText(row2, x + w / 2, cy, PAL.ink, size2, 'center', 800);
+  cy += narrow ? 17 : 28;
+
+  // line 3 : quotient + check
+  const row3 = '= ' + fmtFix(q, 4);
+  canvasText(row3, x + w / 2, cy, PAL.ink, size2, 'center', 800);
+  if (cy + (narrow ? 16 : 30) < y + h){
+    cy += narrow ? 18 : 30;
+    pill('✓  ' + fmtFix(lhs, 4) + ' = ' + fmtFix(q, 4) + '  참!', x + w / 2, cy, { anchor:'center', size: narrow ? 10 : 14, color: PAL.emerald, border:'rgba(5,150,105,.45)', bg:'#ecfdf5' });
+  }
+  if (!narrow && y + h - cy > 110){
+    // compare other bases c = 2, 3, e, 10
+    const cy2 = cy + 46;
+    canvasText('다른 밑 c로 바꾸어도 같은 값이 나올까?', x + pad, cy2, PAL.violet, 12.5, 'left', 800);
+    const bases = [['2', 2], ['3', 3], ['e', Math.E], ['10', 10]];
+    const chipW = (w - 2 * pad - 3 * 6) / 4;
+    bases.forEach((bc, i) => {
+      const cx = x + pad + i * (chipW + 6), cyy = cy2 + 12;
+      const qq = logAt(bc[1], b) / logAt(bc[1], a);
+      const cur = bc[0] === cName;
+      roundRect(cx, cyy, chipW, 38, 9);
+      ctx.fillStyle = cur ? '#ede9fe' : '#ffffff'; ctx.fill();
+      ctx.strokeStyle = cur ? 'rgba(124,58,237,.65)' : 'rgba(15,23,42,.12)'; ctx.lineWidth = cur ? 1.8 : 1; ctx.stroke();
+      canvasText('c = ' + bc[0], cx + chipW / 2, cyy + 12, cur ? PAL.violet : PAL.dim, 11, 'center', 800);
+      canvasText('= ' + fmtFix(qq, 4), cx + chipW / 2, cyy + 27, PAL.ink, 12, 'center', 900);
+    });
+    canvasText('c > 0, c ≠ 1 인 어떤 밑으로 바꾸어도 값은 항상 같다', x + w / 2, y + h - 16, PAL.dim, 11.5, 'center', 700);
+  } else if (!narrow && y + h - cy > 50){
+    canvasText('c > 0, c ≠ 1 인 어떤 밑으로 바꾸어도 값은 항상 같다', x + w / 2, y + h - 16, PAL.dim, 11.5, 'center', 700);
+  }
+}
+
+/* ===================== panel ===================== */
+function setText(el, val){ if (el.__v !== val){ el.__v = val; el.textContent = val; } }
+function setHTML(el, val){ if (el.__h !== val){ el.__h = val; el.innerHTML = val; } }
+function setRangePct(inp){
+  const min = +inp.min, max = +inp.max;
+  inp.style.setProperty('--pct', ((+inp.value - min) / (max - min) * 100).toFixed(1) + '%');
+}
+
+function tickLink(){
+  const v = linkValues();
+  const aStr = fmtNum(v.a);
+  const ancSub = subNum(aStr);
+  const ok = v.defined;
+
+  setHTML(c1Value, ok
+    ? '<span class="acc">' + aStr + '</span><sup class="or">' + fmtNum(v.x) + '</sup> = <span class="em">' + fmtNum(v.N) + '</span>'
+    : '<span style="color:var(--orange)">정의 안 됨</span>');
+  setText(c1Sub, ok ? '⇔  ' + fmtNum(v.x) + ' = log' + ancSub + ' ' + fmtNum(v.N) : '조건 위반');
+  if (!v.baseOk){
+    setHTML(c1Note, v.a <= 0
+      ? '<span class="warnT">밑 조건 위반!</span> a = ' + aStr + ' (a ≤ 0) → 지수 aˣ 자체가 정의되지 않아 로그를 만들 수 없다.'
+      : '<span class="warnT">밑 조건 위반!</span> a = 1 → 1ˣ = N이 항상 1ˣ = 1이 되어 x를 정할 수 없다. 밑은 a > 0, a ≠ 1!');
+  } else if (!v.nOk){
+    setHTML(c1Note, '<span class="warnT">진수 조건 위반!</span> N = ' + fmtNum(v.N) + ' (N ≤ 0) → aˣ > 0 이므로 N이 0 이하가 되는 지수 x는 존재하지 않는다.');
+  } else {
+    setHTML(c1Note, '밑 a는 그대로, <b>지수 x</b>와 <b>진수 N</b>의 자리가 바뀐다. ' + aStr + 'ˣ = ' + fmtNum(v.N) + ' ⇔ x = log' + ancSub + ' ' + fmtNum(v.N) + '.');
+  }
+
+  // base card
+  if (+rBase.value !== v.a) rBase.value = v.a;
+  setRangePct(rBase);
+  setText(vBase, 'a = ' + aStr);
+  setText(baseStat, v.baseOk ? 'a > 0, a ≠ 1  ✓' : '조건 위반  ✕');
+  baseStat.style.color = v.baseOk ? 'var(--emerald)' : 'var(--orange)';
+  if (!v.baseOk){
+    setHTML(baseNote, (v.a <= 0 ? 'a ≤ 0' : 'a = 1') + ' — <span class="warnT">밑은 0보다 크고 1이 아니어야 로그가 정의된다.</span>');
+  } else {
+    setHTML(baseNote, 'a > 0, a ≠ 1 이므로 지수함수 aˣ와 로그 log' + ancSub + ' N 이 모두 정의된다.');
+  }
+
+  // value card
+  const isX = state.adj === 'x';
+  valTitle.textContent = isX ? '지수 x 조절' : '진수 N 조절';
+  setText(valLabel, isX ? '지수 x' : '진수 N');
+  valLabel.innerHTML = isX ? '지수 <b>x</b>' : '진수 <b>N</b>';
+  if (isX){ if (rVal.min !== '-2' || rVal.max !== '2'){ rVal.min = '-2'; rVal.max = '2'; } if (+rVal.value !== Math.round(v.x*100)/100) rVal.value = v.x; setRangePct(rVal); setText(vVal, 'x = ' + fmtNum(v.x)); }
+  else { if (rVal.min !== '-2' || rVal.max !== '8'){ rVal.min = '-2'; rVal.max = '8'; } if (+rVal.value !== Math.round(v.N*100)/100) rVal.value = v.N; setRangePct(rVal); setText(vVal, 'N = ' + fmtNum(v.N)); }
+  if (isX){
+    if (v.baseOk) setHTML(valNote, '진수 N = aˣ = ' + fmtNum(v.N) + ' → <span class="okT">N > 0 항상 성립 ✓</span>');
+    else setHTML(valNote, '<span class="warnT">밑이 조건을 벗어나 지수 aˣ를 계산할 수 없다.</span>');
+  } else {
+    if (!v.baseOk) setHTML(valNote, '<span class="warnT">밑이 조건을 벗어나 로그를 계산할 수 없다.</span>');
+    else if (v.N <= 0) setHTML(valNote, '<span class="warnT">N ≤ 0 → 진수 조건 위반! 해 x가 없다.</span>');
+    else setHTML(valNote, '지수 x = log' + ancSub + ' ' + fmtNum(v.N) + ' = ' + fmtNum(v.x));
+  }
+
+  // badges
+  setText(condBadge, '① 지수와 로그 · a = ' + aStr);
+  if (!v.baseOk){
+    setText(stageBadge, '밑 조건 위반 (a > 0, a ≠ 1)');
+    if (stageBadge.className !== 'stage-badge off') stageBadge.className = 'stage-badge off';
+  } else if (!v.nOk){
+    setText(stageBadge, '진수 조건 위반 (N > 0)');
+    if (stageBadge.className !== 'stage-badge off') stageBadge.className = 'stage-badge off';
+  } else {
+    setText(stageBadge, aStr + supNum(fmtNum(v.x)) + ' = ' + fmtNum(v.N) + ' ⇔ ' + fmtNum(v.x) + ' = log' + ancSub + ' ' + fmtNum(v.N));
+    if (stageBadge.className !== 'stage-badge ok') stageBadge.className = 'stage-badge ok';
+  }
+  setText(stageInfo, 'a = ' + aStr + ' · x = ' + (ok ? fmtNum(v.x) : '—') + ' · N = ' + (isFinite(v.N) ? fmtNum(v.N) : '—'));
+  setText(sliderLabel, isX ? '지수 x 조절 (−2 ~ 2)' : '진수 N 조절 (−2 ~ 8)');
+
+  // ticks active
+  stageTicks.querySelectorAll('.tick').forEach(b => {
+    const tv = +b.dataset.val;
+    const cur = isX ? v.x : v.N;
+    b.classList.toggle('active', Math.abs(cur - tv) < (isX ? 0.06 : 0.15));
+  });
+}
+
+function tickProp(){
+  const a = state.propA, x = state.x, y = state.y;
+  const cName = state.cName, cVal = C_MAP[cName];
+  const anc = subNum(String(a));
+  const lx = logAt(a, x), ly = logAt(a, y), lsum = logAt(a, x * y);
+  const num = logAt(cVal, x * y), den = logAt(cVal, a), q = num / den;
+
+  setHTML(c1Value, '<span class="acc">' + fmtNum(lx) + '</span> + <span class="vi">' + fmtNum(ly) + '</span> = <span class="em">' + fmtNum(lsum) + '</span>');
+  setText(c1Sub, 'log' + anc + fmtNum(x) + ' + log' + anc + fmtNum(y) + ' = log' + anc + fmtNum(x * y));
+  const st = curStep();
+  const notes = [
+    '진수 ' + fmtNum(x) + '의 로그 log' + anc + ' ' + fmtNum(x) + ' = ' + fmtNum(lx) + ' → 이 길이만큼 막대를 그린다.',
+    '진수 ' + fmtNum(y) + '의 로그 log' + anc + ' ' + fmtNum(y) + ' = ' + fmtNum(ly) + ' → 두 번째 막대를 그린다.',
+    '두 막대를 이어 붙이면 길이는 ' + fmtNum(lx) + ' + ' + fmtNum(ly) + ' = ' + fmtNum(lsum) + ' = log' + anc + ' ' + fmtNum(x * y) + '. 진수의 곱!',
+    '밑변환: log' + anc + ' ' + fmtNum(x * y) + ' = log' + (cName === 'e' ? 'e' : cName) + ' ' + fmtNum(x * y) + ' ÷ log' + (cName === 'e' ? 'e' : cName) + ' ' + anc + ' = ' + fmtFix(num, 4) + ' ÷ ' + fmtFix(den, 4) + ' = ' + fmtFix(q, 4) + ' ✓'
+  ];
+  setText(c1Note, notes[st]);
+
+  // sliders
+  if (+rX.value !== x) rX.value = x;
+  if (+rY.value !== y) rY.value = y;
+  setRangePct(rX); setRangePct(rY);
+  setText(vX, 'x = ' + fmtNum(x)); setText(vY, 'y = ' + fmtNum(y));
+
+  // base-change body
+  const cLab = cName === 'e' ? 'e' : cName;
+  changeLegend.textContent = 'c = ' + cName;
+  setHTML(changeBody,
+    '<div class="kv"><span>log' + anc + ' ' + fmtNum(x * y) + '</span><b class="acc num">' + fmtFix(lsum, 4) + '</b></div>' +
+    '<div class="kv"><span>log' + cLab + ' ' + fmtNum(x * y) + '</span><b class="num">' + fmtFix(num, 4) + '</b></div>' +
+    '<div class="kv"><span>log' + cLab + ' ' + anc + '</span><b class="num">' + fmtFix(den, 4) + '</b></div>' +
+    '<div class="kv"><span>분자 ÷ 분모</span><b class="num">' + fmtFix(num, 4) + ' ÷ ' + fmtFix(den, 4) + ' = ' + fmtFix(q, 4) + '</b></div>' +
+    '<div class="note" style="margin-top:2px"><span class="okT">✓ 같은 값!</span> log' + anc + ' b = log' + cLab + ' b ÷ log' + cLab + anc + ' (c &gt; 0, c ≠ 1)</div>');
+
+  // badges
+  setText(condBadge, '② 로그의 성질 · a = ' + a + ', x = ' + fmtNum(x) + ', y = ' + fmtNum(y));
+  setText(stageBadge, ['① log' + anc + fmtNum(x) + ' 막대', '② log' + anc + fmtNum(y) + ' 막대', '③ 합 = log' + anc + fmtNum(x * y), '④ 밑변환 검증 ✓'][st]);
+  if (stageBadge.className !== 'stage-badge ok') stageBadge.className = 'stage-badge ok';
+  setText(stageInfo, 'log' + anc + fmtNum(x) + ' + log' + anc + fmtNum(y) + ' = ' + fmtNum(lsum) + ' · log' + anc + fmtNum(x * y) + ' = ' + fmtNum(lsum));
+  setText(sliderLabel, '성질 확인 단계 (①→④)');
+  stageTicks.querySelectorAll('.tick').forEach(b => b.classList.toggle('active', +b.dataset.stage === st));
+}
+
+/* ===================== board ===================== */
+function getBoard(){
+  if (state.mode === 'link'){
+    const aStr = fmtNum(state.a);
+    return {
+      tag: '① 지수와 로그의 연결 · a = ' + aStr,
+      concept: [
+        'a > 0, a ≠ 1이고 N > 0일 때, aˣ = N을 만족하는 실수 x는 오직 하나 존재하며 이를 x = log_a N으로 나타낸다.',
+        '지수식 aˣ = N에서 밑 a는 그대로이고, 지수 x와 진수 N의 자리가 바뀌면 로그식 x = log_a N이 된다. (a를 밑으로, N을 진수로)',
+        '밑은 a > 0, a ≠ 1이어야 하고 진수는 N > 0이어야 로그가 정의된다. 이 조건을 벗어나면 로그의 값이 존재하지 않는다.'
+      ],
+      mis: { ox:false, text:'"밑 a가 1이어도 log₁ N은 계산할 수 있다"', explain:'a = 1이면 1ˣ = N이 N = 1일 때는 모든 x, N ≠ 1일 때는 성립하는 x가 없다. 그래서 밑은 a > 0, a ≠ 1이어야 한다.' }
+    };
+  }
+  return {
+    tag: '② 로그의 성질과 밑변환 · a = ' + state.propA + ', x = ' + fmtNum(state.x) + ', y = ' + fmtNum(state.y),
+    concept: [
+      'log_a x + log_a y = log_a(xy) (x > 0, y > 0): 같은 밑의 로그의 합은 진수의 곱의 로그와 같다. (막대 길이의 합으로 확인)',
+      'log_a x − log_a y = log_a(x/y), k log_a x = log_a xᵏ, log_a 1 = 0, log_a a = 1 — 로그의 기본 성질도 거듭제곱의 성질에서 나온다.',
+      '밑변환 공식: log_a b = log_c b ÷ log_c a (c > 0, c ≠ 1). 밑 c를 2, 3, e, 10 등 어떤 값으로 바꾸어도 그 값은 항상 같다.'
+    ],
+    mis: { ox:false, text:'"log_a x + log_a y = log_a(x + y)로 계산한다"', explain:'로그의 합은 진수의 곱의 로그이다. 예: log₂4 + log₂8 = 2 + 3 = 5 = log₂(4×8) = log₂32 ≠ log₂12.' }
+  };
+}
+function renderBoard(){
+  const b = getBoard();
+  summaryTag.textContent = b.tag;
+  conceptList.innerHTML = b.concept.map(c => '<li>' + c + '</li>').join('');
+  const m = b.mis;
+  misconception.innerHTML = '<span class="ox ' + (m.ox ? 'o' : 'x') + '">' + (m.ox ? 'O' : 'X') + '</span>' +
+    '<span class="mis-q">' + m.text + '</span><span class="mis-ex">— ' + m.explain + '</span>';
+}
+
+/* ===================== UI sync ===================== */
+let lastKey = '';
+function buildTicks(){
+  if (state.mode === 'link'){
+    if (state.adj === 'x'){
+      stageTicks.innerHTML = [-2, -1, 0, 1, 2].map(t => '<button class="tick" type="button" data-val="' + t + '" data-t="' + ((t + 2) / 4 * 1000) + '" style="flex:1 1 0">x = ' + minus(String(t)) + '</button>').join('');
+    } else {
+      stageTicks.innerHTML = [-2, 0, 2, 4, 6, 8].map(t => '<button class="tick" type="button" data-val="' + t + '" data-t="' + ((t + 2) / 10 * 1000) + '" style="flex:1 1 0">N = ' + minus(String(t)) + '</button>').join('');
+    }
+  } else {
+    const names = ['① log_a x', '② log_a y', '③ 합 = log_a(xy)', '④ 밑변환'];
+    stageTicks.innerHTML = names.map((nm, i) => '<button class="tick" type="button" data-stage="' + i + '" data-t="' + ((i + 1) * 250) + '" style="flex:1 1 0">' + nm + '</button>').join('');
+  }
+}
+function updateStatic(){
+  const isLink = state.mode === 'link';
+  adjOpts.hidden = !isLink;
+  baseOpts.hidden = isLink;
+  cOpts.hidden = isLink;
+  baseCard.hidden = !isLink;
+  valCard.hidden = !isLink;
+  xyCard.hidden = isLink;
+  changeCard.hidden = isLink;
+  c1Title.textContent = isLink ? '지수식 ⇔ 로그식' : '로그의 성질';
+  modeBtns.forEach(b => { const on = b.dataset.mode === state.mode; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+  adjBtns.forEach(b => { const on = b.dataset.adj === state.adj; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+  baseBtns.forEach(b => { const on = +b.dataset.a === state.propA; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+  cBtns.forEach(b => { const on = b.dataset.c === state.cName; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+  buildTicks();
+  renderBoard();
+}
+function tickUI(force){
+  const key = state.mode + '|' + state.adj + '|' + state.propA + '|' + state.cName + '|' + state.x + '|' + state.y;
+  if (force || key !== lastKey){ lastKey = key; updateStatic(); }
+  playBtn.textContent = state.playing ? '⏸ 멈춤' : '▶ 재생';
+  playBtn.classList.toggle('playing', state.playing);
+  speedBtns.forEach(b => {
+    const on = +b.dataset.speed === state.speed;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+  timeSlider.style.setProperty('--pct', (state.t / 10).toFixed(1) + '%');
+  if (+timeSlider.value !== Math.round(state.t)) timeSlider.value = Math.round(state.t);
+  if (state.mode === 'link') tickLink(); else tickProp();
+  renderScene();
+}
+
+/* ===================== animation ===================== */
+let lastNow = 0;
+function frame(now){
+  if (!lastNow) lastNow = now;
+  let dt = (now - lastNow) / 1000; lastNow = now;
+  dt = Math.min(dt, 0.05);
+  if (state.playing){
+    const rate = state.mode === 'link' ? 200 : 250;
+    if (state.t < 1000){
+      state.t = Math.min(1000, state.t + dt * rate * state.speed);
+      if (state.t >= 1000){ state.t = 1000; state.playing = false; }
+      tickUI(false);
+    } else { state.playing = false; tickUI(false); }
+  }
+  requestAnimationFrame(frame);
+}
+
+/* ===================== events ===================== */
+function storeT(){
+  if (state.mode === 'link'){ if (state.adj === 'x') state.tLinkX = state.t; else state.tLinkN = state.t; }
+  else state.tProp = state.t;
+}
+function setMode(mode){
+  if (state.mode === mode) return;
+  storeT();
+  state.mode = mode;
+  state.t = mode === 'link' ? (state.adj === 'x' ? state.tLinkX : state.tLinkN) : state.tProp;
+  state.playing = false;
+  lastKey = '';
+  tickUI(true);
+}
+function setAdj(adj){
+  if (state.adj === adj) return;
+  if (state.adj === 'x') state.tLinkX = state.t; else state.tLinkN = state.t;
+  state.adj = adj;
+  state.t = adj === 'x' ? state.tLinkX : state.tLinkN;
+  state.playing = false;
+  lastKey = '';
+  tickUI(true);
+}
+function setLinkA(a){
+  state.a = a; state.playing = false; lastKey = ''; tickUI(true);
+}
+function setPropA(a){
+  state.propA = a; state.playing = false; lastKey = ''; tickUI(true);
+}
+function setC(name){
+  state.cName = name; lastKey = ''; tickUI(true);
+}
+function togglePlay(){
+  if (state.t >= 999.5) state.t = 0;
+  state.playing = !state.playing;
+  tickUI(false);
+}
+function seek(t){
+  state.t = clamp(t, 0, 1000);
+  tickUI(true);
+}
+playBtn.addEventListener('click', togglePlay);
+speedBtns.forEach(b => b.addEventListener('click', () => { state.speed = +b.dataset.speed; tickUI(false); }));
+timeSlider.addEventListener('input', () => { state.playing = false; seek(+timeSlider.value); });
+resetBtn.addEventListener('click', () => { state.t = 0; state.playing = true; tickUI(true); });
+modeBtns.forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+adjBtns.forEach(b => b.addEventListener('click', () => setAdj(b.dataset.adj)));
+baseBtns.forEach(b => b.addEventListener('click', () => setPropA(+b.dataset.a)));
+cBtns.forEach(b => b.addEventListener('click', () => setC(b.dataset.c)));
+rBase.addEventListener('input', () => { setLinkA(+rBase.value); });
+rVal.addEventListener('input', () => {
+  state.playing = false;
+  const val = +rVal.value;
+  if (state.adj === 'x') state.t = (val + 2) / 4 * 1000;
+  else state.t = (val + 2) / 10 * 1000;
+  tickUI(true);
+});
+rX.addEventListener('input', () => { state.x = +rX.value; lastKey = ''; tickUI(true); });
+rY.addEventListener('input', () => { state.y = +rY.value; lastKey = ''; tickUI(true); });
+stageTicks.addEventListener('click', e => {
+  const b = e.target.closest('.tick');
+  if (!b) return;
+  state.playing = false;
+  seek(+b.dataset.t);
+});
+window.addEventListener('keydown', e => {
+  const tag = (e.target && e.target.tagName) || '';
+  if (tag === 'INPUT' || tag === 'BUTTON' || tag === 'TEXTAREA') return;
+  if (e.code === 'Space'){ e.preventDefault(); togglePlay(); }
+  else if (e.code === 'ArrowRight'){ e.preventDefault(); state.playing = false; seek(state.t + 20); }
+  else if (e.code === 'ArrowLeft'){ e.preventDefault(); state.playing = false; seek(state.t - 20); }
+});
+window.addEventListener('resize', resize);
+if (window.ResizeObserver){
+  try { new ResizeObserver(() => resize()).observe(stageWrap); } catch (err) {}
+}
+
+/* ===================== init ===================== */
+resize();
+tickUI(true);
+requestAnimationFrame(frame);
+
+window.__algSim = { state, setMode, setAdj, setLinkA, setPropA, setC, seek, tickUI, linkValues, curStep, stepProg, logAt };
+})();
+</script>
+</body>
+</html>

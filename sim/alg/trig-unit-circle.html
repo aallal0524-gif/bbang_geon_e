@@ -1,0 +1,1123 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#f8fafc">
+<title>삼각함수의 뜻과 그래프 — 단위원·sin·cos·tan</title>
+<style>
+:root{
+  --paper:#f8fafc; --card:#ffffff; --ink:#0f172a; --ink-dim:#475569; --muted:#64748b;
+  --line:#e2e8f0; --line2:#cbd5e1; --blue:#2563eb; --blue-d:#1d4ed8; --blue-s:#eff6ff;
+  --emerald:#059669; --em-s:#ecfdf5; --amber:#b45309; --am-s:#fffbeb;
+  --orange:#ea580c; --or-s:#fff7ed; --violet:#7c3aed; --vi-s:#f5f3ff; --pink:#db2777; --sky:#0284c7; --red:#dc2626;
+  --grid:rgba(15,23,42,.05);
+  --font:"Jua","Pretendard","Noto Sans CJK KR","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+}
+*{box-sizing:border-box;}
+[hidden]{display:none !important;}
+html,body{margin:0;padding:0;}
+html{-webkit-text-size-adjust:100%;}
+body{
+  min-height:100vh; min-height:100dvh;
+  color:var(--ink); font-family:var(--font);
+  -webkit-font-smoothing:antialiased; overflow-x:hidden;
+  background-color:var(--paper);
+  background-image:
+    radial-gradient(1100px 520px at 8% -12%, rgba(219,234,254,.85) 0%, rgba(219,234,254,0) 62%),
+    radial-gradient(900px 520px at 102% 108%, rgba(209,250,229,.55) 0%, rgba(209,250,229,0) 60%),
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size:auto, auto, 24px 24px, 24px 24px;
+}
+#app{
+  position:relative; z-index:1; max-width:1680px; margin:0 auto;
+  padding:10px 16px calc(12px + env(safe-area-inset-bottom));
+  display:flex; flex-direction:column; gap:8px;
+}
+@media (min-width:1024px) and (min-height:600px){ #app{height:100vh; height:100dvh;} }
+
+/* ---------- top bar ---------- */
+.topbar{display:flex; flex-direction:column; gap:7px; flex:0 0 auto;}
+.title-row{display:flex; flex-direction:column; gap:1px; position:relative;}
+.crumb-row{display:flex; align-items:center; gap:7px; flex-wrap:wrap; min-width:0;}
+.back-link{
+  display:inline-flex; align-items:center; gap:3px; width:max-content;
+  font-size:11px; font-weight:700; color:var(--ink-dim); text-decoration:none;
+  padding:1px 8px 1px 6px; border-radius:99px; border:1px solid var(--line);
+  background:#fff; line-height:1.3; box-shadow:0 1px 2px rgba(15,23,42,.05);
+  -webkit-tap-highlight-color:transparent; transition:color .15s, border-color .15s, background .15s;
+}
+.back-link:hover{color:var(--blue); border-color:rgba(37,99,235,.45); background:var(--blue-s);}
+.back-link:focus-visible{outline:2px solid var(--blue); outline-offset:2px;}
+.kicker{font-size:12px; color:var(--blue); font-weight:700; letter-spacing:.02em;}
+h1{margin:0; font-size:clamp(19px,2vw,26px); line-height:1.15; font-weight:800; letter-spacing:-.01em; color:var(--ink);}
+.controls{display:flex; flex-wrap:wrap; align-items:center; gap:8px;}
+.btn,.speed,.mode-btn,.opt-btn,.tick{
+  font-family:inherit; color:var(--ink); cursor:pointer; -webkit-tap-highlight-color:transparent;
+  background:#fff; border:1.5px solid var(--line2);
+  border-radius:11px; font-weight:800;
+  transition:background .15s, transform .05s, border-color .15s, color .15s, box-shadow .15s;
+}
+.btn:active,.speed:active,.mode-btn:active,.opt-btn:active,.tick:active{transform:translateY(1px) scale(.985);}
+.btn:focus-visible,.speed:focus-visible,.mode-btn:focus-visible,.opt-btn:focus-visible,.tick:focus-visible,#timeSlider:focus-visible{outline:2px solid var(--blue); outline-offset:2px;}
+.btn{min-height:40px; padding:0 14px; font-size:14.5px; white-space:nowrap; box-shadow:0 1px 2px rgba(15,23,42,.05);}
+.btn:hover{border-color:#94a3b8;}
+#playBtn{min-width:98px; background:var(--blue); border-color:var(--blue); color:#fff; font-size:15px;}
+#playBtn:hover{background:var(--blue-d); border-color:var(--blue-d);}
+#playBtn.playing{background:var(--blue-d); border-color:var(--blue-d);}
+.speed-group{display:inline-flex; gap:4px;}
+.speed{min-height:40px; min-width:46px; padding:0 8px; font-size:13.5px; color:var(--ink-dim);}
+.speed.active{background:var(--blue); color:#fff; border-color:var(--blue); box-shadow:0 0 0 3px rgba(37,99,235,.15);}
+.time-box{
+  flex:1 1 320px; min-width:0; display:flex; flex-direction:column; gap:1px;
+  padding:4px 12px 4px; border-radius:13px; background:#fff; border:1.5px solid var(--line);
+  box-shadow:0 1px 2px rgba(15,23,42,.05);
+}
+.time-head{display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:0 10px; min-width:0;}
+.time-head label{font-size:11.5px; color:var(--ink-dim); white-space:nowrap; font-weight:700;}
+#stageInfo{font-size:13px; font-weight:800; color:var(--blue); min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1 1 auto; text-align:right;}
+input[type=range]#timeSlider{-webkit-appearance:none; appearance:none; width:100%; height:24px; background:transparent; margin:0; cursor:pointer; --pct:0%;}
+#timeSlider::-webkit-slider-runnable-track{height:6px; border-radius:99px; background:linear-gradient(90deg, var(--blue) 0 var(--pct), #e2e8f0 var(--pct) 100%);}
+#timeSlider::-webkit-slider-thumb{-webkit-appearance:none; width:20px; height:20px; margin-top:-7px; border-radius:50%; background:var(--blue); border:3px solid #fff; box-shadow:0 0 0 1.5px var(--blue), 0 2px 5px rgba(15,23,42,.28);}
+#timeSlider::-moz-range-track{height:6px; border-radius:99px; background:#e2e8f0;}
+#timeSlider::-moz-range-progress{height:6px; border-radius:99px; background:var(--blue);}
+#timeSlider::-moz-range-thumb{width:16px; height:16px; border-radius:50%; background:var(--blue); border:3px solid #fff;}
+.stage-ticks{display:flex; gap:3px; width:100%;}
+.tick{flex:1 1 0; min-width:0; height:22px; padding:0 3px; border-radius:7px; border:1px solid transparent; background:transparent; font-size:11px; font-weight:700; color:var(--ink-dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; box-shadow:none;}
+.tick:hover{background:#f1f5f9;}
+.tick.active{background:var(--blue-s); color:var(--blue); border-color:rgba(37,99,235,.4);}
+.filter-row{display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px;}
+.seg{display:flex; gap:4px; padding:3px; border-radius:13px; background:#f1f5f9; border:1.5px solid var(--line); min-width:0;}
+.mode-btn{min-height:36px; padding:0 14px; font-size:13.5px; border-radius:9px; border:1.5px solid transparent; background:transparent; white-space:nowrap; color:var(--ink-dim);}
+.mode-btn.active{background:var(--blue); color:#fff; border-color:var(--blue); box-shadow:0 2px 4px rgba(37,99,235,.25);}
+.opt-btn{min-height:34px; padding:0 11px; font-size:12.5px; border-radius:9px; border:1.5px solid transparent; background:transparent; color:var(--ink-dim); white-space:nowrap; display:inline-flex; align-items:center; gap:4px; justify-content:center;}
+.opt-btn .sub{font-size:.84em; font-weight:700; opacity:.82;}
+.opt-btn.active{background:var(--blue-s); border-color:rgba(37,99,235,.55); color:var(--blue);}
+.opt-btn.active .sub{opacity:.95;}
+
+/* ---------- main ---------- */
+.main{flex:1 1 auto; min-height:300px; display:grid; grid-template-columns:minmax(0,1fr) 310px; gap:10px; align-items:stretch;}
+.stage-wrap{
+  position:relative; min-width:0; border-radius:18px; overflow:hidden;
+  border:1.5px solid var(--line); background:#ffffff;
+  box-shadow:0 2px 8px rgba(15,23,42,.06);
+}
+.stage-wrap canvas{position:absolute; inset:0; width:100%; height:100%; display:block;}
+.stage-overlay{position:absolute; top:9px; left:9px; display:flex; flex-wrap:wrap; gap:5px; pointer-events:none; max-width:calc(100% - 18px); z-index:2;}
+.cond-badge,.stage-badge{padding:4px 10px; border-radius:99px; font-size:12.5px; font-weight:800; white-space:nowrap; border:1px solid; backdrop-filter:blur(2px);}
+.cond-badge{background:rgba(255,255,255,.92); color:var(--ink); border-color:var(--line2);}
+.stage-badge{background:var(--blue-s); color:var(--blue); border-color:rgba(37,99,235,.4);}
+.stage-badge.off{background:var(--or-s); color:var(--orange); border-color:rgba(234,88,12,.45);}
+.stage-badge.warn{background:var(--am-s); color:var(--amber); border-color:rgba(217,119,6,.45);}
+.stage-badge.ok{background:var(--em-s); color:var(--emerald); border-color:rgba(5,150,105,.4);}
+
+.panel{display:flex; flex-direction:column; gap:3px; min-width:0; overflow-y:auto; padding-right:2px; scrollbar-width:thin; scrollbar-color:rgba(37,99,235,.4) transparent;}
+.panel::-webkit-scrollbar{width:5px;}
+.panel::-webkit-scrollbar-thumb{background:rgba(37,99,235,.35); border-radius:99px;}
+.panel::-webkit-scrollbar-track{background:transparent;}
+.card{background:var(--card); border:1.5px solid var(--line); border-radius:14px; padding:5px 10px; flex:0 0 auto; min-width:0; box-shadow:0 1px 2px rgba(15,23,42,.04);}
+.card-title{font-size:12px; font-weight:800; color:var(--blue); letter-spacing:.02em; margin-bottom:4px; display:flex; align-items:center; gap:6px;}
+.card-title .legend-inline{margin-left:auto; font-size:10.5px; font-weight:700; color:var(--ink-dim); letter-spacing:0; white-space:nowrap;}
+.card-title::before{content:""; width:7px; height:7px; border-radius:50%; background:var(--blue); flex:0 0 auto;}
+.big-row{display:flex; align-items:baseline; justify-content:space-between; gap:8px;}
+.big-value{font-size:22px; font-weight:800; color:var(--ink); letter-spacing:-.01em; line-height:1.12;}
+.big-value .acc{color:var(--blue);}
+.big-value.formula{font-size:19px; white-space:nowrap; letter-spacing:-.02em;}
+.big-sub{font-size:11px; color:var(--ink-dim); font-weight:700; white-space:nowrap; text-align:right;}
+.gauge{position:relative; height:11px; border-radius:99px; background:#e2e8f0; margin:6px 0 2px;}
+.gauge-fill{height:100%; border-radius:99px; background:linear-gradient(90deg,#60a5fa,#2563eb 60%,#059669); width:0%; transition:width .12s linear;}
+.gauge-marker{position:absolute; top:50%; left:0%; width:16px; height:16px; margin:-8px 0 0 -8px; border-radius:50%; background:#fff; border:3px solid var(--blue); box-shadow:0 2px 5px rgba(15,23,42,.25); transition:left .12s linear;}
+.scale-row{display:flex; justify-content:space-between; align-items:baseline; font-size:10.5px; color:var(--ink-dim); font-weight:700;}
+.scale-row .mid{color:var(--blue); font-size:11.5px;}
+.note{font-size:11.5px; color:var(--ink-dim); margin-top:4px; line-height:1.32; min-height:1.32em; word-break:keep-all;}
+.note b{color:var(--ink);}
+
+.kv{display:flex; align-items:baseline; justify-content:space-between; gap:8px; font-size:12px; padding:1.5px 0; border-bottom:1px dashed rgba(15,23,42,.1);}
+.kv:last-of-type{border-bottom:0;}
+.kv span{color:var(--ink-dim); font-weight:700; white-space:nowrap;}
+.kv b{color:var(--ink); font-weight:800; text-align:right; word-break:keep-all;}
+.kv b.acc{color:var(--blue);}
+.kv b.num{font-variant-numeric:tabular-nums;}
+
+/* ---------- board ---------- */
+.board{flex:0 0 auto; background:#fff; border:1.5px solid var(--line); border-radius:16px; padding:6px 12px 7px; word-break:keep-all; box-shadow:0 1px 2px rgba(15,23,42,.04);}
+.board-head{display:flex; flex-wrap:wrap; align-items:center; gap:5px 10px; margin-bottom:4px;}
+.board-label{font-size:12px; font-weight:800; color:var(--blue); letter-spacing:.02em;}
+.board-tag{font-size:12px; font-weight:800; color:#fff; background:var(--blue); padding:2px 10px; border-radius:99px;}
+#conceptList{margin:0; padding-left:20px; display:flex; flex-direction:column; gap:2px;}
+#conceptList li{font-size:clamp(12px,1.02vw,14.2px); line-height:1.36; color:var(--ink);}
+#conceptList li::marker{color:var(--blue); font-weight:800;}
+.mis-row{display:flex; flex-wrap:wrap; align-items:center; gap:3px 8px; margin-top:4px; padding-top:4px; border-top:1px dashed var(--line2); font-size:clamp(11.5px,0.94vw,13.2px); line-height:1.36;}
+.ox{flex:0 0 auto; width:24px; height:24px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-weight:900; font-size:15px; border:2px solid; color:#fff;}
+.ox.o{background:var(--emerald); border-color:var(--emerald);}
+.ox.x{background:var(--orange); border-color:var(--orange);}
+.mis-q{font-weight:800; color:var(--ink);}
+.mis-ex{color:var(--ink-dim);}
+
+/* ---------- responsive ---------- */
+@media (max-width:980px){
+  .main{grid-template-columns:minmax(0,1fr); min-height:0;}
+  .stage-wrap{height:clamp(300px,46vh,420px);}
+  .panel{overflow:visible; display:grid; grid-template-columns:minmax(0,1fr); gap:8px;}
+}
+@media (max-width:980px) and (min-width:640px){
+  .panel{grid-template-columns:minmax(0,1fr) minmax(0,1fr);}
+}
+@media (pointer:coarse){
+  .btn{min-height:44px;} .speed{min-height:44px; min-width:50px;}
+  .mode-btn{min-height:44px;} .opt-btn{min-height:44px;}
+  .tick{height:44px; font-size:11.5px;}
+  input[type=range]#timeSlider{height:44px;}
+  #timeSlider::-webkit-slider-thumb{width:26px; height:26px; margin-top:-10px;}
+  .rng{height:44px;} .rng::-webkit-slider-thumb{width:24px; height:24px; margin-top:-9px;}
+  .back-link{min-height:44px; padding:0 12px; font-size:12px;}
+}
+@media (max-width:600px){
+  #app{padding:8px 10px calc(14px + env(safe-area-inset-bottom)); gap:7px;}
+  .controls{gap:6px;}
+  .time-box{flex-basis:100%; order:5; padding:4px 10px 5px;}
+  #playBtn{flex:1 1 auto; min-width:88px; padding:0 8px; font-size:14px;}
+  .speed{min-width:44px; padding:0 4px; font-size:13px;}
+  #resetBtn{padding:0 10px; font-size:13.5px;}
+  #stageInfo{flex:1 1 auto; text-align:right; white-space:normal; font-size:12.5px;}
+  .filter-row{gap:6px;}
+  .seg{width:100%;}
+  .mode-seg .mode-btn{flex:1 1 0; padding:0 6px; font-size:12px; white-space:normal; line-height:1.15;}
+  .cond-badge,.stage-badge{font-size:11px; padding:3px 8px;}
+  .tick{font-size:10px; padding:0 1px;}
+  .card{padding:9px 10px;}
+  .board{padding:9px 11px 10px;}
+  .big-value{font-size:21px;}
+  .big-value.formula{font-size:17px;}
+}
+
+/* ---------- math additions ---------- */
+.rng-row{display:flex; align-items:center; gap:7px; min-width:0; padding:1.5px 0;}
+.rng-row label{font-size:11px; color:var(--ink-dim); font-weight:700; white-space:nowrap; min-width:42px;}
+.rng-row label b{color:var(--blue); font-weight:800;}
+.rng-row .rval{font-size:12px; font-weight:800; color:var(--ink); white-space:nowrap; min-width:60px; text-align:right; font-variant-numeric:tabular-nums;}
+#vC{min-width:78px;}
+.rng{flex:1 1 auto; min-width:0; -webkit-appearance:none; appearance:none; height:22px; background:transparent; margin:0; cursor:pointer; --pct:50%;}
+.rng::-webkit-slider-runnable-track{height:6px; border-radius:99px; background:linear-gradient(90deg, var(--blue) 0 var(--pct), #e2e8f0 var(--pct) 100%);}
+.rng::-webkit-slider-thumb{-webkit-appearance:none; width:18px; height:18px; margin-top:-6px; border-radius:50%; background:var(--blue); border:3px solid #fff; box-shadow:0 0 0 1.5px var(--blue), 0 2px 5px rgba(15,23,42,.25);}
+.rng::-moz-range-track{height:6px; border-radius:99px; background:#e2e8f0;}
+.rng::-moz-range-progress{height:6px; border-radius:99px; background:var(--blue);}
+.rng::-moz-range-thumb{width:13px; height:13px; border-radius:50%; background:var(--blue); border:3px solid #fff;}
+.rng:focus-visible{outline:2px solid var(--blue); outline-offset:2px;}
+.var-note{font-size:10.5px; color:var(--ink-dim); font-weight:700; line-height:1.3; margin-top:2px; word-break:keep-all;}
+
+@media (pointer:coarse){ .rng{height:44px;} .rng::-webkit-slider-thumb{width:24px; height:24px; margin-top:-9px;} }
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <div class="title-row">
+      <div class="crumb-row">
+        <a class="back-link" href="index.html">← 목록으로</a>
+        <span class="kicker">움직이는 그림 · 대수 · Ⅱ. 삼각함수</span>
+      </div>
+      <h1>삼각함수의 뜻과 그래프 — 단위원·sin·cos·tan</h1>
+    </div>
+    <div class="controls">
+      <button id="playBtn" class="btn" type="button" aria-label="재생 또는 멈춤">⏸ 멈춤</button>
+      <div class="speed-group" role="group" aria-label="배속">
+        <button class="speed" type="button" data-speed="0.5" aria-pressed="false">0.5×</button>
+        <button class="speed active" type="button" data-speed="1" aria-pressed="true">1×</button>
+        <button class="speed" type="button" data-speed="2" aria-pressed="false">2×</button>
+      </div>
+      <div class="time-box">
+        <div class="time-head">
+          <label id="sliderLabel" for="timeSlider">회전 각도 θ (0 → 2π)</label>
+          <span id="stageInfo">…</span>
+        </div>
+        <input type="range" id="timeSlider" min="0" max="1000" step="1" value="0" aria-label="회전 각도 슬라이더">
+        <div id="stageTicks" class="stage-ticks"></div>
+      </div>
+      <button id="resetBtn" class="btn" type="button">↺ 처음부터</button>
+    </div>
+    <div class="filter-row">
+      <div class="seg mode-seg" role="group" aria-label="탐구 모드">
+        <button class="mode-btn active" type="button" data-mode="unit" aria-pressed="true">① 단위원과 sin·cos·tan 그래프</button>
+        <button class="mode-btn" type="button" data-mode="wave" aria-pressed="false">② 진폭·주기·평행이동</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main">
+    <section class="stage-wrap" id="stageWrap" aria-label="삼각함수의 뜻과 그래프 시뮬레이션">
+      <canvas id="stage"></canvas>
+      <div class="stage-overlay">
+        <span class="cond-badge" id="condBadge">① 단위원과 그래프 · θ = 0°</span>
+        <span class="stage-badge" id="stageBadge">sin θ = 0.00 · cos θ = 1.00</span>
+      </div>
+    </section>
+
+    <aside class="panel" aria-label="실시간 관찰 지표">
+      <div class="card state-card">
+        <div class="card-title" id="stateTitle">단위원 위의 점 P(cos θ, sin θ)</div>
+        <div class="big-row">
+          <div class="big-value" id="stateValue">sin θ = 0.00</div>
+          <span class="big-sub" id="stateSub">…</span>
+        </div>
+        <div class="gauge"><div class="gauge-fill" id="progFill"></div><div class="gauge-marker" id="progMarker"></div></div>
+        <div class="scale-row"><span id="scaleL">0°</span><span class="mid" id="scaleMid">…</span><span id="scaleR">2π (360°)</span></div>
+        <div class="note" id="stateNote"></div>
+      </div>
+
+      <div class="card mid-card">
+        <div class="card-title" id="varTitle">각도 조절</div>
+        <div id="unitVars">
+          <div class="rng-row"><label for="rTheta">각도 <b>θ</b></label><input class="rng" id="rTheta" type="range" min="0" max="360" step="1" value="0" aria-label="단위원 위의 각 θ 조절"><span class="rval" id="vTheta">0°</span></div>
+          <div class="var-note">0° ~ 360° · 아래 틱 버튼으로 특수각 0, π/6, π/4, π/3, π/2, π</div>
+        </div>
+        <div id="waveVars" hidden>
+          <div class="rng-row"><label for="rA">진폭 <b>a</b></label><input class="rng" id="rA" type="range" min="-3" max="3" step="0.5" value="2" aria-label="계수 a 조절"><span class="rval" id="vA">2.0</span></div>
+          <div class="rng-row"><label for="rB">주기계수 <b>b</b></label><input class="rng" id="rB" type="range" min="0.5" max="3" step="0.25" value="1" aria-label="계수 b 조절"><span class="rval" id="vB">1.00</span></div>
+          <div class="rng-row"><label for="rC">위상 <b>c</b></label><input class="rng" id="rC" type="range" min="-180" max="180" step="15" value="0" aria-label="계수 c 조절"><span class="rval" id="vC">0</span></div>
+          <div class="rng-row"><label for="rD">수직이동 <b>d</b></label><input class="rng" id="rD" type="range" min="-2" max="2" step="0.5" value="0" aria-label="계수 d 조절"><span class="rval" id="vD">0.0</span></div>
+          <div class="var-note">y = a sin(bx + c) + d · c는 라디안(도 병기)</div>
+        </div>
+      </div>
+
+      <div class="card sum-card">
+        <div class="card-title" id="sumTitle">특수각의 삼각함수 값</div>
+        <div id="sumBody"></div>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="board" aria-live="polite">
+    <div class="board-head">
+      <span class="board-label">오늘의 판서</span>
+      <span class="board-tag" id="summaryTag">…</span>
+    </div>
+    <ul id="conceptList"></ul>
+    <div class="mis-row" id="misconception"></div>
+  </footer>
+</div>
+
+<script>
+(function(){
+'use strict';
+
+/* ===================== shared utils ===================== */
+const $ = s => document.querySelector(s);
+const clamp = (v,a,b) => Math.min(b, Math.max(a, v));
+const DEG = Math.PI / 180;
+const PI = Math.PI;
+const FONT = '"Jua","Pretendard","Noto Sans CJK KR","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif';
+const fmt = (v, d) => (Math.abs(v) < 0.0005 ? 0 : v).toFixed(d == null ? 1 : d).replace('-', '−');
+const trimNum = v => {
+  const r = Math.round(v * 100) / 100;
+  return (Object.is(r, -0) ? 0 : r).toString().replace('-', '−');
+};
+
+function roundRect(x, y, w, h, r){
+  r = Math.min(r, w/2, h/2);
+  ctx.beginPath();
+  ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+function pill(text, x, y, opt){
+  opt = opt || {};
+  const size = opt.size || (mobileLayout ? 10.5 : 13);
+  ctx.font = '800 ' + size + 'px ' + FONT;
+  const tw = ctx.measureText(text).width;
+  const padX = opt.padX == null ? 8 : opt.padX, h = size + 10;
+  const w = tw + padX * 2;
+  let x0;
+  if (opt.anchor === 'right') x0 = x - w;
+  else if (opt.anchor === 'center') x0 = x - w / 2;
+  else x0 = x;
+  if (opt.clamp !== false) x0 = clamp(x0, 4, Math.max(4, W - w - 4));
+  const y0 = clamp(y - h / 2, 2, Math.max(2, H - h - 2));
+  roundRect(x0, y0, w, h, 8);
+  ctx.fillStyle = opt.bg || 'rgba(255,255,255,0.92)'; ctx.fill();
+  if (opt.border){ ctx.strokeStyle = opt.border; ctx.lineWidth = 1.3; ctx.stroke(); }
+  ctx.fillStyle = opt.color || '#0f172a';
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, x0 + padX, y0 + h / 2 + 1);
+  return { x:x0, y:y0, w:w, h:h };
+}
+function canvasText(text, x, y, color, size, align, weight){
+  ctx.font = (weight || 800) + ' ' + (size || (mobileLayout ? 11 : 13)) + 'px ' + FONT;
+  ctx.fillStyle = color || '#0f172a';
+  ctx.textAlign = align || 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, x, y);
+}
+function drawGrid(){
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = 'rgba(15,23,42,0.05)'; ctx.lineWidth = 1;
+  const step = 28;
+  for (let x = step; x < W; x += step){ ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+  for (let y = step; y < H; y += step){ ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+}
+function arrowAt(x, y, dx, dy, color, size){
+  const L = Math.hypot(dx, dy) || 1; dx /= L; dy /= L;
+  const px = -dy, py = dx;
+  ctx.beginPath();
+  ctx.moveTo(x + dx * 2, y + dy * 2);
+  ctx.lineTo(x - dx * size + px * size * 0.52, y - dy * size + py * size * 0.52);
+  ctx.lineTo(x - dx * size - px * size * 0.52, y - dy * size - py * size * 0.52);
+  ctx.closePath(); ctx.fillStyle = color; ctx.fill();
+}
+function line(x1, y1, x2, y2, color, lw, dash){
+  ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.setLineDash(dash || []);
+  ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+  ctx.setLineDash([]);
+}
+function gcd(a, b){ a = Math.abs(a); b = Math.abs(b); while (b){ const t = a % b; a = b; b = t; } return a || 1; }
+function piFrac(rad){
+  // express rad as a multiple of π when it is a nice rational multiple
+  const q = rad / PI;
+  if (Math.abs(q) < 1e-9) return '0';
+  for (let den = 1; den <= 24; den++){
+    const num = Math.round(q * den);
+    if (Math.abs(q - num / den) < 1e-6){
+      const n = Math.abs(num), sgn = num < 0 ? '−' : '';
+      if (den === 1) return sgn + (n === 1 ? 'π' : n + 'π');
+      if (n === 1) return sgn + 'π/' + den;
+      return sgn + n + 'π/' + den;
+    }
+  }
+  return q.toFixed(2) + 'π';
+}
+function degToPi(deg){ return piFrac(deg * DEG); }
+
+/* ===================== state ===================== */
+const state = {
+  mode: 'unit',              // unit | wave
+  t: 0, tUnit: 0, tWave: 0,
+  playing: true, speed: 1,
+  theta: 0,                  // degrees 0..360 (unit circle)
+  a: 2, b: 1, cDeg: 0, d: 0  // wave: y = a sin(bx + c) + d, c in degrees (converted to rad)
+};
+const RATE_UNIT = 1000 / 4.5;
+const RATE_WAVE = 1000 / 2.2;
+const UNIT_TICKS = [
+  { deg: 0,   label: '0' },
+  { deg: 30,  label: 'π/6' },
+  { deg: 45,  label: 'π/4' },
+  { deg: 60,  label: 'π/3' },
+  { deg: 90,  label: 'π/2' },
+  { deg: 180, label: 'π' }
+];
+const WAVE_PRESETS = [
+  { label: '기본', a: 1, b: 1, cDeg: 0, d: 0 },
+  { label: '진폭 2배', a: 2, b: 1, cDeg: 0, d: 0 },
+  { label: '주기 반', a: 1, b: 2, cDeg: 0, d: 0 },
+  { label: '평행이동', a: 1, b: 1, cDeg: -60, d: 1 }
+];
+const SPECIAL = {
+  0:   { sin:'0', cos:'1', tan:'0' },
+  30:  { sin:'1/2', cos:'√3/2', tan:'√3/3' },
+  45:  { sin:'√2/2', cos:'√2/2', tan:'1' },
+  60:  { sin:'√3/2', cos:'1/2', tan:'√3' },
+  90:  { sin:'1', cos:'0', tan:'정의 안 됨' },
+  120: { sin:'√3/2', cos:'−1/2', tan:'−√3' },
+  135: { sin:'√2/2', cos:'−√2/2', tan:'−1' },
+  150: { sin:'1/2', cos:'−√3/2', tan:'−√3/3' },
+  180: { sin:'0', cos:'−1', tan:'0' },
+  210: { sin:'−1/2', cos:'−√3/2', tan:'√3/3' },
+  225: { sin:'−√2/2', cos:'−√2/2', tan:'1' },
+  240: { sin:'−√3/2', cos:'−1/2', tan:'√3' },
+  270: { sin:'−1', cos:'0', tan:'정의 안 됨' },
+  300: { sin:'−√3/2', cos:'1/2', tan:'−√3' },
+  315: { sin:'−√2/2', cos:'√2/2', tan:'−1' },
+  330: { sin:'−1/2', cos:'√3/2', tan:'−√3/3' },
+  360: { sin:'0', cos:'1', tan:'0' }
+};
+
+/* ===================== DOM ===================== */
+const canvas = $('#stage');
+const ctx = canvas.getContext('2d');
+const stageWrap = $('#stageWrap');
+const playBtn = $('#playBtn');
+const speedBtns = Array.from(document.querySelectorAll('.speed'));
+const timeSlider = $('#timeSlider');
+const sliderLabel = $('#sliderLabel');
+const stageInfo = $('#stageInfo');
+const stageTicks = $('#stageTicks');
+const resetBtn = $('#resetBtn');
+const modeBtns = Array.from(document.querySelectorAll('.mode-btn'));
+const condBadge = $('#condBadge');
+const stageBadge = $('#stageBadge');
+const stateTitle = $('#stateTitle');
+const stateValue = $('#stateValue');
+const stateSub = $('#stateSub');
+const progFill = $('#progFill');
+const progMarker = $('#progMarker');
+const scaleL = $('#scaleL');
+const scaleMid = $('#scaleMid');
+const scaleR = $('#scaleR');
+const stateNote = $('#stateNote');
+const varTitle = $('#varTitle');
+const unitVars = $('#unitVars');
+const waveVars = $('#waveVars');
+const sumTitle = $('#sumTitle');
+const sumBody = $('#sumBody');
+const summaryTag = $('#summaryTag');
+const conceptList = $('#conceptList');
+const misconception = $('#misconception');
+const rTheta = $('#rTheta'), rA = $('#rA'), rB = $('#rB'), rC = $('#rC'), rD = $('#rD');
+const vTheta = $('#vTheta'), vA = $('#vA'), vB = $('#vB'), vC = $('#vC'), vD = $('#vD');
+
+let W = 0, H = 0, DPR = 1, mobileLayout = false;
+
+/* ===================== wave math helpers ===================== */
+function cRad(){ return state.cDeg * DEG; }
+function waveFormula(){
+  const a = state.a, b = state.b, d = state.d;
+  let aStr = '';
+  if (a === -1) aStr = '−';
+  else if (a !== 1) aStr = trimNum(a);
+  let bStr;
+  if (b === 1) bStr = 'x';
+  else if (b === -1) bStr = '−x';
+  else bStr = trimNum(b) + 'x';
+  let cStr = '';
+  if (state.cDeg !== 0) cStr = (state.cDeg > 0 ? ' + ' : ' − ') + degToPi(Math.abs(state.cDeg));
+  let dStr = '';
+  if (d !== 0) dStr = (d > 0 ? ' + ' : ' − ') + trimNum(Math.abs(d));
+  return 'y = ' + aStr + 'sin(' + bStr + cStr + ')' + dStr;
+}
+function periodRad(){ return 2 * PI / Math.abs(state.b); }
+function waveShiftRad(){ return -cRad() / state.b; }
+function quadrantOf(deg){
+  const d = ((deg % 360) + 360) % 360;
+  if (d === 0) return { name:'양의 x축', sign:'(0, +, 0)' };
+  if (d === 90) return { name:'양의 y축', sign:'(+, 0, 정의X)' };
+  if (d === 180) return { name:'음의 x축', sign:'(0, −, 0)' };
+  if (d === 270) return { name:'음의 y축', sign:'(−, 0, 정의X)' };
+  if (d < 90) return { name:'제1사분면', sign:'(+, +, +)' };
+  if (d < 180) return { name:'제2사분면', sign:'(+, −, −)' };
+  if (d < 270) return { name:'제3사분면', sign:'(−, −, +)' };
+  return { name:'제4사분면', sign:'(−, +, −)' };
+}
+
+/* ===================== UI sync ===================== */
+let lastKey = '', lastBadge = '', lastBadgeCls = '';
+
+function buildTicks(){
+  if (state.mode === 'unit'){
+    stageTicks.innerHTML = UNIT_TICKS.map(x =>
+      '<button class="tick" type="button" data-deg="' + x.deg + '" style="flex:1 1 0">' + x.label + '</button>'
+    ).join('');
+  } else {
+    stageTicks.innerHTML = WAVE_PRESETS.map((p, i) =>
+      '<button class="tick" type="button" data-preset="' + i + '" style="flex:1 1 0">' + p.label + '</button>'
+    ).join('');
+  }
+}
+
+function activeWavePreset(){
+  for (let i = 0; i < WAVE_PRESETS.length; i++){
+    const p = WAVE_PRESETS[i];
+    if (p.a === state.a && p.b === state.b && p.cDeg === state.cDeg && p.d === state.d) return i;
+  }
+  return -1;
+}
+
+function getBoard(){
+  if (state.mode === 'unit'){
+    const deg = Math.round(state.theta);
+    const tl = (deg % 15 === 0) ? ' (' + degToPi(deg) + ')' : '';
+    return {
+      tag: '① 단위원과 sin·cos·tan 그래프 · θ = ' + deg + '°' + tl,
+      concept: [
+        '단위원(반지름 1) 위의 점 P와 원점 O를 잇는 동경 OP가 x축 양의 방향과 이루는 각이 θ일 때, 점 P의 좌표는 (cos θ, sin θ)이다.',
+        'tan θ = sin θ / cos θ = (P의 y좌표)/(P의 x좌표)이고, 동경 OP의 연장선이 단위원의 x = 1인 접선과 만나는 점의 y좌표와 같다.',
+        'θ가 0에서 2π까지 변할 때 sin θ, cos θ의 값은 −1과 1 사이를 반복하고, tan θ는 cos θ = 0인 θ = π/2, 3π/2에서 정의되지 않는다.'
+      ],
+      mis: { ox:false, text:'“tan θ는 모든 각 θ에서 값이 정해진다”', explain:'tan θ = sin θ/cos θ이므로 cos θ = 0인 θ = π/2, 3π/2에서는 tan θ가 정의되지 않는다.' }
+    };
+  }
+  return {
+    tag: '② 진폭·주기·평행이동 · ' + waveFormula(),
+    concept: [
+      'y = a sin(bx + c) + d에서 진폭은 |a|, 주기는 2π/|b|이고, 최댓값은 d + |a|, 최솟값은 d − |a|이다.',
+      '이 그래프는 y = sin x를 x축 방향으로 −c/b만큼, y축 방향으로 d만큼 평행이동한 것이고, 기준선의 방정식은 y = d이다.',
+      'b가 커지면 그래프가 x축 방향으로 압축되어 주기가 짧아지고, a < 0이면 x축에 대하여 대칭이동한 모양이 된다.'
+    ],
+    mis: { ox:false, text:'“y = 2 sin 2x의 주기는 2π이다”', explain:'주기 = 2π/|b| = 2π/2 = π. b가 커지면 x축 방향으로 압축되어 주기가 짧아진다.' }
+  };
+}
+function renderBoard(){
+  const b = getBoard();
+  summaryTag.textContent = b.tag;
+  conceptList.innerHTML = b.concept.map(c => '<li>' + c + '</li>').join('');
+  const m = b.mis;
+  misconception.innerHTML = '<span class="ox ' + (m.ox ? 'o' : 'x') + '">' + (m.ox ? 'O' : 'X') + '</span>' +
+    '<span class="mis-q">' + m.text + '</span><span class="mis-ex">— ' + m.explain + '</span>';
+}
+function setRangePct(inp){
+  const min = +inp.min, max = +inp.max;
+  inp.style.setProperty('--pct', ((+inp.value - min) / (max - min) * 100).toFixed(1) + '%');
+}
+function syncRanges(){
+  rTheta.value = Math.round(state.theta);
+  rA.value = state.a; rB.value = state.b; rC.value = state.cDeg; rD.value = state.d;
+  [rTheta, rA, rB, rC, rD].forEach(setRangePct);
+  const deg = Math.round(state.theta);
+  vTheta.textContent = deg + '°' + (deg % 15 === 0 ? ' (' + degToPi(deg) + ')' : '');
+  vA.textContent = trimNum(state.a);
+  vB.textContent = state.b.toFixed(2);
+  vC.textContent = degToPi(state.cDeg) + ' (' + state.cDeg + '°)';
+  vD.textContent = trimNum(state.d);
+  unitVars.hidden = state.mode !== 'unit';
+  waveVars.hidden = state.mode !== 'wave';
+  stageTicks.querySelectorAll('.tick').forEach(b => {
+    if (state.mode === 'unit'){
+      const d = +b.dataset.deg;
+      const on = Math.abs(d - state.theta) < 0.6 || (d === 0 && Math.abs(state.theta - 360) < 0.6);
+      b.classList.toggle('active', on);
+    } else {
+      b.classList.toggle('active', +b.dataset.preset === activeWavePreset());
+    }
+  });
+}
+function setText(el, val){ if (el.__v !== val){ el.__v = val; el.textContent = val; } }
+function setHTML(el, val){ if (el.__h !== val){ el.__h = val; el.innerHTML = val; } }
+
+function updateStatic(){
+  if (state.mode === 'unit'){
+    stateTitle.textContent = '단위원 위의 점 P(cos θ, sin θ)';
+    varTitle.textContent = '각도 조절';
+    sumTitle.textContent = '특수각의 삼각함수 값';
+    stateValue.className = 'big-value';
+    scaleL.textContent = '0°'; scaleR.textContent = '2π (360°)';
+    sliderLabel.textContent = '회전 각도 θ (0 → 2π)';
+  } else {
+    stateTitle.textContent = '변형된 사인곡선';
+    varTitle.textContent = '계수 a, b, c, d 조절';
+    sumTitle.textContent = '최댓값·주기·평행이동';
+    stateValue.className = 'big-value formula';
+    scaleL.textContent = '0'; scaleR.textContent = '|a| = 3';
+    sliderLabel.textContent = '그래프 그리기 진행';
+  }
+  renderBoard();
+}
+
+function tickUI(force){
+  if (state.mode === 'unit'){
+    const deg = state.t * 0.36;
+    state.theta = deg;
+    const key = 'u';
+    if (force || key !== lastKey){ lastKey = key; updateStatic(); }
+    tickUnit(deg);
+  } else {
+    const key = 'w|' + state.a + '|' + state.b + '|' + state.cDeg + '|' + state.d;
+    if (force || key !== lastKey){ lastKey = key; updateStatic(); }
+    tickWave();
+  }
+  timeSlider.style.setProperty('--pct', (state.t / 10).toFixed(1) + '%');
+  if (+timeSlider.value !== Math.round(state.t)) timeSlider.value = Math.round(state.t);
+  playBtn.textContent = state.playing ? '⏸ 멈춤' : '▶ 재생';
+  playBtn.classList.toggle('playing', state.playing);
+  speedBtns.forEach(b => {
+    const on = +b.dataset.speed === state.speed;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+}
+
+function tickUnit(deg){
+  const pct = clamp(state.t / 10, 0, 100);
+  progFill.style.width = pct.toFixed(1) + '%';
+  progMarker.style.left = pct.toFixed(1) + '%';
+  const th = deg * DEG;
+  const s = Math.sin(th), c = Math.cos(th);
+  const cosUndef = Math.abs(c) < 1e-9;
+  const t = cosUndef ? null : s / c;
+  const degR = Math.round(deg);
+  const sp = degToPi(degR);
+  const exact = (Math.abs(deg - degR) < 0.05) ? SPECIAL[((degR % 360) + 360) % 360] : null;
+  const q = quadrantOf(deg);
+
+  setText(stateValue, 'sin θ = ' + fmt(s, 2));
+  setText(stateSub, 'cos θ = ' + fmt(c, 2) + ' · tan θ = ' + (cosUndef ? '정의 안 됨' : fmt(t, 2)));
+  setText(scaleMid, 'θ = ' + degR + '°' + (degR % 15 === 0 ? ' (' + sp + ')' : '') + ' · ' + q.name);
+  setText(stateNote, exact
+    ? ('θ = ' + sp + ' (' + degR + '°) → sin θ = ' + exact.sin + ', cos θ = ' + exact.cos + ', tan θ = ' + exact.tan + ' · ' + q.name + ' 부호 ' + q.sign)
+    : ('θ = ' + degR + '° → P(' + fmt(c, 2) + ', ' + fmt(s, 2) + ') · ' + q.name + ' 부호 (sin, cos, tan) = ' + q.sign));
+  setText(stageInfo, 'θ = ' + degR + '° · P(' + fmt(c, 2) + ', ' + fmt(s, 2) + ')');
+  const badge = cosUndef ? 'tan θ 정의 안 됨' : ('sin ' + fmt(s, 2) + ' · cos ' + fmt(c, 2) + ' · tan ' + fmt(t, 2));
+  const cls = cosUndef ? 'stage-badge warn' : 'stage-badge';
+  if (badge !== lastBadge || cls !== lastBadgeCls){ lastBadge = badge; lastBadgeCls = cls; stageBadge.textContent = badge; stageBadge.className = cls; }
+  setText(condBadge, '① 단위원과 그래프 · θ = ' + degR + '°' + (degR % 15 === 0 ? ' = ' + sp : ''));
+  setText(summaryTag, '① 단위원과 sin·cos·tan 그래프 · θ = ' + degR + '°' + (degR % 15 === 0 ? ' (' + sp + ')' : ''));
+  timeSlider.setAttribute('aria-label', '회전 각도 θ 슬라이더');
+
+  // keep the θ slider in step during animation
+  if (+rTheta.value !== degR){ rTheta.value = degR; setRangePct(rTheta); }
+  const vt = degR + '°' + (degR % 15 === 0 ? ' (' + sp + ')' : '');
+  setText(vTheta, vt);
+  stageTicks.querySelectorAll('.tick').forEach(b => {
+    const d = +b.dataset.deg;
+    b.classList.toggle('active', Math.abs(d - deg) < 0.6 || (d === 0 && Math.abs(deg - 360) < 0.6));
+  });
+
+  const tanExact = exact ? exact.tan : (cosUndef ? '정의 안 됨' : fmt(t, 3));
+  const rows =
+    '<div class="kv"><span>θ</span><b class="num">' + degR + '° = ' + fmt(degR * DEG, 3) + ' rad' + (degR % 15 === 0 ? ' (' + sp + ')' : '') + '</b></div>' +
+    '<div class="kv"><span>sin θ (y좌표)</span><b class="num acc">' + fmt(s, 3) + (exact ? ' = ' + exact.sin : '') + '</b></div>' +
+    '<div class="kv"><span>cos θ (x좌표)</span><b class="num">' + fmt(c, 3) + (exact ? ' = ' + exact.cos : '') + '</b></div>' +
+    '<div class="kv"><span>tan θ = sin θ / cos θ</span><b class="num">' + tanExact + (exact && !cosUndef ? '' : '') + '</b></div>' +
+    '<div class="kv"><span>사분면 · 부호 (sin, cos, tan)</span><b>' + q.name + ' ' + q.sign + '</b></div>';
+  setHTML(sumBody, rows);
+}
+
+function tickWave(){
+  const p = clamp(state.t / 1000, 0, 1);
+  const a = state.a, b = state.b, c = cRad(), d = state.d;
+  const absA = Math.abs(a);
+  progFill.style.width = (clamp(absA / 3 * 100, 0, 100)).toFixed(1) + '%';
+  progMarker.style.left = (clamp(absA / 3 * 100, 0, 100)).toFixed(1) + '%';
+  const T = periodRad();
+  const xmaxV = d + absA, xminV = d - absA;
+  setText(stateValue, waveFormula());
+  setText(stateSub, '최댓값 ' + trimNum(xmaxV) + ' · 최솟값 ' + trimNum(xminV));
+  setText(scaleMid, '진폭 |a| = ' + trimNum(absA) + ' · 주기 = ' + piFrac(T));
+  setText(stateNote, '점선 = 기준 함수 y = sin x · 기준선 = y = d · 주기 = 2π/|b|');
+  setText(stageInfo, waveFormula() + ' · 주기 ' + piFrac(T) + ' · 최댓값 ' + trimNum(xmaxV));
+  const badge = '주기 = ' + piFrac(T) + ' · 진폭 = ' + trimNum(absA);
+  if (badge !== lastBadge || lastBadgeCls !== 'stage-badge ok'){ lastBadge = badge; lastBadgeCls = 'stage-badge ok'; stageBadge.textContent = badge; stageBadge.className = 'stage-badge ok'; }
+  setText(condBadge, '② y = a sin(bx + c) + d');
+  timeSlider.setAttribute('aria-label', '그래프 그리기 진행 슬라이더');
+
+  const rows =
+    '<div class="kv"><span>최댓값 / 최솟값</span><b class="num acc">' + trimNum(xmaxV) + ' / ' + trimNum(xminV) + '</b></div>' +
+    '<div class="kv"><span>주기 2π/|b|</span><b class="num">' + piFrac(T) + ' (' + trimNum(360 / Math.abs(b)) + '°)</b></div>' +
+    '<div class="kv"><span>x축 평행이동 −c/b</span><b class="num">' + piFrac(waveShiftRad()) + ' (' + trimNum(-state.cDeg / b) + '°)</b></div>' +
+    '<div class="kv"><span>기준선 · y축 평행이동</span><b class="num">y = ' + trimNum(d) + ' (d = ' + trimNum(d) + ')</b></div>';
+  setHTML(sumBody, rows);
+}
+
+/* ===================== scene: unit circle + graphs ===================== */
+const GSPEC = [
+  { key:'sin', name:'y = sin θ', col:'#ea580c', max:1, fn:Math.sin },
+  { key:'cos', name:'y = cos θ', col:'#059669', max:1, fn:Math.cos },
+  { key:'tan', name:'y = tan θ', col:'#7c3aed', max:2.2, fn:Math.tan }
+];
+
+function drawUnit(deg){
+  drawGrid();
+  const m = mobileLayout;
+  const cx = W * 0.215, cy = H * 0.53;
+  const R = Math.min(H * 0.335, W * (m ? 0.165 : 0.185));
+  const th = deg * DEG;
+  const cv = Math.cos(th), sv = Math.sin(th);
+  const px = cx + R * cv, py = cy - R * sv;
+
+  // axes
+  const AX = R * 1.22;
+  line(cx - AX, cy, cx + AX, cy, '#94a3b8', 1.5);
+  line(cx, cy + AX, cx, cy - AX, '#94a3b8', 1.5);
+  arrowAt(cx + AX, cy, 1, 0, '#94a3b8', 7);
+  arrowAt(cx, cy - AX, 0, -1, '#94a3b8', 7);
+  canvasText('x', cx + AX + (m ? 8 : 11), cy + 2, '#64748b', m ? 9.5 : 12);
+  canvasText('y', cx + 10, cy - AX - (m ? 15 : 9), '#64748b', m ? 9.5 : 12);
+
+  // unit circle
+  ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.arc(cx, cy, R, 0, 2 * PI); ctx.stroke();
+
+  // special angle markers
+  const SPECIAL_MARKS = [30, 45, 60, 90, 180];
+  SPECIAL_MARKS.forEach(d => {
+    const a = d * DEG;
+    const mx = cx + R * Math.cos(a), my = cy - R * Math.sin(a);
+    ctx.beginPath(); ctx.arc(mx, my, m ? 2 : 2.6, 0, 2 * PI); ctx.fillStyle = '#94a3b8'; ctx.fill();
+    const lr = R + (m ? 12 : 15);
+    const lx = cx + lr * Math.cos(a), ly = cy - lr * Math.sin(a);
+    canvasText(degToPi(d), lx, ly, '#94a3b8', m ? 8 : 10, 'center', 700);
+  });
+
+  // tangent line x = 1
+  const tx = cx + R;
+  const tanMax = 1.18;
+  line(tx, cy - R * tanMax, tx, cy + R * tanMax, '#ddd6fe', 1.6);
+  canvasText('x = 1', tx, cy - R * tanMax - (m ? 8 : 10), '#a78bfa', m ? 7.5 : 9.5, 'center', 700);
+
+  // angle arc
+  if (deg > 0.5){
+    ctx.strokeStyle = '#2563eb'; ctx.lineWidth = 2.6; ctx.setLineDash([]);
+    ctx.beginPath(); ctx.arc(cx, cy, R * 0.26, 0, -th, true); ctx.stroke();
+  }
+
+  // tan segment
+  const cosUndef = Math.abs(cv) < 0.045;
+  if (!cosUndef){
+    const tv = sv / cv;
+    const tc = clamp(tv, -tanMax, tanMax);
+    const TY = cy - R * tc;
+    // extended ray O -> T (dashed light)
+    line(cx, cy, tx, TY, '#c4b5fd', 1.4, [4, 4]);
+    line(tx, cy, tx, TY, '#7c3aed', 3.2);
+    if (Math.abs(tv) > tanMax) arrowAt(tx, TY, 0, tv > 0 ? -1 : 1, '#7c3aed', 9);
+    ctx.beginPath(); ctx.arc(tx, TY, m ? 4 : 5, 0, 2 * PI); ctx.fillStyle = '#fff'; ctx.fill();
+    ctx.strokeStyle = '#7c3aed'; ctx.lineWidth = 2.4; ctx.stroke();
+    if (m) pill('tan θ', tx - 5, cy + R * 0.78, { size: 8.5, anchor: 'right', color: '#6d28d9', border: 'rgba(124,58,237,.4)', bg: 'rgba(245,243,255,.95)', padX: 5 });
+    else pill('tan θ', tx + 8, (cy + TY) / 2, { size: 11, anchor: 'left', color: '#6d28d9', border: 'rgba(124,58,237,.4)', bg: 'rgba(245,243,255,.95)', padX: 5 });
+  } else {
+    pill('tan θ 정의 안 됨', tx - 4, cy - R * 0.75, { size: m ? 8.5 : 11, anchor: 'right', color: '#6d28d9', border: 'rgba(124,58,237,.4)', bg: 'rgba(245,243,255,.95)' });
+  }
+
+  // cos projection (x-axis) & sin projection (y-axis)
+  line(cx, cy, cx + R * cv, cy, '#059669', 4.2);
+  line(cx, cy, cx, cy - R * sv, '#ea580c', 4.2);
+  line(px, py, px, cy, 'rgba(5,150,105,.55)', 1.4, [4, 4]);
+  line(px, py, cx, py, 'rgba(234,88,12,.55)', 1.4, [4, 4]);
+  if (Math.abs(cv) > 0.22) canvasText('cos θ', cx + R * cv * 0.5, cy + (m ? 12 : 15), '#047857', m ? 9 : 11.5, 'center', 800);
+  if (Math.abs(sv) > 0.22) canvasText('sin θ', cx + (m ? 19 : 23) * (cv >= 0 ? -1 : 1), cy - R * sv * 0.5, '#c2410c', m ? 9 : 11.5, 'center', 800);
+
+  // ray O -> P
+  line(cx, cy, px, py, '#2563eb', 3.2);
+  ctx.beginPath(); ctx.arc(px, py, m ? 4.5 : 5.5, 0, 2 * PI); ctx.fillStyle = '#fff'; ctx.fill();
+  ctx.strokeStyle = '#2563eb'; ctx.lineWidth = 2.6; ctx.stroke();
+  ctx.beginPath(); ctx.arc(cx, cy, 3, 0, 2 * PI); ctx.fillStyle = '#0f172a'; ctx.fill();
+  canvasText('O', cx - (m ? 8 : 10), cy + (m ? 10 : 12), '#0f172a', m ? 9 : 11.5, 'center', 800);
+
+  // angle pill
+  const half = th / 2;
+  if (deg > 8){
+    canvasText('θ=' + Math.round(deg) + '°', cx + R * 0.46 * Math.cos(half), cy - R * 0.46 * Math.sin(half), '#1d4ed8', m ? 8.5 : 11, 'center', 800);
+  }
+
+  // P label pill
+  const pl = 'P(' + fmt(cv, 2) + ', ' + fmt(sv, 2) + ')';
+  if (m){
+    pill(pl, 6, H - 14, { size: 9.5, anchor: 'left', color: '#1d4ed8', border: 'rgba(37,99,235,.45)', bg: 'rgba(239,246,255,.96)', padX: 5 });
+  } else {
+    const ppx = px + (cv >= 0 ? 10 : -10);
+    const ppy = py + (sv >= 0 ? -18 : 18);
+    pill(pl, ppx, ppy, { size: 11.5, anchor: cv >= 0 ? 'left' : 'right', color: '#1d4ed8', border: 'rgba(37,99,235,.45)', bg: 'rgba(239,246,255,.96)', padX: 7 });
+  }
+
+  drawUnitGraphs(deg);
+}
+
+function drawUnitGraphs(deg){
+  const m = mobileLayout;
+  const gx0 = W * (m ? 0.40 : 0.43), gx1 = W - (m ? 8 : 16);
+  const gy0 = m ? 40 : 12, gy1 = H - (m ? 8 : 12);
+  const gap = m ? 5 : 8;
+  const rowH = (gy1 - gy0 - gap * 2) / 3;
+  const bw = gx1 - gx0;
+  const th = deg * DEG;
+
+  GSPEC.forEach((g, i) => {
+    const by = gy0 + i * (rowH + gap);
+    roundRect(gx0, by, bw, rowH, 10); ctx.fillStyle = '#f8fafc'; ctx.fill();
+    ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 1.2; ctx.stroke();
+
+    const padL = m ? 6 : 10, padR = m ? 8 : 12, padT = m ? 15 : 20, padB = m ? 11 : 15;
+    const px0 = gx0 + padL, px1 = gx0 + bw - padR;
+    const py0 = by + padT, py1 = by + rowH - padB;
+    const midY = (py0 + py1) / 2, halfH = (py1 - py0) / 2;
+    const X = d => px0 + d / 360 * (px1 - px0);
+    const Y = v => midY - clamp(v / g.max, -1.05, 1.05) * halfH;
+
+    // grid vertical
+    [90, 180, 270].forEach(d => { line(X(d), py0, X(d), py1, '#e2e8f0', 1); });
+    // bottom x labels on last row
+    if (i === 2){
+      const lab = m ? [[180, 'π'], [360, '2π']] : [[90, 'π/2'], [180, 'π'], [270, '3π/2'], [360, '2π']];
+      lab.forEach(([d, s]) => canvasText(s, X(d), py1 + (m ? 7 : 9), '#94a3b8', m ? 8 : 9.5, 'center', 700));
+    }
+    // horizontal zero axis
+    line(px0, midY, px1, midY, '#cbd5e1', 1.3);
+    // tan asymptotes
+    if (g.key === 'tan'){
+      [90, 270].forEach(d => line(X(d), py0, X(d), py1, '#fca5a5', 1.2, [4, 4]));
+      line(px0, Y(1), px1, Y(1), '#ede9fe', 1);
+      line(px0, Y(-1), px1, Y(-1), '#ede9fe', 1);
+    } else {
+      line(px0, Y(1), px1, Y(1), '#eef2f7', 1);
+      line(px0, Y(-1), px1, Y(-1), '#eef2f7', 1);
+    }
+
+    // full curve (faint)
+    const curve = (upTo, color, lw) => {
+      ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+      ctx.beginPath(); let pen = false;
+      const step = 1.5;
+      for (let d = 0; d <= upTo + 0.001; d += step){
+        const dd = Math.min(d, upTo);
+        if (g.key === 'tan' && Math.abs(Math.cos(dd * DEG)) < 0.04){ pen = false; continue; }
+        const yy = Y(g.fn(dd * DEG));
+        if (!pen){ ctx.moveTo(X(dd), yy); pen = true; } else ctx.lineTo(X(dd), yy);
+      }
+      ctx.stroke();
+    };
+    curve(360, '#cbd5e1', 1.6);
+    if (deg > 0.3) curve(deg, g.col, 2.8);
+
+    // current value guide + dot
+    const val = g.fn(th);
+    const undef = g.key === 'tan' && Math.abs(Math.cos(th)) < 0.001;
+    if (!undef){
+      const yy = Y(val);
+      line(X(deg), midY, X(deg), yy, g.col, 1.3, [3, 3]);
+      ctx.beginPath(); ctx.arc(X(deg), yy, m ? 3.4 : 4.4, 0, 2 * PI); ctx.fillStyle = '#fff'; ctx.fill();
+      ctx.strokeStyle = g.col; ctx.lineWidth = 2.4; ctx.stroke();
+    }
+
+    // title + value
+    canvasText(g.name, gx0 + 8, by + (m ? 8 : 10.5), g.col, m ? 9.5 : 11.5, 'left', 800);
+    const vTxt = undef ? '정의 안 됨' : (g.key === 'tan' ? fmt(val, 2) : fmt(val, 2));
+    canvasText(vTxt, px1, by + (m ? 8 : 10.5), undef ? '#dc2626' : g.col, m ? 9.5 : 11.5, 'right', 800);
+  });
+}
+
+/* ===================== scene: wave ===================== */
+function drawWave(){
+  drawGrid();
+  const m = mobileLayout;
+  const L = m ? 26 : 44, Rr = m ? 8 : 16, T = m ? 10 : 14, B = m ? 20 : 26;
+  const x0 = L, x1 = W - Rr, y0 = T, y1 = H - B;
+  const xmin = -PI, xmax = 3 * PI;
+  const ymax = 5.6, ymin = -5.6;
+  const X = x => x0 + (x - xmin) / (xmax - xmin) * (x1 - x0);
+  const Y = y => y0 + (ymax - y) / (ymax - ymin) * (y1 - y0);
+
+  const a = state.a, b = state.b, c = cRad(), d = state.d, p = clamp(state.t / 1000, 0, 1);
+
+  // vertical grid every π/2, stronger every π
+  for (let k = -2; k <= 6; k++){
+    const xv = k * PI / 2;
+    line(X(xv), y0, X(xv), y1, k % 2 === 0 ? '#e2e8f0' : '#f1f5f9', k % 2 === 0 ? 1.2 : 1);
+  }
+  // horizontal grid every 1
+  for (let v = -5; v <= 5; v++){
+    if (v === 0) continue;
+    line(x0, Y(v), x1, Y(v), v % 2 === 0 ? '#e2e8f0' : '#f4f7fb', 1);
+  }
+  // axes
+  line(x0, Y(0), x1, Y(0), '#94a3b8', 1.6);
+  line(X(0), y0, X(0), y1, '#94a3b8', 1.4);
+  arrowAt(x1, Y(0), 1, 0, '#94a3b8', 7);
+  arrowAt(X(0), y0, 0, -1, '#94a3b8', 7);
+  canvasText('x', x1 - 2, Y(0) + (m ? 11 : 13), '#64748b', m ? 9 : 11.5);
+  canvasText('y', X(0) - (m ? 10 : 12), y0 + 4, '#64748b', m ? 9 : 11.5);
+
+  // y labels
+  const ystep = m ? 2 : 2;
+  for (let v = -4; v <= 4; v += ystep){
+    if (v === 0) continue;
+    canvasText(String(v).replace('-', '−'), x0 - (m ? 4 : 6), Y(v), '#94a3b8', m ? 8 : 10, 'right', 700);
+  }
+  canvasText('O', X(0) - (m ? 7 : 10), Y(0) + (m ? 9 : 11), '#64748b', m ? 8 : 10, 'center', 700);
+
+  // x labels
+  const xlabs = m ? [[0, '0'], [PI, 'π'], [2 * PI, '2π'], [3 * PI, '3π']] : [[-PI, '−π'], [0, '0'], [PI, 'π'], [2 * PI, '2π'], [3 * PI, '3π']];
+  xlabs.forEach(([xv, s]) => {
+    if (xv === 0) return;
+    canvasText(s, X(xv), y1 + (m ? 10 : 13), '#64748b', m ? 8.5 : 10.5, 'center', 700);
+  });
+
+  // max/min guide lines
+  const absA = Math.abs(a);
+  if (absA > 0.01){
+    line(x0, Y(d + absA), x1, Y(d + absA), 'rgba(37,99,235,.22)', 1.2, [5, 4]);
+    line(x0, Y(d - absA), x1, Y(d - absA), 'rgba(37,99,235,.22)', 1.2, [5, 4]);
+  }
+
+  // reference line y = d
+  if (Math.abs(d) > 0.001) line(x0, Y(d), x1, Y(d), '#f59e0b', 1.8, [7, 5]);
+  else line(x0, Y(0), x1, Y(0), '#f59e0b', 1.4, [7, 5]);
+
+  // base function y = sin x (dashed gray)
+  ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1.7; ctx.setLineDash([6, 5]);
+  ctx.beginPath();
+  for (let i = 0; i <= 240; i++){
+    const xv = xmin + (xmax - xmin) * i / 240;
+    const yy = Y(Math.sin(xv));
+    if (i === 0) ctx.moveTo(X(xv), yy); else ctx.lineTo(X(xv), yy);
+  }
+  ctx.stroke(); ctx.setLineDash([]);
+
+  // transformed curve (up to trace progress)
+  const xEnd = xmin + p * (xmax - xmin);
+  if (p > 0.001){
+    ctx.strokeStyle = '#2563eb'; ctx.lineWidth = 3.2; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    ctx.beginPath();
+    const N = 300;
+    for (let i = 0; i <= N; i++){
+      const xv = xmin + (xEnd - xmin) * i / N;
+      const yy = Y(a * Math.sin(b * xv + c) + d);
+      if (i === 0) ctx.moveTo(X(xv), yy); else ctx.lineTo(X(xv), yy);
+    }
+    ctx.stroke();
+    // frontier dot
+    const yv = a * Math.sin(b * xEnd + c) + d;
+    ctx.beginPath(); ctx.arc(X(xEnd), Y(yv), m ? 4.5 : 5.5, 0, 2 * PI);
+    ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = '#2563eb'; ctx.lineWidth = 2.6; ctx.stroke();
+  }
+
+  // period bracket
+  const Tp = periodRad();
+  const bx0 = X(0), bx1 = X(Tp);
+  if (bx1 - bx0 > 20){
+    const yb = y1 - (m ? 4 : 6);
+    line(bx0, yb, bx1, yb, '#059669', 2);
+    line(bx0, yb - 4, bx0, yb + 4, '#059669', 2);
+    line(bx1, yb - 4, bx1, yb + 4, '#059669', 2);
+    pill('주기 ' + piFrac(Tp), clamp((bx0 + bx1) / 2, 34, W - 34), yb - (m ? 9 : 10), { size: m ? 8.5 : 10.5, anchor: 'center', color: '#047857', border: 'rgba(5,150,105,.4)', bg: 'rgba(236,253,245,.96)', padX: 5, clamp: false });
+  }
+
+  // legend (top-right inside plot, clear of the HTML badges)
+  const lg1 = '― ' + waveFormula();
+  const lg2 = '┈ y = sin x';
+  ctx.font = '800 ' + (m ? 9 : 11.5) + 'px ' + FONT;
+  const w2 = ctx.measureText(lg2).width;
+  canvasText(lg2, x1 - 8, y0 + (m ? 9 : 12), '#64748b', m ? 9 : 11.5, 'right', 800);
+  canvasText(lg1, x1 - 8 - w2 - 14, y0 + (m ? 9 : 12), '#1d4ed8', m ? 9 : 11.5, 'right', 800);
+}
+
+/* ===================== scene loop ===================== */
+function renderScene(){
+  if (!W || !H) return;
+  ctx.clearRect(0, 0, W, H);
+  mobileLayout = W < 560;
+  if (state.mode === 'unit') drawUnit(state.t * 0.36);
+  else drawWave();
+}
+
+let lastNow = 0;
+function frame(now){
+  if (!lastNow) lastNow = now;
+  let dt = (now - lastNow) / 1000; lastNow = now;
+  dt = Math.min(dt, 0.05);
+  if (state.playing){
+    const rate = state.mode === 'unit' ? RATE_UNIT : RATE_WAVE;
+    if (state.t < 1000){
+      state.t = Math.min(1000, state.t + dt * rate * state.speed);
+      if (state.t >= 1000) state.playing = false;
+      tickUI(false);
+    } else state.playing = false;
+  }
+  renderScene();
+  requestAnimationFrame(frame);
+}
+
+/* ===================== events ===================== */
+function restart(){
+  state.t = 0;
+  state.playing = true;
+}
+function setMode(mode){
+  if (state.mode === mode) return;
+  if (state.mode === 'unit') state.tUnit = state.t; else state.tWave = state.t;
+  state.mode = mode;
+  state.t = mode === 'unit' ? state.tUnit : state.tWave;
+  if (state.t >= 999) state.t = 0;
+  state.playing = true;
+  modeBtns.forEach(b => {
+    const on = b.dataset.mode === mode;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+  buildTicks();
+  syncRanges();
+  lastKey = ''; lastBadge = '';
+  tickUI(true);
+}
+function togglePlay(){
+  if (!state.playing && state.t >= 999.5) state.t = 0;
+  state.playing = !state.playing;
+  tickUI(false);
+}
+function seek(t){
+  t = clamp(t, 0, 1000);
+  state.t = t;
+  if (state.mode === 'unit') state.tUnit = t; else state.tWave = t;
+  tickUI(true);
+}
+function onThetaInput(){
+  state.playing = false;
+  const deg = +rTheta.value;
+  state.theta = deg;
+  seek(deg / 360 * 1000);
+}
+function onWaveVar(){
+  state.a = +rA.value; state.b = +rB.value; state.cDeg = +rC.value; state.d = +rD.value;
+  syncRanges(); lastKey = ''; tickUI(true);
+}
+function applyWavePreset(i){
+  const p = WAVE_PRESETS[i];
+  if (!p) return;
+  state.a = p.a; state.b = p.b; state.cDeg = p.cDeg; state.d = p.d;
+  syncRanges();
+  state.tWave = 0;
+  restart(); lastKey = ''; tickUI(true);
+}
+
+playBtn.addEventListener('click', togglePlay);
+speedBtns.forEach(b => b.addEventListener('click', () => { state.speed = +b.dataset.speed; tickUI(false); }));
+timeSlider.addEventListener('input', () => {
+  state.playing = false;
+  seek(+timeSlider.value);
+});
+resetBtn.addEventListener('click', () => {
+  state.t = 0;
+  if (state.mode === 'unit') state.tUnit = 0; else state.tWave = 0;
+  state.playing = true;
+  tickUI(true);
+});
+modeBtns.forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+rTheta.addEventListener('input', onThetaInput);
+[rA, rB, rC, rD].forEach(inp => inp.addEventListener('input', onWaveVar));
+stageTicks.addEventListener('click', e => {
+  const b = e.target.closest('.tick');
+  if (!b) return;
+  if (state.mode === 'unit'){
+    state.playing = false;
+    const deg = +b.dataset.deg;
+    state.theta = deg;
+    seek(deg / 360 * 1000);
+  } else {
+    applyWavePreset(+b.dataset.preset);
+  }
+});
+window.addEventListener('keydown', e => {
+  const tag = (e.target && e.target.tagName) || '';
+  if (tag === 'INPUT' || tag === 'BUTTON' || tag === 'TEXTAREA') return;
+  if (e.code === 'Space'){ e.preventDefault(); togglePlay(); }
+  else if (e.code === 'ArrowRight'){ e.preventDefault(); state.playing = false; seek(state.t + 20); }
+  else if (e.code === 'ArrowLeft'){ e.preventDefault(); state.playing = false; seek(state.t - 20); }
+});
+window.addEventListener('resize', () => { resize(); });
+if (window.ResizeObserver){
+  try { new ResizeObserver(() => { resize(); }).observe(stageWrap); } catch (err) {}
+}
+
+/* ===================== canvas ===================== */
+function resize(){
+  const r = stageWrap.getBoundingClientRect();
+  const w = Math.floor(r.width), h = Math.floor(r.height);
+  if (w < 10 || h < 10) return;
+  W = w; H = h;
+  DPR = Math.min(window.devicePixelRatio || 1, 2.5);
+  canvas.width = Math.floor(W * DPR);
+  canvas.height = Math.floor(H * DPR);
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+}
+
+/* ===================== init ===================== */
+buildTicks();
+syncRanges();
+resize();
+tickUI(true);
+requestAnimationFrame(frame);
+
+window.__algSim = { state, setMode, seek, tickUI, restart, waveFormula, periodRad, applyWavePreset };
+})();
+</script>
+</body>
+</html>

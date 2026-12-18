@@ -1,0 +1,991 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#f8fafc">
+<title>일반각과 호도법 — 시초선·동경·부채꼴</title>
+<style>
+:root{
+  --paper:#f8fafc; --card:#ffffff; --ink:#0f172a; --ink-dim:#475569; --muted:#64748b;
+  --line:#e2e8f0; --line2:#cbd5e1; --blue:#2563eb; --blue-d:#1d4ed8; --blue-s:#eff6ff;
+  --emerald:#059669; --em-s:#ecfdf5; --amber:#b45309; --am-s:#fffbeb;
+  --orange:#ea580c; --or-s:#fff7ed; --violet:#7c3aed; --vi-s:#f5f3ff; --pink:#db2777; --sky:#0284c7; --red:#dc2626;
+  --grid:rgba(15,23,42,.05);
+  --font:"Jua","Pretendard","Noto Sans CJK KR","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+}
+*{box-sizing:border-box;}
+[hidden]{display:none !important;}
+html,body{margin:0;padding:0;}
+html{-webkit-text-size-adjust:100%;}
+body{
+  min-height:100vh; min-height:100dvh;
+  color:var(--ink); font-family:var(--font);
+  -webkit-font-smoothing:antialiased; overflow-x:hidden;
+  background-color:var(--paper);
+  background-image:
+    radial-gradient(1100px 520px at 8% -12%, rgba(219,234,254,.85) 0%, rgba(219,234,254,0) 62%),
+    radial-gradient(900px 520px at 102% 108%, rgba(209,250,229,.55) 0%, rgba(209,250,229,0) 60%),
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size:auto, auto, 24px 24px, 24px 24px;
+}
+#app{
+  position:relative; z-index:1; max-width:1680px; margin:0 auto;
+  padding:10px 16px calc(12px + env(safe-area-inset-bottom));
+  display:flex; flex-direction:column; gap:8px;
+}
+@media (min-width:1024px) and (min-height:600px){ #app{height:100vh; height:100dvh;} }
+
+/* ---------- top bar ---------- */
+.topbar{display:flex; flex-direction:column; gap:7px; flex:0 0 auto;}
+.title-row{display:flex; flex-direction:column; gap:1px; position:relative;}
+.crumb-row{display:flex; align-items:center; gap:7px; flex-wrap:wrap; min-width:0;}
+.back-link{
+  display:inline-flex; align-items:center; gap:3px; width:max-content;
+  font-size:11px; font-weight:700; color:var(--ink-dim); text-decoration:none;
+  padding:1px 8px 1px 6px; border-radius:99px; border:1px solid var(--line);
+  background:#fff; line-height:1.3; box-shadow:0 1px 2px rgba(15,23,42,.05);
+  -webkit-tap-highlight-color:transparent; transition:color .15s, border-color .15s, background .15s;
+}
+.back-link:hover{color:var(--blue); border-color:rgba(37,99,235,.45); background:var(--blue-s);}
+.back-link:focus-visible{outline:2px solid var(--blue); outline-offset:2px;}
+.kicker{font-size:12px; color:var(--blue); font-weight:700; letter-spacing:.02em;}
+h1{margin:0; font-size:clamp(19px,2vw,26px); line-height:1.15; font-weight:800; letter-spacing:-.01em; color:var(--ink);}
+.controls{display:flex; flex-wrap:wrap; align-items:center; gap:8px;}
+.btn,.speed,.mode-btn,.opt-btn,.tick{
+  font-family:inherit; color:var(--ink); cursor:pointer; -webkit-tap-highlight-color:transparent;
+  background:#fff; border:1.5px solid var(--line2);
+  border-radius:11px; font-weight:800;
+  transition:background .15s, transform .05s, border-color .15s, color .15s, box-shadow .15s;
+}
+.btn:active,.speed:active,.mode-btn:active,.opt-btn:active,.tick:active{transform:translateY(1px) scale(.985);}
+.btn:focus-visible,.speed:focus-visible,.mode-btn:focus-visible,.opt-btn:focus-visible,.tick:focus-visible,#timeSlider:focus-visible{outline:2px solid var(--blue); outline-offset:2px;}
+.btn{min-height:40px; padding:0 14px; font-size:14.5px; white-space:nowrap; box-shadow:0 1px 2px rgba(15,23,42,.05);}
+.btn:hover{border-color:#94a3b8;}
+#playBtn{min-width:98px; background:var(--blue); border-color:var(--blue); color:#fff; font-size:15px;}
+#playBtn:hover{background:var(--blue-d); border-color:var(--blue-d);}
+#playBtn.playing{background:var(--blue-d); border-color:var(--blue-d);}
+.speed-group{display:inline-flex; gap:4px;}
+.speed{min-height:40px; min-width:46px; padding:0 8px; font-size:13.5px; color:var(--ink-dim);}
+.speed.active{background:var(--blue); color:#fff; border-color:var(--blue); box-shadow:0 0 0 3px rgba(37,99,235,.15);}
+.time-box{
+  flex:1 1 320px; min-width:0; display:flex; flex-direction:column; gap:1px;
+  padding:4px 12px 4px; border-radius:13px; background:#fff; border:1.5px solid var(--line);
+  box-shadow:0 1px 2px rgba(15,23,42,.05);
+}
+.time-head{display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:0 10px; min-width:0;}
+.time-head label{font-size:11.5px; color:var(--ink-dim); white-space:nowrap; font-weight:700;}
+#stageInfo{font-size:13px; font-weight:800; color:var(--blue); min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1 1 auto; text-align:right;}
+input[type=range]#timeSlider{-webkit-appearance:none; appearance:none; width:100%; height:24px; background:transparent; margin:0; cursor:pointer; --pct:0%;}
+#timeSlider::-webkit-slider-runnable-track{height:6px; border-radius:99px; background:linear-gradient(90deg, var(--blue) 0 var(--pct), #e2e8f0 var(--pct) 100%);}
+#timeSlider::-webkit-slider-thumb{-webkit-appearance:none; width:20px; height:20px; margin-top:-7px; border-radius:50%; background:var(--blue); border:3px solid #fff; box-shadow:0 0 0 1.5px var(--blue), 0 2px 5px rgba(15,23,42,.28);}
+#timeSlider::-moz-range-track{height:6px; border-radius:99px; background:#e2e8f0;}
+#timeSlider::-moz-range-progress{height:6px; border-radius:99px; background:var(--blue);}
+#timeSlider::-moz-range-thumb{width:16px; height:16px; border-radius:50%; background:var(--blue); border:3px solid #fff;}
+.stage-ticks{display:flex; gap:3px; width:100%;}
+.tick{flex:1 1 0; min-width:0; height:22px; padding:0 3px; border-radius:7px; border:1px solid transparent; background:transparent; font-size:11px; font-weight:700; color:var(--ink-dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; box-shadow:none;}
+.tick:hover{background:#f1f5f9;}
+.tick.active{background:var(--blue-s); color:var(--blue); border-color:rgba(37,99,235,.4);}
+.filter-row{display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px;}
+.seg{display:flex; gap:4px; padding:3px; border-radius:13px; background:#f1f5f9; border:1.5px solid var(--line); min-width:0;}
+.mode-btn{min-height:36px; padding:0 14px; font-size:13.5px; border-radius:9px; border:1.5px solid transparent; background:transparent; white-space:nowrap; color:var(--ink-dim);}
+.mode-btn.active{background:var(--blue); color:#fff; border-color:var(--blue); box-shadow:0 2px 4px rgba(37,99,235,.25);}
+.opt-btn{min-height:34px; padding:0 11px; font-size:12.5px; border-radius:9px; border:1.5px solid transparent; background:transparent; color:var(--ink-dim); white-space:nowrap; display:inline-flex; align-items:center; gap:4px; justify-content:center;}
+.opt-btn .sub{font-size:.84em; font-weight:700; opacity:.82;}
+.opt-btn.active{background:var(--blue-s); border-color:rgba(37,99,235,.55); color:var(--blue);}
+.opt-btn.active .sub{opacity:.95;}
+
+/* ---------- main ---------- */
+.main{flex:1 1 auto; min-height:300px; display:grid; grid-template-columns:minmax(0,1fr) 310px; gap:10px; align-items:stretch;}
+.stage-wrap{
+  position:relative; min-width:0; border-radius:18px; overflow:hidden;
+  border:1.5px solid var(--line); background:#ffffff;
+  box-shadow:0 2px 8px rgba(15,23,42,.06);
+}
+.stage-wrap canvas{position:absolute; inset:0; width:100%; height:100%; display:block;}
+.stage-overlay{position:absolute; top:9px; left:9px; display:flex; flex-wrap:wrap; gap:5px; pointer-events:none; max-width:calc(100% - 18px); z-index:2;}
+.cond-badge,.stage-badge{padding:4px 10px; border-radius:99px; font-size:12.5px; font-weight:800; white-space:nowrap; border:1px solid; backdrop-filter:blur(2px);}
+.cond-badge{background:rgba(255,255,255,.92); color:var(--ink); border-color:var(--line2);}
+.stage-badge{background:var(--blue-s); color:var(--blue); border-color:rgba(37,99,235,.4);}
+.stage-badge.off{background:var(--or-s); color:var(--orange); border-color:rgba(234,88,12,.45);}
+.stage-badge.warn{background:var(--am-s); color:var(--amber); border-color:rgba(217,119,6,.45);}
+.stage-badge.ok{background:var(--em-s); color:var(--emerald); border-color:rgba(5,150,105,.4);}
+
+.panel{display:flex; flex-direction:column; gap:4px; min-width:0; overflow-y:auto; padding-right:2px; scrollbar-width:thin; scrollbar-color:rgba(37,99,235,.4) transparent;}
+.panel::-webkit-scrollbar{width:5px;}
+.panel::-webkit-scrollbar-thumb{background:rgba(37,99,235,.35); border-radius:99px;}
+.panel::-webkit-scrollbar-track{background:transparent;}
+.card{background:var(--card); border:1.5px solid var(--line); border-radius:14px; padding:6px 10px; flex:0 0 auto; min-width:0; box-shadow:0 1px 2px rgba(15,23,42,.04);}
+.card-title{font-size:12px; font-weight:800; color:var(--blue); letter-spacing:.02em; margin-bottom:4px; display:flex; align-items:center; gap:6px;}
+.card-title .legend-inline{margin-left:auto; font-size:10.5px; font-weight:700; color:var(--ink-dim); letter-spacing:0; white-space:nowrap;}
+.card-title::before{content:""; width:7px; height:7px; border-radius:50%; background:var(--blue); flex:0 0 auto;}
+.big-row{display:flex; align-items:baseline; justify-content:space-between; gap:8px;}
+.big-value{font-size:22px; font-weight:800; color:var(--ink); letter-spacing:-.01em; line-height:1.12;}
+.big-value .acc{color:var(--blue);}
+.big-sub{font-size:11px; color:var(--ink-dim); font-weight:700; white-space:nowrap; text-align:right;}
+.gauge{position:relative; height:11px; border-radius:99px; background:#e2e8f0; margin:6px 0 2px;}
+.gauge-fill{height:100%; border-radius:99px; background:linear-gradient(90deg,#60a5fa,#2563eb 60%,#059669); width:0%; transition:width .12s linear;}
+.gauge-marker{position:absolute; top:50%; left:0%; width:16px; height:16px; margin:-8px 0 0 -8px; border-radius:50%; background:#fff; border:3px solid var(--blue); box-shadow:0 2px 5px rgba(15,23,42,.25); transition:left .12s linear;}
+.scale-row{display:flex; justify-content:space-between; align-items:baseline; font-size:10.5px; color:var(--ink-dim); font-weight:700;}
+.scale-row .mid{color:var(--blue); font-size:11.5px;}
+.note{font-size:11.5px; color:var(--ink-dim); margin-top:4px; line-height:1.32; min-height:1.32em; word-break:keep-all;}
+.note b{color:var(--ink);}
+
+.kv{display:flex; align-items:baseline; justify-content:space-between; gap:8px; font-size:12px; padding:1.5px 0; border-bottom:1px dashed rgba(15,23,42,.1);}
+.kv:last-of-type{border-bottom:0;}
+.kv span{color:var(--ink-dim); font-weight:700; white-space:nowrap;}
+.kv b{color:var(--ink); font-weight:800; text-align:right; word-break:keep-all;}
+.kv b.acc{color:var(--blue);}
+.kv b.num{font-variant-numeric:tabular-nums;}
+
+.badge{flex:0 0 auto; font-size:10.5px; font-weight:800; padding:2px 7px; border-radius:99px; white-space:nowrap; border:1px solid;}
+.badge.ok{color:#fff; background:var(--emerald); border-color:var(--emerald);}
+.badge.blue{color:#fff; background:var(--blue); border-color:var(--blue);}
+
+/* ---------- board ---------- */
+.board{flex:0 0 auto; background:#fff; border:1.5px solid var(--line); border-radius:16px; padding:6px 12px 7px; word-break:keep-all; box-shadow:0 1px 2px rgba(15,23,42,.04);}
+.board-head{display:flex; flex-wrap:wrap; align-items:center; gap:5px 10px; margin-bottom:4px;}
+.board-label{font-size:12px; font-weight:800; color:var(--blue); letter-spacing:.02em;}
+.board-tag{font-size:12px; font-weight:800; color:#fff; background:var(--blue); padding:2px 10px; border-radius:99px;}
+#conceptList{margin:0; padding-left:20px; display:flex; flex-direction:column; gap:2px;}
+#conceptList li{font-size:clamp(12px,1.02vw,14.2px); line-height:1.36; color:var(--ink);}
+#conceptList li::marker{color:var(--blue); font-weight:800;}
+.mis-row{display:flex; flex-wrap:wrap; align-items:center; gap:3px 8px; margin-top:4px; padding-top:4px; border-top:1px dashed var(--line2); font-size:clamp(11.5px,0.94vw,13.2px); line-height:1.36;}
+.ox{flex:0 0 auto; width:24px; height:24px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-weight:900; font-size:15px; border:2px solid; color:#fff;}
+.ox.o{background:var(--emerald); border-color:var(--emerald);}
+.ox.x{background:var(--orange); border-color:var(--orange);}
+.mis-q{font-weight:800; color:var(--ink);}
+.mis-ex{color:var(--ink-dim);}
+
+/* ---------- responsive ---------- */
+@media (max-width:980px){
+  .main{grid-template-columns:minmax(0,1fr); min-height:0;}
+  .stage-wrap{height:clamp(300px,46vh,420px);}
+  .panel{overflow:visible; display:grid; grid-template-columns:minmax(0,1fr); gap:8px;}
+}
+@media (max-width:980px) and (min-width:640px){
+  .panel{grid-template-columns:minmax(0,1fr) minmax(0,1fr);}
+}
+@media (pointer:coarse){
+  .btn{min-height:44px;} .speed{min-height:44px; min-width:50px;}
+  .mode-btn{min-height:44px;} .opt-btn{min-height:44px;}
+  .tick{height:44px; font-size:11.5px;}
+  input[type=range]#timeSlider{height:44px;}
+  #timeSlider::-webkit-slider-thumb{width:26px; height:26px; margin-top:-10px;}
+  .rng{height:44px;} .rng::-webkit-slider-thumb{width:24px; height:24px; margin-top:-9px;}
+  .back-link{min-height:44px; padding:0 12px; font-size:12px;}
+}
+@media (max-width:600px){
+  #app{padding:8px 10px calc(14px + env(safe-area-inset-bottom)); gap:7px;}
+  .controls{gap:6px;}
+  .time-box{flex-basis:100%; order:5; padding:4px 10px 5px;}
+  #playBtn{flex:1 1 auto; min-width:88px; padding:0 8px; font-size:14px;}
+  .speed{min-width:44px; padding:0 4px; font-size:13px;}
+  #resetBtn{padding:0 10px; font-size:13.5px;}
+  #stageInfo{flex:1 1 auto; text-align:right; white-space:normal; font-size:12.5px;}
+  .filter-row{gap:6px;}
+  .seg{width:100%;}
+  .mode-seg .mode-btn{flex:1 1 0; padding:0 6px; font-size:12px; white-space:normal; line-height:1.15;}
+  .opt-seg{display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:4px;}
+  .opt-seg .opt-btn{width:100%; padding:0 4px; font-size:12px; flex-direction:column; gap:0; line-height:1.12;}
+  .cond-badge,.stage-badge{font-size:11px; padding:3px 8px;}
+  .tick{font-size:10px; padding:0 1px;}
+  .card{padding:9px 10px;}
+  .board{padding:9px 11px 10px;}
+  .big-value{font-size:21px;}
+}
+
+/* ---------- math additions ---------- */
+.rng-row{display:flex; align-items:center; gap:7px; min-width:0; padding:1.5px 0;}
+.rng-row label{font-size:11px; color:var(--ink-dim); font-weight:700; white-space:nowrap; min-width:50px;}
+.rng-row label b{color:var(--blue); font-weight:800;}
+.rng-row .rval{font-size:12px; font-weight:800; color:var(--ink); white-space:nowrap; min-width:60px; text-align:right; font-variant-numeric:tabular-nums;}
+.rng{flex:1 1 auto; min-width:0; -webkit-appearance:none; appearance:none; height:22px; background:transparent; margin:0; cursor:pointer; --pct:50%;}
+.rng::-webkit-slider-runnable-track{height:6px; border-radius:99px; background:linear-gradient(90deg, var(--blue) 0 var(--pct), #e2e8f0 var(--pct) 100%);}
+.rng::-webkit-slider-thumb{-webkit-appearance:none; width:18px; height:18px; margin-top:-6px; border-radius:50%; background:var(--blue); border:3px solid #fff; box-shadow:0 0 0 1.5px var(--blue), 0 2px 5px rgba(15,23,42,.25);}
+.rng::-moz-range-track{height:6px; border-radius:99px; background:#e2e8f0;}
+.rng::-moz-range-progress{height:6px; border-radius:99px; background:var(--blue);}
+.rng::-moz-range-thumb{width:13px; height:13px; border-radius:50%; background:var(--blue); border:3px solid #fff;}
+.rng:focus-visible{outline:2px solid var(--blue); outline-offset:2px;}
+.var-note{font-size:10.5px; color:var(--ink-dim); font-weight:700; line-height:1.3; margin-top:2px; word-break:keep-all;}
+
+@media (pointer:coarse){ .rng{height:44px;} .rng::-webkit-slider-thumb{width:24px; height:24px; margin-top:-9px;} }
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <div class="title-row">
+      <div class="crumb-row">
+        <a class="back-link" href="index.html">← 목록으로</a>
+        <span class="kicker">움직이는 그림 · 대수 · Ⅱ. 삼각함수</span>
+      </div>
+      <h1>일반각과 호도법 — 시초선·동경·부채꼴</h1>
+    </div>
+    <div class="controls">
+      <button id="playBtn" class="btn" type="button" aria-label="재생 또는 멈춤">⏸ 멈춤</button>
+      <div class="speed-group" role="group" aria-label="배속">
+        <button class="speed" type="button" data-speed="0.5" aria-pressed="false">0.5×</button>
+        <button class="speed active" type="button" data-speed="1" aria-pressed="true">1×</button>
+        <button class="speed" type="button" data-speed="2" aria-pressed="false">2×</button>
+      </div>
+      <div class="time-box">
+        <div class="time-head">
+          <label id="sliderLabel" for="timeSlider">회전 (0° → 120°)</label>
+          <span id="stageInfo">…</span>
+        </div>
+        <input type="range" id="timeSlider" min="0" max="1000" step="1" value="0" aria-label="회전 진행 슬라이더">
+        <div id="stageTicks" class="stage-ticks"></div>
+      </div>
+      <button id="resetBtn" class="btn" type="button">↺ 처음부터</button>
+    </div>
+    <div class="filter-row">
+      <div class="seg mode-seg" role="group" aria-label="탐구 모드">
+        <button class="mode-btn active" type="button" data-mode="general" aria-pressed="true">① 일반각과 동경의 위치</button>
+        <button class="mode-btn" type="button" data-mode="radian" aria-pressed="false">② 호도법과 부채꼴</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main">
+    <section class="stage-wrap" id="stageWrap" aria-label="일반각과 호도법 시뮬레이션">
+      <canvas id="stage"></canvas>
+      <div class="stage-overlay">
+        <span class="cond-badge" id="condBadge">① 일반각과 동경 · θ = 120°</span>
+        <span class="stage-badge" id="stageBadge">제2사분면</span>
+      </div>
+    </section>
+
+    <aside class="panel" aria-label="실시간 관찰 지표">
+      <div class="card state-card">
+        <div class="card-title" id="stateTitle">현재 회전각</div>
+        <div class="big-row">
+          <div class="big-value" id="stateValue">θ = 120°</div>
+          <span class="big-sub" id="stateSub">…</span>
+        </div>
+        <div class="gauge"><div class="gauge-fill" id="progFill"></div><div class="gauge-marker" id="progMarker"></div></div>
+        <div class="scale-row"><span id="scaleL">0°</span><span class="mid" id="scaleMid">…</span><span id="scaleR">120°</span></div>
+        <div class="note" id="stateNote"></div>
+      </div>
+
+      <div class="card mid-card">
+        <div class="card-title" id="varTitle">각도 조절</div>
+        <div id="generalVars">
+          <div class="rng-row"><label for="rTheta">각도 <b>θ</b></label><input class="rng" id="rTheta" type="range" min="-360" max="720" step="5" value="120" aria-label="일반각 θ 조절"><span class="rval" id="vTheta">120°</span></div>
+          <div class="var-note">−360° ~ +720° · 반시계방향이 양(+)의 각</div>
+        </div>
+        <div id="radianVars" hidden>
+          <div class="rng-row"><label for="rR">반지름 <b>r</b></label><input class="rng" id="rR" type="range" min="1" max="5" step="0.5" value="3" aria-label="부채꼴의 반지름 r 조절"><span class="rval" id="vR">3.0</span></div>
+          <div class="rng-row"><label for="rRad">중심각 <b>θ</b></label><input class="rng" id="rRad" type="range" min="0.4" max="6.28" step="0.02" value="2" aria-label="중심각 θ 라디안 조절"><span class="rval" id="vRad">2.00 rad</span></div>
+          <div class="var-note" id="radHint">θ = 2.00 rad = 114.6° · 1 rad ≈ 57.3°</div>
+        </div>
+      </div>
+
+      <div class="card sum-card">
+        <div class="card-title" id="sumTitle">일반각 분해</div>
+        <div id="sumBody"></div>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="board" aria-live="polite">
+    <div class="board-head">
+      <span class="board-label">오늘의 판서</span>
+      <span class="board-tag" id="summaryTag">…</span>
+    </div>
+    <ul id="conceptList"></ul>
+    <div class="mis-row" id="misconception"></div>
+  </footer>
+</div>
+
+<script>
+(function(){
+'use strict';
+
+/* ===================== shared utils ===================== */
+const $ = s => document.querySelector(s);
+const clamp = (v,a,b) => Math.min(b, Math.max(a, v));
+const DEG = Math.PI / 180;
+const PI = Math.PI;
+const FONT = '"Jua","Pretendard","Noto Sans CJK KR","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif';
+const fmt = (v, d) => (Math.abs(v) < 0.0005 ? 0 : v).toFixed(d == null ? 1 : d).replace('-', '−');
+const sg = v => String(v).replace('-', '−');
+
+function roundRect(x, y, w, h, r){
+  r = Math.min(r, w/2, h/2);
+  ctx.beginPath();
+  ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+function pill(text, x, y, opt){
+  opt = opt || {};
+  const size = opt.size || (mobileLayout ? 10.5 : 13);
+  ctx.font = '800 ' + size + 'px ' + FONT;
+  const tw = ctx.measureText(text).width;
+  const padX = opt.padX == null ? 8 : opt.padX, h = size + 10;
+  const w = tw + padX * 2;
+  let x0;
+  if (opt.anchor === 'right') x0 = x - w;
+  else if (opt.anchor === 'center') x0 = x - w / 2;
+  else x0 = x;
+  if (opt.clamp !== false) x0 = clamp(x0, 4, Math.max(4, W - w - 4));
+  const y0 = clamp(y - h / 2, 2, Math.max(2, H - h - 2));
+  roundRect(x0, y0, w, h, 8);
+  ctx.fillStyle = opt.bg || 'rgba(255,255,255,0.92)'; ctx.fill();
+  if (opt.border){ ctx.strokeStyle = opt.border; ctx.lineWidth = 1.3; ctx.stroke(); }
+  ctx.fillStyle = opt.color || '#0f172a';
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, x0 + padX, y0 + h / 2 + 1);
+  return { x:x0, y:y0, w:w, h:h };
+}
+function canvasText(text, x, y, color, size, align, weight){
+  ctx.font = (weight || 800) + ' ' + (size || (mobileLayout ? 11 : 13)) + 'px ' + FONT;
+  ctx.fillStyle = color || '#0f172a';
+  ctx.textAlign = align || 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, x, y);
+}
+function drawGrid(){
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = 'rgba(15,23,42,0.05)'; ctx.lineWidth = 1;
+  const step = 28;
+  for (let x = step; x < W; x += step){ ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+  for (let y = step; y < H; y += step){ ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+}
+function arrowAt(x, y, dx, dy, color, size){
+  const L = Math.hypot(dx, dy) || 1; dx /= L; dy /= L;
+  const px = -dy, py = dx;
+  ctx.beginPath();
+  ctx.moveTo(x + dx * 2, y + dy * 2);
+  ctx.lineTo(x - dx * size + px * size * 0.52, y - dy * size + py * size * 0.52);
+  ctx.lineTo(x - dx * size - px * size * 0.52, y - dy * size - py * size * 0.52);
+  ctx.closePath(); ctx.fillStyle = color; ctx.fill();
+}
+function line(x1, y1, x2, y2, color, lw, dash){
+  ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.setLineDash(dash || []);
+  ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+  ctx.setLineDash([]);
+}
+function arcMath(cx, cy, r, a0, a1, color, lw){
+  // a0, a1 in degrees (math orientation, ccw). Draws from a0 to a1 along the short/long way given by sign of (a1-a0)
+  ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.lineCap = 'round'; ctx.setLineDash([]);
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, -a0 * DEG, -a1 * DEG, (a1 - a0) > 0);
+  ctx.stroke();
+}
+
+/* ===================== state ===================== */
+const state = {
+  mode: 'general',            // general | radian
+  t: 0, tGeneral: 0, tRadian: 0,
+  playing: true, speed: 1,
+  theta: 120,                 // target general angle (deg), -360 .. 720
+  r: 3,                       // sector radius
+  rad: 2                      // central angle in radians
+};
+const RATE_GENERAL = 1000 / 2.2;
+const RATE_RADIAN  = 1000 / 1.8;
+const GENERAL_TICKS = [
+  { deg: 30,  label: '30°' },
+  { deg: 120, label: '120°' },
+  { deg: -45, label: '−45°' },
+  { deg: 420, label: '420°' }
+];
+const RADIAN_TICKS = [
+  { rad: 1,      label: '1 rad' },
+  { rad: 2,      label: '2 rad' },
+  { rad: PI / 2, label: 'π/2' },
+  { rad: PI,     label: 'π rad' }
+];
+
+/* ===================== DOM ===================== */
+const canvas = $('#stage');
+const ctx = canvas.getContext('2d');
+const stageWrap = $('#stageWrap');
+const playBtn = $('#playBtn');
+const speedBtns = Array.from(document.querySelectorAll('.speed'));
+const timeSlider = $('#timeSlider');
+const sliderLabel = $('#sliderLabel');
+const stageInfo = $('#stageInfo');
+const stageTicks = $('#stageTicks');
+const resetBtn = $('#resetBtn');
+const modeBtns = Array.from(document.querySelectorAll('.mode-btn'));
+const condBadge = $('#condBadge');
+const stageBadge = $('#stageBadge');
+const stateTitle = $('#stateTitle');
+const stateValue = $('#stateValue');
+const stateSub = $('#stateSub');
+const progFill = $('#progFill');
+const progMarker = $('#progMarker');
+const scaleL = $('#scaleL');
+const scaleMid = $('#scaleMid');
+const scaleR = $('#scaleR');
+const stateNote = $('#stateNote');
+const varTitle = $('#varTitle');
+const generalVars = $('#generalVars');
+const radianVars = $('#radianVars');
+const sumTitle = $('#sumTitle');
+const sumBody = $('#sumBody');
+const summaryTag = $('#summaryTag');
+const conceptList = $('#conceptList');
+const misconception = $('#misconception');
+const rTheta = $('#rTheta'), rR = $('#rR'), rRad = $('#rRad');
+const vTheta = $('#vTheta'), vR = $('#vR'), vRad = $('#vRad'), radHint = $('#radHint');
+
+let W = 0, H = 0, DPR = 1, mobileLayout = false;
+
+/* ===================== math helpers ===================== */
+function decompose(thDeg){
+  const t = Math.round(thDeg);
+  const n = Math.floor(t / 360);
+  const alpha = ((t % 360) + 360) % 360;
+  let quad;
+  if (alpha === 0) quad = '양의 x축 위 (경계)';
+  else if (alpha === 90) quad = '양의 y축 위 (경계)';
+  else if (alpha === 180) quad = '음의 x축 위 (경계)';
+  else if (alpha === 270) quad = '음의 y축 위 (경계)';
+  else if (alpha < 90) quad = '제1사분면';
+  else if (alpha < 180) quad = '제2사분면';
+  else if (alpha < 270) quad = '제3사분면';
+  else quad = '제4사분면';
+  const name = quad.indexOf('제') === 0 ? quad : '경계';
+  return { t: t, n: n, alpha: alpha, quad: quad, name: name };
+}
+function quadRange(alpha){
+  if (alpha <= 0 || alpha >= 360) return null;
+  if (alpha % 90 === 0) return null;
+  if (alpha < 90) return [0, 90];
+  if (alpha < 180) return [90, 180];
+  if (alpha < 270) return [180, 270];
+  return [270, 360];
+}
+function generalNote(deg){
+  const d = decompose(deg);
+  let dir;
+  if (d.t === 0) dir = '회전하지 않아 시초선과 동경이 일치';
+  else if (d.t > 0){
+    const turns = Math.floor(d.t / 360), rest = d.t % 360;
+    dir = '시초선에서 반시계방향(양의 방향)으로 ' + (turns > 0 ? turns + '바퀴' + (rest ? ' + ' + rest + '°' : '') : rest + '°') + ' 회전';
+  } else {
+    const a = Math.abs(d.t);
+    const turns = Math.floor(a / 360), rest = a % 360;
+    dir = '시초선에서 시계방향(음의 방향)으로 ' + (turns > 0 ? turns + '바퀴' + (rest ? ' + ' + rest + '°' : '') : rest + '°') + ' 회전';
+  }
+  return 'θ = ' + sg(d.t) + '° = 360°×' + sg(d.n) + ' + ' + d.alpha + '° → ' + dir + '.';
+}
+
+/* ===================== UI sync ===================== */
+let lastKey = '', lastInfo = '', lastBadge = '', lastBadgeCls = '', lastSum = '';
+
+function buildTicks(){
+  if (state.mode === 'general'){
+    stageTicks.innerHTML = GENERAL_TICKS.map(x =>
+      '<button class="tick" type="button" data-deg="' + x.deg + '" style="flex:1 1 0">' + x.label + '</button>'
+    ).join('');
+  } else {
+    stageTicks.innerHTML = RADIAN_TICKS.map(x =>
+      '<button class="tick" type="button" data-rad="' + x.rad + '" style="flex:1 1 0">' + x.label + '</button>'
+    ).join('');
+  }
+}
+
+function getBoard(){
+  if (state.mode === 'general'){
+    return {
+      tag: '① 일반각과 동경의 위치 · θ = ' + sg(state.theta) + '°',
+      concept: [
+        '일반각: 시초선 OX에서 동경 OP까지 반시계방향으로 회전한 각을 양의 각, 시계방향으로 회전한 각을 음의 각이라 한다.',
+        '일반각 θ는 360°×n + α (n은 정수, 0° ≤ α < 360°)로 나타낸다. 420° = 360°×1 + 60°처럼 몇 바퀴를 돌았는지로 분해할 수 있다.',
+        '동경의 위치는 α가 결정하므로 60°와 420°는 같은 동경을 갖고, α가 속한 사분면이 곧 동경의 사분면이 된다.'
+      ],
+      mis: { ox:false, text:'“420°와 60°는 동경의 위치가 서로 다르다”', explain:'420° = 360° + 60°이므로 한 바퀴 더 돌았을 뿐, 동경은 60°와 같은 위치에 있다.' }
+    };
+  }
+  return {
+    tag: '② 호도법과 부채꼴 · r = ' + state.r.toFixed(1) + ', θ = ' + state.rad.toFixed(2) + ' rad',
+    concept: [
+      '호도법: 반지름의 길이와 같은 길이의 호에 대한 중심각의 크기를 1라디안(1 rad)이라 하고, 1 rad = 180°/π ≈ 57.3°이다.',
+      '중심각이 θ(라디안)일 때 호의 길이는 l = rθ, 부채꼴의 넓이는 S = ½r²θ = ½rl이다.',
+      '같은 중심각 θ에서 호의 길이 l은 반지름 r에 정비례하므로, 호의 길이가 반지름의 몇 배인지가 곧 라디안 각 θ이다.'
+    ],
+    mis: { ox:false, text:'“반지름이 2배가 되면 같은 중심각에서 호의 길이는 그대로다”', explain:'l = rθ — θ가 일정하면 호의 길이 l은 반지름 r에 정비례하므로 2배가 된다.' }
+  };
+}
+function renderBoard(){
+  const b = getBoard();
+  summaryTag.textContent = b.tag;
+  conceptList.innerHTML = b.concept.map(c => '<li>' + c + '</li>').join('');
+  const m = b.mis;
+  misconception.innerHTML = '<span class="ox ' + (m.ox ? 'o' : 'x') + '">' + (m.ox ? 'O' : 'X') + '</span>' +
+    '<span class="mis-q">' + m.text + '</span><span class="mis-ex">— ' + m.explain + '</span>';
+}
+function setRangePct(inp){
+  const min = +inp.min, max = +inp.max;
+  inp.style.setProperty('--pct', ((+inp.value - min) / (max - min) * 100).toFixed(1) + '%');
+}
+function syncRanges(){
+  rTheta.value = state.theta; rR.value = state.r; rRad.value = state.rad;
+  [rTheta, rR, rRad].forEach(setRangePct);
+  vTheta.textContent = sg(state.theta) + '°';
+  vR.textContent = state.r.toFixed(1);
+  vRad.textContent = state.rad.toFixed(2) + ' rad';
+  radHint.textContent = 'θ = ' + state.rad.toFixed(2) + ' rad = ' + (state.rad * 180 / PI).toFixed(1) + '° · 1 rad ≈ 57.3°';
+  generalVars.hidden = state.mode !== 'general';
+  radianVars.hidden = state.mode !== 'radian';
+  stageTicks.querySelectorAll('.tick').forEach(b => {
+    if (state.mode === 'general') b.classList.toggle('active', Math.abs(+b.dataset.deg - state.theta) < 0.01);
+    else b.classList.toggle('active', Math.abs(+b.dataset.rad - state.rad) < 0.015);
+  });
+}
+function setText(el, val){ if (el.__v !== val){ el.__v = val; el.textContent = val; } }
+function setHTML(el, val){ if (el.__h !== val){ el.__h = val; el.innerHTML = val; } }
+
+function updateStatic(){
+  if (state.mode === 'general'){
+    stateTitle.textContent = '현재 회전각';
+    varTitle.textContent = '각도 조절';
+    sumTitle.textContent = '일반각 분해';
+  } else {
+    stateTitle.textContent = '호의 길이';
+    varTitle.textContent = '반지름과 중심각';
+    sumTitle.textContent = '부채꼴 계산';
+  }
+  renderBoard();
+}
+
+function tickUI(force){
+  if (state.mode === 'general'){
+    const cur = state.theta * (state.t / 1000);
+    const key = 'g|' + state.theta;
+    if (force || key !== lastKey){ lastKey = key; updateStatic(); }
+    tickGeneral(cur);
+  } else {
+    const key = 'r|' + state.r + '|' + state.rad;
+    if (force || key !== lastKey){ lastKey = key; updateStatic(); }
+    tickRadian();
+  }
+  timeSlider.style.setProperty('--pct', (state.t / 10).toFixed(1) + '%');
+  if (+timeSlider.value !== Math.round(state.t)) timeSlider.value = Math.round(state.t);
+  playBtn.textContent = state.playing ? '⏸ 멈춤' : '▶ 재생';
+  playBtn.classList.toggle('playing', state.playing);
+  speedBtns.forEach(b => {
+    const on = +b.dataset.speed === state.speed;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+}
+
+function tickGeneral(cur){
+  const pct = clamp(state.t / 10, 0, 100);
+  progFill.style.width = pct.toFixed(1) + '%';
+  progMarker.style.left = pct.toFixed(1) + '%';
+  const d = decompose(cur);
+  setText(stateValue, 'θ = ' + sg(d.t) + '°');
+  setText(stateSub, d.quad);
+  setText(scaleL, '0°');
+  setText(scaleMid, '회전 ' + sg(d.t) + '°');
+  setText(scaleR, sg(state.theta) + '°');
+  setText(stateNote, generalNote(state.theta));
+  setText(stageInfo, 'θ = ' + sg(d.t) + '° · ' + d.quad);
+  const badge = d.quad;
+  if (badge !== lastBadge || lastBadgeCls !== 'stage-badge'){ lastBadge = badge; lastBadgeCls = 'stage-badge'; stageBadge.textContent = badge; stageBadge.className = 'stage-badge'; }
+  setText(condBadge, '① 일반각과 동경 · θ = ' + sg(state.theta) + '°');
+  setText(sliderLabel, '회전 (0° → ' + sg(state.theta) + '°)');
+  timeSlider.setAttribute('aria-label', '동경의 회전 진행 슬라이더');
+
+  const rows =
+    '<div class="kv"><span>일반각 θ</span><b class="num">' + sg(d.t) + '°</b></div>' +
+    '<div class="kv"><span>n (회전한 바퀴 수)</span><b class="num">' + sg(d.n) + '</b></div>' +
+    '<div class="kv"><span>α (0° ≤ α &lt; 360°)</span><b class="num acc">' + d.alpha + '°</b></div>' +
+    '<div class="kv"><span>동경의 위치</span><b class="acc">' + d.quad + '</b></div>' +
+    '<div class="kv"><span>360°×n + α</span><b class="num">360°×' + sg(d.n) + ' + ' + d.alpha + '° = ' + sg(d.t) + '°</b></div>';
+  setHTML(sumBody, rows);
+}
+
+function tickRadian(){
+  const r = state.r, th = state.rad, tDeg = th * 180 / PI;
+  const l = r * th, S = 0.5 * r * r * th;
+  const pct = clamp(th / (2 * PI) * 100, 0, 100);
+  progFill.style.width = pct.toFixed(1) + '%';
+  progMarker.style.left = pct.toFixed(1) + '%';
+  setText(stateValue, 'l = ' + fmt(l, 2) + ' = ' + fmt(th, 2) + 'r');
+  setText(stateSub, 'θ = ' + fmt(th, 2) + ' rad = ' + fmt(tDeg, 1) + '°');
+  setText(scaleL, '0 rad');
+  setText(scaleMid, 'θ = ' + fmt(th, 2) + ' rad');
+  setText(scaleR, '2π ≈ 6.28 rad');
+  setText(stateNote, '호의 길이 l = rθ = ' + fmt(r, 1) + ' × ' + fmt(th, 2) + ' = ' + fmt(l, 2) + ' → 반지름 r의 ' + fmt(th, 2) + '배! 1 rad ≈ 57.3°.');
+  setText(stageInfo, 'θ = ' + fmt(tDeg, 1) + '° · l = ' + fmt(l, 2) + ' · S = ' + fmt(S, 2));
+  const badge = 'l = ' + fmt(l, 2) + ' (' + fmt(th, 2) + 'r)';
+  if (badge !== lastBadge || lastBadgeCls !== 'stage-badge ok'){ lastBadge = badge; lastBadgeCls = 'stage-badge ok'; stageBadge.textContent = badge; stageBadge.className = 'stage-badge ok'; }
+  setText(condBadge, '② 호도법과 부채꼴 · r = ' + fmt(r, 1) + ', θ = ' + fmt(th, 2) + ' rad');
+  setText(sliderLabel, '호 펼치기 (호 → 직선)');
+  timeSlider.setAttribute('aria-label', '호 펼치기 진행 슬라이더');
+
+  const rows =
+    '<div class="kv"><span>호의 길이 l = rθ</span><b class="num acc">' + fmt(r, 1) + ' × ' + fmt(th, 2) + ' = ' + fmt(l, 2) + '</b></div>' +
+    '<div class="kv"><span>부채꼴 넓이 S = ½r²θ</span><b class="num">½ × ' + fmt(r * r, 2) + ' × ' + fmt(th, 2) + ' = ' + fmt(S, 2) + '</b></div>' +
+    '<div class="kv"><span>S = ½rl</span><b class="num">½ × ' + fmt(r, 1) + ' × ' + fmt(l, 2) + ' = ' + fmt(S, 2) + '</b></div>' +
+    '<div class="kv"><span>중심각 (도수)</span><b class="num">' + fmt(th, 2) + ' × 180°/π = ' + fmt(tDeg, 1) + '°</b></div>' +
+    '<div class="kv"><span>1 rad</span><b class="num">180°/π ≈ 57.3°</b></div>';
+  setHTML(sumBody, rows);
+}
+
+/* ===================== scene: general angle ===================== */
+function drawGeneral(cur){
+  drawGrid();
+  const cx = W * 0.5, cy = H * 0.54;
+  const R = Math.min(H * 0.36, W * 0.25);
+  const dec = decompose(cur);
+  const qr = quadRange(dec.alpha);
+  const qIdx = qr ? Math.floor(dec.alpha / 90) : -1;
+
+  // quadrant highlight
+  if (qr){
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.arc(cx, cy, R, -qr[1] * DEG, -qr[0] * DEG, false);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(37,99,235,0.07)'; ctx.fill();
+  }
+
+  // axes
+  line(cx - R * 1.28, cy, cx + R * 1.32, cy, '#94a3b8', 1.6);
+  line(cx, cy + R * 1.28, cx, cy - R * 1.32, '#94a3b8', 1.6);
+  arrowAt(cx + R * 1.32, cy, 1, 0, '#94a3b8', 8);
+  arrowAt(cx, cy - R * 1.32, 0, -1, '#94a3b8', 8);
+  canvasText('x', cx + R * 1.40, cy + 2, '#64748b', mobileLayout ? 11 : 13, 'center', 800);
+  canvasText('y', cx + 12, cy - R * 1.38, '#64748b', mobileLayout ? 11 : 13, 'center', 800);
+
+  // reference circle (unit circle scaled)
+  ctx.setLineDash([5, 5]);
+  ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.arc(cx, cy, R, 0, 2 * PI); ctx.stroke();
+  ctx.setLineDash([]);
+
+  // quadrant labels
+  const qNames = ['제1사분면', '제2사분면', '제3사분면', '제4사분면'];
+  const qAng = [45, 135, 225, 315];
+  for (let i = 0; i < 4; i++){
+    const p = [cx + R * 0.80 * Math.cos(qAng[i] * DEG), cy - R * 0.80 * Math.sin(qAng[i] * DEG)];
+    canvasText(qNames[i], p[0], p[1], i === qIdx ? '#1d4ed8' : '#94a3b8', mobileLayout ? (i === qIdx ? 10.5 : 9.5) : (i === qIdx ? 13.5 : 12), 'center', i === qIdx ? 900 : 700);
+  }
+
+  // spiral arcs for total rotation
+  const absCur = Math.abs(cur);
+  const sign = cur >= 0 ? 1 : -1;
+  const turns = Math.ceil(absCur / 360 - 1e-9);
+  const cols = ['#60a5fa', '#3b82f6', '#2563eb'];
+  for (let k = 0; k < turns; k++){
+    const a0 = k * 360 * sign;
+    const a1 = Math.min(absCur, (k + 1) * 360) * sign;
+    if (Math.abs(a1 - a0) < 0.05) continue;
+    const rr = R * Math.min(0.40 + 0.11 * k, 0.62);
+    const col = cols[Math.min(k, cols.length - 1)];
+    arcMath(cx, cy, rr, a0, a1, col, mobileLayout ? 3 : 3.6);
+    // arrow head at arc end
+    const ex = cx + rr * Math.cos(a1 * DEG), ey = cy - rr * Math.sin(a1 * DEG);
+    const dx = -Math.sin(a1 * DEG) * sign, dy = -Math.cos(a1 * DEG) * sign;
+    if (Math.abs(a1 - a0) > 4) arrowAt(ex, ey, dx, dy, col, 8);
+  }
+
+  // initial side (시초선)
+  line(cx, cy, cx + R * 1.22, cy, '#0f172a', 3.4);
+  arrowAt(cx + R * 1.22, cy, 1, 0, '#0f172a', 10);
+  canvasText('시초선', cx + R * 0.62, cy + (mobileLayout ? 13 : 16), '#0f172a', mobileLayout ? 10 : 12.5, 'center', 800);
+
+  // alpha inner arc (terminal side position)
+  if (dec.alpha > 1 && dec.alpha < 359){
+    arcMath(cx, cy, R * 0.22, 0, dec.alpha, '#ea580c', 2.4);
+    const mid = dec.alpha / 2;
+    canvasText('α=' + dec.alpha + '°', cx + R * 0.33 * Math.cos(mid * DEG), cy - R * 0.33 * Math.sin(mid * DEG), '#c2410c', mobileLayout ? 9.5 : 11.5, 'center', 800);
+  }
+
+  // terminal side (동경)
+  const px = cx + R * Math.cos(cur * DEG), py = cy - R * Math.sin(cur * DEG);
+  line(cx, cy, px, py, '#2563eb', 3.6);
+  arrowAt(px, py, Math.cos(cur * DEG), -Math.sin(cur * DEG), '#2563eb', 11);
+  ctx.beginPath(); ctx.arc(px, py, mobileLayout ? 4.5 : 5.5, 0, 2 * PI);
+  ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.strokeStyle = '#2563eb'; ctx.lineWidth = 2.6; ctx.stroke();
+  canvasText('P', px + (Math.cos(cur * DEG) >= 0 ? 12 : -12), py - (Math.sin(cur * DEG) >= 0 ? 11 : -11), '#1d4ed8', mobileLayout ? 11 : 13.5, 'center', 900);
+
+  // center
+  ctx.beginPath(); ctx.arc(cx, cy, 3.4, 0, 2 * PI); ctx.fillStyle = '#0f172a'; ctx.fill();
+  canvasText('O', cx - 12, cy + 12, '#0f172a', mobileLayout ? 10.5 : 12.5, 'center', 800);
+
+  // angle pill
+  pill('θ = ' + dec.t + '°', mobileLayout ? 10 : 16, H - (mobileLayout ? 16 : 20), { size: mobileLayout ? 11 : 13.5, color: '#1d4ed8', border: 'rgba(37,99,235,.45)', bg: 'rgba(239,246,255,.95)' });
+
+  // decomposition pill (desktop right side / mobile bottom right)
+  const dtxt = '360°×' + dec.n + ' + ' + dec.alpha + '° = ' + dec.t + '°';
+  pill(dtxt, W - (mobileLayout ? 10 : 16), H - (mobileLayout ? 16 : 20), { size: mobileLayout ? 10.5 : 13, anchor: 'right', color: '#0f172a', border: '#cbd5e1', bg: 'rgba(255,255,255,.95)' });
+}
+
+/* ===================== scene: radian & sector ===================== */
+function drawRadian(){
+  drawGrid();
+  const rad = state.rad, r = state.r, p = clamp(state.t / 1000, 0, 1);
+  const margin = mobileLayout ? 12 : 22;
+  const stripY = H - (mobileLayout ? 62 : 86);
+  const barH = mobileLayout ? 18 : 22;
+  const avail = W - margin * 2 - 4;
+  const topPad = mobileLayout ? 34 : 36;
+  const vertFit = (stripY - topPad - 10) / 2;
+  const uMax = mobileLayout ? 34 : 44;
+  let u = Math.min(uMax, vertFit / r, avail / Math.max(r * rad, 0.2));
+  u = Math.max(u, 4);
+  const Rp = u * r;
+  const cx = margin + Rp + 4;
+  const cy = topPad + Rp;
+
+  // full circle (hint)
+  ctx.setLineDash([5, 5]); ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.arc(cx, cy, Rp, 0, 2 * PI); ctx.stroke();
+  ctx.setLineDash([]);
+
+  // sector fill
+  ctx.beginPath();
+  ctx.moveTo(cx, cy);
+  ctx.arc(cx, cy, Rp, 0, -rad, true);
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(37,99,235,0.10)'; ctx.fill();
+
+  // 1 rad wedge highlight
+  if (rad >= 1){
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.arc(cx, cy, Rp, 0, -1, true);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(234,88,12,0.13)'; ctx.fill();
+  }
+
+  // sector border: two radii + arc
+  line(cx, cy, cx + Rp, cy, '#2563eb', 2.6);
+  const ex = cx + Rp * Math.cos(rad), ey = cy - Rp * Math.sin(rad);
+  line(cx, cy, ex, ey, '#2563eb', 2.6);
+  ctx.strokeStyle = '#2563eb'; ctx.lineWidth = mobileLayout ? 3.4 : 4; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.arc(cx, cy, Rp, 0, -rad, true); ctx.stroke();
+  // 1 rad arc on top (orange)
+  if (rad >= 1){
+    ctx.strokeStyle = '#ea580c'; ctx.lineWidth = mobileLayout ? 3.4 : 4;
+    ctx.beginPath(); ctx.arc(cx, cy, Rp, 0, -1, true); ctx.stroke();
+  }
+
+  // center dot, P dot
+  ctx.beginPath(); ctx.arc(cx, cy, 3.2, 0, 2 * PI); ctx.fillStyle = '#0f172a'; ctx.fill();
+  ctx.beginPath(); ctx.arc(ex, ey, mobileLayout ? 4.5 : 5.5, 0, 2 * PI);
+  ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.strokeStyle = '#2563eb'; ctx.lineWidth = 2.6; ctx.stroke();
+
+  // radius label
+  if (Rp > 30) canvasText('r = ' + fmt(r, 1), cx + Rp * 0.52, cy + (mobileLayout ? 11 : 14), '#0f172a', mobileLayout ? 10 : 12.5, 'center', 800);
+
+  // θ label near arc middle
+  const midA = rad / 2;
+  const lx = cx + Rp * 0.62 * Math.cos(midA), ly = cy - Rp * 0.62 * Math.sin(midA);
+  if (Rp > 40 && rad > 0.5) canvasText('θ = ' + fmt(rad, 2) + ' rad', lx, ly, '#1d4ed8', mobileLayout ? 9.5 : 12, 'center', 800);
+
+  // 1 rad label pill
+  if (rad >= 1 && !mobileLayout){
+    const a1 = 0.5;
+    pill('1 rad ≈ 57.3°', cx + (Rp + 16) * Math.cos(a1), cy - (Rp + 16) * Math.sin(a1) - 2, { size: 11, anchor: 'left', color: '#c2410c', border: 'rgba(234,88,12,.45)', bg: 'rgba(255,247,237,.95)' });
+  }
+
+  // ---- unfolding strip ----
+  roundRect(margin, stripY, avail, barH, barH / 2);
+  ctx.fillStyle = '#f1f5f9'; ctx.fill();
+  ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 1.2; ctx.stroke();
+
+  const lPix = Rp * rad;
+  const fillW = Math.max(lPix * p, 0);
+  if (fillW > 1){
+    roundRect(margin, stripY, Math.min(fillW, avail), barH, barH / 2);
+    const g = ctx.createLinearGradient(margin, 0, margin + Math.max(lPix, 1), 0);
+    g.addColorStop(0, '#60a5fa'); g.addColorStop(1, '#2563eb');
+    ctx.fillStyle = g; ctx.fill();
+  }
+  // unit ticks on strip (each r)
+  for (let k = 1; k * u <= fillW + 0.5; k++){
+    const x = margin + k * u;
+    ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(x, stripY + 2); ctx.lineTo(x, stripY + barH - 2); ctx.stroke();
+  }
+  // ruler ticks + labels below
+  const labelStep = u >= 24 ? 1 : 2;
+  for (let k = 0; k * u <= Math.max(fillW, 0) + 0.5; k++){
+    const x = margin + k * u;
+    ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(x, stripY + barH); ctx.lineTo(x, stripY + barH + 5); ctx.stroke();
+    if (k >= 1 && k % labelStep === 0) canvasText(k + 'r', x, stripY + barH + (mobileLayout ? 12 : 14), '#64748b', mobileLayout ? 8.5 : 10, 'center', 700);
+  }
+  // orange first-rad bracket
+  if (fillW >= u - 0.5 && rad >= 1){
+    ctx.strokeStyle = '#ea580c'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(margin, stripY + barH + 2); ctx.lineTo(margin, stripY + barH + 7); ctx.lineTo(margin + u, stripY + barH + 7); ctx.lineTo(margin + u, stripY + barH + 2); ctx.stroke();
+    if (u >= 30 && !mobileLayout) canvasText('1 rad', margin + u / 2, stripY + barH + 18, '#c2410c', 9.5, 'center', 800);
+  }
+  // end marker
+  if (fillW > 4){
+    const mx = margin + Math.min(fillW, avail);
+    ctx.strokeStyle = '#2563eb'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(mx, stripY - 3); ctx.lineTo(mx, stripY + barH + 3); ctx.stroke();
+    pill('l = ' + fmt(r * rad, 2) + ' (' + fmt(rad, 2) + 'r)', clamp(mx, mobileLayout ? 54 : 64, W - (mobileLayout ? 54 : 64)), stripY - 14, { size: mobileLayout ? 10 : 12, anchor: 'center', color: '#1d4ed8', border: 'rgba(37,99,235,.45)', bg: 'rgba(239,246,255,.96)' });
+  }
+
+  // hint text near arc -> strip
+  canvasText('호를 펼치면 → 반지름 r칸이 몇 개인가?', margin, stripY - (mobileLayout ? 30 : 40), '#64748b', mobileLayout ? 9.5 : 11.5, 'left', 700);
+
+  // desktop formula lines at right
+  const rightX = cx + Rp + 24;
+  if (!mobileLayout && W - rightX > 230){
+    const yy = cy - 8;
+    canvasText('l = rθ', rightX, yy - 34, '#2563eb', 19, 'left', 900);
+    canvasText('= ' + fmt(r, 1) + ' × ' + fmt(rad, 2) + ' = ' + fmt(r * rad, 2), rightX + 74, yy - 34, '#0f172a', 16, 'left', 800);
+    canvasText('S = ½r²θ = ½rl', rightX, yy + 2, '#059669', 19, 'left', 900);
+    canvasText('= ½ × ' + fmt(r * r, 2) + ' × ' + fmt(rad, 2) + ' = ' + fmt(0.5 * r * r * rad, 2), rightX, yy + 34, '#0f172a', 15, 'left', 800);
+    canvasText('→ l은 r의 ' + fmt(rad, 2) + '배, θ = ' + fmt(rad, 2) + ' rad = ' + fmt(rad * 180 / PI, 1) + '°', rightX, yy + 68, '#64748b', 12.5, 'left', 700);
+  }
+}
+
+/* ===================== scene loop ===================== */
+function renderScene(){
+  if (!W || !H) return;
+  ctx.clearRect(0, 0, W, H);
+  mobileLayout = W < 520;
+  if (state.mode === 'general') drawGeneral(state.theta * (state.t / 1000));
+  else drawRadian();
+}
+
+let lastNow = 0;
+function frame(now){
+  if (!lastNow) lastNow = now;
+  let dt = (now - lastNow) / 1000; lastNow = now;
+  dt = Math.min(dt, 0.05);
+  if (state.playing){
+    const rate = state.mode === 'general' ? RATE_GENERAL : RATE_RADIAN;
+    if (state.t < 1000){
+      state.t = Math.min(1000, state.t + dt * rate * state.speed);
+      if (state.t >= 1000) state.playing = false;
+      tickUI(false);
+    } else state.playing = false;
+  }
+  renderScene();
+  requestAnimationFrame(frame);
+}
+
+/* ===================== events ===================== */
+function restart(){
+  state.t = 0;
+  state.playing = true;
+}
+function setMode(mode){
+  if (state.mode === mode) return;
+  if (state.mode === 'general') state.tGeneral = state.t; else state.tRadian = state.t;
+  state.mode = mode;
+  state.t = mode === 'general' ? state.tGeneral : state.tRadian;
+  if (state.t >= 999) state.t = 0;
+  state.playing = true;
+  modeBtns.forEach(b => {
+    const on = b.dataset.mode === mode;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+  buildTicks();
+  syncRanges();
+  lastKey = ''; lastBadge = '';
+  tickUI(true);
+}
+function togglePlay(){
+  if (!state.playing && state.t >= 999.5) state.t = 0;
+  state.playing = !state.playing;
+  tickUI(false);
+}
+function seek(t){
+  t = clamp(t, 0, 1000);
+  state.t = t;
+  if (state.mode === 'general') state.tGeneral = t; else state.tRadian = t;
+  tickUI(true);
+}
+function onThetaInput(){
+  state.theta = +rTheta.value;
+  syncRanges();
+  if (state.mode === 'general') state.tGeneral = 0;
+  restart(); lastKey = ''; tickUI(true);
+}
+function onRInput(){
+  state.r = +rR.value;
+  syncRanges(); lastKey = ''; tickUI(true);
+}
+function onRadInput(){
+  state.rad = +rRad.value;
+  syncRanges(); lastKey = ''; tickUI(true);
+}
+
+playBtn.addEventListener('click', togglePlay);
+speedBtns.forEach(b => b.addEventListener('click', () => { state.speed = +b.dataset.speed; tickUI(false); }));
+timeSlider.addEventListener('input', () => {
+  state.playing = false;
+  seek(+timeSlider.value);
+});
+resetBtn.addEventListener('click', () => {
+  state.t = 0;
+  if (state.mode === 'general') state.tGeneral = 0; else state.tRadian = 0;
+  state.playing = true;
+  tickUI(true);
+});
+modeBtns.forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+rTheta.addEventListener('input', onThetaInput);
+rR.addEventListener('input', onRInput);
+rRad.addEventListener('input', onRadInput);
+stageTicks.addEventListener('click', e => {
+  const b = e.target.closest('.tick');
+  if (!b) return;
+  if (state.mode === 'general'){
+    state.theta = +b.dataset.deg;
+    syncRanges();
+    state.tGeneral = 0;
+    restart(); lastKey = ''; tickUI(true);
+  } else {
+    state.rad = +b.dataset.rad;
+    syncRanges();
+    state.tRadian = 0;
+    restart(); lastKey = ''; tickUI(true);
+  }
+});
+window.addEventListener('keydown', e => {
+  const tag = (e.target && e.target.tagName) || '';
+  if (tag === 'INPUT' || tag === 'BUTTON' || tag === 'TEXTAREA') return;
+  if (e.code === 'Space'){ e.preventDefault(); togglePlay(); }
+  else if (e.code === 'ArrowRight'){ e.preventDefault(); state.playing = false; seek(state.t + 20); }
+  else if (e.code === 'ArrowLeft'){ e.preventDefault(); state.playing = false; seek(state.t - 20); }
+});
+window.addEventListener('resize', () => { resize(); });
+if (window.ResizeObserver){
+  try { new ResizeObserver(() => { resize(); }).observe(stageWrap); } catch (err) {}
+}
+
+/* ===================== canvas ===================== */
+function resize(){
+  const r = stageWrap.getBoundingClientRect();
+  const w = Math.floor(r.width), h = Math.floor(r.height);
+  if (w < 10 || h < 10) return;
+  W = w; H = h;
+  DPR = Math.min(window.devicePixelRatio || 1, 2.5);
+  canvas.width = Math.floor(W * DPR);
+  canvas.height = Math.floor(H * DPR);
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+}
+
+/* ===================== init ===================== */
+buildTicks();
+syncRanges();
+resize();
+tickUI(true);
+requestAnimationFrame(frame);
+
+window.__algSim = { state, setMode, seek, tickUI, restart, decompose, generalNote, drawRadian, drawGeneral };
+})();
+</script>
+</body>
+</html>

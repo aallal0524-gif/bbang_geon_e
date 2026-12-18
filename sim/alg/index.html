@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#f8fafc">
+<title>빵쌤의 대수 움직이는 수학실</title>
+<style>
+:root{
+  --bg:#f8fafc; --card:#ffffff; --ink:#0f172a; --ink-dim:#475569;
+  --blue:#2563eb; --emerald:#059669; --orange:#ea580c; --violet:#7c3aed;
+  --line:#e2e8f0;
+  --font:"Jua","Pretendard","Noto Sans CJK KR","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+}
+*{box-sizing:border-box;}
+[hidden]{display:none !important;}
+html,body{margin:0;padding:0;}
+html{-webkit-text-size-adjust:100%;}
+body{
+  position:relative; min-height:100vh; color:var(--ink); font-family:var(--font);
+  -webkit-font-smoothing:antialiased; overflow-x:hidden;
+  background-color:var(--bg);
+  background-image:
+    linear-gradient(to right, rgba(15,23,42,.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(15,23,42,.045) 1px, transparent 1px);
+  background-size:24px 24px;
+}
+#app{position:relative; z-index:1; max-width:1180px; margin:0 auto; padding:22px 20px 34px;}
+
+.hero{display:flex; flex-direction:column; gap:6px; padding:2px 2px 0;}
+.kicker-row{display:flex; align-items:center; gap:8px; flex-wrap:wrap;}
+.back-link{
+  display:inline-flex; align-items:center; gap:4px; padding:4px 11px; border-radius:99px;
+  background:var(--card); border:1.5px solid var(--line); color:var(--ink-dim);
+  font-size:11.5px; font-weight:800; text-decoration:none;
+}
+.back-link:hover{background:#eff6ff; border-color:var(--blue); color:var(--blue);}
+.kicker{font-size:12.5px; color:var(--blue); font-weight:800; letter-spacing:.02em;}
+h1{margin:0; font-size:clamp(25px,3.2vw,38px); line-height:1.14; font-weight:800; letter-spacing:-.01em; color:var(--ink);}
+h1 .hl{color:var(--blue);}
+.hero-sub{margin:2px 0 0; font-size:clamp(12.5px,1.1vw,14px); line-height:1.45; color:var(--ink-dim); word-break:keep-all; max-width:780px;}
+.underline{
+  height:5px; width:min(320px,68%); border-radius:99px;
+  background:linear-gradient(90deg, rgba(37,99,235,.35) 0%, rgba(5,150,105,.2) 60%, rgba(37,99,235,0) 100%);
+  margin-top:-2px;
+}
+.hero-stats{display:flex; flex-wrap:wrap; gap:6px; margin-top:4px;}
+.stat-chip{display:inline-flex; align-items:center; gap:5px; padding:3px 10px; border-radius:99px; background:var(--card); border:1.5px solid var(--line); font-size:11.5px; font-weight:800; color:var(--ink-dim); white-space:nowrap;}
+.stat-chip b{color:var(--blue);}
+
+.filter-bar{
+  position:sticky; top:0; z-index:5; margin:6px 0 2px; padding:6px 0 8px;
+  background:linear-gradient(180deg, rgba(248,250,252,.96) 0%, rgba(248,250,252,.88) 72%, rgba(248,250,252,0) 100%);
+}
+.seg{display:flex; flex-wrap:wrap; gap:5px; padding:4px; border-radius:15px; background:var(--card); border:1.5px solid var(--line); width:max-content; max-width:100%; box-shadow:0 2px 8px rgba(15,23,42,.04);}
+.filter-btn{
+  font-family:inherit; color:var(--ink-dim); cursor:pointer; -webkit-tap-highlight-color:transparent;
+  background:transparent; border:1.5px solid transparent; border-radius:10px;
+  min-height:38px; padding:0 14px; font-size:13.5px; font-weight:800; white-space:nowrap;
+  display:inline-flex; align-items:center; gap:6px;
+  transition:background .15s, color .15s, border-color .15s, transform .05s;
+}
+.filter-btn .cnt{font-size:11px; font-weight:800; padding:1px 7px; border-radius:99px; background:#f1f5f9; color:var(--ink-dim);}
+.f-short{display:none;}
+.filter-btn:hover{background:#f1f5f9; color:var(--ink);}
+.filter-btn:active{transform:translateY(1px);}
+.filter-btn:focus-visible{outline:2px solid var(--blue); outline-offset:2px;}
+.filter-btn.active{background:var(--blue); color:#fff; border-color:var(--blue); box-shadow:0 2px 8px rgba(37,99,235,.22);}
+.filter-btn.active .cnt{background:rgba(255,255,255,.22); color:#fff;}
+
+main{display:flex; flex-direction:column; gap:18px; margin-top:4px;}
+.unit-section{display:flex; flex-direction:column; gap:12px;}
+.unit-head{display:flex; flex-wrap:wrap; align-items:baseline; gap:6px 10px; padding:0 2px;}
+.unit-num{display:inline-flex; align-items:center; padding:3px 11px; border-radius:99px; font-size:12.5px; font-weight:900; color:#fff; white-space:nowrap;}
+.unit-section[data-unit="a1"] .unit-num{background:var(--blue);}
+.unit-section[data-unit="a2"] .unit-num{background:var(--emerald);}
+.unit-section[data-unit="a3"] .unit-num{background:var(--violet);}
+.unit-title{margin:0; font-size:clamp(19px,1.9vw,24px); font-weight:800; letter-spacing:-.01em; color:var(--ink);}
+.unit-count{font-size:12px; font-weight:800; color:var(--ink-dim); white-space:nowrap;}
+.unit-count b{color:var(--blue);}
+.unit-desc{flex:1 0 100%; margin:0; font-size:12.5px; color:var(--ink-dim); font-weight:700; word-break:keep-all;}
+
+.grid{display:grid; grid-template-columns:repeat(auto-fill, minmax(258px, 1fr)); gap:12px;}
+.card{
+  position:relative; display:flex; flex-direction:column; gap:5px; min-width:0; min-height:136px;
+  padding:12px 14px; border-radius:18px; color:inherit; text-decoration:none;
+  background:var(--card); border:1.5px solid var(--line);
+  box-shadow:0 3px 12px rgba(15,23,42,.04);
+  transition:transform .16s ease, border-color .16s, box-shadow .16s;
+  -webkit-tap-highlight-color:transparent; cursor:pointer;
+}
+a.card:hover{transform:translateY(-3px); border-color:var(--blue); box-shadow:0 10px 24px rgba(37,99,235,.12);}
+a.card:focus-visible{outline:2px solid var(--blue); outline-offset:2px;}
+.card-top{display:flex; align-items:center; gap:6px;}
+.card-no{font-size:11px; font-weight:900; letter-spacing:.06em; color:var(--ink-dim); padding:2px 7px; border-radius:7px; background:#f1f5f9; border:1px solid var(--line);}
+.status-badge{margin-left:auto; display:inline-flex; align-items:center; gap:3px; padding:3px 10px; border-radius:99px; font-size:11.5px; font-weight:800; white-space:nowrap; background:#eff6ff; color:var(--blue); border:1px solid #bfdbfe;}
+a.card:hover .status-badge{background:var(--blue); color:#fff; border-color:var(--blue);}
+.card-icon{font-size:23px; line-height:1; margin-top:2px;}
+.card h3{margin:0; font-size:16.5px; line-height:1.3; font-weight:800; letter-spacing:-.01em; word-break:keep-all; color:var(--ink);}
+a.card:hover h3{color:var(--blue);}
+.card p{margin:0; font-size:12.5px; line-height:1.45; color:var(--ink-dim); word-break:keep-all; flex:1 1 auto;}
+.tags{display:flex; flex-wrap:wrap; gap:4px; margin-top:2px;}
+.tag{display:inline-flex; align-items:center; padding:2px 8px; border-radius:99px; font-size:10.5px; font-weight:800; background:#f8fafc; border:1px solid var(--line); color:var(--ink-dim); white-space:nowrap;}
+a.card:hover .tag{border-color:#bfdbfe; color:var(--blue); background:#eff6ff;}
+
+.footer{
+  margin-top:28px; padding-top:14px; border-top:1px dashed var(--line);
+  display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px 14px;
+  font-size:11.5px; color:var(--ink-dim); font-weight:700;
+}
+.footer b{color:var(--blue); font-weight:800;}
+
+@media (max-width:640px){
+  #app{padding:14px 12px 26px;}
+  .filter-bar{margin:10px 0 2px; padding:6px 0 8px;}
+  .seg{width:100%; flex-wrap:nowrap;}
+  .filter-btn{flex:1 1 0; min-width:0; justify-content:center; padding:0 4px; font-size:12.5px; min-height:40px; gap:4px;}
+  .f-long{display:none;}
+  .f-short{display:inline;}
+  .grid{grid-template-columns:1fr; gap:10px;}
+  .card{min-height:0; padding:12px 13px;}
+  .card h3{font-size:15.5px;}
+  main{gap:22px;}
+}
+@media (pointer:coarse){
+  .filter-btn, .back-link{min-height:44px;}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="hero">
+    <div class="kicker-row">
+      <a class="back-link" href="../index.html">← 통합과학1 과학실</a>
+      <a class="back-link" href="../phys/index.html">← 물리학 과학실</a>
+      <span class="kicker">22개정 고등 수학 · 하얀 노트 위 움직이는 수학실</span>
+    </div>
+    <h1>빵쌤의 대수 <span class="hl">움직이는 수학실</span></h1>
+    <div class="underline" aria-hidden="true"></div>
+    <p class="hero-sub">지수·로그부터 삼각함수, 수열까지 — 그래프와 도형을 직접 움직여 보며 원리를 눈으로 확인하는 대수 시뮬레이터예요.</p>
+    <div class="hero-stats" id="heroStats"></div>
+  </header>
+
+  <nav class="filter-bar" aria-label="단원 필터">
+    <div class="seg" id="unitFilter" role="group" aria-label="단원 선택"></div>
+  </nav>
+
+  <main id="units"></main>
+
+  <footer class="footer">
+    <span><b>빵쌤의 대수 움직이는 수학실</b> · 22개정 고등 수학 (대수)</span>
+    <span>모든 시뮬레이터는 외부 연결 없이 이 안에서 바로 열려요</span>
+  </footer>
+</div>
+
+<script>
+(function(){
+'use strict';
+
+const UNITS = [
+  { id:'a1', num:'Ⅰ단원', title:'지수함수와 로그함수', desc:'거듭제곱근의 실수 개수와 지수의 확장, 로그의 성질과 역함수 그래프·방부등식을 다뤄요.' },
+  { id:'a2', num:'Ⅱ단원', title:'삼각함수', desc:'일반각과 호도법, 단위원 위 삼각함수 그래프, 사인·코사인법칙과 삼각형 넓이를 탐구해요.' },
+  { id:'a3', num:'Ⅲ단원', title:'수열', desc:'등차·등비수열의 일반항과 가우스 합, Σ 거듭제곱 합 도형과 수학적 귀납법을 살펴봐요.' }
+];
+
+const SIMS = [
+  { unit:'a1', icon:'🔢', title:'거듭제곱근과 지수의 확장', desc:'y=xⁿ과 y=a의 교점으로 실근 개수를 보고, 지수가 실수까지 확장되는 과정을 확인해요.', tags:['거듭제곱근','지수법칙'], href:'roots-exponents.html', done:true },
+  { unit:'a1', icon:'🪵', title:'로그의 뜻과 성질', desc:'aˣ=N ⇔ x=log_a N 변환과 밑·진수 조건, 로그의 성질·밑변환 공식을 실험해요.', tags:['로그','밑변환'], href:'logarithms.html', done:true },
+  { unit:'a1', icon:'📈', title:'지수함수와 로그함수의 그래프', desc:'y=aˣ와 y=log_a x의 y=x 대칭, 평행이동·대칭이동에 따른 점근선 변화를 봐요.', tags:['역함수 대칭','점근선'], href:'exp-log-graphs.html', done:true },
+  { unit:'a1', icon:'⚖️', title:'지수·로그 방정식과 부등식', desc:'그래프 교점으로 방정식 해를 찾고, 밑의 범위와 진수 조건에 따른 부등식 해를 구해요.', tags:['치환','밑의 범위'], href:'exp-log-eq.html', done:true },
+
+  { unit:'a2', icon:'🧭', title:'일반각과 호도법', desc:'시초선·동경의 회전과 일반각 분해, 1라디안의 의미와 부채꼴 호의 길이·넓이를 봐요.', tags:['일반각','호도법'], href:'angles-radian.html', done:true },
+  { unit:'a2', icon:'🌊', title:'삼각함수의 뜻과 그래프', desc:'단위원 위 점 P(cosθ, sinθ) 회전과 sin·cos·tan 그래프, 진폭·주기·평행이동을 비교해요.', tags:['단위원','주기·진폭'], href:'trig-unit-circle.html', done:true },
+  { unit:'a2', icon:'📐', title:'사인법칙과 코사인법칙', desc:'외접원 반지름과 사인법칙, 코사인법칙(피타고라스 확장)·삼각형 넓이를 직접 움직여 봐요.', tags:['사인법칙','코사인법칙'], href:'sine-cosine-law.html', done:true },
+
+  { unit:'a3', icon:'📶', title:'등차수열과 등비수열', desc:'등차수열의 가우스 합 직사각형과 등비수열의 지수적 누적합·Sₙ−Sₙ₋₁=aₙ을 봐요.', tags:['등차·등비','가우스 합'], href:'arith-geom-seq.html', done:true },
+  { unit:'a3', icon:'🧱', title:'수열의 합(Σ)과 수학적 귀납법', desc:'Σk, Σk², Σk³ 도형 블록 증명을 보고, 도미노 원리로 수학적 귀납법을 이해해요.', tags:['시그마','귀납법'], href:'sigma-induction.html', done:true }
+];
+
+const $ = s => document.querySelector(s);
+const unitsEl = $('#units');
+const filterEl = $('#unitFilter');
+const statsEl = $('#heroStats');
+
+const noByUnit = {};
+const cardsByUnit = {};
+SIMS.forEach(sim => {
+  noByUnit[sim.unit] = (noByUnit[sim.unit] || 0) + 1;
+  sim.no = String(noByUnit[sim.unit]).padStart(2, '0');
+  (cardsByUnit[sim.unit] = cardsByUnit[sim.unit] || []).push(sim);
+});
+
+function cardHTML(sim){
+  const top =
+    '<div class="card-top">' +
+      '<span class="card-no">NO.' + sim.no + '</span>' +
+      '<span class="status-badge">바로 보기 →</span>' +
+    '</div>';
+  const body =
+    '<div class="card-icon" aria-hidden="true">' + sim.icon + '</div>' +
+    '<h3>' + sim.title + '</h3>' +
+    '<p>' + sim.desc + '</p>' +
+    '<div class="tags">' + sim.tags.map(t => '<span class="tag">' + t + '</span>').join('') + '</div>';
+  return '<a class="card done" href="' + sim.href + '" aria-label="' + sim.title + ' 시뮬레이터 열기">' + top + body + '</a>';
+}
+
+function renderUnits(){
+  unitsEl.innerHTML = UNITS.map(u => {
+    const list = cardsByUnit[u.id] || [];
+    return (
+      '<section class="unit-section" data-unit="' + u.id + '" aria-label="' + u.num + ' ' + u.title + '">' +
+        '<div class="unit-head">' +
+          '<span class="unit-num">' + u.num + '</span>' +
+          '<h2 class="unit-title">' + u.title + '</h2>' +
+          '<span class="unit-count">완성 <b>' + list.length + '</b>편</span>' +
+          '<p class="unit-desc">' + u.desc + '</p>' +
+        '</div>' +
+        '<div class="grid">' + list.map(cardHTML).join('') + '</div>' +
+      '</section>'
+    );
+  }).join('');
+}
+
+function renderFilter(){
+  const counts = { all: SIMS.length };
+  UNITS.forEach(u => { counts[u.id] = (cardsByUnit[u.id] || []).length; });
+  const items = [{ id:'all', long:'전체', short:'전체' }].concat(UNITS.map(u => ({ id:u.id, long:u.num + ' ' + u.title, short:u.num })));
+  filterEl.innerHTML = items.map(it =>
+    '<button class="filter-btn' + (it.id === 'all' ? ' active' : '') + '" type="button" data-unit="' + it.id + '" aria-label="' + it.long + '" aria-pressed="' + (it.id === 'all' ? 'true' : 'false') + '">' +
+      '<span class="f-long">' + it.long + '</span><span class="f-short">' + it.short + '</span> <span class="cnt">' + counts[it.id] + '</span>' +
+    '</button>'
+  ).join('');
+}
+
+function renderStats(){
+  statsEl.innerHTML =
+    '<span class="stat-chip">시뮬레이터 <b>' + SIMS.length + '</b>편 전체 완성</span>' +
+    '<span class="stat-chip">22개정 고등 수학 (대수)</span>';
+}
+
+function applyFilter(unit){
+  filterEl.querySelectorAll('.filter-btn').forEach(b => {
+    const on = b.dataset.unit === unit;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+  unitsEl.querySelectorAll('.unit-section').forEach(sec => {
+    sec.hidden = !(unit === 'all' || sec.dataset.unit === unit);
+  });
+}
+
+filterEl.addEventListener('click', e => {
+  const b = e.target.closest('.filter-btn');
+  if (!b) return;
+  applyFilter(b.dataset.unit);
+});
+
+renderFilter();
+renderUnits();
+renderStats();
+applyFilter('all');
+
+window.__simHub = { SIMS, UNITS, applyFilter };
+
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1054 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#f8fafc">
+<title>거듭제곱근과 지수의 확장</title>
+<style>
+:root{
+  --paper:#f8fafc; --card:#ffffff; --ink:#0f172a; --ink-dim:#475569; --muted:#64748b;
+  --line:#e2e8f0; --line2:#cbd5e1; --blue:#2563eb; --blue-d:#1d4ed8; --blue-s:#eff6ff;
+  --emerald:#059669; --em-s:#ecfdf5; --amber:#b45309; --am-s:#fffbeb;
+  --orange:#ea580c; --or-s:#fff7ed; --violet:#7c3aed; --vi-s:#f5f3ff; --pink:#db2777; --sky:#0284c7; --red:#dc2626;
+  --grid:rgba(15,23,42,.05);
+  --font:"Jua","Pretendard","Noto Sans CJK KR","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+}
+*{box-sizing:border-box;}
+[hidden]{display:none !important;}
+html,body{margin:0;padding:0;}
+html{-webkit-text-size-adjust:100%;}
+body{
+  min-height:100vh; min-height:100dvh;
+  color:var(--ink); font-family:var(--font);
+  -webkit-font-smoothing:antialiased; overflow-x:hidden;
+  background-color:var(--paper);
+  background-image:
+    radial-gradient(1100px 520px at 8% -12%, rgba(219,234,254,.85) 0%, rgba(219,234,254,0) 62%),
+    radial-gradient(900px 520px at 102% 108%, rgba(209,250,229,.55) 0%, rgba(209,250,229,0) 60%),
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size:auto, auto, 24px 24px, 24px 24px;
+}
+#app{
+  position:relative; z-index:1; max-width:1680px; margin:0 auto;
+  padding:10px 16px calc(12px + env(safe-area-inset-bottom));
+  display:flex; flex-direction:column; gap:8px;
+}
+@media (min-width:1024px) and (min-height:600px){ #app{height:100vh; height:100dvh;} }
+
+/* ---------- top bar ---------- */
+.topbar{display:flex; flex-direction:column; gap:7px; flex:0 0 auto;}
+.title-row{display:flex; flex-direction:column; gap:1px; position:relative;}
+.crumb-row{display:flex; align-items:center; gap:7px; flex-wrap:wrap; min-width:0;}
+.back-link{
+  display:inline-flex; align-items:center; gap:3px; width:max-content;
+  font-size:11px; font-weight:700; color:var(--ink-dim); text-decoration:none;
+  padding:1px 8px 1px 6px; border-radius:99px; border:1px solid var(--line);
+  background:#fff; line-height:1.3; box-shadow:0 1px 2px rgba(15,23,42,.05);
+  -webkit-tap-highlight-color:transparent; transition:color .15s, border-color .15s, background .15s;
+}
+.back-link:hover{color:var(--blue); border-color:rgba(37,99,235,.45); background:var(--blue-s);}
+.back-link:focus-visible{outline:2px solid var(--blue); outline-offset:2px;}
+.kicker{font-size:12px; color:var(--blue); font-weight:700; letter-spacing:.02em;}
+h1{margin:0; font-size:clamp(19px,2vw,26px); line-height:1.15; font-weight:800; letter-spacing:-.01em; color:var(--ink);}
+.controls{display:flex; flex-wrap:wrap; align-items:center; gap:8px;}
+.btn,.speed,.mode-btn,.opt-btn,.tick{
+  font-family:inherit; color:var(--ink); cursor:pointer; -webkit-tap-highlight-color:transparent;
+  background:#fff; border:1.5px solid var(--line2);
+  border-radius:11px; font-weight:800;
+  transition:background .15s, transform .05s, border-color .15s, color .15s, box-shadow .15s;
+}
+.btn:active,.speed:active,.mode-btn:active,.opt-btn:active,.tick:active{transform:translateY(1px) scale(.985);}
+.btn:focus-visible,.speed:focus-visible,.mode-btn:focus-visible,.opt-btn:focus-visible,.tick:focus-visible,#timeSlider:focus-visible{outline:2px solid var(--blue); outline-offset:2px;}
+.btn{min-height:40px; padding:0 14px; font-size:14.5px; white-space:nowrap; box-shadow:0 1px 2px rgba(15,23,42,.05);}
+.btn:hover{border-color:#94a3b8;}
+#playBtn{min-width:98px; background:var(--blue); border-color:var(--blue); color:#fff; font-size:15px;}
+#playBtn:hover{background:var(--blue-d); border-color:var(--blue-d);}
+#playBtn.playing{background:var(--blue-d); border-color:var(--blue-d);}
+.speed-group{display:inline-flex; gap:4px;}
+.speed{min-height:40px; min-width:46px; padding:0 8px; font-size:13.5px; color:var(--ink-dim);}
+.speed.active{background:var(--blue); color:#fff; border-color:var(--blue); box-shadow:0 0 0 3px rgba(37,99,235,.15);}
+.time-box{
+  flex:1 1 320px; min-width:0; display:flex; flex-direction:column; gap:1px;
+  padding:4px 12px 4px; border-radius:13px; background:#fff; border:1.5px solid var(--line);
+  box-shadow:0 1px 2px rgba(15,23,42,.05);
+}
+.time-head{display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:0 10px; min-width:0;}
+.time-head label{font-size:11.5px; color:var(--ink-dim); white-space:nowrap; font-weight:700;}
+#stageInfo{font-size:13px; font-weight:800; color:var(--blue); min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1 1 auto; text-align:right;}
+input[type=range]#timeSlider{-webkit-appearance:none; appearance:none; width:100%; height:24px; background:transparent; margin:0; cursor:pointer; --pct:0%;}
+#timeSlider::-webkit-slider-runnable-track{height:6px; border-radius:99px; background:linear-gradient(90deg, var(--blue) 0 var(--pct), #e2e8f0 var(--pct) 100%);}
+#timeSlider::-webkit-slider-thumb{-webkit-appearance:none; width:20px; height:20px; margin-top:-7px; border-radius:50%; background:var(--blue); border:3px solid #fff; box-shadow:0 0 0 1.5px var(--blue), 0 2px 5px rgba(15,23,42,.28);}
+#timeSlider::-moz-range-track{height:6px; border-radius:99px; background:#e2e8f0;}
+#timeSlider::-moz-range-progress{height:6px; border-radius:99px; background:var(--blue);}
+#timeSlider::-moz-range-thumb{width:16px; height:16px; border-radius:50%; background:var(--blue); border:3px solid #fff;}
+.stage-ticks{display:flex; gap:3px; width:100%;}
+.tick{flex:1 1 0; min-width:0; height:22px; padding:0 3px; border-radius:7px; border:1px solid transparent; background:transparent; font-size:11px; font-weight:700; color:var(--ink-dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; box-shadow:none;}
+.tick:hover{background:#f1f5f9;}
+.tick.active{background:var(--blue-s); color:var(--blue); border-color:rgba(37,99,235,.4);}
+.filter-row{display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px;}
+.seg{display:flex; gap:4px; padding:3px; border-radius:13px; background:#f1f5f9; border:1.5px solid var(--line); min-width:0;}
+.mode-btn{min-height:36px; padding:0 14px; font-size:13.5px; border-radius:9px; border:1.5px solid transparent; background:transparent; white-space:nowrap; color:var(--ink-dim);}
+.mode-btn.active{background:var(--blue); color:#fff; border-color:var(--blue); box-shadow:0 2px 4px rgba(37,99,235,.25);}
+.opt-btn{min-height:34px; padding:0 11px; font-size:12.5px; border-radius:9px; border:1.5px solid transparent; background:transparent; color:var(--ink-dim); white-space:nowrap; display:inline-flex; align-items:center; gap:4px; justify-content:center;}
+.opt-btn .sub{font-size:.84em; font-weight:700; opacity:.82;}
+.opt-btn.active{background:var(--blue-s); border-color:rgba(37,99,235,.55); color:var(--blue);}
+.opt-btn.active .sub{opacity:.95;}
+
+/* ---------- main ---------- */
+.main{flex:1 1 auto; min-height:300px; display:grid; grid-template-columns:minmax(0,1fr) 310px; gap:10px; align-items:stretch;}
+.stage-wrap{
+  position:relative; min-width:0; border-radius:18px; overflow:hidden;
+  border:1.5px solid var(--line); background:#ffffff;
+  box-shadow:0 2px 8px rgba(15,23,42,.06);
+}
+.stage-wrap canvas{position:absolute; inset:0; width:100%; height:100%; display:block;}
+.stage-overlay{position:absolute; top:9px; left:9px; display:flex; flex-wrap:wrap; gap:5px; pointer-events:none; max-width:calc(100% - 18px); z-index:2;}
+.cond-badge,.stage-badge{padding:4px 10px; border-radius:99px; font-size:12.5px; font-weight:800; white-space:nowrap; border:1px solid; backdrop-filter:blur(2px);}
+.cond-badge{background:rgba(255,255,255,.92); color:var(--ink); border-color:var(--line2);}
+.stage-badge{background:var(--blue-s); color:var(--blue); border-color:rgba(37,99,235,.4);}
+.stage-badge.off{background:var(--or-s); color:var(--orange); border-color:rgba(234,88,12,.45);}
+.stage-badge.warn{background:var(--am-s); color:var(--amber); border-color:rgba(217,119,6,.45);}
+.stage-badge.ok{background:var(--em-s); color:var(--emerald); border-color:rgba(5,150,105,.4);}
+
+.panel{display:flex; flex-direction:column; gap:4px; min-width:0; overflow-y:auto; padding-right:2px; scrollbar-width:thin; scrollbar-color:rgba(37,99,235,.4) transparent;}
+.panel::-webkit-scrollbar{width:5px;}
+.panel::-webkit-scrollbar-thumb{background:rgba(37,99,235,.35); border-radius:99px;}
+.panel::-webkit-scrollbar-track{background:transparent;}
+.card{background:var(--card); border:1.5px solid var(--line); border-radius:14px; padding:6px 10px; flex:0 0 auto; min-width:0; box-shadow:0 1px 2px rgba(15,23,42,.04);}
+.card-title{font-size:12px; font-weight:800; color:var(--blue); letter-spacing:.02em; margin-bottom:4px; display:flex; align-items:center; gap:6px;}
+.card-title .legend-inline{margin-left:auto; font-size:10.5px; font-weight:700; color:var(--ink-dim); letter-spacing:0; white-space:nowrap;}
+.card-title::before{content:""; width:7px; height:7px; border-radius:50%; background:var(--blue); flex:0 0 auto;}
+.big-row{display:flex; align-items:baseline; justify-content:space-between; gap:8px;}
+.big-value{font-size:22px; font-weight:800; color:var(--ink); letter-spacing:-.01em; line-height:1.12;}
+.big-value .acc{color:var(--blue);}
+.big-sub{font-size:11px; color:var(--ink-dim); font-weight:700; white-space:nowrap; text-align:right;}
+.gauge{position:relative; height:11px; border-radius:99px; background:#e2e8f0; margin:6px 0 2px;}
+.gauge-fill{height:100%; border-radius:99px; background:linear-gradient(90deg,#60a5fa,#2563eb 60%,#059669); width:0%; transition:width .12s linear;}
+.gauge-marker{position:absolute; top:50%; left:0%; width:16px; height:16px; margin:-8px 0 0 -8px; border-radius:50%; background:#fff; border:3px solid var(--blue); box-shadow:0 2px 5px rgba(15,23,42,.25); transition:left .12s linear;}
+.scale-row{display:flex; justify-content:space-between; align-items:baseline; font-size:10.5px; color:var(--ink-dim); font-weight:700;}
+.scale-row .mid{color:var(--blue); font-size:11.5px;}
+.note{font-size:11.5px; color:var(--ink-dim); margin-top:4px; line-height:1.32; min-height:1.32em; word-break:keep-all;}
+.note b{color:var(--ink);}
+
+.kv{display:flex; align-items:baseline; justify-content:space-between; gap:8px; font-size:12px; padding:1.5px 0; border-bottom:1px dashed rgba(15,23,42,.1);}
+.kv:last-of-type{border-bottom:0;}
+.kv span{color:var(--ink-dim); font-weight:700; white-space:nowrap;}
+.kv b{color:var(--ink); font-weight:800; text-align:right; word-break:keep-all;}
+.kv b.acc{color:var(--blue);}
+.kv b.num{font-variant-numeric:tabular-nums;}
+
+.row2{display:flex; align-items:center; gap:7px; padding:3px 7px; border-radius:9px; background:#f8fafc; border:1px solid transparent; margin-bottom:3px;}
+.row2:last-child{margin-bottom:0;}
+.row2.on{background:var(--blue-s); border-color:rgba(37,99,235,.32);}
+.row2.warn{background:var(--or-s); border-color:rgba(234,88,12,.32);}
+.row2.dim{opacity:.42;}
+.chip{flex:0 0 auto; min-width:30px; height:22px; padding:0 6px; border-radius:7px; display:inline-flex; align-items:center; justify-content:center; font-size:12px; font-weight:900; color:#fff; background:var(--c,#2563eb);}
+.row2 .rmain{flex:1 1 auto; min-width:0; display:flex; flex-direction:column; line-height:1.2;}
+.row2 .rt{font-size:12px; font-weight:800; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.row2 .rs{font-size:10.5px; color:var(--ink-dim); font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.badge{flex:0 0 auto; font-size:10.5px; font-weight:800; padding:2px 7px; border-radius:99px; white-space:nowrap; border:1px solid;}
+.badge.ok{color:#fff; background:var(--emerald); border-color:var(--emerald);}
+.badge.no{color:var(--orange); background:var(--or-s); border-color:rgba(234,88,12,.45);}
+.badge.mid{color:#fff; background:var(--amber); border-color:var(--amber);}
+.badge.sky{color:#fff; background:var(--sky); border-color:var(--sky);}
+.badge.blue{color:#fff; background:var(--blue); border-color:var(--blue);}
+
+/* ---------- board ---------- */
+.board{flex:0 0 auto; background:#fff; border:1.5px solid var(--line); border-radius:16px; padding:6px 12px 7px; word-break:keep-all; box-shadow:0 1px 2px rgba(15,23,42,.04);}
+.board-head{display:flex; flex-wrap:wrap; align-items:center; gap:5px 10px; margin-bottom:4px;}
+.board-label{font-size:12px; font-weight:800; color:var(--blue); letter-spacing:.02em;}
+.board-tag{font-size:12px; font-weight:800; color:#fff; background:var(--blue); padding:2px 10px; border-radius:99px;}
+#conceptList{margin:0; padding-left:20px; display:flex; flex-direction:column; gap:2px;}
+#conceptList li{font-size:clamp(12px,1.02vw,14.2px); line-height:1.36; color:var(--ink);}
+#conceptList li::marker{color:var(--blue); font-weight:800;}
+.mis-row{display:flex; flex-wrap:wrap; align-items:center; gap:3px 8px; margin-top:4px; padding-top:4px; border-top:1px dashed var(--line2); font-size:clamp(11.5px,0.94vw,13.2px); line-height:1.36;}
+.ox{flex:0 0 auto; width:24px; height:24px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-weight:900; font-size:15px; border:2px solid; color:#fff;}
+.ox.o{background:var(--emerald); border-color:var(--emerald);}
+.ox.x{background:var(--orange); border-color:var(--orange);}
+.mis-q{font-weight:800; color:var(--ink);}
+.mis-ex{color:var(--ink-dim);}
+
+/* ---------- responsive ---------- */
+@media (max-width:980px){
+  .main{grid-template-columns:minmax(0,1fr); min-height:0;}
+  .stage-wrap{height:clamp(300px,46vh,420px);}
+  .panel{overflow:visible; display:grid; grid-template-columns:minmax(0,1fr); gap:8px;}
+}
+@media (max-width:980px) and (min-width:640px){
+  .panel{grid-template-columns:minmax(0,1fr) minmax(0,1fr);}
+}
+@media (pointer:coarse){
+  .btn{min-height:44px;} .speed{min-height:44px; min-width:50px;}
+  .mode-btn{min-height:44px;} .opt-btn{min-height:44px;}
+  .tick{height:44px; font-size:11.5px;}
+  input[type=range]#timeSlider{height:44px;}
+  #timeSlider::-webkit-slider-thumb{width:26px; height:26px; margin-top:-10px;}
+  .rng{height:44px;} .rng::-webkit-slider-thumb{width:24px; height:24px; margin-top:-9px;}
+  .back-link{min-height:44px; padding:0 12px; font-size:12px;}
+}
+@media (max-width:600px){
+  #app{padding:8px 10px calc(14px + env(safe-area-inset-bottom)); gap:7px;}
+  .controls{gap:6px;}
+  .time-box{flex-basis:100%; order:5; padding:4px 10px 5px;}
+  #playBtn{flex:1 1 auto; min-width:88px; padding:0 8px; font-size:14px;}
+  .speed{min-width:44px; padding:0 4px; font-size:13px;}
+  #resetBtn{padding:0 10px; font-size:13.5px;}
+  #stageInfo{flex:1 1 auto; text-align:right; white-space:normal; font-size:12.5px;}
+  .filter-row{gap:6px;}
+  .seg{width:100%;}
+  .mode-seg .mode-btn{flex:1 1 0; padding:0 6px; font-size:12px; white-space:normal; line-height:1.15;}
+  .opt-seg{display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:4px;}
+  .opt-seg .opt-btn{width:100%; padding:0 4px; font-size:12px; flex-direction:column; gap:0; line-height:1.12;}
+  .cond-badge,.stage-badge{font-size:11px; padding:3px 8px;}
+  .tick{font-size:10px; padding:0 1px;}
+  .card{padding:9px 10px;}
+  .board{padding:9px 11px 10px;}
+  .big-value{font-size:21px;}
+}
+
+/* ---------- math additions ---------- */
+.rng-row{display:flex; align-items:center; gap:7px; min-width:0; padding:1.5px 0;}
+.rng-row label{font-size:11px; color:var(--ink-dim); font-weight:700; white-space:nowrap; min-width:50px;}
+.rng-row label b{color:var(--blue); font-weight:800;}
+.rng-row .rval{font-size:12px; font-weight:800; color:var(--ink); white-space:nowrap; min-width:60px; text-align:right; font-variant-numeric:tabular-nums;}
+.rng{flex:1 1 auto; min-width:0; -webkit-appearance:none; appearance:none; height:22px; background:transparent; margin:0; cursor:pointer; --pct:50%;}
+.rng::-webkit-slider-runnable-track{height:6px; border-radius:99px; background:linear-gradient(90deg, var(--blue) 0 var(--pct), #e2e8f0 var(--pct) 100%);}
+.rng::-webkit-slider-thumb{-webkit-appearance:none; width:18px; height:18px; margin-top:-6px; border-radius:50%; background:var(--blue); border:3px solid #fff; box-shadow:0 0 0 1.5px var(--blue), 0 2px 5px rgba(15,23,42,.25);}
+.rng::-moz-range-track{height:6px; border-radius:99px; background:#e2e8f0;}
+.rng::-moz-range-progress{height:6px; border-radius:99px; background:var(--blue);}
+.rng::-moz-range-thumb{width:13px; height:13px; border-radius:50%; background:var(--blue); border:3px solid #fff;}
+.rng:focus-visible{outline:2px solid var(--blue); outline-offset:2px;}
+.var-note{font-size:10.5px; color:var(--ink-dim); font-weight:700; line-height:1.3; margin-top:2px; word-break:keep-all;}
+.mbar{display:flex; align-items:center; gap:6px; font-size:11px; line-height:1.2; margin:2.5px 0;}
+.mbar .mlbl{flex:0 0 58px; color:var(--ink-dim); font-weight:700; font-size:10.5px; white-space:nowrap;}
+.mbar .mtrack{flex:1 1 auto; height:8px; border-radius:99px; background:#e2e8f0; overflow:hidden; min-width:0;}
+.mbar .mtrack i{display:block; height:100%; border-radius:99px; background:var(--c, var(--blue)); width:0%; transition:width .12s linear;}
+.mbar .mval{flex:0 0 auto; font-weight:800; color:var(--ink); white-space:nowrap; min-width:52px; text-align:right; font-variant-numeric:tabular-nums;}
+
+@media (pointer:coarse){
+  .rng{height:44px;}
+  .rng::-webkit-slider-thumb{width:24px; height:24px; margin-top:-9px;}
+  input[type=range]#timeSlider{height:44px;}
+  #timeSlider::-webkit-slider-thumb{width:26px; height:26px; margin-top:-10px;}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <div class="title-row">
+      <div class="crumb-row">
+        <a class="back-link" href="index.html">← 목록으로</a>
+        <span class="kicker">움직이는 그림 · 대수 · Ⅰ. 지수함수와 로그함수</span>
+      </div>
+      <h1>거듭제곱근과 지수의 확장</h1>
+    </div>
+    <div class="controls">
+      <button id="playBtn" class="btn" type="button" aria-label="재생 또는 멈춤">▶ 재생</button>
+      <div class="speed-group" role="group" aria-label="배속">
+        <button class="speed" type="button" data-speed="0.5" aria-pressed="false">0.5×</button>
+        <button class="speed active" type="button" data-speed="1" aria-pressed="true">1×</button>
+        <button class="speed" type="button" data-speed="2" aria-pressed="false">2×</button>
+      </div>
+      <div class="time-box">
+        <div class="time-head">
+          <label id="sliderLabel" for="timeSlider">수평선 y = a</label>
+          <span id="stageInfo">…</span>
+        </div>
+        <input type="range" id="timeSlider" min="0" max="1000" step="1" value="0" aria-label="시간 슬라이더">
+        <div id="stageTicks" class="stage-ticks"></div>
+      </div>
+      <button id="resetBtn" class="btn" type="button">↺ 처음부터</button>
+    </div>
+    <div class="filter-row">
+      <div class="seg mode-seg" role="group" aria-label="탐구 모드">
+        <button class="mode-btn active" type="button" data-mode="roots" aria-pressed="true">① n제곱근 중 실수의 개수</button>
+        <button class="mode-btn" type="button" data-mode="expand" aria-pressed="false">② 지수의 확장</button>
+      </div>
+      <div class="seg opt-seg" id="nOpts" role="group" aria-label="n 선택">
+        <button class="opt-btn active" type="button" data-n="2" aria-pressed="true">n = 2</button>
+        <button class="opt-btn" type="button" data-n="3" aria-pressed="false">n = 3</button>
+        <button class="opt-btn" type="button" data-n="4" aria-pressed="false">n = 4</button>
+        <button class="opt-btn" type="button" data-n="5" aria-pressed="false">n = 5</button>
+      </div>
+      <div class="seg opt-seg" id="aOpts" hidden role="group" aria-label="밑 a 선택">
+        <button class="opt-btn active" type="button" data-a="2" aria-pressed="true">a = 2</button>
+        <button class="opt-btn" type="button" data-a="3" aria-pressed="false">a = 3</button>
+        <button class="opt-btn" type="button" data-a="0.5" aria-pressed="false">a = 1/2</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main">
+    <section class="stage-wrap" id="stageWrap" aria-label="거듭제곱근과 지수의 확장 시뮬레이션">
+      <canvas id="stage"></canvas>
+      <div class="stage-overlay">
+        <span class="cond-badge" id="condBadge">① n제곱근 · n = 2 (짝수)</span>
+        <span class="stage-badge" id="stageBadge">실근 2개</span>
+      </div>
+    </section>
+
+    <aside class="panel" aria-label="실시간 관찰 지표">
+      <div class="card state-card">
+        <div class="card-title" id="c1Title">실근의 개수</div>
+        <div class="big-row">
+          <div class="big-value" id="c1Value">2개</div>
+          <span class="big-sub" id="c1Sub">…</span>
+        </div>
+        <div class="note" id="c1Note"></div>
+      </div>
+
+      <div class="card" id="rootsCard">
+        <div class="card-title">수평선 y = a 조절</div>
+        <div class="rng-row">
+          <label for="rA">상수 <b>a</b></label>
+          <input class="rng" id="rA" type="range" min="-4" max="4" step="0.05" value="2" aria-label="수평선 y는 a 값 조절">
+          <span class="rval" id="vA">a = 2.00</span>
+        </div>
+        <div class="var-note">a를 움직이면 직선 y = a가 오르내리며 y = xⁿ과의 교점이 바뀐다.</div>
+      </div>
+
+      <div class="card" id="rootsTableCard">
+        <div class="card-title">교점 좌표 <span class="legend-inline" id="eqLabel">x² = 2</span></div>
+        <div id="rootList"></div>
+      </div>
+
+      <div class="card" id="calcCard" hidden>
+        <div class="card-title">지수법칙 계산기 <span class="legend-inline" id="calcBase">밑 a = 2</span></div>
+        <div id="calcBody"></div>
+      </div>
+
+      <div class="card" id="expTableCard" hidden>
+        <div class="card-title">지수 종류별 값 <span class="legend-inline" id="tbBase">a = 2</span></div>
+        <div id="expTable"></div>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="board" aria-live="polite">
+    <div class="board-head">
+      <span class="board-label">오늘의 판서</span>
+      <span class="board-tag" id="summaryTag">…</span>
+    </div>
+    <ul id="conceptList"></ul>
+    <div class="mis-row" id="misconception"></div>
+  </footer>
+</div>
+
+<script>
+(function(){
+'use strict';
+
+/* ===================== shared utils ===================== */
+const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+const clamp = (v,a,b) => Math.min(b, Math.max(a, v));
+const FONT = '"Jua","Pretendard","Noto Sans CJK KR","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif';
+const PAL = { ink:'#0f172a', dim:'#475569', grid:'rgba(15,23,42,.07)', axis:'rgba(15,23,42,.5)', blue:'#2563eb', emerald:'#059669', orange:'#ea580c', amber:'#d97706', violet:'#7c3aed', pink:'#db2777', sky:'#0284c7', red:'#dc2626' };
+const SUP = {'0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹','-':'⁻','.':'·'};
+const supNum = n => String(n).split('').map(ch => SUP[ch] || ch).join('');
+const ROOTIDX = {2:'√',3:'³√',4:'⁴√',5:'⁵√'};
+const minus = s => String(s).replace(/-/g, '−');
+const numStr = v => { const r = Math.round(v * 1000) / 1000; return (r < 0 ? '−' : '') + String(Math.abs(r)); };
+const fmt2 = v => (Math.abs(v) < 0.005 ? 0 : v).toFixed(2);
+const fmt3 = v => (Math.abs(v) < 0.0005 ? 0 : v).toFixed(3);
+const fmtN = v => numStr(Math.round(v * 100) / 100);
+
+function roundRect(x, y, w, h, r){
+  r = Math.min(r, w/2, h/2);
+  ctx.beginPath();
+  ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+function pill(text, x, y, opt){
+  opt = opt || {};
+  const size = opt.size || (mobileLayout ? 11 : 13);
+  ctx.font = '800 ' + size + 'px ' + FONT;
+  const tw = ctx.measureText(text).width;
+  const padX = opt.padX == null ? 9 : opt.padX, h = size + 12;
+  const w = tw + padX * 2;
+  let x0;
+  if (opt.anchor === 'right') x0 = x - w;
+  else if (opt.anchor === 'center') x0 = x - w / 2;
+  else x0 = x;
+  if (opt.clamp !== false) x0 = clamp(x0, 4, Math.max(4, W - w - 4));
+  let y0 = opt.top != null ? opt.top : y - h / 2;
+  y0 = clamp(y0, 2, Math.max(2, H - h - 2));
+  roundRect(x0, y0, w, h, 8);
+  ctx.fillStyle = opt.bg || 'rgba(255,255,255,.94)'; ctx.fill();
+  ctx.strokeStyle = opt.border || 'rgba(15,23,42,.16)'; ctx.lineWidth = 1.2; ctx.stroke();
+  ctx.fillStyle = opt.color || PAL.ink;
+  ctx.font = '800 ' + size + 'px ' + FONT;
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, x0 + padX, y0 + h / 2 + 1);
+  return { x:x0, y:y0, w:w, h:h };
+}
+function canvasText(text, x, y, color, size, align, weight){
+  ctx.font = (weight || 800) + ' ' + (size || (mobileLayout ? 11 : 13)) + 'px ' + FONT;
+  ctx.fillStyle = color || PAL.ink;
+  ctx.textAlign = align || 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, x, y);
+}
+function drawBg(){
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = 'rgba(15,23,42,.055)'; ctx.lineWidth = 1;
+  const step = mobileLayout ? 22 : 28;
+  for (let x = step; x < W; x += step){ ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+  for (let y = step; y < H; y += step){ ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+}
+
+/* ===================== state ===================== */
+const state = { mode:'roots', t:750, tRoots:750, tExpand:1000, playing:false, speed:1, n:2, expA:2 };
+
+/* ===================== DOM ===================== */
+const canvas = $('#stage');
+const ctx = canvas.getContext('2d');
+const stageWrap = $('#stageWrap');
+const playBtn = $('#playBtn');
+const speedBtns = $$('.speed');
+const timeSlider = $('#timeSlider');
+const sliderLabel = $('#sliderLabel');
+const stageInfo = $('#stageInfo');
+const stageTicks = $('#stageTicks');
+const resetBtn = $('#resetBtn');
+const modeBtns = $$('.mode-btn');
+const nBtns = $$('#nOpts .opt-btn');
+const aBtns = $$('#aOpts .opt-btn');
+const nOpts = $('#nOpts'), aOpts = $('#aOpts');
+const condBadge = $('#condBadge');
+const stageBadge = $('#stageBadge');
+const c1Title = $('#c1Title'), c1Value = $('#c1Value'), c1Sub = $('#c1Sub'), c1Note = $('#c1Note');
+const rootsCard = $('#rootsCard'), rootsTableCard = $('#rootsTableCard');
+const calcCard = $('#calcCard'), expTableCard = $('#expTableCard');
+const rA = $('#rA'), vA = $('#vA');
+const eqLabel = $('#eqLabel'), rootList = $('#rootList');
+const calcBase = $('#calcBase'), calcBody = $('#calcBody');
+const tbBase = $('#tbBase'), expTable = $('#expTable');
+const summaryTag = $('#summaryTag'), conceptList = $('#conceptList'), misconception = $('#misconception');
+
+let W = 0, H = 0, DPR = 1, mobileLayout = false;
+
+/* ===================== model ===================== */
+function curA(){ return -4 + 8 * (state.t / 1000); }
+function rootsOf(n, a){
+  if (Math.abs(a) < 1e-9) return [0];
+  if (n % 2 === 1) return [Math.sign(a) * Math.pow(Math.abs(a), 1 / n)];
+  if (a > 0){ const r = Math.pow(a, 1 / n); return [-r, r]; }
+  return [];
+}
+function curStage(){ return Math.min(3, Math.floor(Math.max(0, state.t - 0.001) / 250)); }
+function stageProg(){ const st = curStage(); return clamp((state.t - st * 250) / 250, 0, 1); }
+function aStr(a){ return a === 0.5 ? '1/2' : String(a); }
+
+/* ===================== canvas ===================== */
+function resize(){
+  const r = stageWrap.getBoundingClientRect();
+  const w = Math.floor(r.width), h = Math.floor(r.height);
+  if (w < 10 || h < 10) return;
+  W = w; H = h;
+  DPR = Math.min(window.devicePixelRatio || 1, 2.5);
+  canvas.width = Math.floor(W * DPR);
+  canvas.height = Math.floor(H * DPR);
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  mobileLayout = W < 560;
+  renderScene();
+}
+
+function renderScene(){
+  if (!W) return;
+  if (state.mode === 'roots') drawRoots(); else drawExpand();
+}
+
+/* ---------- mode 1 : roots ---------- */
+function drawRoots(){
+  drawBg();
+  const n = state.n, a = curA(), even = n % 2 === 0;
+  const roots = rootsOf(n, a);
+  const narrow = W < 640;
+  const yMin = -4.6, yMax = 6.3, xMin = -4.5, xMax = 4.5;
+  let ppu, ox, oy, infoX, infoY, infoW, infoH;
+
+  if (!narrow){
+    const padT = 40, padB = 12, padL = 30;
+    ppu = Math.min((H - padT - padB) / (yMax - yMin), (W * 0.46) / (xMax - xMin));
+    ox = padL + (-xMin) * ppu + 14;
+    oy = padT + yMax * ppu;
+    infoX = ox + xMax * ppu + 28;
+    infoY = padT;
+    infoW = W - infoX - 14;
+    infoH = H - padT - padB;
+  } else {
+    const topPad = 56;
+    const plotH = (H - topPad) * 0.62;
+    ppu = Math.min((plotH - 8) / (yMax - yMin), (W - 52) / (xMax - xMin));
+    ox = 20 + (-xMin) * ppu + 14;
+    oy = topPad + yMax * ppu;
+    infoX = 12; infoY = topPad + plotH + 6; infoW = W - 24; infoH = H - infoY - 8;
+  }
+  const px = x => ox + x * ppu, py = y => oy - y * ppu;
+  const plotL = px(xMin), plotR = px(xMax), plotT = py(yMax), plotB = py(yMin);
+
+  // curve y = x^n (clipped to the plot box)
+  ctx.save();
+  ctx.beginPath(); ctx.rect(plotL, plotT, plotR - plotL, plotB - plotT); ctx.clip();
+  // subtle plot paper
+  ctx.fillStyle = 'rgba(239,246,255,.45)'; ctx.fillRect(plotL, plotT, plotR - plotL, plotB - plotT);
+  ctx.strokeStyle = PAL.blue; ctx.lineWidth = 3.2; ctx.lineJoin = 'round'; ctx.beginPath();
+  let started = false;
+  for (let i = 0; i <= 320; i++){
+    const xx = xMin + (xMax - xMin) * i / 320;
+    const yy = Math.pow(xx, n);
+    if (yy > yMax + 1.2 || yy < yMin - 1.2){ started = false; continue; }
+    const X = px(xx), Y = py(yy);
+    if (!started){ ctx.moveTo(X, Y); started = true; } else ctx.lineTo(X, Y);
+  }
+  ctx.stroke();
+  ctx.restore();
+
+  // plot frame
+  ctx.strokeStyle = 'rgba(15,23,42,.10)'; ctx.lineWidth = 1; ctx.strokeRect(plotL, plotT, plotR - plotL, plotB - plotT);
+
+  // axes
+  ctx.strokeStyle = PAL.axis; ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.moveTo(plotL, py(0)); ctx.lineTo(plotR, py(0)); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(px(0), plotB); ctx.lineTo(px(0), plotT); ctx.stroke();
+  // arrows
+  ctx.fillStyle = PAL.axis;
+  ctx.beginPath(); ctx.moveTo(plotR + 7, py(0)); ctx.lineTo(plotR - 3, py(0) - 5); ctx.lineTo(plotR - 3, py(0) + 5); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(px(0), plotT - 7); ctx.lineTo(px(0) - 5, plotT + 3); ctx.lineTo(px(0) + 5, plotT + 3); ctx.closePath(); ctx.fill();
+
+  // tick labels
+  const fs = narrow ? 10 : 11.5;
+  ctx.font = '700 ' + fs + 'px ' + FONT; ctx.fillStyle = PAL.dim; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  for (let t = -4; t <= 4; t += 2){ if (!t) continue; ctx.fillText(minus(String(t)), px(t), py(0) + 12); }
+  ctx.textAlign = 'right';
+  for (let t = -4; t <= 6; t += 2){ if (!t) continue; if (t === 6 && py(6) < plotT + 6) continue; ctx.fillText(minus(String(t)), px(0) - 6, py(t)); }
+  ctx.fillText('O', px(0) - 7, py(0) + 11);
+  ctx.font = '800 ' + (narrow ? 11 : 13) + 'px ' + FONT; ctx.fillStyle = PAL.dim;
+  ctx.textAlign = 'right'; ctx.fillText('x', plotR - 4, py(0) - 14);
+  ctx.textAlign = 'left'; ctx.fillText('y', px(0) + 8, plotT + 4);
+
+  // y = a line
+  ctx.save();
+  ctx.setLineDash([8, 6]); ctx.strokeStyle = PAL.orange; ctx.lineWidth = 2.4;
+  ctx.beginPath(); ctx.moveTo(plotL, py(a)); ctx.lineTo(plotR, py(a)); ctx.stroke();
+  ctx.restore();
+  const lineBelow = py(a) < plotB - 26;
+  pill('y = ' + fmt2(a), plotR - 6, py(a) + (lineBelow ? 15 : -15), { anchor:'right', size: narrow ? 10.5 : 12.5, color: PAL.orange, border:'rgba(234,88,12,.45)' });
+
+  // curve label
+  pill('y = x' + supNum(n), plotR - 6, plotT + 14, { anchor:'right', size: narrow ? 10.5 : 12.5, color: PAL.blue, border:'rgba(37,99,235,.4)' });
+
+  // intersections
+  roots.forEach((r, i) => {
+    const X = px(r), Y = py(a);
+    ctx.beginPath(); ctx.arc(X, Y, 8.5, 0, 6.283); ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = PAL.orange; ctx.lineWidth = 3.2; ctx.stroke();
+    ctx.beginPath(); ctx.arc(X, Y, 3.2, 0, 6.283); ctx.fillStyle = PAL.orange; ctx.fill();
+    let lx = X, ly = Y - 24;
+    if (i === 0 && roots.length === 2) lx = X - 14;
+    if (i === 1 && roots.length === 2) lx = X + 14;
+    if (ly < plotT + 16) ly = Y + 26;
+    pill('(' + fmt2(r) + ', ' + fmt2(a) + ')', lx, ly, { anchor:'center', size: narrow ? 10 : 11.5, color: PAL.orange, border:'rgba(234,88,12,.45)' });
+  });
+
+  // no-intersection hint
+  if (!roots.length){
+    const cx = px(even ? -2.0 : 2.0), cy = py(4.6);
+    pill('교점 없음', cx, cy, { anchor:'center', size: narrow ? 12 : 15, color: PAL.orange, border:'rgba(234,88,12,.5)', padX: 14 });
+  }
+
+  drawRootsInfo(n, a, even, roots, infoX, infoY, infoW, infoH, narrow);
+}
+
+function drawRootsInfo(n, a, even, roots, ix, iy, iw, ih, narrow){
+  const big = narrow ? 12 : Math.min(19, Math.max(15, iw / 26));
+  const mid = narrow ? 10.5 : Math.min(14.5, Math.max(12, iw / 34));
+  const small = narrow ? 9.5 : Math.min(12.5, Math.max(11, iw / 42));
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.font = '800 ' + big + 'px ' + FONT; ctx.fillStyle = PAL.ink;
+  ctx.fillText('y = x' + supNum(n) + '  와  y = a  의 교점', ix, iy + big * 0.6);
+
+  // answer line
+  let ans;
+  if (roots.length === 2) ans = '서로 다른 실근 2개 :  x = ±' + ROOTIDX[n] + fmtN(a) + ' ≈ ±' + fmt3(Math.abs(roots[1]));
+  else if (roots.length === 1) ans = (a === 0 ? '실근 1개 :  x = 0' : '실근 1개 :  x = ' + (a < 0 ? '−' : '') + ROOTIDX[n] + fmtN(Math.abs(a)) + ' ≈ ' + fmt3(roots[0]));
+  else ans = '실근 0개 :  교점이 없다';
+  ctx.font = '800 ' + mid + 'px ' + FONT;
+  ctx.fillStyle = roots.length === 0 ? PAL.orange : (roots.length === 1 ? PAL.emerald : PAL.blue);
+  ctx.fillText(ans, ix, iy + big * 0.6 + big * 0.95 + mid * 0.6);
+
+  // three case rows
+  const rows = even ? [
+    { on: a > 0.0001, txt: 'a > 0   →   실근 2개   ±' + ROOTIDX[n] + 'a' },
+    { on: Math.abs(a) <= 0.0001, txt: 'a = 0   →   실근 1개   x = 0' },
+    { on: a < -0.0001, txt: 'a < 0   →   실근 0개   교점 없음' }
+  ] : [
+    { on: a > 0.0001, txt: 'a > 0   →   실근 1개   x = ' + ROOTIDX[n] + 'a' },
+    { on: Math.abs(a) <= 0.0001, txt: 'a = 0   →   실근 1개   x = 0' },
+    { on: a < -0.0001, txt: 'a < 0   →   실근 1개   x = ' + ROOTIDX[n] + 'a' }
+  ];
+  const top = iy + big * 0.6 + big * 0.95 + mid * 1.5 + (narrow ? 8 : 16);
+  const gap = narrow ? 4 : 8;
+  const rh = Math.min(narrow ? 26 : 44, (iy + ih - top - gap * 2) / 3);
+  rows.forEach((row, i) => {
+    const y0 = top + i * (rh + gap);
+    roundRect(ix, y0, iw, rh, 10);
+    ctx.fillStyle = row.on ? '#eff6ff' : '#f8fafc'; ctx.fill();
+    ctx.strokeStyle = row.on ? 'rgba(37,99,235,.55)' : 'rgba(15,23,42,.10)'; ctx.lineWidth = row.on ? 1.6 : 1; ctx.stroke();
+    if (row.on){
+      ctx.beginPath(); ctx.arc(ix + 15, y0 + rh / 2, 5, 0, 6.283); ctx.fillStyle = PAL.blue; ctx.fill();
+    }
+    ctx.font = (row.on ? '800 ' : '700 ') + small + 'px ' + FONT;
+    ctx.fillStyle = row.on ? PAL.ink : PAL.dim;
+    ctx.fillText(row.txt, ix + 28, y0 + rh / 2 + 1);
+    if (row.on && iw > 300){
+      ctx.font = '800 ' + (small - 1) + 'px ' + FONT; ctx.fillStyle = PAL.blue; ctx.textAlign = 'right';
+      ctx.fillText('지금 a', ix + iw - 12, y0 + rh / 2 + 1); ctx.textAlign = 'left';
+    }
+  });
+  // bottom hint
+  const by = top + 3 * rh + 2 * gap + (narrow ? 10 : 18);
+  if (by < iy + ih - 6){
+    ctx.font = '700 ' + small + 'px ' + FONT; ctx.fillStyle = PAL.dim; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    ctx.fillText(even ? '짝수 n : y = x' + supNum(n) + ' 은 y축에 대하여 대칭 (짝함수)' : '홀수 n : y = x' + supNum(n) + ' 은 원점에 대하여 대칭 (홀함수)', ix, by);
+  }
+}
+
+/* ---------- mode 2 : expand ---------- */
+const EXP_PTS = {
+  nat: [1, 2, 3],
+  int: [0, -1, -2, -3],
+  rat: [0.5, 1.5, -0.5, -1.5, 1/3, 2/3, -1/3, -2/3, 0.25, 0.75, -0.25, -0.75]
+};
+const STAGES = [
+  { name:'① 자연수 지수', sub:'x = 1, 2, 3', note:'a를 x번 곱한 값. 점이 듬성듬성 놓인다.' },
+  { name:'② 정수 지수', sub:'x = 0, −1, −2, −3', note:'a<sup>0</sup> = 1, a<sup>−n</sup> = 1/a<sup>n</sup> 로 0과 음의 정수까지 확장!' },
+  { name:'③ 유리수 지수', sub:'x = 1/2, 1/3, 3/4 …', note:'a<sup>1/2</sup> = √a — 거듭제곱근으로 분수 지수까지 확장!' },
+  { name:'④ 실수 지수', sub:'x = 모든 실수', note:'점이 촘촘히 채워져 매끄러운 곡선 y = a<sup>x</sup> 완성!' }
+];
+
+function drawExpand(){
+  drawBg();
+  const a = state.expA;
+  const stage = curStage();
+  const sp = stageProg();
+  const narrow = W < 620;
+  const L = narrow ? 34 : 52, R = narrow ? 12 : 22, T = narrow ? 54 : 42, B = narrow ? 22 : 26;
+  const xMin = -3.4, xMax = 3.4, yMin = -0.95, yMax = 9.35;
+  const pw = W - L - R, ph = H - T - B;
+  const px = x => L + (x - xMin) / (xMax - xMin) * pw;
+  const py = y => T + (yMax - y) / (yMax - yMin) * ph;
+  const y0 = py(0), x0 = px(0);
+
+  // unit grid
+  ctx.strokeStyle = 'rgba(15,23,42,.06)'; ctx.lineWidth = 1;
+  for (let gx = Math.ceil(xMin); gx <= xMax; gx++){
+    if (!gx) continue;
+    ctx.beginPath(); ctx.moveTo(px(gx), T); ctx.lineTo(px(gx), T + ph); ctx.stroke();
+  }
+  for (let gy = 2; gy <= 8; gy += 2){ ctx.beginPath(); ctx.moveTo(L, py(gy)); ctx.lineTo(L + pw, py(gy)); ctx.stroke(); }
+
+  // axes
+  ctx.strokeStyle = PAL.axis; ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.moveTo(L, y0); ctx.lineTo(L + pw, y0); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x0, T + ph); ctx.lineTo(x0, T); ctx.stroke();
+  ctx.fillStyle = PAL.axis;
+  ctx.beginPath(); ctx.moveTo(L + pw + 8, y0); ctx.lineTo(L + pw - 2, y0 - 5); ctx.lineTo(L + pw - 2, y0 + 5); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(x0, T - 8); ctx.lineTo(x0 - 5, T + 2); ctx.lineTo(x0 + 5, T + 2); ctx.closePath(); ctx.fill();
+
+  // tick labels
+  const fs = narrow ? 10 : 11.5;
+  ctx.font = '700 ' + fs + 'px ' + FONT; ctx.fillStyle = PAL.dim; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  for (let gx = Math.ceil(xMin); gx <= xMax; gx++){ if (!gx) continue; ctx.fillText(minus(String(gx)), px(gx), y0 + 12); }
+  ctx.fillText('O', x0 - 8, y0 + 12);
+  ctx.textAlign = 'right';
+  for (let gy = 2; gy <= 8; gy += 2) ctx.fillText(String(gy), x0 - 6, py(gy));
+  ctx.font = '800 ' + (narrow ? 11 : 13) + 'px ' + FONT; ctx.fillStyle = PAL.dim;
+  ctx.textAlign = 'right'; ctx.fillText('x', L + pw - 4, y0 - 14);
+  ctx.textAlign = 'left'; ctx.fillText('y', x0 + 8, T + 4);
+
+  // clip to plotting area for curves
+  ctx.save();
+  ctx.beginPath(); ctx.rect(L, T, pw, ph); ctx.clip();
+
+  if (stage === 3){
+    // faint completed curve
+    ctx.strokeStyle = 'rgba(234,88,12,.20)'; ctx.lineWidth = 2.2; ctx.beginPath();
+    let pen = false;
+    for (let i = 0; i <= 200; i++){
+      const xx = xMin + (xMax - xMin) * i / 200, yy = Math.pow(a, xx);
+      if (yy > yMax || yy < yMin){ pen = false; continue; }
+      const X = px(xx), Y = py(yy);
+      if (!pen){ ctx.moveTo(X, Y); pen = true; } else ctx.lineTo(X, Y);
+    }
+    ctx.stroke();
+    // progress curve
+    const steps = 200;
+    ctx.strokeStyle = PAL.orange; ctx.lineWidth = 3.4; ctx.lineJoin = 'round'; ctx.beginPath(); pen = false;
+    for (let i = 0; i <= Math.floor(steps * sp); i++){
+      const xx = xMin + (xMax - xMin) * i / steps, yy = Math.pow(a, xx);
+      if (yy > yMax || yy < yMin){ pen = false; continue; }
+      const X = px(xx), Y = py(yy);
+      if (!pen){ ctx.moveTo(X, Y); pen = true; } else ctx.lineTo(X, Y);
+    }
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // dots
+  function dotAt(x, y, col, r){
+    if (x < xMin || x > xMax || y < yMin || y > yMax) return null;
+    const X = px(x), Y = py(y);
+    ctx.beginPath(); ctx.arc(X, Y, r || 6, 0, 6.283);
+    ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = col; ctx.lineWidth = 2.6; ctx.stroke();
+    ctx.beginPath(); ctx.arc(X, Y, 2.4, 0, 6.283); ctx.fillStyle = col; ctx.fill();
+    return { x:X, y:Y };
+  }
+  function drawSet(arr, st, col, labelFn){
+    let shown = arr.length;
+    if (stage === st) shown = Math.ceil(sp * arr.length - 1e-9);
+    if (stage < st) shown = 0;
+    for (let i = 0; i < shown; i++){
+      const x = arr[i], y = Math.pow(a, x);
+      const p = dotAt(x, y, col, 5.6);
+      if (p && labelFn) labelFn(x, y, p);
+    }
+  }
+  const lfs = narrow ? 10 : 11.5;
+  drawSet(EXP_PTS.nat, 0, PAL.blue, (x, y, p) => {
+    ctx.font = '700 ' + lfs + 'px ' + FONT; ctx.fillStyle = PAL.blue; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('(' + x + ', ' + numStr(y) + ')', p.x, p.y - 14);
+  });
+  drawSet(EXP_PTS.int, 1, PAL.emerald, (x, y, p) => {
+    if (x !== 0 && x !== -1) return;
+    ctx.font = '700 ' + lfs + 'px ' + FONT; ctx.fillStyle = PAL.emerald; ctx.textBaseline = 'middle';
+    if (x === 0){ ctx.textAlign = 'left'; ctx.fillText('(0, 1)', p.x + 8, p.y - 14); }
+    else { ctx.textAlign = 'right'; ctx.fillText('(−1, ' + numStr(y) + ')', p.x - 8, p.y - 14); }
+  });
+  drawSet(EXP_PTS.rat, 2, PAL.violet, null);
+  if (stage === 2){
+    const idxHalf = EXP_PTS.rat.indexOf(0.5);
+    const shown = Math.ceil(sp * EXP_PTS.rat.length - 1e-9);
+    if (shown > idxHalf){
+      const yh = Math.sqrt(a), p = { x:px(0.5), y:py(yh) };
+      pill('a^(1/2) = √a ≈ ' + fmt3(yh), p.x + 14, p.y - 22, { size: narrow ? 10 : 12, color: PAL.violet, border:'rgba(124,58,237,.45)' });
+    }
+  }
+
+  // moving point at the end of stage-3 curve
+  if (stage === 3){
+    const xEnd = xMin + (xMax - xMin) * sp, yEnd = Math.pow(a, xEnd);
+    const inX = xEnd >= xMin && xEnd <= xMax;
+    if (inX && yEnd >= yMin && yEnd <= yMax){
+      const X = px(xEnd), Y = py(yEnd);
+      ctx.beginPath(); ctx.arc(X, Y, 8, 0, 6.283); ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = PAL.orange; ctx.lineWidth = 3.2; ctx.stroke();
+      ctx.beginPath(); ctx.arc(X, Y, 3.2, 0, 6.283); ctx.fillStyle = PAL.orange; ctx.fill();
+      const rightSide = sp < 0.82;
+      pill('(' + fmt2(xEnd) + ', ' + fmt2(yEnd) + ')', X + (rightSide ? 12 : -12), Y - 22, { anchor: rightSide ? 'left' : 'right', size: narrow ? 10 : 12, color: PAL.orange, border:'rgba(234,88,12,.45)' });
+    }
+  }
+
+  // stage hint pill at bottom-left
+  const hint = STAGES[stage].name.replace(/^[①②③④]\s*/, '');
+  pill(STAGES[stage].name + '  ·  ' + STAGES[stage].sub, L + 4, H - (narrow ? 12 : 14), { size: narrow ? 10 : 12.5, color: PAL.blue, border:'rgba(37,99,235,.4)', top: H - (narrow ? 26 : 30) });
+}
+
+/* ===================== panel ===================== */
+function setText(el, val){ if (el.__v !== val){ el.__v = val; el.textContent = val; } }
+function setHTML(el, val){ if (el.__h !== val){ el.__h = val; el.innerHTML = val; } }
+function setRangePct(inp){
+  const min = +inp.min, max = +inp.max;
+  inp.style.setProperty('--pct', ((+inp.value - min) / (max - min) * 100).toFixed(1) + '%');
+}
+
+function rootExact(n, a){
+  const r = ROOTIDX[n];
+  const av = Math.abs(a);
+  return (a < 0 ? '−' : '') + r + fmtN(av);
+}
+function tickRoots(){
+  const a = curA(), n = state.n, even = n % 2 === 0;
+  const roots = rootsOf(n, a);
+  const sgnTxt = a > 0.0001 ? 'a > 0' : (a < -0.0001 ? 'a < 0' : 'a = 0');
+  setText(c1Value, roots.length + '개');
+  setText(c1Sub, 'n = ' + n + ' (' + (even ? '짝수' : '홀수') + ') · ' + sgnTxt);
+  let note;
+  if (even){
+    note = a > 0.0001 ? '짝수 n · a > 0 → y = x' + supNum(n) + '과 y = a가 두 점에서 만난다. 서로 반대인 두 실근 ±' + ROOTIDX[n] + 'a.'
+      : (a < -0.0001 ? '짝수 n · a < 0 → x' + supNum(n) + ' ≥ 0 이므로 y = a(음수)와 만나지 않는다. 실근 0개!'
+      : '짝수 n · a = 0 → 원점 (0, 0) 한 점에서만 만난다. 실근 1개!');
+  } else {
+    note = '홀수 n → y = x' + supNum(n) + '은 원점을 지나는 증가 곡선. 수평선 y = a와 a의 부호와 관계없이 항상 한 점에서 만난다.';
+  }
+  setText(c1Note, note);
+
+  // slider
+  if (+rA.value !== Math.round(clamp(a, -4, 4) * 100) / 100) rA.value = clamp(a, -4, 4).toFixed(2);
+  setRangePct(rA);
+  setText(vA, 'a = ' + fmt2(a));
+
+  // table
+  setText(eqLabel, 'x' + supNum(n) + ' = ' + fmt2(a));
+  let html;
+  if (roots.length === 2){
+    html =
+      '<div class="kv"><span>양의 실근</span><b class="acc num">x = ' + ROOTIDX[n] + fmtN(a) + ' ≈ ' + fmt3(roots[1]) + '</b></div>' +
+      '<div class="kv"><span>음의 실근</span><b class="acc num">x = −' + ROOTIDX[n] + fmtN(a) + ' ≈ ' + fmt3(roots[0]) + '</b></div>' +
+      '<div class="kv"><span>좌표</span><b class="num">(' + fmt3(roots[0]) + ', ' + fmt2(a) + '), (' + fmt3(roots[1]) + ', ' + fmt2(a) + ')</b></div>';
+  } else if (roots.length === 1){
+    const exact = a === 0 ? 'x = 0' : 'x = ' + rootExact(n, a) + ' ≈ ' + fmt3(roots[0]);
+    html =
+      '<div class="kv"><span>실근</span><b class="acc num">' + exact + '</b></div>' +
+      '<div class="kv"><span>좌표</span><b class="num">(' + fmt3(roots[0]) + ', ' + fmt2(a) + ')</b></div>';
+  } else {
+    html = '<div class="note" style="margin-top:0"><b>교점이 없다.</b> 짝수 n일 때 x' + supNum(n) + ' ≥ 0 이므로, y = ' + fmt2(a) + ' (a &lt; 0) 와는 만나지 않는다.</div>';
+  }
+  setHTML(rootList, html);
+
+  // badges & info
+  const bcls = roots.length === 0 ? 'stage-badge off' : (roots.length === 1 ? 'stage-badge ok' : 'stage-badge');
+  setText(stageBadge, (roots.length === 0 ? '실근 0개 · 교점 없음' : '실근 ' + roots.length + '개'));
+  if (stageBadge.className !== bcls) stageBadge.className = bcls;
+  setText(condBadge, '① n제곱근 · n = ' + n + ' (' + (even ? '짝수' : '홀수') + ')');
+  setText(stageInfo, 'a = ' + fmt2(a) + ' · 실근 ' + roots.length + '개');
+  setText(sliderLabel, '수평선 y = a (−4 ~ +4)');
+  stageTicks.querySelectorAll('.tick').forEach(b => b.classList.toggle('active', Math.abs(a - (+b.dataset.a)) < 0.06));
+}
+
+const CALC = {
+  '2': [
+    ['aᵐ × aⁿ', '2² × 2³ = 2²⁺³ = 2⁵ = 32'],
+    ['(aᵐ)ⁿ', '(2²)³ = 2²ˣ³ = 2⁶ = 64'],
+    ['a⁰, a⁻ⁿ', '2⁰ = 1,  2⁻² = 1/2² = 1/4'],
+    ['a^(1/2)', '2^(1/2) = √2 ≈ 1.414']
+  ],
+  '3': [
+    ['aᵐ × aⁿ', '3² × 3³ = 3²⁺³ = 3⁵ = 243'],
+    ['(aᵐ)ⁿ', '(3²)³ = 3²ˣ³ = 3⁶ = 729'],
+    ['a⁰, a⁻ⁿ', '3⁰ = 1,  3⁻² = 1/3² = 1/9'],
+    ['a^(1/2)', '3^(1/2) = √3 ≈ 1.732']
+  ],
+  '0.5': [
+    ['aᵐ × aⁿ', '(1/2)² × (1/2)³ = (1/2)⁵ = 1/32'],
+    ['(aᵐ)ⁿ', '((1/2)²)³ = (1/2)⁶ = 1/64'],
+    ['a⁰, a⁻ⁿ', '(1/2)⁰ = 1,  (1/2)⁻² = 4'],
+    ['a^(1/2)', '(1/2)^(1/2) = √(1/2) ≈ 0.707']
+  ]
+};
+function vstr(v){
+  const r = Math.round(v * 10000) / 10000;
+  if (Math.abs(r - Math.round(r)) < 1e-9) return String(Math.round(r));
+  if (Math.abs(r - 0.5) < 1e-9) return '1/2';
+  if (Math.abs(r - 0.25) < 1e-9) return '1/4';
+  if (Math.abs(r - 0.125) < 1e-9) return '1/8';
+  if (Math.abs(r - 1/3) < 1e-9) return '1/3';
+  if (Math.abs(r - 1/9) < 1e-9) return '1/9';
+  if (Math.abs(r - 1/27) < 1e-9) return '1/27';
+  if (Math.abs(r - 1/32) < 1e-9) return '1/32';
+  if (Math.abs(r - 1/64) < 1e-9) return '1/64';
+  return String(Math.round(r * 1000) / 1000);
+}
+function tickExpand(){
+  const a = state.expA, st = curStage();
+  const s = STAGES[st];
+  setHTML(c1Value, s.name);
+  setText(c1Sub, s.sub);
+  setHTML(c1Note, s.note);
+
+  const rows = CALC[String(a)].map(r => '<div class="kv"><span>' + r[0] + '</span><b class="num">' + r[1] + '</b></div>').join('');
+  setHTML(calcBody, rows);
+  setText(calcBase, '밑 a = ' + aStr(a));
+
+  const items = [
+    { d:0, col:'#2563eb', t:'자연수', v:'a² = ' + vstr(Math.pow(a, 2)) },
+    { d:1, col:'#059669', t:'0', v:'a⁰ = 1' },
+    { d:1, col:'#059669', t:'음의 정수', v:'a⁻¹ = ' + vstr(Math.pow(a, -1)) },
+    { d:2, col:'#7c3aed', t:'유리수', v:'a^(1/2) = √a ≈ ' + fmt3(Math.sqrt(a)) },
+    { d:3, col:'#ea580c', t:'실수', v:'a^(√2) ≈ ' + fmt3(Math.pow(a, Math.SQRT2)) }
+  ];
+  const tableHtml = items.map(it => {
+    const on = it.d === st, dim = it.d > st;
+    return '<div class="row2' + (on ? ' on' : '') + (dim ? ' dim' : '') + '">' +
+      '<span class="chip" style="--c:' + it.col + ';min-width:18px;height:18px;border-radius:50%;font-size:9px">●</span>' +
+      '<div class="rmain"><span class="rt">' + it.t + '</span></div>' +
+      '<span class="badge ' + (on ? 'blue' : '') + '" style="' + (on ? '' : 'color:var(--ink-dim);background:#f1f5f9;border-color:var(--line)') + '">' + it.v + '</span></div>';
+  }).join('');
+  setHTML(expTable, tableHtml);
+  setText(tbBase, 'a = ' + aStr(a));
+
+  setText(condBadge, '② 지수의 확장 · a = ' + aStr(a));
+  setText(stageBadge, s.name);
+  if (stageBadge.className !== 'stage-badge') stageBadge.className = 'stage-badge';
+  setText(stageInfo, s.name + ' · a = ' + aStr(a));
+  setText(sliderLabel, '지수 확장 단계 (①→④)');
+  stageTicks.querySelectorAll('.tick').forEach(b => b.classList.toggle('active', +b.dataset.stage === st));
+}
+
+/* ===================== board ===================== */
+function getBoard(){
+  if (state.mode === 'roots'){
+    const even = state.n % 2 === 0;
+    return {
+      tag: '① n제곱근 중 실수의 개수 · n = ' + state.n + ' (' + (even ? '짝수' : '홀수') + ')',
+      concept: [
+        'xⁿ = a를 만족하는 x를 a의 n제곱근이라 하고 기호로 ⁿ√a로 쓴다. 실근의 개수는 y = xⁿ과 y = a의 교점 개수와 같다.',
+        'n이 짝수일 때: a > 0이면 ±ⁿ√a 두 개, a = 0이면 0 하나, a < 0이면 실근이 없다. (xⁿ ≥ 0이므로 음수와는 만나지 않는다.)',
+        'n이 홀수일 때: y = xⁿ은 원점을 지나는 증가 곡선이므로, a의 부호와 관계없이 ⁿ√a 한 개의 실근만 존재한다.'
+      ],
+      mis: { ox:false, text:'"n이 짝수이면 a가 음수일 때도 n제곱근이 2개 있다"', explain:'n이 짝수면 xⁿ ≥ 0이므로 a < 0일 때는 실근이 없다. (예: x² = −4는 실근 없음)' }
+    };
+  }
+  const st = curStage();
+  return {
+    tag: '② 지수의 확장 · a = ' + aStr(state.expA) + ' · ' + STAGES[st].name,
+    concept: [
+      '지수가 자연수일 때는 a를 그 횟수만큼 곱한 값이고, a<sup>0</sup> = 1, a<sup>−n</sup> = 1/a<sup>n</sup>로 지수를 0과 음의 정수까지 넓힌다.',
+      '지수가 유리수 m/n이면 a<sup>m/n</sup> = <sup>n</sup>√(a<sup>m</sup>) = (<sup>n</sup>√a)<sup>m</sup>로 정의해, 거듭제곱근을 이용하여 분수 지수까지 계산할 수 있다.',
+      '지수가 실수까지 확장되면 유리수 지수로 만든 점들이 촘촘히 이어져 y = a<sup>x</sup> (a > 0, a ≠ 1)의 매끄러운 연속 곡선이 된다.'
+    ],
+    mis: { ox:false, text:'"a<sup>1/2</sup>은 a의 2배, 즉 2a와 같다"', explain:'a<sup>1/2</sup> = √a이다. 예: 2<sup>1/2</sup> = √2 ≈ 1.414 ≠ 4이고, 2<sup>1/2</sup> × 2<sup>1/2</sup> = 2가 된다.' }
+  };
+}
+function renderBoard(){
+  const b = getBoard();
+  summaryTag.textContent = b.tag;
+  conceptList.innerHTML = b.concept.map(c => '<li>' + c + '</li>').join('');
+  const m = b.mis;
+  misconception.innerHTML = '<span class="ox ' + (m.ox ? 'o' : 'x') + '">' + (m.ox ? 'O' : 'X') + '</span>' +
+    '<span class="mis-q">' + m.text + '</span><span class="mis-ex">— ' + m.explain + '</span>';
+}
+
+/* ===================== UI sync ===================== */
+let lastKey = '';
+function buildTicks(){
+  if (state.mode === 'roots'){
+    const ts = [-4, -2, 0, 2, 4];
+    stageTicks.innerHTML = ts.map(t => '<button class="tick" type="button" data-a="' + t + '" data-t="' + ((t + 4) / 8 * 1000) + '" style="flex:1 1 0">a = ' + minus(String(t)) + '</button>').join('');
+  } else {
+    const names = ['① 자연수', '② 정수', '③ 유리수', '④ 실수'];
+    stageTicks.innerHTML = names.map((nm, i) => '<button class="tick" type="button" data-stage="' + i + '" data-t="' + ((i + 1) * 250) + '" style="flex:1 1 0">' + nm + '</button>').join('');
+  }
+}
+function updateStatic(){
+  nOpts.hidden = state.mode !== 'roots';
+  aOpts.hidden = state.mode !== 'expand';
+  rootsCard.hidden = state.mode !== 'roots';
+  rootsTableCard.hidden = state.mode !== 'roots';
+  calcCard.hidden = state.mode !== 'expand';
+  expTableCard.hidden = state.mode !== 'expand';
+  c1Title.textContent = state.mode === 'roots' ? '실근의 개수' : '확장 단계';
+  nBtns.forEach(b => { const on = +b.dataset.n === state.n; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+  aBtns.forEach(b => { const on = +b.dataset.a === state.expA; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+  modeBtns.forEach(b => { const on = b.dataset.mode === state.mode; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+  buildTicks();
+  renderBoard();
+}
+function tickUI(force){
+  const key = state.mode + '|' + state.n + '|' + state.expA + '|' + curStage();
+  if (force || key !== lastKey){ lastKey = key; updateStatic(); }
+  playBtn.textContent = state.playing ? '⏸ 멈춤' : '▶ 재생';
+  playBtn.classList.toggle('playing', state.playing);
+  speedBtns.forEach(b => {
+    const on = +b.dataset.speed === state.speed;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+  timeSlider.style.setProperty('--pct', (state.t / 10).toFixed(1) + '%');
+  if (+timeSlider.value !== Math.round(state.t)) timeSlider.value = Math.round(state.t);
+  if (state.mode === 'roots') tickRoots(); else tickExpand();
+  renderScene();
+}
+
+/* ===================== animation ===================== */
+let lastNow = 0;
+function frame(now){
+  if (!lastNow) lastNow = now;
+  let dt = (now - lastNow) / 1000; lastNow = now;
+  dt = Math.min(dt, 0.05);
+  if (state.playing){
+    const rate = state.mode === 'roots' ? 200 : 250;   // timeline units per second
+    if (state.t < 1000){
+      state.t = Math.min(1000, state.t + dt * rate * state.speed);
+      if (state.t >= 1000){ state.t = 1000; state.playing = false; }
+      tickUI(false);
+    } else {
+      state.playing = false; tickUI(false);
+    }
+  }
+  requestAnimationFrame(frame);
+}
+
+/* ===================== events ===================== */
+function restart(){ state.t = 0; state.playing = true; tickUI(true); }
+function setMode(mode){
+  if (state.mode === mode) return;
+  if (state.mode === 'roots') state.tRoots = state.t; else state.tExpand = state.t;
+  state.mode = mode;
+  state.t = mode === 'roots' ? state.tRoots : state.tExpand;
+  state.playing = false;
+  lastKey = '';
+  tickUI(true);
+}
+function setN(n){
+  state.n = n;
+  lastKey = '';
+  tickUI(true);
+}
+function setExpA(a){
+  state.expA = a;
+  lastKey = '';
+  tickUI(true);
+}
+function togglePlay(){
+  if (state.t >= 999.5) state.t = 0;
+  state.playing = !state.playing;
+  tickUI(false);
+}
+function seek(t){
+  state.t = clamp(t, 0, 1000);
+  tickUI(true);
+}
+playBtn.addEventListener('click', togglePlay);
+speedBtns.forEach(b => b.addEventListener('click', () => { state.speed = +b.dataset.speed; tickUI(false); }));
+timeSlider.addEventListener('input', () => { state.playing = false; seek(+timeSlider.value); });
+resetBtn.addEventListener('click', restart);
+modeBtns.forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+nBtns.forEach(b => b.addEventListener('click', () => setN(+b.dataset.n)));
+aBtns.forEach(b => b.addEventListener('click', () => setExpA(+b.dataset.a)));
+rA.addEventListener('input', () => {
+  state.playing = false;
+  const a = +rA.value;
+  state.t = (a + 4) / 8 * 1000;
+  tickUI(true);
+});
+stageTicks.addEventListener('click', e => {
+  const b = e.target.closest('.tick');
+  if (!b) return;
+  state.playing = false;
+  seek(+b.dataset.t);
+});
+window.addEventListener('keydown', e => {
+  const tag = (e.target && e.target.tagName) || '';
+  if (tag === 'INPUT' || tag === 'BUTTON' || tag === 'TEXTAREA') return;
+  if (e.code === 'Space'){ e.preventDefault(); togglePlay(); }
+  else if (e.code === 'ArrowRight'){ e.preventDefault(); state.playing = false; seek(state.t + 20); }
+  else if (e.code === 'ArrowLeft'){ e.preventDefault(); state.playing = false; seek(state.t - 20); }
+});
+window.addEventListener('resize', resize);
+if (window.ResizeObserver){
+  try { new ResizeObserver(() => resize()).observe(stageWrap); } catch (err) {}
+}
+
+/* ===================== init ===================== */
+resize();
+tickUI(true);
+requestAnimationFrame(frame);
+
+window.__algSim = { state, setMode, setN, setExpA, seek, tickUI, curA, rootsOf, curStage, stageProg };
+})();
+</script>
+</body>
+</html>

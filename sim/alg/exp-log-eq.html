@@ -1,0 +1,1094 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#f8fafc">
+<title>지수·로그 방정식과 부등식</title>
+<style>
+:root{
+  --paper:#f8fafc; --card:#ffffff; --ink:#0f172a; --ink-dim:#475569; --muted:#64748b;
+  --line:#e2e8f0; --line2:#cbd5e1; --blue:#2563eb; --blue-d:#1d4ed8; --blue-s:#eff6ff;
+  --emerald:#059669; --em-s:#ecfdf5; --amber:#b45309; --am-s:#fffbeb;
+  --orange:#ea580c; --or-s:#fff7ed; --violet:#7c3aed; --vi-s:#f5f3ff; --pink:#db2777; --sky:#0284c7; --red:#dc2626;
+  --grid:rgba(15,23,42,.05);
+  --font:"Jua","Pretendard","Noto Sans CJK KR","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+}
+*{box-sizing:border-box;}
+[hidden]{display:none !important;}
+html,body{margin:0;padding:0;}
+html{-webkit-text-size-adjust:100%;}
+body{
+  min-height:100vh; min-height:100dvh;
+  color:var(--ink); font-family:var(--font);
+  -webkit-font-smoothing:antialiased; overflow-x:hidden;
+  background-color:var(--paper);
+  background-image:
+    radial-gradient(1100px 520px at 8% -12%, rgba(219,234,254,.85) 0%, rgba(219,234,254,0) 62%),
+    radial-gradient(900px 520px at 102% 108%, rgba(209,250,229,.55) 0%, rgba(209,250,229,0) 60%),
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size:auto, auto, 24px 24px, 24px 24px;
+}
+#app{
+  position:relative; z-index:1; max-width:1680px; margin:0 auto;
+  padding:10px 16px calc(12px + env(safe-area-inset-bottom));
+  display:flex; flex-direction:column; gap:8px;
+}
+@media (min-width:1024px) and (min-height:600px){ #app{height:100vh; height:100dvh;} }
+
+/* ---------- top bar ---------- */
+.topbar{display:flex; flex-direction:column; gap:7px; flex:0 0 auto;}
+.title-row{display:flex; flex-direction:column; gap:1px; position:relative;}
+.crumb-row{display:flex; align-items:center; gap:7px; flex-wrap:wrap; min-width:0;}
+.back-link{
+  display:inline-flex; align-items:center; gap:3px; width:max-content;
+  font-size:11px; font-weight:700; color:var(--ink-dim); text-decoration:none;
+  padding:1px 8px 1px 6px; border-radius:99px; border:1px solid var(--line);
+  background:#fff; line-height:1.3; box-shadow:0 1px 2px rgba(15,23,42,.05);
+  -webkit-tap-highlight-color:transparent; transition:color .15s, border-color .15s, background .15s;
+}
+.back-link:hover{color:var(--blue); border-color:rgba(37,99,235,.45); background:var(--blue-s);}
+.back-link:focus-visible{outline:2px solid var(--blue); outline-offset:2px;}
+.kicker{font-size:12px; color:var(--blue); font-weight:700; letter-spacing:.02em;}
+h1{margin:0; font-size:clamp(19px,2vw,26px); line-height:1.15; font-weight:800; letter-spacing:-.01em; color:var(--ink);}
+.controls{display:flex; flex-wrap:wrap; align-items:center; gap:8px;}
+.btn,.speed,.mode-btn,.opt-btn,.tick{
+  font-family:inherit; color:var(--ink); cursor:pointer; -webkit-tap-highlight-color:transparent;
+  background:#fff; border:1.5px solid var(--line2);
+  border-radius:11px; font-weight:800;
+  transition:background .15s, transform .05s, border-color .15s, color .15s, box-shadow .15s;
+}
+.btn:active,.speed:active,.mode-btn:active,.opt-btn:active,.tick:active{transform:translateY(1px) scale(.985);}
+.btn:focus-visible,.speed:focus-visible,.mode-btn:focus-visible,.opt-btn:focus-visible,.tick:focus-visible,#timeSlider:focus-visible{outline:2px solid var(--blue); outline-offset:2px;}
+.btn{min-height:40px; padding:0 14px; font-size:14.5px; white-space:nowrap; box-shadow:0 1px 2px rgba(15,23,42,.05);}
+.btn:hover{border-color:#94a3b8;}
+#playBtn{min-width:98px; background:var(--blue); border-color:var(--blue); color:#fff; font-size:15px;}
+#playBtn:hover{background:var(--blue-d); border-color:var(--blue-d);}
+#playBtn.playing{background:var(--blue-d); border-color:var(--blue-d);}
+.speed-group{display:inline-flex; gap:4px;}
+.speed{min-height:40px; min-width:46px; padding:0 8px; font-size:13.5px; color:var(--ink-dim);}
+.speed.active{background:var(--blue); color:#fff; border-color:var(--blue); box-shadow:0 0 0 3px rgba(37,99,235,.15);}
+.time-box{
+  flex:1 1 320px; min-width:0; display:flex; flex-direction:column; gap:1px;
+  padding:4px 12px 4px; border-radius:13px; background:#fff; border:1.5px solid var(--line);
+  box-shadow:0 1px 2px rgba(15,23,42,.05);
+}
+.time-head{display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:0 10px; min-width:0;}
+.time-head label{font-size:11.5px; color:var(--ink-dim); white-space:nowrap; font-weight:700;}
+#stageInfo{font-size:13px; font-weight:800; color:var(--blue); min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1 1 auto; text-align:right;}
+input[type=range]#timeSlider{-webkit-appearance:none; appearance:none; width:100%; height:24px; background:transparent; margin:0; cursor:pointer; --pct:0%;}
+#timeSlider::-webkit-slider-runnable-track{height:6px; border-radius:99px; background:linear-gradient(90deg, var(--blue) 0 var(--pct), #e2e8f0 var(--pct) 100%);}
+#timeSlider::-webkit-slider-thumb{-webkit-appearance:none; width:20px; height:20px; margin-top:-7px; border-radius:50%; background:var(--blue); border:3px solid #fff; box-shadow:0 0 0 1.5px var(--blue), 0 2px 5px rgba(15,23,42,.28);}
+#timeSlider::-moz-range-track{height:6px; border-radius:99px; background:#e2e8f0;}
+#timeSlider::-moz-range-progress{height:6px; border-radius:99px; background:var(--blue);}
+#timeSlider::-moz-range-thumb{width:16px; height:16px; border-radius:50%; background:var(--blue); border:3px solid #fff;}
+.stage-ticks{display:flex; gap:3px; width:100%;}
+.tick{flex:1 1 0; min-width:0; height:22px; padding:0 3px; border-radius:7px; border:1px solid transparent; background:transparent; font-size:11px; font-weight:700; color:var(--ink-dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; box-shadow:none;}
+.tick:hover{background:#f1f5f9;}
+.tick.active{background:var(--blue-s); color:var(--blue); border-color:rgba(37,99,235,.4);}
+.filter-row{display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px;}
+.seg{display:flex; gap:4px; padding:3px; border-radius:13px; background:#f1f5f9; border:1.5px solid var(--line); min-width:0;}
+.mode-btn{min-height:36px; padding:0 14px; font-size:13.5px; border-radius:9px; border:1.5px solid transparent; background:transparent; white-space:nowrap; color:var(--ink-dim);}
+.mode-btn.active{background:var(--blue); color:#fff; border-color:var(--blue); box-shadow:0 2px 4px rgba(37,99,235,.25);}
+.opt-btn{min-height:34px; padding:0 11px; font-size:12.5px; border-radius:9px; border:1.5px solid transparent; background:transparent; color:var(--ink-dim); white-space:nowrap; display:inline-flex; align-items:center; gap:4px; justify-content:center;}
+.opt-btn .sub{font-size:.84em; font-weight:700; opacity:.82;}
+.opt-btn.active{background:var(--blue-s); border-color:rgba(37,99,235,.55); color:var(--blue);}
+.opt-btn.active .sub{opacity:.95;}
+
+/* ---------- main ---------- */
+.main{flex:1 1 auto; min-height:300px; display:grid; grid-template-columns:minmax(0,1fr) 310px; gap:10px; align-items:stretch;}
+.stage-wrap{
+  position:relative; min-width:0; border-radius:18px; overflow:hidden;
+  border:1.5px solid var(--line); background:#ffffff;
+  box-shadow:0 2px 8px rgba(15,23,42,.06);
+}
+.stage-wrap canvas{position:absolute; inset:0; width:100%; height:100%; display:block;}
+.stage-overlay{position:absolute; top:9px; left:9px; display:flex; flex-wrap:wrap; gap:5px; pointer-events:none; max-width:calc(100% - 18px); z-index:2;}
+.cond-badge,.stage-badge{padding:4px 10px; border-radius:99px; font-size:12.5px; font-weight:800; white-space:nowrap; border:1px solid; backdrop-filter:blur(2px);}
+.cond-badge{background:rgba(255,255,255,.92); color:var(--ink); border-color:var(--line2);}
+.stage-badge{background:var(--blue-s); color:var(--blue); border-color:rgba(37,99,235,.4);}
+.stage-badge.off{background:var(--or-s); color:var(--orange); border-color:rgba(234,88,12,.45);}
+.stage-badge.warn{background:var(--am-s); color:var(--amber); border-color:rgba(217,119,6,.45);}
+.stage-badge.ok{background:var(--em-s); color:var(--emerald); border-color:rgba(5,150,105,.4);}
+
+.panel{display:flex; flex-direction:column; gap:4px; min-width:0; overflow-y:auto; padding-right:2px; scrollbar-width:thin; scrollbar-color:rgba(37,99,235,.4) transparent;}
+.panel::-webkit-scrollbar{width:5px;}
+.panel::-webkit-scrollbar-thumb{background:rgba(37,99,235,.35); border-radius:99px;}
+.panel::-webkit-scrollbar-track{background:transparent;}
+.card{background:var(--card); border:1.5px solid var(--line); border-radius:14px; padding:6px 10px; flex:0 0 auto; min-width:0; box-shadow:0 1px 2px rgba(15,23,42,.04);}
+.card-title{font-size:12px; font-weight:800; color:var(--blue); letter-spacing:.02em; margin-bottom:4px; display:flex; align-items:center; gap:6px;}
+.card-title .legend-inline{margin-left:auto; font-size:10.5px; font-weight:700; color:var(--ink-dim); letter-spacing:0; white-space:nowrap;}
+.card-title::before{content:""; width:7px; height:7px; border-radius:50%; background:var(--blue); flex:0 0 auto;}
+.big-row{display:flex; align-items:baseline; justify-content:space-between; gap:8px;}
+.big-value{font-size:22px; font-weight:800; color:var(--ink); letter-spacing:-.01em; line-height:1.12;}
+.big-value .acc{color:var(--blue);}
+.big-value .em{color:var(--emerald);}
+.big-value sup{font-size:.64em;}
+.big-value sub{font-size:.64em;}
+.big-sub{font-size:11px; color:var(--ink-dim); font-weight:700; white-space:nowrap; text-align:right;}
+.gauge{position:relative; height:11px; border-radius:99px; background:#e2e8f0; margin:6px 0 2px;}
+.gauge-fill{height:100%; border-radius:99px; background:linear-gradient(90deg,#60a5fa,#2563eb 60%,#059669); width:0%; transition:width .12s linear;}
+.gauge-marker{position:absolute; top:50%; left:0%; width:16px; height:16px; margin:-8px 0 0 -8px; border-radius:50%; background:#fff; border:3px solid var(--blue); box-shadow:0 2px 5px rgba(15,23,42,.25); transition:left .12s linear;}
+.scale-row{display:flex; justify-content:space-between; align-items:baseline; font-size:10.5px; color:var(--ink-dim); font-weight:700;}
+.scale-row .mid{color:var(--blue); font-size:11.5px;}
+.note{font-size:11.5px; color:var(--ink-dim); margin-top:4px; line-height:1.32; min-height:1.32em; word-break:keep-all;}
+.note b{color:var(--ink);}
+.note .acc{color:var(--blue); font-weight:800;}
+.note .em{color:var(--emerald); font-weight:800;}
+.note .warnT{color:var(--orange); font-weight:800;}
+
+.kv{display:flex; align-items:baseline; justify-content:space-between; gap:8px; font-size:12px; padding:1.5px 0; border-bottom:1px dashed rgba(15,23,42,.1);}
+.kv:last-of-type{border-bottom:0;}
+.kv span{color:var(--ink-dim); font-weight:700; white-space:nowrap;}
+.kv b{color:var(--ink); font-weight:800; text-align:right; word-break:keep-all;}
+.kv b.acc{color:var(--blue);}
+.kv b.num{font-variant-numeric:tabular-nums;}
+
+.row2{display:flex; align-items:center; gap:7px; padding:3px 7px; border-radius:9px; background:#f8fafc; border:1px solid transparent; margin-bottom:3px;}
+.row2:last-child{margin-bottom:0;}
+.row2.on{background:var(--blue-s); border-color:rgba(37,99,235,.32);}
+.row2.warn{background:var(--or-s); border-color:rgba(234,88,12,.32);}
+.row2.dim{opacity:.42;}
+.chip{flex:0 0 auto; min-width:22px; height:22px; padding:0 5px; border-radius:7px; display:inline-flex; align-items:center; justify-content:center; font-size:11px; font-weight:900; color:#fff; background:var(--c,#2563eb);}
+.row2 .rmain{flex:1 1 auto; min-width:0; display:flex; flex-direction:column; line-height:1.2;}
+.row2 .rt{font-size:12px; font-weight:800; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.row2 .rs{font-size:10.5px; color:var(--ink-dim); font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.badge{flex:0 0 auto; font-size:10.5px; font-weight:800; padding:2px 7px; border-radius:99px; white-space:nowrap; border:1px solid;}
+.badge.ok{color:#fff; background:var(--emerald); border-color:var(--emerald);}
+.badge.no{color:var(--orange); background:var(--or-s); border-color:rgba(234,88,12,.45);}
+.badge.mid{color:#fff; background:var(--amber); border-color:var(--amber);}
+.badge.sky{color:#fff; background:var(--sky); border-color:var(--sky);}
+.badge.blue{color:#fff; background:var(--blue); border-color:var(--blue);}
+
+/* ---------- board ---------- */
+.board{flex:0 0 auto; background:#fff; border:1.5px solid var(--line); border-radius:16px; padding:6px 12px 7px; word-break:keep-all; box-shadow:0 1px 2px rgba(15,23,42,.04);}
+.board-head{display:flex; flex-wrap:wrap; align-items:center; gap:5px 10px; margin-bottom:4px;}
+.board-label{font-size:12px; font-weight:800; color:var(--blue); letter-spacing:.02em;}
+.board-tag{font-size:12px; font-weight:800; color:#fff; background:var(--blue); padding:2px 10px; border-radius:99px;}
+#conceptList{margin:0; padding-left:20px; display:flex; flex-direction:column; gap:2px;}
+#conceptList li{font-size:clamp(12px,1.02vw,14.2px); line-height:1.36; color:var(--ink);}
+#conceptList li::marker{color:var(--blue); font-weight:800;}
+.mis-row{display:flex; flex-wrap:wrap; align-items:center; gap:3px 8px; margin-top:4px; padding-top:4px; border-top:1px dashed var(--line2); font-size:clamp(11.5px,0.94vw,13.2px); line-height:1.36;}
+.ox{flex:0 0 auto; width:24px; height:24px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-weight:900; font-size:15px; border:2px solid; color:#fff;}
+.ox.o{background:var(--emerald); border-color:var(--emerald);}
+.ox.x{background:var(--orange); border-color:var(--orange);}
+.mis-q{font-weight:800; color:var(--ink);}
+.mis-ex{color:var(--ink-dim);}
+
+/* ---------- responsive ---------- */
+@media (max-width:980px){
+  .main{grid-template-columns:minmax(0,1fr); min-height:0;}
+  .stage-wrap{height:clamp(300px,46vh,420px);}
+  .panel{overflow:visible; display:grid; grid-template-columns:minmax(0,1fr); gap:8px;}
+}
+@media (max-width:980px) and (min-width:640px){
+  .panel{grid-template-columns:minmax(0,1fr) minmax(0,1fr);}
+}
+@media (pointer:coarse){
+  .btn{min-height:44px;} .speed{min-height:44px; min-width:50px;}
+  .mode-btn{min-height:44px;} .opt-btn{min-height:44px;}
+  .tick{height:44px; font-size:11.5px;}
+  input[type=range]#timeSlider{height:44px;}
+  #timeSlider::-webkit-slider-thumb{width:26px; height:26px; margin-top:-10px;}
+  .rng{height:44px;} .rng::-webkit-slider-thumb{width:24px; height:24px; margin-top:-9px;}
+  .back-link{min-height:44px; padding:0 12px; font-size:12px;}
+}
+@media (max-width:600px){
+  #app{padding:8px 10px calc(14px + env(safe-area-inset-bottom)); gap:7px;}
+  .controls{gap:6px;}
+  .time-box{flex-basis:100%; order:5; padding:4px 10px 5px;}
+  #playBtn{flex:1 1 auto; min-width:88px; padding:0 8px; font-size:14px;}
+  .speed{min-width:44px; padding:0 4px; font-size:13px;}
+  #resetBtn{padding:0 10px; font-size:13.5px;}
+  #stageInfo{flex:1 1 auto; text-align:right; white-space:normal; font-size:12.5px;}
+  .filter-row{gap:6px;}
+  .seg{width:100%;}
+  .mode-seg .mode-btn{flex:1 1 0; padding:0 6px; font-size:12px; white-space:normal; line-height:1.15;}
+  .opt-seg{display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:4px;}
+  .opt-seg .opt-btn{width:100%; padding:0 4px; font-size:11.5px; flex-direction:column; gap:0; line-height:1.12; white-space:normal;}
+  #exOpts{grid-template-columns:repeat(3, minmax(0,1fr));}
+  #ineqOpts{grid-template-columns:repeat(2, minmax(0,1fr));}
+  #exOpts .opt-btn, #ineqOpts .opt-btn{flex-direction:row; flex-wrap:wrap; padding:0 3px; font-size:11px;}
+  .cond-badge,.stage-badge{font-size:11px; padding:3px 8px;}
+  .tick{font-size:10px; padding:0 1px;}
+  .card{padding:9px 10px;}
+  .board{padding:9px 11px 10px;}
+  .big-value{font-size:19px;}
+}
+
+/* ---------- math additions ---------- */
+.rng-row{display:flex; align-items:center; gap:7px; min-width:0; padding:1.5px 0;}
+.rng-row label{font-size:11px; color:var(--ink-dim); font-weight:700; white-space:nowrap; min-width:50px;}
+.rng-row label b{color:var(--blue); font-weight:800;}
+.rng-row .rval{font-size:12px; font-weight:800; color:var(--ink); white-space:nowrap; min-width:60px; text-align:right; font-variant-numeric:tabular-nums;}
+.rng{flex:1 1 auto; min-width:0; -webkit-appearance:none; appearance:none; height:22px; background:transparent; margin:0; cursor:pointer; --pct:50%;}
+.rng::-webkit-slider-runnable-track{height:6px; border-radius:99px; background:linear-gradient(90deg, var(--blue) 0 var(--pct), #e2e8f0 var(--pct) 100%);}
+.rng::-webkit-slider-thumb{-webkit-appearance:none; width:18px; height:18px; margin-top:-6px; border-radius:50%; background:var(--blue); border:3px solid #fff; box-shadow:0 0 0 1.5px var(--blue), 0 2px 5px rgba(15,23,42,.25);}
+.rng::-moz-range-track{height:6px; border-radius:99px; background:#e2e8f0;}
+.rng::-moz-range-progress{height:6px; border-radius:99px; background:var(--blue);}
+.rng::-moz-range-thumb{width:13px; height:13px; border-radius:50%; background:var(--blue); border:3px solid #fff;}
+.rng:focus-visible{outline:2px solid var(--blue); outline-offset:2px;}
+.var-note{font-size:10.5px; color:var(--ink-dim); font-weight:700; line-height:1.3; margin-top:2px; word-break:keep-all;}
+.var-note .warnT{color:var(--orange); font-weight:800;}
+.var-note .okT{color:var(--emerald); font-weight:800;}
+.var-note b{color:var(--ink);}
+
+@media (pointer:coarse){
+  .rng{height:44px;}
+  .rng::-webkit-slider-thumb{width:24px; height:24px; margin-top:-9px;}
+  input[type=range]#timeSlider{height:44px;}
+  #timeSlider::-webkit-slider-thumb{width:26px; height:26px; margin-top:-10px;}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <div class="title-row">
+      <div class="crumb-row">
+        <a class="back-link" href="index.html">← 목록으로</a>
+        <span class="kicker">움직이는 그림 · 대수 · Ⅰ. 지수함수와 로그함수</span>
+      </div>
+      <h1>지수·로그 방정식과 부등식</h1>
+    </div>
+    <div class="controls">
+      <button id="playBtn" class="btn" type="button" aria-label="재생 또는 멈춤">▶ 재생</button>
+      <div class="speed-group" role="group" aria-label="배속">
+        <button class="speed" type="button" data-speed="0.5" aria-pressed="false">0.5×</button>
+        <button class="speed active" type="button" data-speed="1" aria-pressed="true">1×</button>
+        <button class="speed" type="button" data-speed="2" aria-pressed="false">2×</button>
+      </div>
+      <div class="time-box">
+        <div class="time-head">
+          <label id="sliderLabel" for="timeSlider">탐색점 x</label>
+          <span id="stageInfo">…</span>
+        </div>
+        <input type="range" id="timeSlider" min="0" max="1000" step="1" value="0" aria-label="시간 슬라이더">
+        <div id="stageTicks" class="stage-ticks"></div>
+      </div>
+      <button id="resetBtn" class="btn" type="button">↺ 처음부터</button>
+    </div>
+    <div class="filter-row">
+      <div class="seg mode-seg" role="group" aria-label="탐구 모드">
+        <button class="mode-btn active" type="button" data-mode="eq" aria-pressed="true">① 그래프 교점으로 방정식 풀기</button>
+        <button class="mode-btn" type="button" data-mode="ineq" aria-pressed="false">② 부등식과 밑의 범위</button>
+      </div>
+      <div class="seg opt-seg" id="exOpts" role="group" aria-label="예제 선택">
+        <button class="opt-btn active" type="button" data-ex="0" aria-pressed="true">2ˣ = 4</button>
+        <button class="opt-btn" type="button" data-ex="1" aria-pressed="false">2²ˣ − 5·2ˣ + 4 = 0</button>
+        <button class="opt-btn" type="button" data-ex="2" aria-pressed="false">log₂ x = 3 − x</button>
+      </div>
+      <div class="seg opt-seg" id="ineqOpts" hidden role="group" aria-label="부등식 종류">
+        <button class="opt-btn active" type="button" data-ineq="exp" aria-pressed="true">aˣ &gt; a¹⁻ˣ</button>
+        <button class="opt-btn" type="button" data-ineq="log" aria-pressed="false">logₐ(x+1) &gt; logₐ(3−x)</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main">
+    <section class="stage-wrap" id="stageWrap" aria-label="지수·로그 방정식과 부등식 시뮬레이션">
+      <canvas id="stage"></canvas>
+      <div class="stage-overlay">
+        <span class="cond-badge" id="condBadge">① 그래프 교점 · 2ˣ = 4</span>
+        <span class="stage-badge" id="stageBadge">해: x = 2</span>
+      </div>
+    </section>
+
+    <aside class="panel" aria-label="실시간 관찰 지표">
+      <div class="card state-card">
+        <div class="card-title" id="c1Title">방정식의 해</div>
+        <div class="big-row">
+          <div class="big-value" id="c1Value">x = 2</div>
+          <span class="big-sub" id="c1Sub">교점 1개</span>
+        </div>
+        <div class="note" id="c1Note"></div>
+      </div>
+
+      <div class="card" id="stepsCard">
+        <div class="card-title">풀이 과정 <span class="legend-inline" id="stepsLegend">2ˣ = 4</span></div>
+        <div id="stepsList"></div>
+      </div>
+
+      <div class="card" id="sweepCard">
+        <div class="card-title">탐색점 x 조절</div>
+        <div class="rng-row">
+          <label for="rSweep">탐색 <b>x</b></label>
+          <input class="rng" id="rSweep" type="range" min="-1" max="2.6" step="0.01" value="2.6" aria-label="탐색점 x 조절">
+          <span class="rval" id="vSweep">x = 2.60</span>
+        </div>
+        <div class="var-note">그래프 위 점이 움직이며 두 그래프가 만나는 곳에서 해가 켜진다.</div>
+      </div>
+
+      <div class="card" id="baseCard" hidden>
+        <div class="card-title">밑 a 조절 <span class="legend-inline" id="baseStat">a &gt; 1 · 유지</span></div>
+        <div class="rng-row">
+          <label for="rBase">밑 <b>a</b></label>
+          <input class="rng" id="rBase" type="range" min="0.2" max="3" step="0.05" value="2" aria-label="밑 a 조절">
+          <span class="rval" id="vBase">a = 2.00</span>
+        </div>
+        <div class="var-note" id="baseNote"></div>
+      </div>
+
+      <div class="card" id="condCard" hidden>
+        <div class="card-title">밑의 범위와 해</div>
+        <div id="condList"></div>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="board" aria-live="polite">
+    <div class="board-head">
+      <span class="board-label">오늘의 판서</span>
+      <span class="board-tag" id="summaryTag">…</span>
+    </div>
+    <ul id="conceptList"></ul>
+    <div class="mis-row" id="misconception"></div>
+  </footer>
+</div>
+
+<script>
+(function(){
+'use strict';
+
+/* ===================== shared utils ===================== */
+const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+const clamp = (v,a,b) => Math.min(b, Math.max(a, v));
+const lerp = (a,b,t) => a + (b-a)*t;
+const FONT = '"Jua","Pretendard","Noto Sans CJK KR","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif';
+const PAL = { ink:'#0f172a', dim:'#475569', grid:'rgba(15,23,42,.07)', axis:'rgba(15,23,42,.5)', blue:'#2563eb', emerald:'#059669', orange:'#ea580c', amber:'#d97706', violet:'#7c3aed', pink:'#db2777', sky:'#0284c7', red:'#dc2626', grey:'#94a3b8' };
+const SUBD = {'0':'₀','1':'₁','2':'₂','3':'₃','4':'₄','5':'₅','6':'₆','7':'₇','8':'₈','9':'₉','.':'·'};
+const subNum = s => String(s).split('').map(ch => SUBD[ch] || ch).join('');
+const minus = s => String(s).replace(/-/g, '−');
+function fmtNum(v){
+  if (!isFinite(v)) return '—';
+  const r = Math.round(v * 1000) / 1000;
+  return (r < 0 ? '−' : '') + String(Math.abs(r));
+}
+function fmt2(v){ const r = Math.round(v * 100) / 100; return (r < 0 ? '−' : '') + Math.abs(r).toFixed(2); }
+function niceStep(span){
+  const raw = span / 7;
+  const e = Math.pow(10, Math.floor(Math.log10(raw)));
+  const f = raw / e;
+  const nf = f <= 1 ? 1 : (f <= 2 ? 2 : (f <= 5 ? 5 : 10));
+  return nf * e;
+}
+
+function roundRect(x, y, w, h, r){
+  r = Math.min(r, Math.abs(w)/2, Math.abs(h)/2);
+  ctx.beginPath();
+  ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+function pill(text, x, y, opt){
+  opt = opt || {};
+  const size = opt.size || (mobileLayout ? 11 : 13);
+  ctx.font = '800 ' + size + 'px ' + FONT;
+  const tw = ctx.measureText(text).width;
+  const padX = opt.padX == null ? 9 : opt.padX, h = size + 12;
+  const w = tw + padX * 2;
+  let x0;
+  if (opt.anchor === 'right') x0 = x - w;
+  else if (opt.anchor === 'center') x0 = x - w / 2;
+  else x0 = x;
+  if (opt.clamp !== false) x0 = clamp(x0, 4, Math.max(4, W - w - 4));
+  let y0 = opt.top != null ? opt.top : y - h / 2;
+  y0 = clamp(y0, 2, Math.max(2, H - h - 2));
+  roundRect(x0, y0, w, h, 8);
+  ctx.fillStyle = opt.bg || 'rgba(255,255,255,.94)'; ctx.fill();
+  ctx.strokeStyle = opt.border || 'rgba(15,23,42,.16)'; ctx.lineWidth = 1.2; ctx.stroke();
+  ctx.fillStyle = opt.color || PAL.ink;
+  ctx.font = '800 ' + size + 'px ' + FONT;
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, x0 + padX, y0 + h / 2 + 1);
+  return { x:x0, y:y0, w:w, h:h };
+}
+function canvasText(text, x, y, color, size, align, weight){
+  ctx.font = (weight || 800) + ' ' + (size || (mobileLayout ? 11 : 13)) + 'px ' + FONT;
+  ctx.fillStyle = color || PAL.ink;
+  ctx.textAlign = align || 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, x, y);
+}
+function drawBg(){
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = 'rgba(15,23,42,.055)'; ctx.lineWidth = 1;
+  const step = mobileLayout ? 22 : 28;
+  for (let x = step; x < W; x += step){ ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+  for (let y = step; y < H; y += step){ ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+}
+
+/* ===================== data ===================== */
+const EX = [
+  {
+    name:'2ˣ = 4', legend:'2ˣ = 4',
+    xMin:-1.5, xMax:4.2, yMin:-1.2, yMax:6.5,
+    curves:[
+      { fn:x => Math.pow(2, x), color:PAL.blue, label:'y = 2ˣ' },
+      { fn:x => 4, color:PAL.emerald, label:'y = 4' }
+    ],
+    roots:[2], sweepOn:0, sweep:[-1.0, 2.6], ticks:[0, 1, 2],
+    steps:[
+      ['지수식 세우기', '2ˣ = 4'],
+      ['4를 밑 2로 나타내면', '4 = 2²  →  2ˣ = 2²'],
+      ['밑이 같으니 지수끼리 같다', 'x = 2'],
+      ['교점 확인', '(2, 4)에서 두 그래프가 만난다']
+    ]
+  },
+  {
+    name:'2²ˣ − 5·2ˣ + 4 = 0', legend:'4ˣ = 5·2ˣ − 4',
+    xMin:-1.4, xMax:3.0, yMin:-3, yMax:18,
+    curves:[
+      { fn:x => Math.pow(4, x), color:PAL.blue, label:'y = 4ˣ' },
+      { fn:x => 5 * Math.pow(2, x) - 4, color:PAL.violet, label:'y = 5·2ˣ − 4' }
+    ],
+    roots:[0, 2], sweepOn:0, sweep:[-1.2, 2.0], ticks:[-1, 0, 1, 2],
+    steps:[
+      ['치환', '2ˣ = t (t > 0) → t² − 5t + 4 = 0'],
+      ['인수분해', '(t − 1)(t − 4) = 0 → t = 1 또는 t = 4'],
+      ['다시 x로 되돌리기', '2ˣ = 1 → x = 0,  2ˣ = 4 → x = 2'],
+      ['교점 확인', '(0, 1)과 (2, 16)에서 두 그래프가 만난다']
+    ]
+  },
+  {
+    name:'log₂ x = 3 − x', legend:'log₂ x = 3 − x',
+    xMin:-0.3, xMax:5.0, yMin:-2.2, yMax:4.6,
+    curves:[
+      { fn:x => x > 0 ? Math.log(x) / Math.LN2 : NaN, color:PAL.emerald, label:'y = log₂ x' },
+      { fn:x => 3 - x, color:PAL.orange, label:'y = 3 − x' }
+    ],
+    roots:[2], sweepOn:0, sweep:[0.15, 4.6], ticks:[0.5, 1, 2, 3],
+    steps:[
+      ['진수 조건 확인', 'x > 0'],
+      ['두 그래프의 교점 찾기', 'y = log₂ x 와 y = 3 − x'],
+      ['교점 x = 2 확인', 'log₂2 = 1, 3 − 2 = 1  ✓'],
+      ['해', 'x = 2']
+    ]
+  }
+];
+
+/* ===================== state ===================== */
+const state = { mode:'eq', t:1000, tEq:1000, tIneq:643, playing:false, speed:1, ex:0, ineq:'exp' };
+
+/* ===================== DOM ===================== */
+const canvas = $('#stage');
+const ctx = canvas.getContext('2d');
+const stageWrap = $('#stageWrap');
+const playBtn = $('#playBtn');
+const speedBtns = $$('.speed');
+const timeSlider = $('#timeSlider');
+const sliderLabel = $('#sliderLabel');
+const stageInfo = $('#stageInfo');
+const stageTicks = $('#stageTicks');
+const resetBtn = $('#resetBtn');
+const modeBtns = $$('.mode-btn');
+const exBtns = $$('#exOpts .opt-btn');
+const ineqBtns = $$('#ineqOpts .opt-btn');
+const exOpts = $('#exOpts'), ineqOpts = $('#ineqOpts');
+const condBadge = $('#condBadge'), stageBadge = $('#stageBadge');
+const c1Title = $('#c1Title'), c1Value = $('#c1Value'), c1Sub = $('#c1Sub'), c1Note = $('#c1Note');
+const stepsCard = $('#stepsCard'), stepsLegend = $('#stepsLegend'), stepsList = $('#stepsList');
+const sweepCard = $('#sweepCard'), rSweep = $('#rSweep'), vSweep = $('#vSweep');
+const baseCard = $('#baseCard'), baseStat = $('#baseStat'), rBase = $('#rBase'), vBase = $('#vBase'), baseNote = $('#baseNote');
+const condCard = $('#condCard'), condList = $('#condList');
+const summaryTag = $('#summaryTag'), conceptList = $('#conceptList'), misconception = $('#misconception');
+
+let W = 0, H = 0, DPR = 1, mobileLayout = false;
+
+/* ===================== model ===================== */
+function sweepX(){ const ex = EX[state.ex]; return lerp(ex.sweep[0], ex.sweep[1], state.t / 1000); }
+function curA2(){
+  let a = 0.2 + 2.8 * (state.t / 1000);
+  if (Math.abs(a - 1) < 0.004) a = 1;
+  return Math.round(a * 1000) / 1000;
+}
+function ineqSolution(a, kind){
+  if (Math.abs(a - 1) < 1e-9) return null;
+  const gt = a > 1;
+  if (kind === 'exp') return gt ? { lo:0.5, hi:Infinity, txt:'x > 1/2' } : { lo:-Infinity, hi:0.5, txt:'x < 1/2' };
+  return gt ? { lo:1, hi:3, txt:'1 < x < 3' } : { lo:-1, hi:1, txt:'−1 < x < 1' };
+}
+
+/* ===================== canvas ===================== */
+function resize(){
+  const r = stageWrap.getBoundingClientRect();
+  const w = Math.floor(r.width), h = Math.floor(r.height);
+  if (w < 10 || h < 10) return;
+  W = w; H = h;
+  DPR = Math.min(window.devicePixelRatio || 1, 2.5);
+  canvas.width = Math.floor(W * DPR);
+  canvas.height = Math.floor(H * DPR);
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  mobileLayout = W < 560;
+  renderScene();
+}
+function renderScene(){
+  if (!W) return;
+  if (state.mode === 'eq') drawEq(); else drawIneq();
+}
+
+/* ---------- mode 1 : equation by intersection ---------- */
+function drawEq(){
+  drawBg();
+  const ex = EX[state.ex];
+  const narrow = W < 640;
+  const left = narrow ? 34 : 50, right = narrow ? 14 : 22, top = narrow ? 54 : 44, bottom = narrow ? 26 : 30;
+  const px = x => left + (x - ex.xMin) / (ex.xMax - ex.xMin) * (W - left - right);
+  const py = y => top + (ex.yMax - y) / (ex.yMax - ex.yMin) * (H - top - bottom);
+  const xS = sweepX();
+
+  // grid
+  const xs = niceStep(ex.xMax - ex.xMin), ys = niceStep(ex.yMax - ex.yMin);
+  ctx.strokeStyle = 'rgba(15,23,42,.06)'; ctx.lineWidth = 1;
+  for (let gx = Math.ceil(ex.xMin / xs) * xs; gx <= ex.xMax; gx += xs){
+    if (Math.abs(gx) < 1e-9) continue;
+    ctx.beginPath(); ctx.moveTo(px(gx), py(ex.yMax)); ctx.lineTo(px(gx), py(ex.yMin)); ctx.stroke();
+  }
+  for (let gy = Math.ceil(ex.yMin / ys) * ys; gy <= ex.yMax; gy += ys){
+    if (Math.abs(gy) < 1e-9) continue;
+    ctx.beginPath(); ctx.moveTo(px(ex.xMin), py(gy)); ctx.lineTo(px(ex.xMax), py(gy)); ctx.stroke();
+  }
+
+  // axes
+  const y0 = py(0), x0 = px(0);
+  ctx.strokeStyle = PAL.axis; ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.moveTo(px(ex.xMin), y0); ctx.lineTo(px(ex.xMax) + 6, y0); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x0, py(ex.yMin)); ctx.lineTo(x0, py(ex.yMax) - 6); ctx.stroke();
+  ctx.fillStyle = PAL.axis;
+  ctx.beginPath(); ctx.moveTo(px(ex.xMax) + 13, y0); ctx.lineTo(px(ex.xMax) + 3, y0 - 5); ctx.lineTo(px(ex.xMax) + 3, y0 + 5); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(x0, py(ex.yMax) - 13); ctx.lineTo(x0 - 5, py(ex.yMax) - 3); ctx.lineTo(x0 + 5, py(ex.yMax) - 3); ctx.closePath(); ctx.fill();
+
+  // tick labels
+  const fs = narrow ? 9.5 : 11;
+  ctx.font = '700 ' + fs + 'px ' + FONT; ctx.fillStyle = PAL.dim; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  for (let gx = Math.ceil(ex.xMin / xs) * xs; gx <= ex.xMax; gx += xs){
+    if (Math.abs(gx) < 1e-9) continue;
+    ctx.fillText(minus(fmtNum(Math.round(gx * 100) / 100)), px(gx), y0 + 12);
+  }
+  ctx.textAlign = 'right';
+  for (let gy = Math.ceil(ex.yMin / ys) * ys; gy <= ex.yMax; gy += ys){
+    if (Math.abs(gy) < 1e-9) continue;
+    ctx.fillText(minus(fmtNum(Math.round(gy * 100) / 100)), x0 - 6, py(gy));
+  }
+  ctx.textAlign = 'left'; ctx.fillText('O', x0 + 5, y0 + 12);
+  ctx.font = '800 ' + (narrow ? 11 : 13) + 'px ' + FONT; ctx.fillStyle = PAL.dim;
+  ctx.textAlign = 'right'; ctx.fillText('x', px(ex.xMax) - 2, y0 - 13);
+  ctx.textAlign = 'left'; ctx.fillText('y', x0 + 8, py(ex.yMax) + 2);
+
+  // curves
+  ctx.save();
+  ctx.beginPath(); ctx.rect(px(ex.xMin), py(ex.yMax), px(ex.xMax) - px(ex.xMin), py(ex.yMin) - py(ex.yMax)); ctx.clip();
+  ex.curves.forEach(cv => {
+    ctx.strokeStyle = cv.color; ctx.lineWidth = 3.2; ctx.lineJoin = 'round'; ctx.beginPath();
+    let pen = false;
+    for (let X = px(ex.xMin) - 2; X <= px(ex.xMax) + 2; X += 2){
+      const xx = ex.xMin + (X - px(ex.xMin)) / (px(ex.xMax) - px(ex.xMin)) * (ex.xMax - ex.xMin);
+      const yy = cv.fn(xx);
+      if (!isFinite(yy) || Math.abs(yy) > 1e4){ pen = false; continue; }
+      if (yy > ex.yMax + 0.5 || yy < ex.yMin - 0.5){ pen = false; continue; }
+      if (!pen){ ctx.moveTo(X, py(yy)); pen = true; } else ctx.lineTo(X, py(yy));
+    }
+    ctx.stroke();
+  });
+  ctx.restore();
+
+  // legend
+  const lgW = narrow ? 118 : 168, lgH = narrow ? 40 : 54;
+  const lgX = narrow ? left + 8 : (W - right - lgW - 6), lgY = narrow ? (H - bottom - lgH - 2) : (top + 4);
+  roundRect(lgX, lgY, lgW, lgH, 10);
+  ctx.fillStyle = 'rgba(255,255,255,.92)'; ctx.fill();
+  ctx.strokeStyle = 'rgba(15,23,42,.12)'; ctx.lineWidth = 1; ctx.stroke();
+  ex.curves.forEach((cv, i) => {
+    const cyy = lgY + (narrow ? 11 : 15) + i * (narrow ? 18 : 24);
+    ctx.strokeStyle = cv.color; ctx.lineWidth = 3.4; ctx.beginPath(); ctx.moveTo(lgX + 8, cyy); ctx.lineTo(lgX + 24, cyy); ctx.stroke();
+    canvasText(cv.label, lgX + 30, cyy, cv.color, narrow ? 9.5 : 12.5, 'left', 800);
+  });
+
+  // roots
+  const sweepCv = ex.curves[ex.sweepOn];
+  ex.roots.forEach(r => {
+    const passed = xS >= r - 1e-9;
+    const yr = sweepCv.fn(r);
+    const RX = px(r), RY = py(yr);
+    if (passed){
+      ctx.save(); ctx.setLineDash([5, 4]); ctx.strokeStyle = 'rgba(234,88,12,.85)'; ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.moveTo(RX, RY); ctx.lineTo(RX, y0); ctx.stroke(); ctx.restore();
+      ctx.beginPath(); ctx.arc(RX, RY, 8.5, 0, 6.283); ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = PAL.orange; ctx.lineWidth = 3.2; ctx.stroke();
+      ctx.beginPath(); ctx.arc(RX, RY, 3.2, 0, 6.283); ctx.fillStyle = PAL.orange; ctx.fill();
+      pill('교점 (' + fmtNum(r) + ', ' + fmtNum(yr) + ')', RX + (r > (ex.xMin + ex.xMax) / 2 ? -12 : 12), RY - 22, { anchor: r > (ex.xMin + ex.xMax) / 2 ? 'right' : 'left', size: narrow ? 10 : 12, color: PAL.orange, border:'rgba(234,88,12,.45)' });
+      pill('x = ' + fmtNum(r), RX, y0 + (narrow ? 26 : 32), { anchor:'center', size: narrow ? 10 : 12.5, color:'#fff', bg:'#ea580c', border:'#ea580c' });
+    } else {
+      ctx.beginPath(); ctx.arc(RX, RY, 5, 0, 6.283); ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = 'rgba(148,163,184,.9)'; ctx.lineWidth = 2; ctx.stroke();
+    }
+  });
+
+  // sweeping point
+  const yS = sweepCv.fn(xS);
+  if (isFinite(yS) && yS >= ex.yMin - 0.3 && yS <= ex.yMax + 0.3){
+    const SX = px(xS), SY = py(yS);
+    ctx.beginPath(); ctx.arc(SX, SY, 7, 0, 6.283); ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = PAL.blue; ctx.lineWidth = 3; ctx.stroke();
+    ctx.beginPath(); ctx.arc(SX, SY, 2.6, 0, 6.283); ctx.fillStyle = PAL.blue; ctx.fill();
+    ctx.save(); ctx.setLineDash([3, 4]); ctx.strokeStyle = 'rgba(37,99,235,.55)'; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(SX, SY); ctx.lineTo(SX, y0); ctx.stroke(); ctx.restore();
+    pill('x = ' + fmt2(xS), SX, y0 - 14, { anchor:'center', size: narrow ? 9.5 : 11.5, color: PAL.blue, border:'rgba(37,99,235,.45)' });
+  }
+}
+
+/* ---------- mode 2 : inequalities ---------- */
+function drawIneq(){
+  drawBg();
+  const a = curA2(), narrow = W < 640;
+  const isExp = state.ineq === 'exp';
+  const valid = Math.abs(a - 1) > 1e-9;
+  const left = narrow ? 34 : 50, right = narrow ? 14 : 20, top = narrow ? 54 : 44, bottom = narrow ? 56 : 60;
+  const xMin = isExp ? -1.8 : -2.2, xMax = isExp ? 2.4 : 4.2;
+  const yMin = isExp ? -0.5 : -3.3, yMax = isExp ? 5.0 : 3.3;
+  const px = x => left + (x - xMin) / (xMax - xMin) * (W - left - right);
+  const py = y => top + (yMax - y) / (yMax - yMin) * (H - top - bottom);
+  const stripY = H - (narrow ? 22 : 24);
+
+  const f = isExp ? (x => Math.pow(a, x)) : (x => (x + 1 > 0 && valid) ? Math.log(x + 1) / Math.log(a) : NaN);
+  const g = isExp ? (x => Math.pow(a, 1 - x)) : (x => (3 - x > 0 && valid) ? Math.log(3 - x) / Math.log(a) : NaN);
+  const xCross = isExp ? 0.5 : 1;
+  const yCross = isExp ? Math.sqrt(a) : (valid ? Math.log(2) / Math.log(a) : NaN);
+  const sol = ineqSolution(a, state.ineq);
+
+  // grid
+  const xs = niceStep(xMax - xMin), ys = niceStep(yMax - yMin);
+  ctx.strokeStyle = 'rgba(15,23,42,.06)'; ctx.lineWidth = 1;
+  for (let gx = Math.ceil(xMin / xs) * xs; gx <= xMax; gx += xs){
+    if (Math.abs(gx) < 1e-9) continue;
+    ctx.beginPath(); ctx.moveTo(px(gx), py(yMax)); ctx.lineTo(px(gx), py(yMin)); ctx.stroke();
+  }
+  for (let gy = Math.ceil(yMin / ys) * ys; gy <= yMax; gy += ys){
+    if (Math.abs(gy) < 1e-9) continue;
+    ctx.beginPath(); ctx.moveTo(px(xMin), py(gy)); ctx.lineTo(px(xMax), py(gy)); ctx.stroke();
+  }
+
+  // invalid domain shading for log (f(x) > 0, g(x) > 0 ⇔ -1 < x < 3)
+  if (!isExp){
+    [ [xMin, -1], [3, xMax] ].forEach(seg => {
+      ctx.fillStyle = 'rgba(234,88,12,.09)';
+      ctx.fillRect(px(seg[0]), py(yMax), px(seg[1]) - px(seg[0]), py(yMin) - py(yMax));
+    });
+    // asymptotes
+    ctx.save(); ctx.setLineDash([6, 5]); ctx.strokeStyle = 'rgba(234,88,12,.6)'; ctx.lineWidth = 1.8;
+    [-1, 3].forEach(v => { ctx.beginPath(); ctx.moveTo(px(v), py(yMin)); ctx.lineTo(px(v), py(yMax)); ctx.stroke(); });
+    ctx.restore();
+  }
+
+  // solution region fill between curves
+  if (valid && sol){
+    ctx.save();
+    ctx.beginPath(); ctx.rect(px(xMin), py(yMax), px(xMax) - px(xMin), py(yMin) - py(yMax)); ctx.clip();
+    ctx.fillStyle = 'rgba(37,99,235,.10)';
+    const xa = Math.max(xMin, isFinite(sol.lo) ? sol.lo : xMin);
+    const xb = Math.min(xMax, isFinite(sol.hi) ? sol.hi : xMax);
+    for (let X = px(xa); X <= px(xb); X += 3){
+      const xx = xMin + (X - px(xMin)) / (px(xMax) - px(xMin)) * (xMax - xMin);
+      const y1 = f(xx), y2 = g(xx);
+      if (!isFinite(y1) || !isFinite(y2)) continue;
+      const Y1 = py(clamp(y1, yMin, yMax)), Y2 = py(clamp(y2, yMin, yMax));
+      ctx.fillRect(X, Math.min(Y1, Y2), 3, Math.abs(Y2 - Y1) + 1);
+    }
+    ctx.restore();
+  }
+
+  // axes
+  const y0 = py(0), x0 = px(0);
+  ctx.strokeStyle = PAL.axis; ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.moveTo(px(xMin), y0); ctx.lineTo(px(xMax) + 6, y0); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x0, py(yMin)); ctx.lineTo(x0, py(yMax) - 6); ctx.stroke();
+  ctx.fillStyle = PAL.axis;
+  ctx.beginPath(); ctx.moveTo(px(xMax) + 13, y0); ctx.lineTo(px(xMax) + 3, y0 - 5); ctx.lineTo(px(xMax) + 3, y0 + 5); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(x0, py(yMax) - 13); ctx.lineTo(x0 - 5, py(yMax) - 3); ctx.lineTo(x0 + 5, py(yMax) - 3); ctx.closePath(); ctx.fill();
+
+  const fs = narrow ? 9.5 : 11;
+  ctx.font = '700 ' + fs + 'px ' + FONT; ctx.fillStyle = PAL.dim; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  for (let gx = Math.ceil(xMin / xs) * xs; gx <= xMax; gx += xs){
+    if (Math.abs(gx) < 1e-9) continue;
+    ctx.fillText(minus(fmtNum(Math.round(gx * 100) / 100)), px(gx), y0 + 12);
+  }
+  ctx.textAlign = 'right';
+  for (let gy = Math.ceil(yMin / ys) * ys; gy <= yMax; gy += ys){
+    if (Math.abs(gy) < 1e-9) continue;
+    ctx.fillText(minus(fmtNum(Math.round(gy * 100) / 100)), x0 - 6, py(gy));
+  }
+  ctx.textAlign = 'left'; ctx.fillText('O', x0 + 5, y0 + 12);
+  ctx.font = '800 ' + (narrow ? 11 : 13) + 'px ' + FONT; ctx.fillStyle = PAL.dim;
+  ctx.textAlign = 'right'; ctx.fillText('x', px(xMax) - 2, y0 - 13);
+  ctx.textAlign = 'left'; ctx.fillText('y', x0 + 8, py(yMax) + 2);
+
+  if (valid){
+    // curves
+    ctx.save();
+    ctx.beginPath(); ctx.rect(px(xMin), py(yMax), px(xMax) - px(xMin), py(yMin) - py(yMax)); ctx.clip();
+    [[f, PAL.blue], [g, PAL.violet]].forEach(pair => {
+      const fn = pair[0];
+      ctx.strokeStyle = pair[1]; ctx.lineWidth = 3.2; ctx.lineJoin = 'round'; ctx.beginPath();
+      let pen = false;
+      for (let X = px(xMin) - 2; X <= px(xMax) + 2; X += 2){
+        const xx = xMin + (X - px(xMin)) / (px(xMax) - px(xMin)) * (xMax - xMin);
+        const yy = fn(xx);
+        if (!isFinite(yy) || Math.abs(yy) > 1e4){ pen = false; continue; }
+        if (yy > yMax + 0.4 || yy < yMin - 0.4){ pen = false; continue; }
+        if (!pen){ ctx.moveTo(X, py(yy)); pen = true; } else ctx.lineTo(X, py(yy));
+      }
+      ctx.stroke();
+    });
+    ctx.restore();
+
+    // crossing point + vertical line
+    if (isFinite(yCross) && yCross >= yMin && yCross <= yMax){
+      ctx.save(); ctx.setLineDash([5, 4]); ctx.strokeStyle = 'rgba(234,88,12,.85)'; ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.moveTo(px(xCross), py(yCross)); ctx.lineTo(px(xCross), y0); ctx.stroke(); ctx.restore();
+      ctx.beginPath(); ctx.arc(px(xCross), py(yCross), 8, 0, 6.283); ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = PAL.orange; ctx.lineWidth = 3; ctx.stroke();
+      ctx.beginPath(); ctx.arc(px(xCross), py(yCross), 3, 0, 6.283); ctx.fillStyle = PAL.orange; ctx.fill();
+      pill('x = ' + (isExp ? '1/2' : '1') + ' 교점', px(xCross) + (xCross > (xMin + xMax) / 2 ? -12 : 12), py(yCross) - 20, { anchor: xCross > (xMin + xMax) / 2 ? 'right' : 'left', size: narrow ? 10 : 12, color: PAL.orange, border:'rgba(234,88,12,.45)' });
+    }
+    // legend
+    const lgTxt = isExp ? ['y = ' + fmtNum(a) + 'ˣ', 'y = ' + fmtNum(a) + '¹⁻ˣ'] : ['y = log' + subNum(fmtNum(a)) + '(x+1)', 'y = log' + subNum(fmtNum(a)) + '(3−x)'];
+    const lgW = narrow ? 124 : 172, lgH = narrow ? 40 : 54;
+    const lgX = W - right - lgW - 6, lgY = top + 4;
+    roundRect(lgX, lgY, lgW, lgH, 10);
+    ctx.fillStyle = 'rgba(255,255,255,.94)'; ctx.fill();
+    ctx.strokeStyle = 'rgba(15,23,42,.12)'; ctx.lineWidth = 1; ctx.stroke();
+    [PAL.blue, PAL.violet].forEach((col, i) => {
+      const cyy = lgY + (narrow ? 11 : 15) + i * (narrow ? 18 : 24);
+      ctx.strokeStyle = col; ctx.lineWidth = 3.4; ctx.beginPath(); ctx.moveTo(lgX + 8, cyy); ctx.lineTo(lgX + 24, cyy); ctx.stroke();
+      canvasText(lgTxt[i], lgX + 30, cyy, col, narrow ? 9.5 : 12.5, 'left', 800);
+    });
+  } else {
+    pill('밑 조건 위반 · a = 1은 밑이 될 수 없어요 (a > 0, a ≠ 1)', W / 2, (py(yMax) + py(yMin)) / 2, { anchor:'center', size: narrow ? 11 : 15, color: PAL.orange, border:'rgba(234,88,12,.55)', padX: 14 });
+  }
+
+  // number-line strip
+  const L0 = px(xMin), L1 = px(xMax);
+  ctx.strokeStyle = 'rgba(15,23,42,.35)'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(L0, stripY); ctx.lineTo(L1, stripY); ctx.stroke();
+  // domain (log) base band -1..3
+  if (!isExp && valid){
+    ctx.strokeStyle = 'rgba(5,150,105,.35)'; ctx.lineWidth = 9; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(px(-1), stripY); ctx.lineTo(px(3), stripY); ctx.stroke();
+    ctx.lineCap = 'butt';
+    canvasText('진수 조건 −1 < x < 3', (px(-1) + px(3)) / 2, stripY - 13, 'rgba(5,150,105,.95)', narrow ? 9 : 10.5, 'center', 800);
+  }
+  // solution band
+  if (valid && sol){
+    const sa = isFinite(sol.lo) ? px(sol.lo) : L0, sb = isFinite(sol.hi) ? px(sol.hi) : L1;
+    ctx.strokeStyle = PAL.blue; ctx.lineWidth = 5; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(sa, stripY); ctx.lineTo(sb, stripY); ctx.stroke();
+    ctx.lineCap = 'butt';
+    // boundary markers
+    if (isFinite(sol.lo)){
+      ctx.beginPath(); ctx.arc(sa, stripY, 7, 0, 6.283); ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = PAL.blue; ctx.lineWidth = 2.6; ctx.stroke();
+      ctx.font = '800 ' + (narrow ? 10 : 12) + 'px ' + FONT; ctx.fillStyle = PAL.blue; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(fmtNum(sol.lo), sa, stripY + 15);
+    }
+    if (isFinite(sol.hi)){
+      ctx.beginPath(); ctx.arc(sb, stripY, 7, 0, 6.283); ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = PAL.blue; ctx.lineWidth = 2.6; ctx.stroke();
+      ctx.font = '800 ' + (narrow ? 10 : 12) + 'px ' + FONT; ctx.fillStyle = PAL.blue; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(fmtNum(sol.hi), sb, stripY + 15);
+    }
+    const txt = '해:  ' + sol.txt + '   (' + (a > 1 ? 'a > 1 → 부등호 유지' : '0 < a < 1 → 부등호 반전') + ')';
+    const tw = (() => { ctx.font = '800 ' + (narrow ? 10 : 12.5) + 'px ' + FONT; return ctx.measureText(txt).width; })();
+    pill(txt, (L0 + L1) / 2, stripY - (isExp ? 14 : 20), { anchor:'center', size: narrow ? 10 : 12.5, color: PAL.blue, border:'rgba(37,99,235,.45)', bg:'#eff6ff' });
+    if (!isExp && tw > W) {}
+  } else {
+    pill('해 없음 — a = 1이면 밑 조건 위반', (L0 + L1) / 2, stripY - 14, { anchor:'center', size: narrow ? 10 : 12.5, color: PAL.orange, border:'rgba(234,88,12,.5)', bg:'#fff7ed' });
+  }
+  // strip ticks
+  ctx.font = '700 ' + (narrow ? 9 : 10.5) + 'px ' + FONT; ctx.fillStyle = PAL.dim; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  for (let gx = Math.ceil(xMin); gx <= xMax; gx++){
+    if (gx === 0) continue;
+    ctx.fillRect(px(gx) - 0.5, stripY - 4, 1, 8);
+  }
+}
+
+/* ===================== panel ===================== */
+function setText(el, val){ if (el.__v !== val){ el.__v = val; el.textContent = val; } }
+function setHTML(el, val){ if (el.__h !== val){ el.__h = val; el.innerHTML = val; } }
+function setRangePct(inp){
+  const min = +inp.min, max = +inp.max;
+  inp.style.setProperty('--pct', ((+inp.value - min) / (max - min) * 100).toFixed(1) + '%');
+}
+
+function tickEq(){
+  const ex = EX[state.ex];
+  const xS = sweepX();
+  const passed = ex.roots.filter(r => xS >= r - 1e-9);
+
+  setHTML(c1Value, ex.roots.length > 1 ? 'x = ' + ex.roots.map(r => fmtNum(r)).join(', ') : '<span class="acc">x = ' + fmtNum(ex.roots[0]) + '</span>');
+  setText(c1Sub, '교점 ' + ex.roots.length + '개');
+  if (passed.length === ex.roots.length){
+    setHTML(c1Note, '두 그래프가 만나는 점의 x좌표가 바로 방정식의 해! 교점 ' + ex.roots.map(r => '(' + fmtNum(r) + ', ' + fmtNum(ex.curves[ex.sweepOn].fn(r)) + ')').join(', ') + '.');
+  } else {
+    setHTML(c1Note, '탐색점이 x = ' + fmt2(xS) + ' 을 지나는 중. 두 그래프가 만나는 곳에서 해가 켜진다!');
+  }
+
+  setText(stepsLegend, ex.legend);
+  setHTML(stepsList, ex.steps.map((s, i) =>
+    '<div class="row2"><span class="chip" style="--c:' + (i === ex.steps.length - 1 ? '#ea580c' : '#2563eb') + '">' + (i + 1) + '</span>' +
+    '<div class="rmain"><span class="rt">' + s[1] + '</span><span class="rs">' + s[0] + '</span></div></div>').join(''));
+
+  rSweep.min = ex.sweep[0]; rSweep.max = ex.sweep[1];
+  if (Math.abs(+rSweep.value - xS) > 0.02) rSweep.value = xS;
+  setRangePct(rSweep);
+  setText(vSweep, 'x = ' + fmt2(xS));
+
+  setText(condBadge, '① 그래프 교점 · ' + ex.name);
+  setText(stageBadge, '해: ' + ex.roots.map(r => 'x = ' + fmtNum(r)).join(', '));
+  if (stageBadge.className !== 'stage-badge ok') stageBadge.className = 'stage-badge ok';
+  setText(stageInfo, '탐색점 x = ' + fmt2(xS) + ' · 해 ' + ex.roots.map(r => 'x = ' + fmtNum(r)).join(', '));
+  setText(sliderLabel, '탐색점 x (' + fmtNum(ex.sweep[0]) + ' ~ ' + fmtNum(ex.sweep[1]) + ')');
+
+  stageTicks.querySelectorAll('.tick').forEach(b => b.classList.toggle('active', Math.abs(xS - (+b.dataset.x)) < 0.06));
+}
+
+function tickIneq(){
+  const a = curA2();
+  const valid = Math.abs(a - 1) > 1e-9;
+  const isExp = state.ineq === 'exp';
+  const sol = ineqSolution(a, state.ineq);
+  const aStr = fmt2(a);
+  const anc = subNum(fmtNum(a) || aStr);
+
+  c1Title.textContent = '부등식의 해';
+  if (!valid){
+    c1Value.innerHTML = '<span style="color:var(--orange)">밑 조건 위반</span>';
+    setText(c1Sub, 'a = 1 불가');
+    setHTML(c1Note, '<span class="warnT">a = 1이면 밑이 될 수 없다.</span> 지수함수 aˣ도, 로그 log_a x도 정의되지 않는다. a > 0, a ≠ 1!');
+  } else {
+    c1Value.innerHTML = '<span class="acc">' + sol.txt.replace('1/2', '<sup>1</sup>⁄<sub>2</sub>') + '</span>';
+    setText(c1Sub, a > 1 ? 'a > 1 · 부등호 유지' : '0 < a < 1 · 부등호 반전');
+    if (isExp){
+      setHTML(c1Note, a > 1
+        ? 'a > 1 → y = aˣ 가 증가하므로 aˣ > a¹⁻ˣ ⇔ x > 1−x ⇔ <b>x &gt; 1/2</b> (부등호 유지)'
+        : '0 < a < 1 → y = aˣ 가 감소하므로 aˣ > a¹⁻ˣ ⇔ x < 1−x ⇔ <b>x &lt; 1/2</b> (부등호 반전!)');
+    } else {
+      setHTML(c1Note, a > 1
+        ? '진수 조건 −1 < x < 3 과 x+1 > 3−x (x > 1)의 교집합 → <b>1 &lt; x &lt; 3</b>'
+        : '진수 조건 −1 < x < 3 과 x+1 < 3−x (x < 1)의 교집합 → <b>−1 &lt; x &lt; 1</b> (부등호 반전!)');
+    }
+  }
+
+  if (Math.abs(+rBase.value - a) > 1e-6) rBase.value = a;
+  setRangePct(rBase);
+  setText(vBase, 'a = ' + aStr);
+  if (!valid){
+    setText(baseStat, 'a = 1 불가 ✕'); baseStat.style.color = 'var(--orange)';
+    setHTML(baseNote, '<span class="warnT">a = 1은 밑이 될 수 없어요.</span> 1ˣ = 1, log₁ x 는 정의되지 않는다.');
+  } else if (a > 1){
+    setText(baseStat, 'a > 1 · 부등호 유지 ✓'); baseStat.style.color = 'var(--emerald)';
+    setHTML(baseNote, '<span class="okT">a > 1</span> → aˣ, log_a x 가 <b>증가</b>하므로 부등호 방향이 그대로 유지된다.');
+  } else {
+    setText(baseStat, '0 < a < 1 · 부등호 반전 ✓'); baseStat.style.color = 'var(--violet)';
+    setHTML(baseNote, '<span style="color:var(--violet);font-weight:800">0 < a < 1</span> → aˣ, log_a x 가 <b>감소</b>하므로 부등호 방향이 반전된다.');
+  }
+
+  // rows
+  let rows;
+  if (isExp){
+    rows = [
+      { main:'aˣ > a¹⁻ˣ', sub:'주어진 부등식', on:false, badge:'', bcls:'' },
+      { main:'a > 1 :  x > 1−x  →  x > 1/2', sub:'부등호 유지', on:valid && a > 1, badge: valid && a > 1 ? '이 경우' : '', bcls:'blue' },
+      { main:'0 < a < 1 :  x < 1−x  →  x < 1/2', sub:'부등호 반전', on:valid && a < 1, badge: valid && a < 1 ? '이 경우' : '', bcls:'blue' },
+      { main:'a = 1 :  밑 조건 위반', sub:'1ˣ = 1 로 부등식이 성립하지 않는다', on:!valid, badge: !valid ? '위반 ✕' : '', bcls:'no', warn:true }
+    ];
+  } else {
+    rows = [
+      { main:'진수 조건 :  x+1 > 0, 3−x > 0', sub:'→ −1 < x < 3', on:false, badge:'', bcls:'' },
+      { main:'a > 1 :  x+1 > 3−x  →  1 < x < 3', sub:'부등호 유지 · 진수 조건과 교집합', on:valid && a > 1, badge: valid && a > 1 ? '이 경우' : '', bcls:'blue' },
+      { main:'0 < a < 1 :  x+1 < 3−x  →  −1 < x < 1', sub:'부등호 반전 · 진수 조건과 교집합', on:valid && a < 1, badge: valid && a < 1 ? '이 경우' : '', bcls:'blue' },
+      { main:'a = 1 :  밑 조건 위반', sub:'log₁ x 는 정의되지 않는다', on:!valid, badge: !valid ? '위반 ✕' : '', bcls:'no', warn:true }
+    ];
+  }
+  setHTML(condList, rows.map(r =>
+    '<div class="row2' + (r.on ? (r.warn ? ' warn' : ' on') : '') + '">' +
+    '<div class="rmain"><span class="rt">' + r.main + '</span><span class="rs">' + r.sub + '</span></div>' +
+    (r.on && r.badge ? '<span class="badge ' + r.bcls + '">' + r.badge + '</span>' : '') + '</div>').join(''));
+
+  setText(condBadge, '② 부등식과 밑의 범위 · ' + (isExp ? '지수부등식' : '로그부등식') + ' · a = ' + aStr);
+  if (!valid){
+    setText(stageBadge, '밑 조건 위반 (a ≠ 1)');
+    if (stageBadge.className !== 'stage-badge off') stageBadge.className = 'stage-badge off';
+  } else {
+    setText(stageBadge, '해: ' + sol.txt + (a > 1 ? ' · 부등호 유지' : ' · 부등호 반전'));
+    if (stageBadge.className !== (a > 1 ? 'stage-badge ok' : 'stage-badge warn')) stageBadge.className = a > 1 ? 'stage-badge ok' : 'stage-badge warn';
+  }
+  setText(stageInfo, 'a = ' + aStr + ' · ' + (valid ? '해: ' + sol.txt : 'a = 1 불가'));
+  setText(sliderLabel, '밑 a 조절 (0.2 ~ 3, a ≠ 1)');
+  stageTicks.querySelectorAll('.tick').forEach(b => b.classList.toggle('active', Math.abs(a - (+b.dataset.a)) < 0.07));
+}
+
+/* ===================== board ===================== */
+function getBoard(){
+  if (state.mode === 'eq'){
+    const ex = EX[state.ex];
+    return {
+      tag: '① 그래프 교점으로 방정식 풀기 · ' + ex.name,
+      concept: [
+        '방정식 f(x) = g(x)의 실근은 두 그래프 y = f(x)와 y = g(x)가 만나는 교점의 x좌표와 같다.',
+        '지수방정식 2²ˣ − 5·2ˣ + 4 = 0은 2ˣ = t (t > 0)로 치환해 t² − 5t + 4 = 0을 풀고, t = 1, 4를 다시 x로 되돌려 x = 0, 2를 얻는다.',
+        '로그방정식은 진수 조건(진수 > 0)을 먼저 확인하고 풀어야 하며, 조건을 만족하지 않는 해는 버려야 한다.'
+      ],
+      mis: { ox:false, text:'"2²ˣ − 5·2ˣ + 4 = 0의 해는 하나뿐이다"', explain:'2ˣ = t로 치환하면 (t−1)(t−4)=0 → t=1 또는 4 → x=0 또는 x=2. 해가 두 개다.' }
+    };
+  }
+  const a = curA2();
+  return {
+    tag: '② 부등식과 밑의 범위 · a = ' + fmt2(a) + ' (' + (Math.abs(a - 1) < 1e-9 ? 'a = 1' : (a > 1 ? 'a > 1' : '0 < a < 1')) + ')',
+    concept: [
+      'a > 1일 때 y = aˣ와 y = log_a x는 증가하므로 a^f(x) > a^g(x) ⇔ f(x) > g(x), log_a f(x) > log_a g(x) ⇔ f(x) > g(x)로 부등호가 유지된다.',
+      '0 < a < 1일 때 두 함수는 감소하므로 부등호의 방향이 반전된다: a^f(x) > a^g(x) ⇔ f(x) < g(x), log_a f(x) > log_a g(x) ⇔ f(x) < g(x).',
+      '로그부등식은 진수 조건 f(x) > 0, g(x) > 0을 반드시 함께 풀어, 부등식의 해와 진수 조건의 교집합을 구한다.'
+    ],
+    mis: { ox:false, text:'"밑 a가 1보다 작아도 log_a f(x) > log_a g(x)이면 f(x) > g(x)이다"', explain:'0 < a < 1일 때 로그함수는 감소하므로 log_a f(x) > log_a g(x) ⇔ 0 < f(x) < g(x). 부등호가 반전된다.' }
+  };
+}
+function renderBoard(){
+  const b = getBoard();
+  summaryTag.textContent = b.tag;
+  conceptList.innerHTML = b.concept.map(c => '<li>' + c + '</li>').join('');
+  const m = b.mis;
+  misconception.innerHTML = '<span class="ox ' + (m.ox ? 'o' : 'x') + '">' + (m.ox ? 'O' : 'X') + '</span>' +
+    '<span class="mis-q">' + m.text + '</span><span class="mis-ex">— ' + m.explain + '</span>';
+}
+
+/* ===================== UI sync ===================== */
+let lastKey = '';
+function buildTicks(){
+  if (state.mode === 'eq'){
+    const ex = EX[state.ex];
+    stageTicks.innerHTML = ex.ticks.map(xv => {
+      const t = clamp((xv - ex.sweep[0]) / (ex.sweep[1] - ex.sweep[0]), 0, 1) * 1000;
+      return '<button class="tick" type="button" data-x="' + xv + '" data-t="' + t.toFixed(1) + '" style="flex:1 1 0">x = ' + fmtNum(xv) + '</button>';
+    }).join('');
+  } else {
+    const us = [0.25, 0.5, 1, 1.5, 2.5];
+    stageTicks.innerHTML = us.map(av => {
+      const t = (av - 0.2) / 2.8 * 1000;
+      return '<button class="tick" type="button" data-a="' + av + '" data-t="' + t.toFixed(1) + '" style="flex:1 1 0">a = ' + fmtNum(av) + '</button>';
+    }).join('');
+  }
+}
+function updateStatic(){
+  const isEq = state.mode === 'eq';
+  exOpts.hidden = !isEq;
+  ineqOpts.hidden = isEq;
+  stepsCard.hidden = !isEq;
+  sweepCard.hidden = !isEq;
+  baseCard.hidden = isEq;
+  condCard.hidden = isEq;
+  c1Title.textContent = isEq ? '방정식의 해' : '부등식의 해';
+  modeBtns.forEach(b => { const on = b.dataset.mode === state.mode; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+  exBtns.forEach(b => { const on = +b.dataset.ex === state.ex; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+  ineqBtns.forEach(b => { const on = b.dataset.ineq === state.ineq; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+  buildTicks();
+  renderBoard();
+}
+function tickUI(force){
+  const key = state.mode + '|' + state.ex + '|' + state.ineq;
+  if (force || key !== lastKey){ lastKey = key; updateStatic(); }
+  playBtn.textContent = state.playing ? '⏸ 멈춤' : '▶ 재생';
+  playBtn.classList.toggle('playing', state.playing);
+  speedBtns.forEach(b => {
+    const on = +b.dataset.speed === state.speed;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+  timeSlider.style.setProperty('--pct', (state.t / 10).toFixed(1) + '%');
+  if (+timeSlider.value !== Math.round(state.t)) timeSlider.value = Math.round(state.t);
+  if (state.mode === 'eq') tickEq(); else tickIneq();
+  renderScene();
+}
+
+/* ===================== animation ===================== */
+let lastNow = 0;
+function frame(now){
+  if (!lastNow) lastNow = now;
+  let dt = (now - lastNow) / 1000; lastNow = now;
+  dt = Math.min(dt, 0.05);
+  if (state.playing){
+    const rate = state.mode === 'eq' ? 200 : 250;
+    if (state.t < 1000){
+      state.t = Math.min(1000, state.t + dt * rate * state.speed);
+      if (state.t >= 1000){ state.t = 1000; state.playing = false; }
+      tickUI(false);
+    } else { state.playing = false; tickUI(false); }
+  }
+  requestAnimationFrame(frame);
+}
+
+/* ===================== events ===================== */
+function storeT(){ if (state.mode === 'eq') state.tEq = state.t; else state.tIneq = state.t; }
+function setMode(mode){
+  if (state.mode === mode) return;
+  storeT();
+  state.mode = mode;
+  state.t = mode === 'eq' ? state.tEq : state.tIneq;
+  state.playing = false;
+  lastKey = '';
+  tickUI(true);
+}
+function setEx(i){ state.ex = i; state.t = 1000; state.playing = false; lastKey = ''; tickUI(true); }
+function setIneq(k){ state.ineq = k; lastKey = ''; tickUI(true); }
+function setA2(a){ state.a2 = a; state.playing = false; tickUI(true); }
+function togglePlay(){
+  if (state.t >= 999.5) state.t = 0;
+  state.playing = !state.playing;
+  tickUI(false);
+}
+function seek(t){
+  state.t = clamp(t, 0, 1000);
+  tickUI(true);
+}
+playBtn.addEventListener('click', togglePlay);
+speedBtns.forEach(b => b.addEventListener('click', () => { state.speed = +b.dataset.speed; tickUI(false); }));
+timeSlider.addEventListener('input', () => { state.playing = false; seek(+timeSlider.value); });
+resetBtn.addEventListener('click', () => { state.t = 0; state.playing = true; tickUI(true); });
+modeBtns.forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+exBtns.forEach(b => b.addEventListener('click', () => setEx(+b.dataset.ex)));
+ineqBtns.forEach(b => b.addEventListener('click', () => setIneq(b.dataset.ineq)));
+rSweep.addEventListener('input', () => {
+  state.playing = false;
+  const ex = EX[state.ex];
+  const xv = +rSweep.value;
+  state.t = clamp((xv - ex.sweep[0]) / (ex.sweep[1] - ex.sweep[0]), 0, 1) * 1000;
+  tickUI(true);
+});
+rBase.addEventListener('input', () => {
+  state.playing = false;
+  const av = +rBase.value;
+  state.t = clamp((av - 0.2) / 2.8, 0, 1) * 1000;
+  tickUI(true);
+});
+stageTicks.addEventListener('click', e => {
+  const b = e.target.closest('.tick');
+  if (!b) return;
+  state.playing = false;
+  seek(+b.dataset.t);
+});
+window.addEventListener('keydown', e => {
+  const tag = (e.target && e.target.tagName) || '';
+  if (tag === 'INPUT' || tag === 'BUTTON' || tag === 'TEXTAREA') return;
+  if (e.code === 'Space'){ e.preventDefault(); togglePlay(); }
+  else if (e.code === 'ArrowRight'){ e.preventDefault(); state.playing = false; seek(state.t + 20); }
+  else if (e.code === 'ArrowLeft'){ e.preventDefault(); state.playing = false; seek(state.t - 20); }
+});
+window.addEventListener('resize', resize);
+if (window.ResizeObserver){
+  try { new ResizeObserver(() => resize()).observe(stageWrap); } catch (err) {}
+}
+
+/* ===================== init ===================== */
+resize();
+tickUI(true);
+requestAnimationFrame(frame);
+
+window.__algSim = { state, setMode, setEx, setIneq, seek, tickUI, sweepX, curA2, ineqSolution, EX };
+})();
+</script>
+</body>
+</html>

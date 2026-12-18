@@ -1,0 +1,1213 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#f8fafc">
+<title>등차수열과 등비수열 — 일반항과 합</title>
+<style>
+:root{
+  --paper:#f8fafc; --card:#ffffff; --ink:#0f172a; --ink-dim:#475569; --muted:#64748b;
+  --line:#e2e8f0; --line2:#cbd5e1; --blue:#2563eb; --blue-d:#1d4ed8; --blue-s:#eff6ff;
+  --emerald:#059669; --em-d:#047857; --em-s:#ecfdf5; --amber:#b45309; --am-s:#fffbeb;
+  --orange:#ea580c; --or-d:#c2410c; --or-s:#fff7ed; --violet:#7c3aed; --vi-d:#6d28d9; --vi-s:#f5f3ff;
+  --pink:#db2777; --sky:#0284c7; --red:#dc2626;
+  --grid:rgba(15,23,42,.05);
+  --font:"Jua","Pretendard","Noto Sans CJK KR","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+}
+*{box-sizing:border-box;}
+[hidden]{display:none !important;}
+html,body{margin:0;padding:0;}
+html{-webkit-text-size-adjust:100%;}
+body{
+  min-height:100vh; min-height:100dvh;
+  color:var(--ink); font-family:var(--font);
+  -webkit-font-smoothing:antialiased; overflow-x:hidden;
+  background-color:var(--paper);
+  background-image:
+    radial-gradient(1100px 520px at 8% -12%, rgba(219,234,254,.85) 0%, rgba(219,234,254,0) 62%),
+    radial-gradient(900px 520px at 102% 108%, rgba(209,250,229,.55) 0%, rgba(209,250,229,0) 60%),
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size:auto, auto, 24px 24px, 24px 24px;
+}
+#app{
+  position:relative; z-index:1; max-width:1680px; margin:0 auto;
+  padding:10px 16px calc(12px + env(safe-area-inset-bottom));
+  display:flex; flex-direction:column; gap:8px;
+}
+@media (min-width:1024px) and (min-height:600px){ #app{height:100vh; height:100dvh;} }
+
+/* ---------- top bar ---------- */
+.topbar{display:flex; flex-direction:column; gap:7px; flex:0 0 auto;}
+.title-row{display:flex; flex-direction:column; gap:1px; position:relative;}
+.crumb-row{display:flex; align-items:center; gap:7px; flex-wrap:wrap; min-width:0;}
+.back-link{
+  display:inline-flex; align-items:center; gap:3px; width:max-content;
+  font-size:11px; font-weight:700; color:var(--ink-dim); text-decoration:none;
+  padding:1px 8px 1px 6px; border-radius:99px; border:1px solid var(--line);
+  background:#fff; line-height:1.3; box-shadow:0 1px 2px rgba(15,23,42,.05);
+  -webkit-tap-highlight-color:transparent; transition:color .15s, border-color .15s, background .15s;
+}
+.back-link:hover{color:var(--blue); border-color:rgba(37,99,235,.45); background:var(--blue-s);}
+.back-link:focus-visible{outline:2px solid var(--blue); outline-offset:2px;}
+.kicker{font-size:12px; color:var(--blue); font-weight:700; letter-spacing:.02em;}
+h1{margin:0; font-size:clamp(19px,2vw,26px); line-height:1.15; font-weight:800; letter-spacing:-.01em; color:var(--ink);}
+.controls{display:flex; flex-wrap:wrap; align-items:center; gap:8px;}
+.btn,.speed,.mode-btn,.opt-btn,.tick{
+  font-family:inherit; color:var(--ink); cursor:pointer; -webkit-tap-highlight-color:transparent;
+  background:#fff; border:1.5px solid var(--line2);
+  border-radius:11px; font-weight:800;
+  transition:background .15s, transform .05s, border-color .15s, color .15s, box-shadow .15s;
+}
+.btn:active,.speed:active,.mode-btn:active,.opt-btn:active,.tick:active{transform:translateY(1px) scale(.985);}
+.btn:focus-visible,.speed:focus-visible,.mode-btn:focus-visible,.opt-btn:focus-visible,.tick:focus-visible,#timeSlider:focus-visible{outline:2px solid var(--blue); outline-offset:2px;}
+.btn{min-height:40px; padding:0 14px; font-size:14.5px; white-space:nowrap; box-shadow:0 1px 2px rgba(15,23,42,.05);}
+.btn:hover{border-color:#94a3b8;}
+#playBtn{min-width:98px; background:var(--blue); border-color:var(--blue); color:#fff; font-size:15px;}
+#playBtn:hover{background:var(--blue-d); border-color:var(--blue-d);}
+#playBtn.playing{background:var(--blue-d); border-color:var(--blue-d);}
+.speed-group{display:inline-flex; gap:4px;}
+.speed{min-height:40px; min-width:46px; padding:0 8px; font-size:13.5px; color:var(--ink-dim);}
+.speed.active{background:var(--blue); color:#fff; border-color:var(--blue); box-shadow:0 0 0 3px rgba(37,99,235,.15);}
+.time-box{
+  flex:1 1 320px; min-width:0; display:flex; flex-direction:column; gap:1px;
+  padding:4px 12px 4px; border-radius:13px; background:#fff; border:1.5px solid var(--line);
+  box-shadow:0 1px 2px rgba(15,23,42,.05);
+}
+.time-head{display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:0 10px; min-width:0;}
+.time-head label{font-size:11.5px; color:var(--ink-dim); white-space:nowrap; font-weight:700;}
+#stageInfo{font-size:13px; font-weight:800; color:var(--blue); min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1 1 auto; text-align:right;}
+input[type=range]#timeSlider{-webkit-appearance:none; appearance:none; width:100%; height:24px; background:transparent; margin:0; cursor:pointer; --pct:0%;}
+#timeSlider::-webkit-slider-runnable-track{height:6px; border-radius:99px; background:linear-gradient(90deg, var(--blue) 0 var(--pct), #e2e8f0 var(--pct) 100%);}
+#timeSlider::-webkit-slider-thumb{-webkit-appearance:none; width:20px; height:20px; margin-top:-7px; border-radius:50%; background:var(--blue); border:3px solid #fff; box-shadow:0 0 0 1.5px var(--blue), 0 2px 5px rgba(15,23,42,.28);}
+#timeSlider::-moz-range-track{height:6px; border-radius:99px; background:#e2e8f0;}
+#timeSlider::-moz-range-progress{height:6px; border-radius:99px; background:var(--blue);}
+#timeSlider::-moz-range-thumb{width:16px; height:16px; border-radius:50%; background:var(--blue); border:3px solid #fff;}
+.stage-ticks{display:flex; gap:3px; width:100%;}
+.tick{flex:1 1 0; min-width:0; height:22px; padding:0 3px; border-radius:7px; border:1px solid transparent; background:transparent; font-size:11px; font-weight:700; color:var(--ink-dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; box-shadow:none;}
+.tick:hover{background:#f1f5f9;}
+.tick.active{background:var(--blue-s); color:var(--blue); border-color:rgba(37,99,235,.4);}
+.filter-row{display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px;}
+.seg{display:flex; gap:4px; padding:3px; border-radius:13px; background:#f1f5f9; border:1.5px solid var(--line); min-width:0;}
+.mode-btn{min-height:36px; padding:0 14px; font-size:13.5px; border-radius:9px; border:1.5px solid transparent; background:transparent; white-space:nowrap; color:var(--ink-dim);}
+.mode-btn .sub{font-size:.82em; font-weight:700; opacity:.78;}
+.mode-btn.active{background:var(--blue); color:#fff; border-color:var(--blue); box-shadow:0 2px 4px rgba(37,99,235,.25);}
+.mode-btn.active .sub{opacity:.92;}
+.opt-btn{min-height:34px; padding:0 11px; font-size:12.5px; border-radius:9px; border:1.5px solid transparent; background:transparent; color:var(--ink-dim); white-space:nowrap; display:inline-flex; align-items:center; gap:4px; justify-content:center;}
+.opt-btn .sub{font-size:.84em; font-weight:700; opacity:.82;}
+.opt-btn.active{background:var(--blue-s); border-color:rgba(37,99,235,.55); color:var(--blue);}
+.opt-btn.active .sub{opacity:.95;}
+
+/* ---------- main ---------- */
+.main{flex:1 1 auto; min-height:300px; display:grid; grid-template-columns:minmax(0,1fr) 310px; gap:10px; align-items:stretch;}
+.stage-wrap{
+  position:relative; min-width:0; border-radius:18px; overflow:hidden;
+  border:1.5px solid var(--line); background:#ffffff;
+  box-shadow:0 2px 8px rgba(15,23,42,.06);
+}
+.stage-wrap canvas{position:absolute; inset:0; width:100%; height:100%; display:block;}
+.stage-overlay{position:absolute; top:9px; left:9px; display:flex; flex-wrap:wrap; gap:5px; pointer-events:none; max-width:calc(100% - 18px); z-index:2;}
+.cond-badge,.stage-badge{padding:4px 10px; border-radius:99px; font-size:12.5px; font-weight:800; white-space:nowrap; border:1px solid; backdrop-filter:blur(2px);}
+.cond-badge{background:rgba(255,255,255,.92); color:var(--ink); border-color:var(--line2);}
+.stage-badge{background:var(--blue-s); color:var(--blue); border-color:rgba(37,99,235,.4);}
+.stage-badge.off{background:var(--or-s); color:var(--orange); border-color:rgba(234,88,12,.45);}
+.stage-badge.warn{background:var(--am-s); color:var(--amber); border-color:rgba(217,119,6,.45);}
+.stage-badge.ok{background:var(--em-s); color:var(--emerald); border-color:rgba(5,150,105,.4);}
+
+.panel{display:flex; flex-direction:column; gap:4px; min-width:0; overflow-y:auto; padding-right:2px; scrollbar-width:thin; scrollbar-color:rgba(37,99,235,.4) transparent;}
+.panel::-webkit-scrollbar{width:5px;}
+.panel::-webkit-scrollbar-thumb{background:rgba(37,99,235,.35); border-radius:99px;}
+.panel::-webkit-scrollbar-track{background:transparent;}
+.card{background:var(--card); border:1.5px solid var(--line); border-radius:14px; padding:5px 10px; flex:0 0 auto; min-width:0; box-shadow:0 1px 2px rgba(15,23,42,.04);}
+.card-title{font-size:12px; font-weight:800; color:var(--blue); letter-spacing:.02em; margin-bottom:2px; display:flex; align-items:center; gap:6px;}
+.card-title .legend-inline{margin-left:auto; font-size:10.5px; font-weight:700; color:var(--ink-dim); letter-spacing:0; white-space:nowrap;}
+.card-title::before{content:""; width:7px; height:7px; border-radius:50%; background:var(--blue); flex:0 0 auto;}
+.big-row{display:flex; align-items:baseline; justify-content:space-between; gap:8px;}
+.big-value{font-size:22px; font-weight:800; color:var(--ink); letter-spacing:-.01em; line-height:1.12; white-space:nowrap;}
+.big-sub{font-size:11px; color:var(--ink-dim); font-weight:700; white-space:nowrap; text-align:right;}
+.gauge{position:relative; height:11px; border-radius:99px; background:#e2e8f0; margin:5px 0 2px;}
+.gauge-fill{height:100%; border-radius:99px; background:linear-gradient(90deg,#60a5fa,#2563eb 60%,#059669); width:0%; transition:width .12s linear;}
+.gauge-marker{position:absolute; top:50%; left:0%; width:16px; height:16px; margin:-8px 0 0 -8px; border-radius:50%; background:#fff; border:3px solid var(--blue); box-shadow:0 2px 5px rgba(15,23,42,.25); transition:left .12s linear;}
+.scale-row{display:flex; justify-content:space-between; align-items:baseline; font-size:10.5px; color:var(--ink-dim); font-weight:700;}
+.scale-row .mid{color:var(--blue); font-size:11.5px;}
+.note{font-size:11.5px; color:var(--ink-dim); margin-top:3px; line-height:1.32; min-height:1.32em; word-break:keep-all; font-weight:700;}
+.note b{color:var(--ink);}
+
+.kv{display:flex; align-items:baseline; justify-content:space-between; gap:8px; font-size:12px; padding:1.5px 0; border-bottom:1px dashed rgba(15,23,42,.1);}
+.kv:last-of-type{border-bottom:0;}
+.kv span{color:var(--ink-dim); font-weight:700; white-space:nowrap;}
+.kv b{color:var(--ink); font-weight:800; text-align:right; word-break:keep-all;}
+.kv b.acc{color:var(--blue);}
+.kv b.num{font-variant-numeric:tabular-nums;}
+.kv.cur{background:var(--blue-s); border-radius:6px; padding:1.5px 5px; border-bottom-color:transparent;}
+
+/* ---------- board ---------- */
+.board{flex:0 0 auto; background:#fff; border:1.5px solid var(--line); border-radius:16px; padding:6px 12px 7px; word-break:keep-all; box-shadow:0 1px 2px rgba(15,23,42,.04);}
+.board-head{display:flex; flex-wrap:wrap; align-items:center; gap:5px 10px; margin-bottom:4px;}
+.board-label{font-size:12px; font-weight:800; color:var(--blue); letter-spacing:.02em;}
+.board-tag{font-size:12px; font-weight:800; color:#fff; background:var(--blue); padding:2px 10px; border-radius:99px;}
+#conceptList{margin:0; padding-left:20px; display:flex; flex-direction:column; gap:2px;}
+#conceptList li{font-size:clamp(12px,1.02vw,14.2px); line-height:1.36; color:var(--ink);}
+#conceptList li::marker{color:var(--blue); font-weight:800;}
+.mis-row{display:flex; flex-wrap:wrap; align-items:center; gap:3px 8px; margin-top:4px; padding-top:4px; border-top:1px dashed var(--line2); font-size:clamp(11.5px,0.94vw,13.2px); line-height:1.36;}
+.ox{flex:0 0 auto; width:24px; height:24px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-weight:900; font-size:15px; border:2px solid; color:#fff;}
+.ox.o{background:var(--emerald); border-color:var(--emerald);}
+.ox.x{background:var(--orange); border-color:var(--orange);}
+.mis-q{font-weight:800; color:var(--ink);}
+.mis-ex{color:var(--ink-dim);}
+
+/* ---------- responsive ---------- */
+@media (max-width:980px){
+  .main{grid-template-columns:minmax(0,1fr); min-height:0;}
+  .stage-wrap{height:clamp(300px,46vh,420px);}
+  .panel{overflow:visible; display:grid; grid-template-columns:minmax(0,1fr); gap:8px;}
+}
+@media (max-width:980px) and (min-width:640px){
+  .panel{grid-template-columns:minmax(0,1fr) minmax(0,1fr);}
+}
+@media (pointer:coarse){
+  .btn{min-height:44px;} .speed{min-height:44px; min-width:50px;}
+  .mode-btn{min-height:44px;} .opt-btn{min-height:44px;}
+  .tick{height:44px; font-size:11.5px;}
+  input[type=range]#timeSlider{height:44px;}
+  #timeSlider::-webkit-slider-thumb{width:26px; height:26px; margin-top:-10px;}
+  .rng{height:44px;} .rng::-webkit-slider-thumb{width:24px; height:24px; margin-top:-9px;}
+  .back-link{min-height:44px; padding:0 12px; font-size:12px;}
+}
+@media (max-width:600px){
+  #app{padding:8px 10px calc(14px + env(safe-area-inset-bottom)); gap:7px;}
+  .controls{gap:6px;}
+  .time-box{flex-basis:100%; order:5; padding:4px 10px 5px;}
+  #playBtn{flex:1 1 auto; min-width:88px; padding:0 8px; font-size:14px;}
+  .speed{min-width:46px; padding:0 4px; font-size:13px;}
+  #resetBtn{padding:0 10px; font-size:13.5px;}
+  #stageInfo{flex:1 1 auto; text-align:right; white-space:normal; font-size:12.5px;}
+  .filter-row{gap:6px;}
+  .seg{width:100%;}
+  .mode-seg .mode-btn{flex:1 1 0; padding:0 6px; font-size:12px; white-space:normal; line-height:1.15;}
+  .opt-seg{display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:4px;}
+  .opt-seg .opt-btn{width:100%; padding:0 4px; font-size:12px; flex-direction:column; gap:0; line-height:1.12;}
+  .cond-badge,.stage-badge{font-size:11px; padding:3px 8px;}
+  .tick{font-size:10px; padding:0 1px;}
+  .card{padding:8px 10px;}
+  .board{padding:9px 11px 10px;}
+  .big-value{font-size:21px;}
+}
+
+/* ---------- math additions ---------- */
+.rng-row{display:flex; align-items:center; gap:7px; min-width:0; padding:1.5px 0;}
+.rng-row label{font-size:11px; color:var(--ink-dim); font-weight:700; white-space:nowrap; min-width:50px;}
+.rng-row label b{color:var(--blue); font-weight:800;}
+.rng-row .rval{font-size:12px; font-weight:800; color:var(--ink); white-space:nowrap; min-width:44px; text-align:right; font-variant-numeric:tabular-nums;}
+.rng{flex:1 1 auto; min-width:0; -webkit-appearance:none; appearance:none; height:22px; background:transparent; margin:0; cursor:pointer; --pct:50%;}
+.rng::-webkit-slider-runnable-track{height:6px; border-radius:99px; background:linear-gradient(90deg, var(--blue) 0 var(--pct), #e2e8f0 var(--pct) 100%);}
+.rng::-webkit-slider-thumb{-webkit-appearance:none; width:18px; height:18px; margin-top:-6px; border-radius:50%; background:var(--blue); border:3px solid #fff; box-shadow:0 0 0 1.5px var(--blue), 0 2px 5px rgba(15,23,42,.25);}
+.rng::-moz-range-track{height:6px; border-radius:99px; background:#e2e8f0;}
+.rng::-moz-range-progress{height:6px; border-radius:99px; background:var(--blue);}
+.rng::-moz-range-thumb{width:13px; height:13px; border-radius:50%; background:var(--blue); border:3px solid #fff;}
+.rng:focus-visible{outline:2px solid var(--blue); outline-offset:2px;}
+.var-note{font-size:10.5px; color:var(--ink-dim); font-weight:700; line-height:1.3; margin-top:2px; word-break:keep-all;}
+
+#graph{width:100%; height:74px; display:block; border-radius:9px; border:1px solid var(--line); background:#fff;}
+.formula-line{font-size:11.5px; font-weight:800; color:var(--ink); line-height:1.34; margin-top:3px; font-variant-numeric:tabular-nums; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+#formulaLine2{color:var(--em-d); margin-top:1px;}
+#graphOpts{grid-template-columns:repeat(2, minmax(0,1fr));}
+@media (max-width:600px){
+  #graph{height:96px;}
+  #graphOpts.opt-seg{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:4px;}
+  #graphOpts .opt-btn{width:100%;}
+}
+@media (pointer:coarse){
+  .rng{height:44px;}
+  .rng::-webkit-slider-thumb{width:24px; height:24px; margin-top:-9px;}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <div class="title-row">
+      <div class="crumb-row">
+        <a class="back-link" href="index.html">← 목록으로</a>
+        <span class="kicker">움직이는 그림 · 대수 · Ⅲ. 수열</span>
+      </div>
+      <h1>등차수열과 등비수열 — 일반항과 합</h1>
+    </div>
+    <div class="controls">
+      <button id="playBtn" class="btn" type="button" aria-label="재생 또는 멈춤">⏸ 멈춤</button>
+      <div class="speed-group" role="group" aria-label="배속">
+        <button class="speed" type="button" data-speed="0.5" aria-pressed="false">0.5×</button>
+        <button class="speed active" type="button" data-speed="1" aria-pressed="true">1×</button>
+        <button class="speed" type="button" data-speed="2" aria-pressed="false">2×</button>
+      </div>
+      <div class="time-box">
+        <div class="time-head">
+          <label id="sliderLabel" for="timeSlider">그림 그리기 진행</label>
+          <span id="stageInfo">…</span>
+        </div>
+        <input type="range" id="timeSlider" min="0" max="1000" step="1" value="0" aria-label="그림 그리기 진행 슬라이더">
+        <div id="stageTicks" class="stage-ticks"></div>
+      </div>
+      <button id="resetBtn" class="btn" type="button">↺ 처음부터</button>
+    </div>
+    <div class="filter-row">
+      <div class="seg mode-seg" role="group" aria-label="탐구 모드">
+        <button class="mode-btn active" type="button" data-mode="arith" aria-pressed="true"><span class="m-main">① 등차수열</span> <span class="sub">(aₙ, Sₙ)</span></button>
+        <button class="mode-btn" type="button" data-mode="geom" aria-pressed="false"><span class="m-main">② 등비수열</span> <span class="sub">(aₙ, Sₙ)</span></button>
+      </div>
+      <div class="seg opt-seg" id="graphOpts" role="group" aria-label="그래프 선택">
+        <button class="opt-btn active" type="button" data-graph="an" aria-pressed="true"><span>aₙ–n</span><span class="sub">항 그래프</span></button>
+        <button class="opt-btn" type="button" data-graph="sn" aria-pressed="false"><span>Sₙ–n</span><span class="sub">합 그래프</span></button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main">
+    <section class="stage-wrap" id="stageWrap" aria-label="등차수열과 등비수열 시뮬레이션">
+      <canvas id="stage"></canvas>
+      <div class="stage-overlay">
+        <span class="cond-badge" id="condBadge">① 등차수열 · a₁ = 3, d = 2, n = 6</span>
+        <span class="stage-badge" id="stageBadge">aₙ = 13 · Sₙ = 48</span>
+      </div>
+    </section>
+
+    <aside class="panel" aria-label="실시간 관찰 지표">
+      <div class="card state-card">
+        <div class="card-title" id="stateTitle">등차수열 관찰</div>
+        <div class="big-row">
+          <div class="big-value" id="stateValue">aₙ = 13</div>
+          <span class="big-sub" id="stateSub">Sₙ = 48 · n = 6</span>
+        </div>
+        <div class="gauge"><div class="gauge-fill" id="progFill"></div><div class="gauge-marker" id="progMarker"></div></div>
+        <div class="scale-row"><span id="scaleL">① 막대</span><span class="mid" id="scaleMid">진행 0%</span><span id="scaleR">④ 합 공식</span></div>
+        <div class="note" id="stateNote"></div>
+      </div>
+
+      <div class="card vars-card">
+        <div class="card-title" id="varTitle">등차수열 변수</div>
+        <div id="arithVars">
+          <div class="rng-row"><label for="rA1">첫째항 <b>a₁</b></label><input class="rng" id="rA1" type="range" min="-4" max="8" step="1" value="3" aria-label="등차수열 첫째항 a1 조절"><span class="rval" id="vA1">3</span></div>
+          <div class="rng-row"><label for="rD">공차 <b>d</b></label><input class="rng" id="rD" type="range" min="-3" max="4" step="1" value="2" aria-label="등차수열 공차 d 조절"><span class="rval" id="vD">2</span></div>
+          <div class="rng-row"><label for="rN">항수 <b>n</b></label><input class="rng" id="rN" type="range" min="1" max="10" step="1" value="6" aria-label="등차수열 항수 n 조절"><span class="rval" id="vN">6</span></div>
+          <div class="var-note">aₙ = dn + (a₁−d) → 점 (n, aₙ)은 기울기 d인 직선 위</div>
+        </div>
+        <div id="geomVars" hidden>
+          <div class="rng-row"><label for="rG1">첫째항 <b>a₁</b></label><input class="rng" id="rG1" type="range" min="-4" max="8" step="1" value="2" aria-label="등비수열 첫째항 a1 조절"><span class="rval" id="vG1">2</span></div>
+          <div class="rng-row"><label for="rR">공비 <b>r</b></label><input class="rng" id="rR" type="range" min="-2" max="3" step="0.5" value="2" aria-label="등비수열 공비 r 조절"><span class="rval" id="vR">2</span></div>
+          <div class="rng-row"><label for="rGN">항수 <b>n</b></label><input class="rng" id="rGN" type="range" min="1" max="10" step="1" value="6" aria-label="등비수열 항수 n 조절"><span class="rval" id="vGN">6</span></div>
+          <div class="var-note">r &gt; 1 지수적 증가 · 0 &lt; r &lt; 1 감소 · r &lt; 0 부호 교대</div>
+        </div>
+      </div>
+
+      <div class="card sum-card">
+        <div class="card-title" id="sumTitle">그래프 <span class="legend-inline" id="sumLegend">aₙ–n</span></div>
+        <canvas id="graph" aria-label="실시간 그래프"></canvas>
+        <div class="formula-line" id="formulaLine"></div>
+        <div class="formula-line" id="formulaLine2"></div>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="board" aria-live="polite">
+    <div class="board-head">
+      <span class="board-label">오늘의 판서</span>
+      <span class="board-tag" id="summaryTag">① 등차수열 (aₙ, Sₙ)</span>
+    </div>
+    <ul id="conceptList"></ul>
+    <div class="mis-row" id="misconception"></div>
+  </footer>
+</div>
+
+<script>
+(function(){
+'use strict';
+
+/* ===================== shared utils ===================== */
+const $ = s => document.querySelector(s);
+const clamp = (v,a,b) => Math.min(b, Math.max(a, v));
+const lerp = (a,b,t) => a + (b-a)*t;
+const smooth = (a,b,x) => { const t = (b <= a) ? (x >= b ? 1 : 0) : clamp((x-a)/(b-a),0,1); return t*t*(3-2*t); };
+const FONT = '"Jua","Pretendard","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif';
+const COL = {
+  ink:'#0f172a', dim:'#475569', soft:'#64748b', line:'#e2e8f0', line2:'#cbd5e1',
+  blue:'#2563eb', blueD:'#1d4ed8', blueBg:'#eff6ff', blueLine:'#bfdbfe',
+  emerald:'#059669', emeraldD:'#047857', emeraldBg:'#ecfdf5', emeraldLine:'#a7f3d0',
+  orange:'#ea580c', orangeD:'#c2410c', orangeBg:'#fff7ed', orangeLine:'#fed7aa',
+  violet:'#7c3aed', violetD:'#6d28d9', violetBg:'#f5f3ff', violetLine:'#ddd6fe',
+  amber:'#d97706', amberD:'#b45309'
+};
+const SUBD = '₀₁₂₃₄₅₆₇₈₉';
+const SUPD = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+function subi(k){ return String(k).split('').map(ch => SUBD[+ch]).join(''); }
+function supi(k){
+  if (k < 0) return '⁻' + supi(-k);
+  return String(k).split('').map(ch => SUPD[+ch]).join('');
+}
+function nstr(v, maxDec){
+  const md = maxDec == null ? 3 : maxDec;
+  const p10 = Math.pow(10, md);
+  let r = Math.round(v * p10) / p10;
+  if (Object.is(r, -0)) r = 0;
+  if (Math.abs(r) >= 1000) return Math.round(r).toLocaleString('en-US');
+  return String(r);
+}
+function linearRHS(d, c){
+  let s = '';
+  if (d === 0) return nstr(c);
+  if (d === 1) s = 'n';
+  else if (d === -1) s = '−n';
+  else s = (d < 0 ? '−' : '') + Math.abs(d) + 'n';
+  if (c > 0) s += ' + ' + nstr(c);
+  else if (c < 0) s += ' − ' + nstr(-c);
+  return s;
+}
+function geomSum(a1, r, n){
+  if (Math.abs(r - 1) < 1e-9) return a1 * n;
+  return a1 * (Math.pow(r, n) - 1) / (r - 1);
+}
+function roundRectOn(c, x, y, w, h, r){
+  if (w < 0){ x += w; w = -w; }
+  if (h < 0){ y += h; h = -h; }
+  r = Math.min(r, w/2, h/2);
+  c.beginPath();
+  c.moveTo(x + r, y);
+  c.arcTo(x + w, y, x + w, y + h, r);
+  c.arcTo(x + w, y + h, x, y + h, r);
+  c.arcTo(x, y + h, x, y, r);
+  c.arcTo(x, y, x + w, y, r);
+  c.closePath();
+}
+
+/* ===================== state ===================== */
+const state = {
+  mode: 'arith',          // arith | geom
+  graph: 'an',            // an | sn
+  t: 0, playing: true, speed: 1,
+  a1: 3, d: 2, n: 6,
+  g1: 2, r: 2, gn: 6
+};
+const RATE = 1000 / 3.1;
+
+/* ===================== DOM ===================== */
+const canvas = $('#stage');
+const ctx = canvas.getContext('2d');
+const stageWrap = $('#stageWrap');
+const playBtn = $('#playBtn');
+const speedBtns = Array.from(document.querySelectorAll('.speed'));
+const timeSlider = $('#timeSlider');
+const sliderLabel = $('#sliderLabel');
+const stageInfo = $('#stageInfo');
+const stageTicks = $('#stageTicks');
+const resetBtn = $('#resetBtn');
+const modeBtns = Array.from(document.querySelectorAll('.mode-btn'));
+const graphBtns = Array.from(document.querySelectorAll('#graphOpts .opt-btn'));
+const condBadge = $('#condBadge');
+const stageBadge = $('#stageBadge');
+const stateTitle = $('#stateTitle');
+const stateValue = $('#stateValue');
+const stateSub = $('#stateSub');
+const progFill = $('#progFill');
+const progMarker = $('#progMarker');
+const scaleL = $('#scaleL');
+const scaleMid = $('#scaleMid');
+const scaleR = $('#scaleR');
+const stateNote = $('#stateNote');
+const varTitle = $('#varTitle');
+const arithVars = $('#arithVars');
+const geomVars = $('#geomVars');
+const sumLegend = $('#sumLegend');
+const graphCanvas = $('#graph');
+const gctx = graphCanvas.getContext('2d');
+const formulaLine = $('#formulaLine');
+const formulaLine2 = $('#formulaLine2');
+const summaryTag = $('#summaryTag');
+const conceptList = $('#conceptList');
+const misconception = $('#misconception');
+const rA1 = $('#rA1'), rD = $('#rD'), rN = $('#rN');
+const rG1 = $('#rG1'), rR = $('#rR'), rGN = $('#rGN');
+const vA1 = $('#vA1'), vD = $('#vD'), vN = $('#vN');
+const vG1 = $('#vG1'), vR = $('#vR'), vGN = $('#vGN');
+
+let W = 0, H = 0, DPR = 1, mobileLayout = false;
+let GW = 0, GH = 0, GDPR = 1;
+
+/* ===================== text helpers ===================== */
+function setText(el, val){ if (el.__v !== val){ el.__v = val; el.textContent = val; } }
+function setHTML(el, val){ if (el.__h !== val){ el.__h = val; el.innerHTML = val; } }
+function setRangePct(inp){
+  const min = +inp.min, max = +inp.max;
+  inp.style.setProperty('--pct', ((+inp.value - min) / (max - min) * 100).toFixed(1) + '%');
+}
+
+/* ===================== ticks ===================== */
+function currentTicks(){
+  if (state.mode === 'arith') return [
+    { label:'① 막대', p:0.29 },
+    { label:'② 직선', p:0.35 },
+    { label:'③ 짝짓기', p:0.67 },
+    { label:'④ 합 공식', p:1.0 }
+  ];
+  return [
+    { label:'① 막대', p:0.25 },
+    { label:'② 곡선', p:0.40 },
+    { label:'③ 누적합', p:0.73 },
+    { label:'④ 공식', p:1.0 }
+  ];
+}
+function buildTicks(){
+  stageTicks.innerHTML = currentTicks().map(t =>
+    '<button class="tick" type="button" data-p="' + t.p + '">' + t.label + '</button>'
+  ).join('');
+}
+
+/* ===================== board (오늘의 판서) ===================== */
+function getBoard(){
+  if (state.mode === 'arith'){
+    return {
+      tag: '① 등차수열 (aₙ, Sₙ)',
+      concept: [
+        '등차수열: 첫째항부터 차례로 같은 수 d(공차)를 더한 수열. 일반항은 aₙ = a₁ + (n−1)d이고, 점 (n, aₙ)은 기울기 d인 직선 위에 있다.',
+        '등차수열의 합 — 가우스의 아이디어: Sₙ을 거꾸로 쓴 aₙ + … + a₁과 더하면 짝마다 합이 항상 a₁ + aₙ으로 같아진다.',
+        '그래서 2Sₙ = n(a₁ + aₙ)이고 Sₙ = n(a₁ + aₙ)/2 = n{2a₁ + (n−1)d}/2. 1부터 100까지의 합은 (1+100)×100÷2 = 5050.'
+      ],
+      mis: { ox:false, text:'"등차수열의 합 Sₙ은 n에 대한 일차식이다"', explain:'Sₙ = (d/2)n² + (a₁ − d/2)n — d ≠ 0이면 n에 대한 이차식(포물선)이다.' }
+    };
+  }
+  return {
+    tag: '② 등비수열 (aₙ, Sₙ)',
+    concept: [
+      '등비수열: 첫째항부터 차례로 같은 수 r(공비)을 곱한 수열. 일반항은 aₙ = a₁·rⁿ⁻¹이고, r > 1이면 지수적으로 증가, 0 < r < 1이면 0에 가까워진다.',
+      'r < 0이면 부호가 +, −, +, −로 번갈아 바뀌어 막대가 기준선 위아래를 오간다. 이때도 공비는 r 하나로 일정하다.',
+      'r ≠ 1일 때 Sₙ = a₁(rⁿ − 1)/(r − 1), r = 1일 때 Sₙ = n·a₁. 또 Sₙ − Sₙ₋₁ = aₙ — 누적합의 한 조각이 일반항이다.'
+    ],
+    mis: { ox:false, text:'"등비수열의 항은 공비 r이 양수이면 항상 커진다"', explain:'0 < r < 1이면 항이 0으로 줄어든다. r = 1이면 일정, r < 0이면 부호가 교대한다.' }
+  };
+}
+function renderBoard(){
+  const b = getBoard();
+  summaryTag.textContent = b.tag;
+  conceptList.innerHTML = b.concept.map(c => '<li>' + c + '</li>').join('');
+  const m = b.mis;
+  misconception.innerHTML = '<span class="ox ' + (m.ox ? 'o' : 'x') + '">' + (m.ox ? 'O' : 'X') + '</span>' +
+    '<span class="mis-q">' + m.text + '</span><span class="mis-ex">— ' + m.explain + '</span>';
+}
+
+/* ===================== UI sync ===================== */
+function syncRanges(){
+  rA1.value = state.a1; rD.value = state.d; rN.value = state.n;
+  rG1.value = state.g1; rR.value = state.r; rGN.value = state.gn;
+  [rA1, rD, rN, rG1, rR, rGN].forEach(setRangePct);
+  setText(vA1, nstr(state.a1));
+  setText(vD, nstr(state.d));
+  setText(vN, String(state.n));
+  setText(vG1, nstr(state.g1));
+  setText(vR, nstr(state.r));
+  setText(vGN, String(state.gn));
+  graphBtns.forEach(b => {
+    const on = b.dataset.graph === state.graph;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+  setText(sumLegend, state.graph === 'an' ? 'aₙ–n' : 'Sₙ–n');
+}
+
+function tickArith(p){
+  const a1 = state.a1, d = state.d, n = state.n;
+  const an = a1 + (n - 1) * d;
+  const Sn = n * (a1 + an) / 2;
+  setText(stateValue, 'aₙ = ' + nstr(an));
+  setText(stateSub, 'Sₙ = ' + nstr(Sn) + ' · n = ' + n);
+  setText(stateNote, n === 1 ? ('a₁ = ' + nstr(a1)) : ('aₙ = ' + a1 + ' + ' + (n - 1) + '×' + (d < 0 ? '(' + d + ')' : d) + ' = ' + nstr(an)));
+  setText(formulaLine, 'aₙ = ' + linearRHS(d, a1 - d) + ' → a' + subi(n) + ' = ' + nstr(an));
+  setText(formulaLine2, 'Sₙ = n(a₁+aₙ)/2 = ' + n + '(' + a1 + '+' + nstr(an) + ')/2 = ' + nstr(Sn));
+  setText(condBadge, '① 등차수열 · a₁ = ' + a1 + ', d = ' + d + ', n = ' + n);
+  const badge = 'aₙ = ' + nstr(an) + ' · Sₙ = ' + nstr(Sn);
+  if (badge !== stageBadge.__v){ stageBadge.__v = badge; stageBadge.textContent = badge; }
+  let info;
+  if (p < 0.22){
+    info = '① 항 생성 ' + clamp(Math.ceil(p / 0.22 * n), 1, n) + '/' + n;
+  } else if (p < 0.35){
+    info = '② 직선 긋기 · y = ' + linearRHS(d, a1 - d);
+  } else if (p < 0.67){
+    const k = clamp(Math.floor((p - 0.36) / 0.24 * n) + 1, 0, n);
+    info = '③ 거꾸로 짝짓기 ' + clamp(k, 0, n) + '/' + n;
+  } else {
+    info = '④ 직사각형 → Sₙ = ' + nstr(Sn);
+  }
+  setText(stageInfo, info);
+}
+
+function tickGeom(p){
+  const a1 = state.g1, r = state.r, n = state.gn;
+  const an = a1 * Math.pow(r, n - 1);
+  const Sn = geomSum(a1, r, n);
+  const prev = n >= 2 ? geomSum(a1, r, n - 1) : 0;
+  setText(stateValue, 'aₙ = ' + nstr(an));
+  setText(stateSub, 'Sₙ = ' + nstr(Sn) + ' · r = ' + nstr(r));
+  setText(stateNote, 'Sₙ − Sₙ₋₁ = ' + nstr(Sn - prev) + ' = aₙ ✓');
+  setText(formulaLine, 'aₙ = a₁·rⁿ⁻¹ = ' + nstr(a1) + '·' + (r < 0 ? '(' + nstr(r) + ')' : nstr(r)) + supi(n - 1) + ' = ' + nstr(an));
+  setText(formulaLine2, Math.abs(r - 1) < 1e-9 ? ('Sₙ = n·a₁ = ' + nstr(Sn)) : ('Sₙ = a₁(rⁿ−1)/(r−1) = ' + nstr(Sn)));
+  setText(condBadge, '② 등비수열 · a₁ = ' + nstr(a1) + ', r = ' + nstr(r) + ', n = ' + n);
+  const badge = 'aₙ = ' + nstr(an) + ' · Sₙ = ' + nstr(Sn);
+  if (badge !== stageBadge.__v){ stageBadge.__v = badge; stageBadge.textContent = badge; }
+  let info;
+  if (p < 0.25){
+    info = '① 항 생성 ' + clamp(Math.ceil(p / 0.24 * n), 1, n) + '/' + n;
+  } else if (p < 0.41){
+    info = '② 지수곡선 그리기';
+  } else if (p < 0.74){
+    const k = clamp(Math.floor((p - 0.42) / 0.26 * n) + 1, 0, n);
+    info = '③ 누적합 Sₖ ' + clamp(k, 0, n) + '/' + n;
+  } else {
+    info = '④ Sₙ − Sₙ₋₁ = aₙ ✓';
+  }
+  setText(stageInfo, info);
+}
+
+function tickUI(){
+  const p = clamp(state.t / 1000, 0, 1);
+  progFill.style.width = (p * 100).toFixed(1) + '%';
+  progMarker.style.left = (p * 100).toFixed(1) + '%';
+  setText(scaleMid, '진행 ' + Math.round(p * 100) + '%');
+  if (state.mode === 'arith') tickArith(p); else tickGeom(p);
+  if (+timeSlider.value !== Math.round(state.t)) timeSlider.value = Math.round(state.t);
+  timeSlider.style.setProperty('--pct', (state.t / 10).toFixed(1) + '%');
+  const ptxt = state.playing ? '⏸ 멈춤' : '▶ 재생';
+  if (playBtn.textContent !== ptxt) playBtn.textContent = ptxt;
+  playBtn.classList.toggle('playing', state.playing);
+  speedBtns.forEach(b => {
+    const on = +b.dataset.speed === state.speed;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+  stageTicks.querySelectorAll('.tick').forEach(b => b.classList.toggle('active', Math.abs(p - (+b.dataset.p)) < 0.015));
+  drawGraph();
+}
+
+/* ===================== panel mini graph ===================== */
+function resizeGraph(){
+  const r = graphCanvas.getBoundingClientRect();
+  const w = Math.floor(r.width), h = Math.floor(r.height);
+  if (w < 10 || h < 10) return;
+  GW = w; GH = h;
+  GDPR = Math.min(window.devicePixelRatio || 1, 2.5);
+  graphCanvas.width = Math.floor(GW * GDPR);
+  graphCanvas.height = Math.floor(GH * GDPR);
+  gctx.setTransform(GDPR, 0, 0, GDPR, 0, 0);
+}
+function drawGraph(){
+  if (GW < 10 || GH < 10) return;
+  const c = gctx;
+  c.clearRect(0, 0, GW, GH);
+  c.fillStyle = '#ffffff'; c.fillRect(0, 0, GW, GH);
+  let pts = [], fn = null, color = COL.blue, n = 1;
+  if (state.mode === 'arith'){
+    const a1 = state.a1, d = state.d; n = state.n;
+    if (state.graph === 'an'){
+      fn = x => a1 + (x - 1) * d; color = COL.blue;
+    } else {
+      fn = x => x * (2 * a1 + (x - 1) * d) / 2; color = COL.emerald;
+    }
+    for (let k = 1; k <= n; k++) pts.push([k, fn(k)]);
+  } else {
+    const a1 = state.g1, r = state.r; n = state.gn;
+    if (state.graph === 'an'){
+      color = COL.blue;
+      for (let k = 1; k <= n; k++) pts.push([k, a1 * Math.pow(r, k - 1)]);
+      if (r > 1e-9) fn = x => a1 * Math.pow(r, x - 1);
+    } else {
+      color = COL.emerald;
+      for (let k = 1; k <= n; k++) pts.push([k, geomSum(a1, r, k)]);
+      if (r > 1e-9) fn = x => geomSum(a1, r, x);
+    }
+  }
+  let minV = 0, maxV = 0;
+  for (const pt of pts){ if (pt[1] < minV) minV = pt[1]; if (pt[1] > maxV) maxV = pt[1]; }
+  if (maxV - minV < 1e-9){ minV -= 1; maxV += 1; }
+  const L = 26, R = 8, T = 7, B = 14;
+  const x0 = L, x1 = GW - R, y0 = T, y1 = GH - B;
+  const X = k => x0 + (n <= 1 ? 0.5 : (k - 1) / (n - 1)) * (x1 - x0);
+  const Y = v => y1 - (v - minV) / (maxV - minV) * (y1 - y0);
+  if (minV < 0 && maxV > 0){
+    c.strokeStyle = '#e2e8f0'; c.lineWidth = 1; c.setLineDash([3, 3]);
+    c.beginPath(); c.moveTo(x0, Y(0)); c.lineTo(x1, Y(0)); c.stroke(); c.setLineDash([]);
+  }
+  c.font = '700 9px ' + FONT; c.fillStyle = COL.dim; c.textBaseline = 'middle';
+  if (n > 1){ c.textAlign = 'left'; c.fillText('1', x0 - 5, y1 + 8); }
+  c.textAlign = 'right'; c.fillText(String(n), x1, y1 + 8);
+  c.textAlign = 'left'; c.fillText(nstr(maxV, 1), 2, y0 + 3);
+  c.textAlign = 'left'; c.fillText(nstr(minV, 1), 2, y1 - 3);
+  if (fn && n >= 2){
+    c.strokeStyle = color; c.globalAlpha = 0.55; c.lineWidth = 2;
+    c.beginPath();
+    const M = 48;
+    for (let i = 0; i <= M; i++){
+      const xx = 1 + (n - 1) * i / M;
+      const yy = fn(xx);
+      if (i === 0) c.moveTo(X(xx), Y(yy)); else c.lineTo(X(xx), Y(yy));
+    }
+    c.stroke(); c.globalAlpha = 1;
+  } else if (pts.length > 1){
+    c.strokeStyle = color; c.globalAlpha = 0.5; c.lineWidth = 1.6; c.setLineDash([3, 3]);
+    c.beginPath();
+    pts.forEach((pt, i) => { if (i === 0) c.moveTo(X(pt[0]), Y(pt[1])); else c.lineTo(X(pt[0]), Y(pt[1])); });
+    c.stroke(); c.setLineDash([]); c.globalAlpha = 1;
+  }
+  pts.forEach(pt => {
+    c.beginPath(); c.arc(X(pt[0]), Y(pt[1]), 2.8, 0, 6.2832);
+    c.fillStyle = '#ffffff'; c.fill(); c.strokeStyle = color; c.lineWidth = 1.8; c.stroke();
+  });
+  const last = pts[pts.length - 1];
+  c.beginPath(); c.arc(X(last[0]), Y(last[1]), 4, 0, 6.2832);
+  c.fillStyle = color; c.fill(); c.strokeStyle = '#ffffff'; c.lineWidth = 1.5; c.stroke();
+}
+
+/* ===================== canvas helpers ===================== */
+function rr(x, y, w, h, r){ roundRectOn(ctx, x, y, w, h, r); }
+function text(s, x, y, color, size, align, weight){
+  ctx.font = (weight || 800) + ' ' + size + 'px ' + FONT;
+  ctx.fillStyle = color || COL.ink;
+  ctx.textAlign = align || 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(s, x, y);
+}
+function pill(s, x, y, opt){
+  opt = opt || {};
+  const size = opt.size || (mobileLayout ? 10.5 : 12.5);
+  ctx.font = '800 ' + size + 'px ' + FONT;
+  const tw = ctx.measureText(s).width;
+  const padX = opt.padX == null ? 8 : opt.padX;
+  const h = size + 10, w = tw + padX * 2;
+  let x0 = opt.anchor === 'right' ? x - w : (opt.anchor === 'center' ? x - w / 2 : x);
+  if (opt.clamp !== false) x0 = clamp(x0, 4, Math.max(4, W - w - 4));
+  const y0 = clamp(y - h / 2, 2, Math.max(2, H - h - 2));
+  rr(x0, y0, w, h, 8);
+  ctx.fillStyle = opt.bg || 'rgba(255,255,255,0.95)'; ctx.fill();
+  if (opt.border){ ctx.strokeStyle = opt.border; ctx.lineWidth = 1.3; ctx.stroke(); }
+  ctx.fillStyle = opt.color || COL.ink;
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillText(s, x0 + padX, y0 + h / 2 + 0.5);
+  return { x:x0, y:y0, w:w, h:h };
+}
+function drawBg(){
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = 'rgba(15,23,42,0.05)'; ctx.lineWidth = 1;
+  const step = 36;
+  for (let x = step; x < W; x += step){ ctx.beginPath(); ctx.moveTo(x + 0.5, 0); ctx.lineTo(x + 0.5, H); ctx.stroke(); }
+  for (let y = step; y < H; y += step){ ctx.beginPath(); ctx.moveTo(0, y + 0.5); ctx.lineTo(W, y + 0.5); ctx.stroke(); }
+}
+function regionBox(r){
+  rr(r.x, r.y, r.w, r.h, 12);
+  ctx.fillStyle = 'rgba(255,255,255,0.62)'; ctx.fill();
+  ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 1.2; ctx.stroke();
+}
+
+/* ===================== canvas: arithmetic ===================== */
+function drawArith(p){
+  const a1 = state.a1, d = state.d, n = state.n;
+  const terms = [];
+  for (let k = 1; k <= n; k++) terms.push(a1 + (k - 1) * d);
+  const wide = W >= 660;
+  let R1, R2;
+  if (wide){
+    const w1 = Math.round((W - 32) * 0.50);
+    R1 = { x:12, y:36, w:w1, h:H - 36 - 10 };
+    R2 = { x:12 + w1 + 8, y:36, w:W - 32 - w1 - 8, h:H - 36 - 10 };
+  } else {
+    const top = 34, gapM = 8;
+    const h1 = Math.round((H - top - 10 - gapM) * 0.47);
+    R1 = { x:8, y:top, w:W - 16, h:h1 };
+    R2 = { x:8, y:top + h1 + gapM, w:W - 16, h:H - top - h1 - gapM - 10 };
+  }
+  regionBox(R1); regionBox(R2);
+  drawArithBars(R1, a1, d, n, terms, p, wide);
+  drawArithGauss(R2, a1, d, n, terms, p, wide);
+}
+
+function drawArithBars(r, a1, d, n, terms, p, wide){
+  text('① 막대그래프' + (wide ? ' · 항은 하나의 직선 위' : ' · 직선'), r.x + 10, r.y + 13, COL.blueD, mobileLayout ? 11 : 12.5, 'left', 800);
+  const bx0 = r.x + (mobileLayout ? 22 : 26), bx1 = r.x + r.w - 10;
+  const by0 = r.y + 30, by1 = r.y + r.h - (mobileLayout ? 18 : 20);
+  let minV = 0, maxV = 0;
+  for (const v of terms){ if (v < minV) minV = v; if (v > maxV) maxV = v; }
+  const span = Math.max(1, maxV - minV);
+  const s = (by1 - by0) / span;
+  const zeroY = by0 + maxV * s;
+  const slot = (bx1 - bx0) / n;
+  const barW = Math.max(5, Math.min(34, slot * 0.56));
+  const xc = k => bx0 + (k - 0.5) * slot;
+  // zero axis
+  ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.moveTo(bx0 - 4, zeroY); ctx.lineTo(bx1 + 2, zeroY); ctx.stroke();
+  // ghost bars
+  ctx.save();
+  ctx.setLineDash([4, 3]);
+  for (let k = 1; k <= n; k++){
+    const v = terms[k - 1];
+    const y1 = zeroY - v * s;
+    rr(xc(k) - barW / 2, Math.min(zeroY, y1), barW, Math.max(2, Math.abs(y1 - zeroY)), Math.min(7, barW / 2));
+    ctx.strokeStyle = 'rgba(100,116,139,0.30)'; ctx.lineWidth = 1.1; ctx.stroke();
+  }
+  ctx.restore();
+  // colored bars
+  for (let k = 1; k <= n; k++){
+    const v = terms[k - 1];
+    const t0 = (k - 1) * 0.22 / n;
+    const g = smooth(t0, t0 + 0.06, p);
+    if (g <= 0) continue;
+    const y1 = zeroY - v * s * g;
+    const pos = v >= 0;
+    rr(xc(k) - barW / 2, Math.min(zeroY, y1), barW, Math.max(2, Math.abs(y1 - zeroY)), Math.min(8, barW / 2));
+    ctx.fillStyle = pos ? 'rgba(37,99,235,0.82)' : 'rgba(234,88,12,0.82)';
+    ctx.fill();
+    ctx.strokeStyle = pos ? COL.blue : COL.orange; ctx.lineWidth = 1.3; ctx.stroke();
+    if (g > 0.55 && (slot >= 30 || k === n)){
+      let ly = pos ? Math.min(zeroY, y1) - (mobileLayout ? 9 : 10) : Math.max(zeroY, y1) + (mobileLayout ? 9 : 10);
+      let col = pos ? COL.blueD : COL.orangeD, inside = false;
+      if (ly > by1 + 1){ ly = Math.max(zeroY, y1) - 12; inside = true; }
+      if (ly < by0 - 2){ ly = Math.min(zeroY, y1) + 12; inside = true; }
+      text(nstr(v), xc(k), ly, inside ? '#ffffff' : col, mobileLayout ? 10 : 11, 'center', 800);
+    }
+  }
+  // line y = d n + (a1 - d)
+  const u = smooth(0.22, 0.34, p);
+  if (u > 0){
+    const xA = xc(1), yA = zeroY - terms[0] * s;
+    const xB = xc(n), yB = zeroY - terms[n - 1] * s;
+    const xE = lerp(xA, xB, u), yE = lerp(yA, yB, u);
+    ctx.strokeStyle = COL.violet; ctx.lineWidth = 2.6; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(xA, yA); ctx.lineTo(xE, yE); ctx.stroke();
+    if (u >= 0.999){
+      for (let k = 1; k <= n; k++){
+        ctx.beginPath(); ctx.arc(xc(k), zeroY - terms[k - 1] * s, mobileLayout ? 3 : 3.8, 0, 6.2832);
+        ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.strokeStyle = COL.violet; ctx.lineWidth = 2; ctx.stroke();
+      }
+    }
+  }
+  // x labels
+  for (let k = 1; k <= n; k++){
+    text(String(k), xc(k), r.y + r.h - 7, COL.dim, mobileLayout ? 10 : 11, 'center', 700);
+  }
+  if (u > 0.5){
+    ctx.globalAlpha = smooth(0.5, 1, u);
+    pill('aₙ = ' + linearRHS(d, a1 - d), r.x + r.w - 8, r.y + 13,
+      { anchor:'right', size: mobileLayout ? 10 : 11.5, color: COL.violetD, bg:'rgba(255,255,255,0.95)', border: COL.violetLine });
+    ctx.globalAlpha = 1;
+  }
+}
+
+function drawArithGauss(r, a1, d, n, terms, p, wide){
+  const an = terms[n - 1], H2 = a1 + an, Sn = n * H2 / 2;
+  text(wide ? '② 가우스의 합 · 거꾸로 짝지어 더하기' : '② 가우스의 합', r.x + 10, r.y + 13, COL.emeraldD, mobileLayout ? 11 : 12.5, 'left', 800);
+  const pairStart = 0.36, pairSpan = 0.24;
+  const tpk = k => pairStart + (k - 1) * pairSpan / n;
+  const padL = wide ? 30 : 22, padR = wide ? 20 : 14, padT = 30, padB = wide ? 54 : 40;
+  const px0 = r.x + padL, px1 = r.x + r.w - padR;
+  const py0 = r.y + padT, py1 = r.y + r.h - padB;
+  let minV = 0, maxV = 0;
+  for (const v of terms){ if (v < minV) minV = v; if (v > maxV) maxV = v; }
+  if (H2 < minV) minV = H2;
+  if (H2 > maxV) maxV = H2;
+  const span = Math.max(1, maxV - minV);
+  const s = (py1 - py0) / span;
+  const zeroY = py0 + maxV * s;
+  const slot = (px1 - px0) / n;
+  const colW = Math.max(5, Math.min(32, slot * 0.60));
+  const xc = k => px0 + (k - 0.5) * slot;
+  // zero axis
+  ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.moveTo(px0 - 4, zeroY); ctx.lineTo(px1 + 2, zeroY); ctx.stroke();
+  // original columns (blue) — same timing as bars
+  for (let k = 1; k <= n; k++){
+    const v = terms[k - 1];
+    const t0 = (k - 1) * 0.22 / n;
+    const g = smooth(t0, t0 + 0.06, p);
+    if (g <= 0) continue;
+    const y1 = zeroY - v * s * g;
+    rr(xc(k) - colW / 2, Math.min(zeroY, y1), colW, Math.max(2, Math.abs(y1 - zeroY)), Math.min(7, colW / 2));
+    ctx.fillStyle = 'rgba(37,99,235,0.78)'; ctx.fill();
+    ctx.strokeStyle = COL.blue; ctx.lineWidth = 1.2; ctx.stroke();
+  }
+  // reversed copy (orange) stacked on top/continuing
+  for (let k = 1; k <= n; k++){
+    const v = terms[k - 1], w2 = terms[n - k];
+    const g = smooth(tpk(k), tpk(k) + 0.05, p);
+    if (g <= 0) continue;
+    const vEnd = v + w2 * g;
+    const yA = zeroY - v * s, yB = zeroY - vEnd * s;
+    rr(xc(k) - colW / 2, Math.min(yA, yB), colW, Math.max(2, Math.abs(yB - yA)), Math.min(7, colW / 2));
+    ctx.fillStyle = 'rgba(234,88,12,0.78)'; ctx.fill();
+    ctx.strokeStyle = COL.orange; ctx.lineWidth = 1.2; ctx.stroke();
+  }
+  // constant pair-sum pill
+  if (p >= pairStart + 0.02){
+    ctx.globalAlpha = smooth(pairStart + 0.02, pairStart + 0.10, p);
+    pill('짝의 합 = a₁+aₙ = ' + nstr(H2), r.x + r.w - 8, r.y + 13,
+      { anchor:'right', size: mobileLayout ? 10 : 11.5, color: COL.emeraldD, bg:'rgba(255,255,255,0.95)', border: COL.emeraldLine });
+    ctx.globalAlpha = 1;
+  }
+  // rectangle completion
+  const gR = smooth(0.68, 0.80, p);
+  if (gR > 0){
+    const rx0 = xc(1) - colW / 2 - 3, rx1 = xc(n) + colW / 2 + 3;
+    const yTop = zeroY - H2 * s, yBot = zeroY;
+    ctx.globalAlpha = gR;
+    rr(rx0, Math.min(yTop, yBot), rx1 - rx0, Math.max(2, Math.abs(yBot - yTop)), 6);
+    ctx.fillStyle = 'rgba(124,58,237,0.06)'; ctx.fill();
+    ctx.setLineDash([6, 4]); ctx.strokeStyle = COL.violet; ctx.lineWidth = 1.8; ctx.stroke(); ctx.setLineDash([]);
+    // height bracket on left
+    const hx = rx0 - 4;
+    ctx.strokeStyle = COL.violet; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(hx, yTop); ctx.lineTo(hx, yBot); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(hx - 4, yTop); ctx.lineTo(hx + 4, yTop); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(hx - 4, yBot); ctx.lineTo(hx + 4, yBot); ctx.stroke();
+    if (!mobileLayout) text('a₁+aₙ', hx - 6, (yTop + yBot) / 2, COL.violetD, 10.5, 'right', 800);
+    ctx.globalAlpha = 1;
+  }
+  // column index labels (wide)
+  if (wide && slot >= 26){
+    for (let k = 1; k <= n; k++) text('a' + subi(k), xc(k), py1 + 8, COL.dim, 9.5, 'center', 700);
+  }
+  // formulas
+  const gF = smooth(0.70, 0.82, p);
+  if (gF > 0){
+    ctx.globalAlpha = gF;
+    const cx = r.x + r.w / 2, by = r.y + r.h;
+    if (wide){
+      text('2Sₙ = n(a₁+aₙ) = ' + n + '×' + nstr(H2) + ' = ' + nstr(n * H2), cx, by - 24, COL.ink, 12.5, 'center', 800);
+      text('Sₙ = ' + nstr(Sn), cx, by - 9, COL.emeraldD, 13.5, 'center', 900);
+    } else {
+      text('Sₙ = n(a₁+aₙ)/2 = ' + nstr(Sn), cx, by - 9, COL.emeraldD, 11.5, 'center', 900);
+    }
+    ctx.globalAlpha = 1;
+  }
+}
+
+/* ===================== canvas: geometric ===================== */
+function drawGeom(p){
+  const a1 = state.g1, rv = state.r, n = state.gn;
+  const terms = [];
+  for (let k = 1; k <= n; k++) terms.push(a1 * Math.pow(rv, k - 1));
+  const wide = W >= 660;
+  let R1, R2;
+  if (wide){
+    const w1 = Math.round((W - 32) * 0.50);
+    R1 = { x:12, y:36, w:w1, h:H - 36 - 10 };
+    R2 = { x:12 + w1 + 8, y:36, w:W - 32 - w1 - 8, h:H - 36 - 10 };
+  } else {
+    const top = 34, gapM = 8;
+    const h1 = Math.round((H - top - 10 - gapM) * 0.47);
+    R1 = { x:8, y:top, w:W - 16, h:h1 };
+    R2 = { x:8, y:top + h1 + gapM, w:W - 16, h:H - top - h1 - gapM - 10 };
+  }
+  regionBox(R1); regionBox(R2);
+  drawGeomBars(R1, a1, rv, n, terms, p, wide);
+  drawGeomStack(R2, a1, rv, n, terms, p, wide);
+}
+
+function drawGeomBars(r, a1, rv, n, terms, p, wide){
+  const tag = rv < 0 ? 'r<0 교대 부호' : (rv > 1 ? '지수적 증가' : (rv > 0 ? '지수적 감소' : (rv === 0 ? 'r = 0' : 'r = 1 일정')));
+  text('① 등비수열 막대 · ' + tag, r.x + 10, r.y + 13, COL.blueD, mobileLayout ? 11 : 12.5, 'left', 800);
+  const bx0 = r.x + (mobileLayout ? 22 : 26), bx1 = r.x + r.w - 10;
+  const by0 = r.y + 30, by1 = r.y + r.h - (mobileLayout ? 18 : 20);
+  let minV = 0, maxV = 0;
+  for (const v of terms){ if (v < minV) minV = v; if (v > maxV) maxV = v; }
+  const span = Math.max(1e-9, maxV - minV);
+  const s = (by1 - by0) / span;
+  const zeroY = by0 + maxV * s;
+  const slot = (bx1 - bx0) / n;
+  const barW = Math.max(4, Math.min(34, slot * 0.56));
+  const xc = k => bx0 + (k - 0.5) * slot;
+  const valueAt = x => a1 * Math.pow(rv, x - 1);
+  // zero axis
+  ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.moveTo(bx0 - 4, zeroY); ctx.lineTo(bx1 + 2, zeroY); ctx.stroke();
+  // ghost curve
+  if (rv > 0 && n >= 2){
+    ctx.strokeStyle = 'rgba(124,58,237,0.22)'; ctx.lineWidth = 1.6; ctx.setLineDash([4, 4]);
+    ctx.beginPath();
+    const M = 50;
+    for (let i = 0; i <= M; i++){
+      const x = 1 + (n - 1) * i / M;
+      const y = zeroY - valueAt(x) * s;
+      if (i === 0) ctx.moveTo(xc(x), y); else ctx.lineTo(xc(x), y);
+    }
+    ctx.stroke(); ctx.setLineDash([]);
+  }
+  // ghost bars
+  ctx.save();
+  ctx.setLineDash([4, 3]);
+  for (let k = 1; k <= n; k++){
+    const v = terms[k - 1];
+    const y1 = zeroY - v * s;
+    rr(xc(k) - barW / 2, Math.min(zeroY, y1), barW, Math.max(2, Math.abs(y1 - zeroY)), Math.min(7, barW / 2));
+    ctx.strokeStyle = 'rgba(100,116,139,0.30)'; ctx.lineWidth = 1.1; ctx.stroke();
+  }
+  ctx.restore();
+  // bars
+  for (let k = 1; k <= n; k++){
+    const v = terms[k - 1];
+    const t0 = (k - 1) * 0.19 / n;
+    const g = smooth(t0, t0 + 0.05, p);
+    if (g <= 0) continue;
+    const y1 = zeroY - v * s * g;
+    const pos = v >= 0;
+    rr(xc(k) - barW / 2, Math.min(zeroY, y1), barW, Math.max(2, Math.abs(y1 - zeroY)), Math.min(8, barW / 2));
+    ctx.fillStyle = pos ? 'rgba(37,99,235,0.82)' : 'rgba(234,88,12,0.82)';
+    ctx.fill();
+    ctx.strokeStyle = pos ? COL.blue : COL.orange; ctx.lineWidth = 1.3; ctx.stroke();
+    if (g > 0.55 && (slot >= 30 || k === n) && Math.abs(v) > 1e-9){
+      let ly = pos ? Math.min(zeroY, y1) - (mobileLayout ? 9 : 10) : Math.max(zeroY, y1) + (mobileLayout ? 9 : 10);
+      let inside = false;
+      if (ly > by1 + 1){ ly = Math.max(zeroY, y1) - 12; inside = true; }
+      if (ly < by0 - 2){ ly = Math.min(zeroY, y1) + 12; inside = true; }
+      text(nstr(v), xc(k), ly, inside ? '#ffffff' : (pos ? COL.blueD : COL.orangeD), mobileLayout ? 9.5 : 10.5, 'center', 800);
+    }
+  }
+  // curve sweep
+  const u = smooth(0.25, 0.40, p);
+  if (n >= 2 && u > 0){
+    if (rv > 0){
+      const xEnd = 1 + u * (n - 1);
+      ctx.strokeStyle = COL.violet; ctx.lineWidth = 2.5; ctx.lineCap = 'round';
+      ctx.beginPath();
+      const M = 60;
+      for (let i = 0; i <= M; i++){
+        const x = 1 + (xEnd - 1) * i / M;
+        const y = zeroY - valueAt(x) * s;
+        if (i === 0) ctx.moveTo(xc(x), y); else ctx.lineTo(xc(x), y);
+      }
+      ctx.stroke();
+    } else {
+      const upto = 1 + u * (n - 1);
+      ctx.strokeStyle = 'rgba(124,58,237,0.75)'; ctx.lineWidth = 1.8; ctx.setLineDash([5, 4]);
+      ctx.beginPath();
+      for (let k = 1; k <= n; k++){
+        const xk = Math.min(k, upto);
+        const yk = zeroY - valueAt(xk) * s;
+        if (k === 1) ctx.moveTo(xc(k), yk); else ctx.lineTo(xc(k), yk);
+        if (k >= upto) break;
+      }
+      ctx.stroke(); ctx.setLineDash([]);
+    }
+    if (u >= 0.999){
+      for (let k = 1; k <= n; k++){
+        ctx.beginPath(); ctx.arc(xc(k), zeroY - terms[k - 1] * s, mobileLayout ? 3 : 3.8, 0, 6.2832);
+        ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.strokeStyle = COL.violet; ctx.lineWidth = 2; ctx.stroke();
+      }
+    }
+  }
+  // x labels
+  for (let k = 1; k <= n; k++) text(String(k), xc(k), r.y + r.h - 7, COL.dim, mobileLayout ? 10 : 11, 'center', 700);
+  // last-value pill
+  ctx.globalAlpha = smooth(0.10, 0.22, p);
+  pill('aₙ = ' + nstr(terms[n - 1]), r.x + r.w - 8, r.y + 13,
+    { anchor:'right', size: mobileLayout ? 10 : 11.5, color: COL.violetD, bg:'rgba(255,255,255,0.95)', border: COL.violetLine });
+  ctx.globalAlpha = 1;
+}
+
+function drawGeomStack(r, a1, rv, n, terms, p, wide){
+  text(wide ? '② 누적합 Sₙ = a₁ + a₂ + … + aₙ' : '② 누적합 Sₙ', r.x + 10, r.y + 13, COL.emeraldD, mobileLayout ? 11 : 12.5, 'left', 800);
+  const S = [0];
+  for (let k = 1; k <= n; k++) S.push(S[k - 1] + terms[k - 1]);
+  const Sn = S[n], Sprev = S[n - 1], an = terms[n - 1];
+  let minV = 0, maxV = 0;
+  for (const v of S){ if (v < minV) minV = v; if (v > maxV) maxV = v; }
+  for (const v of terms){ if (v < minV) minV = v; if (v > maxV) maxV = v; }
+  const padL = wide ? 96 : 64, padR = wide ? 96 : 60;
+  const px0 = r.x + padL, px1 = r.x + r.w - padR;
+  const py0 = r.y + 30, py1 = r.y + r.h - (wide ? 56 : 40);
+  const span = Math.max(1e-9, maxV - minV);
+  const s = (py1 - py0) / span;
+  const Y = v => py0 + (maxV - v) * s;
+  const zeroY = Y(0);
+  const cx = (px0 + px1) / 2;
+  const colW = Math.min(64, Math.max(26, r.w * 0.16));
+  // zero line
+  ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 1.2; ctx.setLineDash([4, 4]);
+  ctx.beginPath(); ctx.moveTo(r.x + 12, zeroY); ctx.lineTo(r.x + r.w - 12, zeroY); ctx.stroke(); ctx.setLineDash([]);
+  // ghost total outline
+  if (n > 0){
+    rr(cx - colW / 2, Math.min(Y(0), Y(Sn)), colW, Math.max(2, Math.abs(Y(Sn) - Y(0))), 5);
+    ctx.strokeStyle = 'rgba(100,116,139,0.25)'; ctx.lineWidth = 1.1; ctx.setLineDash([4, 3]); ctx.stroke(); ctx.setLineDash([]);
+  }
+  // segments
+  for (let k = 1; k <= n; k++){
+    const v = terms[k - 1];
+    if (Math.abs(v) < 1e-12) continue;
+    const t0 = 0.42 + (k - 1) * 0.26 / n;
+    const g = smooth(t0, t0 + 0.05, p);
+    if (g <= 0) continue;
+    const vFrom = S[k - 1], vTo = S[k - 1] + v * g;
+    const yA = Y(vFrom), yB = Y(vTo);
+    rr(cx - colW / 2, Math.min(yA, yB), colW, Math.max(2, Math.abs(yB - yA)), 5);
+    const pos = v >= 0;
+    ctx.fillStyle = pos ? 'rgba(37,99,235,0.78)' : 'rgba(234,88,12,0.78)'; ctx.fill();
+    ctx.strokeStyle = pos ? COL.blue : COL.orange; ctx.lineWidth = 1.3; ctx.stroke();
+  }
+  // S_n, S_{n-1} guides + a_n bracket
+  const gRel = smooth(0.72, 0.82, p);
+  if (gRel > 0){
+    ctx.globalAlpha = gRel;
+    const yS = Y(Sn), yP = Y(Sprev);
+    ctx.strokeStyle = COL.emerald; ctx.lineWidth = 1.4; ctx.setLineDash([5, 4]);
+    ctx.beginPath(); ctx.moveTo(cx - colW / 2 - 6, yS); ctx.lineTo(r.x + r.w - 14, yS); ctx.stroke();
+    ctx.strokeStyle = '#94a3b8';
+    ctx.beginPath(); ctx.moveTo(cx - colW / 2 - 6, yP); ctx.lineTo(r.x + r.w - 14, yP); ctx.stroke();
+    ctx.setLineDash([]);
+    text('Sₙ = ' + nstr(Sn), cx - colW / 2 - 10, yS, COL.emeraldD, mobileLayout ? 9.5 : 11.5, 'right', 800);
+    if (Math.abs(yS - yP) >= 12) text('Sₙ₋₁ = ' + nstr(Sprev), cx - colW / 2 - 10, yP, COL.dim, mobileLayout ? 9 : 10.5, 'right', 700);
+    const bxk = cx + colW / 2 + 8;
+    ctx.strokeStyle = COL.orange; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(bxk, yS); ctx.lineTo(bxk, yP); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(bxk, yS); ctx.lineTo(bxk + 6, yS); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(bxk, yP); ctx.lineTo(bxk + 6, yP); ctx.stroke();
+    text('aₙ = ' + nstr(an), bxk + 10, (yS + yP) / 2, COL.orangeD, mobileLayout ? 10 : 12, 'left', 800);
+    ctx.globalAlpha = 1;
+  }
+  // formula
+  const gf = smooth(0.76, 0.88, p);
+  if (gf > 0){
+    ctx.globalAlpha = gf;
+    const cy = r.y + r.h - (wide ? 16 : 12);
+    const fx = r.x + r.w / 2;
+    if (wide){
+      const form = Math.abs(rv - 1) < 1e-9 ? ('Sₙ = n·a₁ = ' + nstr(Sn)) : ('Sₙ = a₁(rⁿ−1)/(r−1) = ' + nstr(Sn));
+      text(form + '   ·   Sₙ − Sₙ₋₁ = ' + nstr(Sn - Sprev) + ' = aₙ ✓', fx, cy, COL.emeraldD, 13.5, 'center', 900);
+    } else {
+      text('Sₙ = ' + nstr(Sn) + ' · Sₙ − Sₙ₋₁ = aₙ ✓', fx, cy, COL.emeraldD, 10.5, 'center', 900);
+    }
+    ctx.globalAlpha = 1;
+  }
+}
+
+/* ===================== scene loop ===================== */
+function renderScene(){
+  if (!W || !H) return;
+  mobileLayout = W < 620;
+  ctx.clearRect(0, 0, W, H);
+  drawBg();
+  const p = clamp(state.t / 1000, 0, 1);
+  if (state.mode === 'arith') drawArith(p); else drawGeom(p);
+}
+
+let lastNow = 0;
+function frame(now){
+  if (!lastNow) lastNow = now;
+  let dt = (now - lastNow) / 1000; lastNow = now;
+  dt = Math.min(dt, 0.05);
+  if (state.playing && state.t < 1000){
+    state.t = Math.min(1000, state.t + dt * RATE * state.speed);
+    if (state.t >= 1000) state.playing = false;
+    tickUI();
+  }
+  renderScene();
+  requestAnimationFrame(frame);
+}
+
+function resize(){
+  const r = stageWrap.getBoundingClientRect();
+  const w = Math.floor(r.width), h = Math.floor(r.height);
+  if (w < 10 || h < 10) return;
+  W = w; H = h;
+  DPR = Math.min(window.devicePixelRatio || 1, 2.5);
+  canvas.width = Math.floor(W * DPR);
+  canvas.height = Math.floor(H * DPR);
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  resizeGraph();
+  if (GW >= 10 && GH >= 10) drawGraph();
+}
+
+/* ===================== actions ===================== */
+function restart(){
+  state.t = 0;
+  state.playing = true;
+  tickUI();
+}
+function seek(t){
+  state.t = clamp(t, 0, 1000);
+  tickUI();
+}
+function togglePlay(){
+  if (!state.playing && state.t >= 999.5) state.t = 0;
+  state.playing = !state.playing;
+  tickUI();
+}
+function setMode(mode){
+  if (state.mode === mode) return;
+  state.mode = mode;
+  modeBtns.forEach(b => {
+    const on = b.dataset.mode === mode;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+  arithVars.hidden = mode !== 'arith';
+  geomVars.hidden = mode !== 'geom';
+  stateTitle.textContent = mode === 'arith' ? '등차수열 관찰' : '등비수열 관찰';
+  varTitle.textContent = mode === 'arith' ? '등차수열 변수' : '등비수열 변수';
+  scaleL.textContent = '① 막대';
+  scaleR.textContent = mode === 'arith' ? '④ 합 공식' : '④ 공식';
+  stageBadge.__v = '';
+  buildTicks();
+  renderBoard();
+  syncRanges();
+  resizeGraph();
+  restart();
+}
+function setGraph(g){
+  if (state.graph === g) return;
+  state.graph = g;
+  syncRanges();
+  tickUI();
+}
+function onAnyVar(){
+  state.a1 = +rA1.value; state.d = +rD.value; state.n = +rN.value;
+  state.g1 = +rG1.value; state.r = +rR.value; state.gn = +rGN.value;
+  syncRanges();
+  restart();
+}
+
+playBtn.addEventListener('click', togglePlay);
+speedBtns.forEach(b => b.addEventListener('click', () => { state.speed = +b.dataset.speed; tickUI(); }));
+timeSlider.addEventListener('input', () => {
+  state.playing = false;
+  seek(+timeSlider.value);
+});
+resetBtn.addEventListener('click', () => {
+  state.t = 0; state.playing = true; tickUI();
+});
+modeBtns.forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+graphBtns.forEach(b => b.addEventListener('click', () => setGraph(b.dataset.graph)));
+[rA1, rD, rN, rG1, rR, rGN].forEach(inp => inp.addEventListener('input', onAnyVar));
+stageTicks.addEventListener('click', e => {
+  const b = e.target.closest('.tick');
+  if (!b) return;
+  state.playing = false;
+  seek((+b.dataset.p) * 1000);
+});
+window.addEventListener('keydown', e => {
+  const tag = (e.target && e.target.tagName) || '';
+  if (tag === 'INPUT' || tag === 'BUTTON' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+  if (e.code === 'Space'){ e.preventDefault(); togglePlay(); }
+  else if (e.code === 'ArrowRight'){ e.preventDefault(); state.playing = false; seek(state.t + 20); }
+  else if (e.code === 'ArrowLeft'){ e.preventDefault(); state.playing = false; seek(state.t - 20); }
+});
+window.addEventListener('resize', () => { resize(); });
+if (window.ResizeObserver){
+  try { new ResizeObserver(() => { resize(); }).observe(stageWrap); } catch (err) {}
+}
+
+/* ===================== init ===================== */
+buildTicks();
+syncRanges();
+renderBoard();
+resize();
+tickUI();
+requestAnimationFrame(frame);
+
+window.__sim = { state, setMode, setGraph, seek, tickUI, restart, geomSum, currentTicks };
+
+})();
+</script>
+</body>
+</html>

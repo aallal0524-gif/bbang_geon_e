@@ -1,0 +1,1039 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#f8fafc">
+<title>지수함수와 로그함수의 그래프</title>
+<style>
+:root{
+  --paper:#f8fafc; --card:#ffffff; --ink:#0f172a; --ink-dim:#475569; --muted:#64748b;
+  --line:#e2e8f0; --line2:#cbd5e1; --blue:#2563eb; --blue-d:#1d4ed8; --blue-s:#eff6ff;
+  --emerald:#059669; --em-s:#ecfdf5; --amber:#b45309; --am-s:#fffbeb;
+  --orange:#ea580c; --or-s:#fff7ed; --violet:#7c3aed; --vi-s:#f5f3ff; --pink:#db2777; --sky:#0284c7; --red:#dc2626;
+  --grid:rgba(15,23,42,.05);
+  --font:"Jua","Pretendard","Noto Sans CJK KR","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+}
+*{box-sizing:border-box;}
+[hidden]{display:none !important;}
+html,body{margin:0;padding:0;}
+html{-webkit-text-size-adjust:100%;}
+body{
+  min-height:100vh; min-height:100dvh;
+  color:var(--ink); font-family:var(--font);
+  -webkit-font-smoothing:antialiased; overflow-x:hidden;
+  background-color:var(--paper);
+  background-image:
+    radial-gradient(1100px 520px at 8% -12%, rgba(219,234,254,.85) 0%, rgba(219,234,254,0) 62%),
+    radial-gradient(900px 520px at 102% 108%, rgba(209,250,229,.55) 0%, rgba(209,250,229,0) 60%),
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size:auto, auto, 24px 24px, 24px 24px;
+}
+#app{
+  position:relative; z-index:1; max-width:1680px; margin:0 auto;
+  padding:10px 16px calc(12px + env(safe-area-inset-bottom));
+  display:flex; flex-direction:column; gap:8px;
+}
+@media (min-width:1024px) and (min-height:600px){ #app{height:100vh; height:100dvh;} }
+
+/* ---------- top bar ---------- */
+.topbar{display:flex; flex-direction:column; gap:7px; flex:0 0 auto;}
+.title-row{display:flex; flex-direction:column; gap:1px; position:relative;}
+.crumb-row{display:flex; align-items:center; gap:7px; flex-wrap:wrap; min-width:0;}
+.back-link{
+  display:inline-flex; align-items:center; gap:3px; width:max-content;
+  font-size:11px; font-weight:700; color:var(--ink-dim); text-decoration:none;
+  padding:1px 8px 1px 6px; border-radius:99px; border:1px solid var(--line);
+  background:#fff; line-height:1.3; box-shadow:0 1px 2px rgba(15,23,42,.05);
+  -webkit-tap-highlight-color:transparent; transition:color .15s, border-color .15s, background .15s;
+}
+.back-link:hover{color:var(--blue); border-color:rgba(37,99,235,.45); background:var(--blue-s);}
+.back-link:focus-visible{outline:2px solid var(--blue); outline-offset:2px;}
+.kicker{font-size:12px; color:var(--blue); font-weight:700; letter-spacing:.02em;}
+h1{margin:0; font-size:clamp(19px,2vw,26px); line-height:1.15; font-weight:800; letter-spacing:-.01em; color:var(--ink);}
+.controls{display:flex; flex-wrap:wrap; align-items:center; gap:8px;}
+.btn,.speed,.mode-btn,.opt-btn,.tick{
+  font-family:inherit; color:var(--ink); cursor:pointer; -webkit-tap-highlight-color:transparent;
+  background:#fff; border:1.5px solid var(--line2);
+  border-radius:11px; font-weight:800;
+  transition:background .15s, transform .05s, border-color .15s, color .15s, box-shadow .15s;
+}
+.btn:active,.speed:active,.mode-btn:active,.opt-btn:active,.tick:active{transform:translateY(1px) scale(.985);}
+.btn:focus-visible,.speed:focus-visible,.mode-btn:focus-visible,.opt-btn:focus-visible,.tick:focus-visible,#timeSlider:focus-visible{outline:2px solid var(--blue); outline-offset:2px;}
+.btn{min-height:40px; padding:0 14px; font-size:14.5px; white-space:nowrap; box-shadow:0 1px 2px rgba(15,23,42,.05);}
+.btn:hover{border-color:#94a3b8;}
+#playBtn{min-width:98px; background:var(--blue); border-color:var(--blue); color:#fff; font-size:15px;}
+#playBtn:hover{background:var(--blue-d); border-color:var(--blue-d);}
+#playBtn.playing{background:var(--blue-d); border-color:var(--blue-d);}
+.speed-group{display:inline-flex; gap:4px;}
+.speed{min-height:40px; min-width:46px; padding:0 8px; font-size:13.5px; color:var(--ink-dim);}
+.speed.active{background:var(--blue); color:#fff; border-color:var(--blue); box-shadow:0 0 0 3px rgba(37,99,235,.15);}
+.time-box{
+  flex:1 1 320px; min-width:0; display:flex; flex-direction:column; gap:1px;
+  padding:4px 12px 4px; border-radius:13px; background:#fff; border:1.5px solid var(--line);
+  box-shadow:0 1px 2px rgba(15,23,42,.05);
+}
+.time-head{display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:0 10px; min-width:0;}
+.time-head label{font-size:11.5px; color:var(--ink-dim); white-space:nowrap; font-weight:700;}
+#stageInfo{font-size:13px; font-weight:800; color:var(--blue); min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1 1 auto; text-align:right;}
+input[type=range]#timeSlider{-webkit-appearance:none; appearance:none; width:100%; height:24px; background:transparent; margin:0; cursor:pointer; --pct:0%;}
+#timeSlider::-webkit-slider-runnable-track{height:6px; border-radius:99px; background:linear-gradient(90deg, var(--blue) 0 var(--pct), #e2e8f0 var(--pct) 100%);}
+#timeSlider::-webkit-slider-thumb{-webkit-appearance:none; width:20px; height:20px; margin-top:-7px; border-radius:50%; background:var(--blue); border:3px solid #fff; box-shadow:0 0 0 1.5px var(--blue), 0 2px 5px rgba(15,23,42,.28);}
+#timeSlider::-moz-range-track{height:6px; border-radius:99px; background:#e2e8f0;}
+#timeSlider::-moz-range-progress{height:6px; border-radius:99px; background:var(--blue);}
+#timeSlider::-moz-range-thumb{width:16px; height:16px; border-radius:50%; background:var(--blue); border:3px solid #fff;}
+.stage-ticks{display:flex; gap:3px; width:100%;}
+.tick{flex:1 1 0; min-width:0; height:22px; padding:0 3px; border-radius:7px; border:1px solid transparent; background:transparent; font-size:11px; font-weight:700; color:var(--ink-dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; box-shadow:none;}
+.tick:hover{background:#f1f5f9;}
+.tick.active{background:var(--blue-s); color:var(--blue); border-color:rgba(37,99,235,.4);}
+.filter-row{display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px;}
+.seg{display:flex; gap:4px; padding:3px; border-radius:13px; background:#f1f5f9; border:1.5px solid var(--line); min-width:0;}
+.mode-btn{min-height:36px; padding:0 14px; font-size:13.5px; border-radius:9px; border:1.5px solid transparent; background:transparent; white-space:nowrap; color:var(--ink-dim);}
+.mode-btn.active{background:var(--blue); color:#fff; border-color:var(--blue); box-shadow:0 2px 4px rgba(37,99,235,.25);}
+.opt-btn{min-height:34px; padding:0 11px; font-size:12.5px; border-radius:9px; border:1.5px solid transparent; background:transparent; color:var(--ink-dim); white-space:nowrap; display:inline-flex; align-items:center; gap:4px; justify-content:center;}
+.opt-btn .sub{font-size:.84em; font-weight:700; opacity:.82;}
+.opt-btn.active{background:var(--blue-s); border-color:rgba(37,99,235,.55); color:var(--blue);}
+.opt-btn.active .sub{opacity:.95;}
+
+/* ---------- main ---------- */
+.main{flex:1 1 auto; min-height:300px; display:grid; grid-template-columns:minmax(0,1fr) 310px; gap:10px; align-items:stretch;}
+.stage-wrap{
+  position:relative; min-width:0; border-radius:18px; overflow:hidden;
+  border:1.5px solid var(--line); background:#ffffff;
+  box-shadow:0 2px 8px rgba(15,23,42,.06);
+}
+.stage-wrap canvas{position:absolute; inset:0; width:100%; height:100%; display:block;}
+.stage-overlay{position:absolute; top:9px; left:9px; display:flex; flex-wrap:wrap; gap:5px; pointer-events:none; max-width:calc(100% - 18px); z-index:2;}
+.cond-badge,.stage-badge{padding:4px 10px; border-radius:99px; font-size:12.5px; font-weight:800; white-space:nowrap; border:1px solid; backdrop-filter:blur(2px);}
+.cond-badge{background:rgba(255,255,255,.92); color:var(--ink); border-color:var(--line2);}
+.stage-badge{background:var(--blue-s); color:var(--blue); border-color:rgba(37,99,235,.4);}
+.stage-badge.off{background:var(--or-s); color:var(--orange); border-color:rgba(234,88,12,.45);}
+.stage-badge.warn{background:var(--am-s); color:var(--amber); border-color:rgba(217,119,6,.45);}
+.stage-badge.ok{background:var(--em-s); color:var(--emerald); border-color:rgba(5,150,105,.4);}
+
+.panel{display:flex; flex-direction:column; gap:4px; min-width:0; overflow-y:auto; padding-right:2px; scrollbar-width:thin; scrollbar-color:rgba(37,99,235,.4) transparent;}
+.panel::-webkit-scrollbar{width:5px;}
+.panel::-webkit-scrollbar-thumb{background:rgba(37,99,235,.35); border-radius:99px;}
+.panel::-webkit-scrollbar-track{background:transparent;}
+.card{background:var(--card); border:1.5px solid var(--line); border-radius:14px; padding:6px 10px; flex:0 0 auto; min-width:0; box-shadow:0 1px 2px rgba(15,23,42,.04);}
+.card-title{font-size:12px; font-weight:800; color:var(--blue); letter-spacing:.02em; margin-bottom:4px; display:flex; align-items:center; gap:6px;}
+.card-title .legend-inline{margin-left:auto; font-size:10.5px; font-weight:700; color:var(--ink-dim); letter-spacing:0; white-space:nowrap;}
+.card-title::before{content:""; width:7px; height:7px; border-radius:50%; background:var(--blue); flex:0 0 auto;}
+.big-row{display:flex; align-items:baseline; justify-content:space-between; gap:8px;}
+.big-value{font-size:22px; font-weight:800; color:var(--ink); letter-spacing:-.01em; line-height:1.12;}
+.big-value .acc{color:var(--blue);}
+.big-value sup{font-size:.64em;}
+.big-value sub{font-size:.64em;}
+.big-sub{font-size:11px; color:var(--ink-dim); font-weight:700; white-space:nowrap; text-align:right;}
+.gauge{position:relative; height:11px; border-radius:99px; background:#e2e8f0; margin:6px 0 2px;}
+.gauge-fill{height:100%; border-radius:99px; background:linear-gradient(90deg,#60a5fa,#2563eb 60%,#059669); width:0%; transition:width .12s linear;}
+.gauge-marker{position:absolute; top:50%; left:0%; width:16px; height:16px; margin:-8px 0 0 -8px; border-radius:50%; background:#fff; border:3px solid var(--blue); box-shadow:0 2px 5px rgba(15,23,42,.25); transition:left .12s linear;}
+.scale-row{display:flex; justify-content:space-between; align-items:baseline; font-size:10.5px; color:var(--ink-dim); font-weight:700;}
+.scale-row .mid{color:var(--blue); font-size:11.5px;}
+.note{font-size:11.5px; color:var(--ink-dim); margin-top:4px; line-height:1.32; min-height:1.32em; word-break:keep-all;}
+.note b{color:var(--ink);}
+.note .acc{color:var(--blue); font-weight:800;}
+.note .em{color:var(--emerald); font-weight:800;}
+
+.kv{display:flex; align-items:baseline; justify-content:space-between; gap:8px; font-size:12px; padding:1.5px 0; border-bottom:1px dashed rgba(15,23,42,.1);}
+.kv:last-of-type{border-bottom:0;}
+.kv span{color:var(--ink-dim); font-weight:700; white-space:nowrap;}
+.kv b{color:var(--ink); font-weight:800; text-align:right; word-break:keep-all;}
+.kv b.acc{color:var(--blue);}
+.kv b.num{font-variant-numeric:tabular-nums;}
+
+.row2{display:flex; align-items:center; gap:7px; padding:3px 7px; border-radius:9px; background:#f8fafc; border:1px solid transparent; margin-bottom:3px;}
+.row2:last-child{margin-bottom:0;}
+.row2.on{background:var(--blue-s); border-color:rgba(37,99,235,.32);}
+.row2.warn{background:var(--or-s); border-color:rgba(234,88,12,.32);}
+.row2.dim{opacity:.42;}
+.chip{flex:0 0 auto; min-width:30px; height:22px; padding:0 6px; border-radius:7px; display:inline-flex; align-items:center; justify-content:center; font-size:12px; font-weight:900; color:#fff; background:var(--c,#2563eb);}
+.row2 .rmain{flex:1 1 auto; min-width:0; display:flex; flex-direction:column; line-height:1.2;}
+.row2 .rt{font-size:12px; font-weight:800; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.row2 .rs{font-size:10.5px; color:var(--ink-dim); font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.badge{flex:0 0 auto; font-size:10.5px; font-weight:800; padding:2px 7px; border-radius:99px; white-space:nowrap; border:1px solid;}
+.badge.ok{color:#fff; background:var(--emerald); border-color:var(--emerald);}
+.badge.no{color:var(--orange); background:var(--or-s); border-color:rgba(234,88,12,.45);}
+.badge.mid{color:#fff; background:var(--amber); border-color:var(--amber);}
+.badge.sky{color:#fff; background:var(--sky); border-color:var(--sky);}
+.badge.blue{color:#fff; background:var(--blue); border-color:var(--blue);}
+
+/* ---------- board ---------- */
+.board{flex:0 0 auto; background:#fff; border:1.5px solid var(--line); border-radius:16px; padding:6px 12px 7px; word-break:keep-all; box-shadow:0 1px 2px rgba(15,23,42,.04);}
+.board-head{display:flex; flex-wrap:wrap; align-items:center; gap:5px 10px; margin-bottom:4px;}
+.board-label{font-size:12px; font-weight:800; color:var(--blue); letter-spacing:.02em;}
+.board-tag{font-size:12px; font-weight:800; color:#fff; background:var(--blue); padding:2px 10px; border-radius:99px;}
+#conceptList{margin:0; padding-left:20px; display:flex; flex-direction:column; gap:2px;}
+#conceptList li{font-size:clamp(12px,1.02vw,14.2px); line-height:1.36; color:var(--ink);}
+#conceptList li::marker{color:var(--blue); font-weight:800;}
+.mis-row{display:flex; flex-wrap:wrap; align-items:center; gap:3px 8px; margin-top:4px; padding-top:4px; border-top:1px dashed var(--line2); font-size:clamp(11.5px,0.94vw,13.2px); line-height:1.36;}
+.ox{flex:0 0 auto; width:24px; height:24px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-weight:900; font-size:15px; border:2px solid; color:#fff;}
+.ox.o{background:var(--emerald); border-color:var(--emerald);}
+.ox.x{background:var(--orange); border-color:var(--orange);}
+.mis-q{font-weight:800; color:var(--ink);}
+.mis-ex{color:var(--ink-dim);}
+
+/* ---------- responsive ---------- */
+@media (max-width:980px){
+  .main{grid-template-columns:minmax(0,1fr); min-height:0;}
+  .stage-wrap{height:clamp(300px,46vh,420px);}
+  .panel{overflow:visible; display:grid; grid-template-columns:minmax(0,1fr); gap:8px;}
+}
+@media (max-width:980px) and (min-width:640px){
+  .panel{grid-template-columns:minmax(0,1fr) minmax(0,1fr);}
+}
+@media (pointer:coarse){
+  .btn{min-height:44px;} .speed{min-height:44px; min-width:50px;}
+  .mode-btn{min-height:44px;} .opt-btn{min-height:44px;}
+  .tick{height:44px; font-size:11.5px;}
+  input[type=range]#timeSlider{height:44px;}
+  #timeSlider::-webkit-slider-thumb{width:26px; height:26px; margin-top:-10px;}
+  .rng{height:44px;} .rng::-webkit-slider-thumb{width:24px; height:24px; margin-top:-9px;}
+  .back-link{min-height:44px; padding:0 12px; font-size:12px;}
+}
+@media (max-width:600px){
+  #app{padding:8px 10px calc(14px + env(safe-area-inset-bottom)); gap:7px;}
+  .controls{gap:6px;}
+  .time-box{flex-basis:100%; order:5; padding:4px 10px 5px;}
+  #playBtn{flex:1 1 auto; min-width:88px; padding:0 8px; font-size:14px;}
+  .speed{min-width:44px; padding:0 4px; font-size:13px;}
+  #resetBtn{padding:0 10px; font-size:13.5px;}
+  #stageInfo{flex:1 1 auto; text-align:right; white-space:normal; font-size:12.5px;}
+  .filter-row{gap:6px;}
+  .seg{width:100%;}
+  .mode-seg .mode-btn{flex:1 1 0; padding:0 6px; font-size:12px; white-space:normal; line-height:1.15;}
+  .opt-seg{display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:4px;}
+  .opt-seg .opt-btn{width:100%; padding:0 4px; font-size:12px; flex-direction:column; gap:0; line-height:1.12;}
+  #aQuick{grid-template-columns:repeat(2, minmax(0,1fr));}
+  #funcOpts{grid-template-columns:repeat(2, minmax(0,1fr));}
+  .cond-badge,.stage-badge{font-size:11px; padding:3px 8px;}
+  .tick{font-size:10px; padding:0 1px;}
+  .card{padding:9px 10px;}
+  .board{padding:9px 11px 10px;}
+  .big-value{font-size:19px;}
+}
+
+/* ---------- math additions ---------- */
+.rng-row{display:flex; align-items:center; gap:7px; min-width:0; padding:1.5px 0;}
+.rng-row label{font-size:11px; color:var(--ink-dim); font-weight:700; white-space:nowrap; min-width:50px;}
+.rng-row label b{color:var(--blue); font-weight:800;}
+.rng-row .rval{font-size:12px; font-weight:800; color:var(--ink); white-space:nowrap; min-width:60px; text-align:right; font-variant-numeric:tabular-nums;}
+.rng{flex:1 1 auto; min-width:0; -webkit-appearance:none; appearance:none; height:22px; background:transparent; margin:0; cursor:pointer; --pct:50%;}
+.rng::-webkit-slider-runnable-track{height:6px; border-radius:99px; background:linear-gradient(90deg, var(--blue) 0 var(--pct), #e2e8f0 var(--pct) 100%);}
+.rng::-webkit-slider-thumb{-webkit-appearance:none; width:18px; height:18px; margin-top:-6px; border-radius:50%; background:var(--blue); border:3px solid #fff; box-shadow:0 0 0 1.5px var(--blue), 0 2px 5px rgba(15,23,42,.25);}
+.rng::-moz-range-track{height:6px; border-radius:99px; background:#e2e8f0;}
+.rng::-moz-range-progress{height:6px; border-radius:99px; background:var(--blue);}
+.rng::-moz-range-thumb{width:13px; height:13px; border-radius:50%; background:var(--blue); border:3px solid #fff;}
+.rng:focus-visible{outline:2px solid var(--blue); outline-offset:2px;}
+.var-note{font-size:10.5px; color:var(--ink-dim); font-weight:700; line-height:1.3; margin-top:2px; word-break:keep-all;}
+
+@media (pointer:coarse){
+  .rng{height:44px;}
+  .rng::-webkit-slider-thumb{width:24px; height:24px; margin-top:-9px;}
+  input[type=range]#timeSlider{height:44px;}
+  #timeSlider::-webkit-slider-thumb{width:26px; height:26px; margin-top:-10px;}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <div class="title-row">
+      <div class="crumb-row">
+        <a class="back-link" href="index.html">← 목록으로</a>
+        <span class="kicker">움직이는 그림 · 대수 · Ⅰ. 지수함수와 로그함수</span>
+      </div>
+      <h1>지수함수와 로그함수의 그래프</h1>
+    </div>
+    <div class="controls">
+      <button id="playBtn" class="btn" type="button" aria-label="재생 또는 멈춤">▶ 재생</button>
+      <div class="speed-group" role="group" aria-label="배속">
+        <button class="speed" type="button" data-speed="0.5" aria-pressed="false">0.5×</button>
+        <button class="speed active" type="button" data-speed="1" aria-pressed="true">1×</button>
+        <button class="speed" type="button" data-speed="2" aria-pressed="false">2×</button>
+      </div>
+      <div class="time-box">
+        <div class="time-head">
+          <label id="sliderLabel" for="timeSlider">점 P의 x좌표 p</label>
+          <span id="stageInfo">…</span>
+        </div>
+        <input type="range" id="timeSlider" min="0" max="1000" step="1" value="0" aria-label="시간 슬라이더">
+        <div id="stageTicks" class="stage-ticks"></div>
+      </div>
+      <button id="resetBtn" class="btn" type="button">↺ 처음부터</button>
+    </div>
+    <div class="filter-row">
+      <div class="seg mode-seg" role="group" aria-label="탐구 모드">
+        <button class="mode-btn active" type="button" data-mode="inv" aria-pressed="true">① 역함수 관계와 y = x 대칭</button>
+        <button class="mode-btn" type="button" data-mode="move" aria-pressed="false">② 평행이동과 대칭이동</button>
+      </div>
+      <div class="seg opt-seg" id="aQuick" role="group" aria-label="밑의 범위 빠른 선택">
+        <button class="opt-btn active" type="button" data-side="gt" aria-pressed="true">a &gt; 1 (증가)</button>
+        <button class="opt-btn" type="button" data-side="lt" aria-pressed="false">0 &lt; a &lt; 1 (감소)</button>
+      </div>
+      <div class="seg opt-seg" id="funcOpts" hidden role="group" aria-label="함수 종류">
+        <button class="opt-btn active" type="button" data-func="exp" aria-pressed="true">지수함수</button>
+        <button class="opt-btn" type="button" data-func="log" aria-pressed="false">로그함수</button>
+      </div>
+      <div class="seg opt-seg" id="symOpts" hidden role="group" aria-label="대칭 선택">
+        <button class="opt-btn active" type="button" data-sym="none" aria-pressed="true">대칭 없음</button>
+        <button class="opt-btn" type="button" data-sym="x" aria-pressed="false">x축 대칭</button>
+        <button class="opt-btn" type="button" data-sym="y" aria-pressed="false">y축 대칭</button>
+        <button class="opt-btn" type="button" data-sym="origin" aria-pressed="false">원점 대칭</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main">
+    <section class="stage-wrap" id="stageWrap" aria-label="지수함수와 로그함수의 그래프 시뮬레이션">
+      <canvas id="stage"></canvas>
+      <div class="stage-overlay">
+        <span class="cond-badge" id="condBadge">① 역함수 관계 · a = 2.00</span>
+        <span class="stage-badge" id="stageBadge">y = 2ˣ ↔ y = log₂ x</span>
+      </div>
+    </section>
+
+    <aside class="panel" aria-label="실시간 관찰 지표">
+      <div class="card state-card">
+        <div class="card-title" id="c1Title">밑 a의 값</div>
+        <div class="big-row">
+          <div class="big-value" id="c1Value">a = 2.00</div>
+          <span class="big-sub" id="c1Sub">a &gt; 1 · 증가</span>
+        </div>
+        <div class="note" id="c1Note"></div>
+      </div>
+
+      <div class="card" id="aCard">
+        <div class="card-title">밑 a 조절 <span class="legend-inline">0.2 ~ 4.0 (a ≠ 1)</span></div>
+        <div class="rng-row">
+          <label for="rA">밑 <b>a</b></label>
+          <input class="rng" id="rA" type="range" min="0.2" max="4" step="0.05" value="2" aria-label="밑 a 조절">
+          <span class="rval" id="vA">a = 2.00</span>
+        </div>
+        <div class="var-note">a를 바꾸면 y = aˣ와 y = log_a x가 <b>동시에</b> 움직이며 y = x에 대하여 대칭을 이룬다.</div>
+      </div>
+
+      <div class="card" id="pCard">
+        <div class="card-title">대칭점 P ↔ Q <span class="legend-inline" id="pqLegend">(p, aᵖ) ↔ (aᵖ, p)</span></div>
+        <div class="rng-row">
+          <label for="rP">p</label>
+          <input class="rng" id="rP" type="range" min="-1.2" max="1.5" step="0.01" value="0.5" aria-label="점 P의 x좌표 p 조절">
+          <span class="rval" id="vP">p = 0.50</span>
+        </div>
+        <div id="pqList"></div>
+      </div>
+
+      <div class="card" id="moveCard" hidden>
+        <div class="card-title">평행이동 p, q 조절</div>
+        <div class="rng-row">
+          <label for="rMoveP">x축 <b>p</b></label>
+          <input class="rng" id="rMoveP" type="range" min="-3" max="3" step="0.25" value="1" aria-label="x축 방향 평행이동 p 조절">
+          <span class="rval" id="vMoveP">p = 1</span>
+        </div>
+        <div class="rng-row">
+          <label for="rMoveQ">y축 <b>q</b></label>
+          <input class="rng" id="rMoveQ" type="range" min="-3" max="3" step="0.25" value="2" aria-label="y축 방향 평행이동 q 조절">
+          <span class="rval" id="vMoveQ">q = 2</span>
+        </div>
+        <div class="var-note">y = f(x−p) + q 는 x축으로 p, y축으로 q만큼 평행이동한 그래프!</div>
+      </div>
+
+      <div class="card" id="featCard" hidden>
+        <div class="card-title">점근선과 기준점</div>
+        <div id="featList"></div>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="board" aria-live="polite">
+    <div class="board-head">
+      <span class="board-label">오늘의 판서</span>
+      <span class="board-tag" id="summaryTag">…</span>
+    </div>
+    <ul id="conceptList"></ul>
+    <div class="mis-row" id="misconception"></div>
+  </footer>
+</div>
+
+<script>
+(function(){
+'use strict';
+
+/* ===================== shared utils ===================== */
+const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+const clamp = (v,a,b) => Math.min(b, Math.max(a, v));
+const lerp = (a,b,t) => a + (b-a)*t;
+const FONT = '"Jua","Pretendard","Noto Sans CJK KR","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif';
+const PAL = { ink:'#0f172a', dim:'#475569', grid:'rgba(15,23,42,.07)', axis:'rgba(15,23,42,.5)', blue:'#2563eb', emerald:'#059669', orange:'#ea580c', amber:'#d97706', violet:'#7c3aed', pink:'#db2777', sky:'#0284c7', red:'#dc2626', grey:'#94a3b8' };
+const SUBD = {'0':'₀','1':'₁','2':'₂','3':'₃','4':'₄','5':'₅','6':'₆','7':'₇','8':'₈','9':'₉','.':'·'};
+const subNum = s => String(s).split('').map(ch => SUBD[ch] || ch).join('');
+const minus = s => String(s).replace(/-/g, '−');
+function fmtNum(v){
+  if (!isFinite(v)) return '—';
+  const r = Math.round(v * 1000) / 1000;
+  return (r < 0 ? '−' : '') + String(Math.abs(r));
+}
+function fmt2(v){ const r = Math.round(v * 100) / 100; return (r < 0 ? '−' : '') + Math.abs(r).toFixed(2); }
+
+function roundRect(x, y, w, h, r){
+  r = Math.min(r, Math.abs(w)/2, Math.abs(h)/2);
+  ctx.beginPath();
+  ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+function pill(text, x, y, opt){
+  opt = opt || {};
+  const size = opt.size || (mobileLayout ? 11 : 13);
+  ctx.font = '800 ' + size + 'px ' + FONT;
+  const tw = ctx.measureText(text).width;
+  const padX = opt.padX == null ? 9 : opt.padX, h = size + 12;
+  const w = tw + padX * 2;
+  let x0;
+  if (opt.anchor === 'right') x0 = x - w;
+  else if (opt.anchor === 'center') x0 = x - w / 2;
+  else x0 = x;
+  if (opt.clamp !== false) x0 = clamp(x0, 4, Math.max(4, W - w - 4));
+  let y0 = opt.top != null ? opt.top : y - h / 2;
+  y0 = clamp(y0, 2, Math.max(2, H - h - 2));
+  roundRect(x0, y0, w, h, 8);
+  ctx.fillStyle = opt.bg || 'rgba(255,255,255,.94)'; ctx.fill();
+  ctx.strokeStyle = opt.border || 'rgba(15,23,42,.16)'; ctx.lineWidth = 1.2; ctx.stroke();
+  ctx.fillStyle = opt.color || PAL.ink;
+  ctx.font = '800 ' + size + 'px ' + FONT;
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, x0 + padX, y0 + h / 2 + 1);
+  return { x:x0, y:y0, w:w, h:h };
+}
+function canvasText(text, x, y, color, size, align, weight){
+  ctx.font = (weight || 800) + ' ' + (size || (mobileLayout ? 11 : 13)) + 'px ' + FONT;
+  ctx.fillStyle = color || PAL.ink;
+  ctx.textAlign = align || 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, x, y);
+}
+function drawBg(){
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = 'rgba(15,23,42,.055)'; ctx.lineWidth = 1;
+  const step = mobileLayout ? 22 : 28;
+  for (let x = step; x < W; x += step){ ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+  for (let y = step; y < H; y += step){ ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+}
+
+/* ===================== state ===================== */
+const state = {
+  mode:'inv', t:630, tInv:630, tMove:1000, playing:false, speed:1,
+  a:2,
+  func:'exp', p:1, q:2, sym:'none'
+};
+
+/* ===================== DOM ===================== */
+const canvas = $('#stage');
+const ctx = canvas.getContext('2d');
+const stageWrap = $('#stageWrap');
+const playBtn = $('#playBtn');
+const speedBtns = $$('.speed');
+const timeSlider = $('#timeSlider');
+const sliderLabel = $('#sliderLabel');
+const stageInfo = $('#stageInfo');
+const stageTicks = $('#stageTicks');
+const resetBtn = $('#resetBtn');
+const modeBtns = $$('.mode-btn');
+const quickBtns = $$('#aQuick .opt-btn');
+const funcBtns = $$('#funcOpts .opt-btn');
+const symBtns = $$('#symOpts .opt-btn');
+const aQuick = $('#aQuick'), funcOpts = $('#funcOpts'), symOpts = $('#symOpts');
+const condBadge = $('#condBadge'), stageBadge = $('#stageBadge');
+const c1Title = $('#c1Title'), c1Value = $('#c1Value'), c1Sub = $('#c1Sub'), c1Note = $('#c1Note');
+const aCard = $('#aCard'), pCard = $('#pCard'), moveCard = $('#moveCard'), featCard = $('#featCard');
+const rA = $('#rA'), vA = $('#vA');
+const rP = $('#rP'), vP = $('#vP'), pqLegend = $('#pqLegend'), pqList = $('#pqList');
+const rMoveP = $('#rMoveP'), rMoveQ = $('#rMoveQ'), vMoveP = $('#vMoveP'), vMoveQ = $('#vMoveQ');
+const featList = $('#featList');
+const summaryTag = $('#summaryTag'), conceptList = $('#conceptList'), misconception = $('#misconception');
+
+let W = 0, H = 0, DPR = 1, mobileLayout = false;
+
+/* ===================== model ===================== */
+function invRange(a){
+  const yCap = 6.2 * 0.92;
+  let lo = -1.2, hi = 1.5;
+  if (a > 1) hi = Math.min(hi, Math.log(yCap) / Math.log(a));
+  else lo = Math.max(lo, Math.log(yCap) / Math.log(a));
+  if (hi - lo < 0.2){ hi = lo + 0.2; }
+  return { lo, hi };
+}
+function curP(){ const r = invRange(state.a); return lerp(r.lo, r.hi, state.t / 1000); }
+function moveStage(){ return state.t < 1000 / 3 ? 0 : (state.t < 2000 / 3 ? 1 : 2); }
+function moveProg(){
+  const st = moveStage();
+  return clamp((state.t - st * 1000 / 3) / (1000 / 3), 0, 1);
+}
+/* expressions for mode 2 */
+function exprTokens(a, func, p, q, sym){
+  const aStr = fmtNum(a);
+  const flipArg = (sym === 'y' || sym === 'origin');
+  const flipSign = (sym === 'x' || sym === 'origin');
+  const inner = (flipArg ? '−x' : 'x') + (p > 0 ? '−' + fmtNum(p) : (p < 0 ? '+' + fmtNum(-p) : ''));
+  const qAbs = fmtNum(Math.abs(q));
+  const toks = [];
+  if (func === 'exp'){
+    if (flipSign) toks.push({ t:'−' });
+    toks.push({ t:aStr });
+    toks.push({ t:inner, sup:true });
+    if (Math.abs(q) > 1e-9) toks.push({ t: flipSign ? (q > 0 ? ' − ' : ' + ') : (q > 0 ? ' + ' : ' − ') }, { t:qAbs });
+  } else {
+    if (flipSign) toks.push({ t:'−' });
+    toks.push({ t:'log' });
+    toks.push({ t:aStr, sub:true });
+    toks.push({ t:'(' + inner + ')' });
+    if (Math.abs(q) > 1e-9) toks.push({ t: flipSign ? (q > 0 ? ' − ' : ' + ') : (q > 0 ? ' + ' : ' − ') }, { t:qAbs });
+  }
+  return toks;
+}
+function toksHTML(toks){
+  return toks.map(t => t.sup ? '<sup>' + t.t + '</sup>' : (t.sub ? '<sub>' + t.t + '</sub>' : t.t)).join('');
+}
+function toksText(toks){
+  return toks.map(t => t.sup ? '^(' + t.t + ')' : (t.sub ? subNum(t.t) : t.t)).join('');
+}
+function g0(x, a, func){
+  if (func === 'exp') return Math.pow(a, x);
+  return x > 0 ? Math.log(x) / Math.log(a) : NaN;
+}
+function applySym(y, sym){ return (sym === 'x' || sym === 'origin') ? -y : y; }
+function argFlip(x, sym){ return (sym === 'y' || sym === 'origin') ? -x : x; }
+function gTrans(x, a, func, p, q){ return g0(x - p, a, func) + q; }
+function gFinal(x, a, func, p, q, sym){ return applySym(gTrans(argFlip(x, sym), a, func, p, q), sym); }
+
+/* ===================== canvas ===================== */
+function resize(){
+  const r = stageWrap.getBoundingClientRect();
+  const w = Math.floor(r.width), h = Math.floor(r.height);
+  if (w < 10 || h < 10) return;
+  W = w; H = h;
+  DPR = Math.min(window.devicePixelRatio || 1, 2.5);
+  canvas.width = Math.floor(W * DPR);
+  canvas.height = Math.floor(H * DPR);
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  mobileLayout = W < 560;
+  renderScene();
+}
+function renderScene(){
+  if (!W) return;
+  if (state.mode === 'inv') drawInv(); else drawMove();
+}
+
+/* ---------- mode 1 : inverse relation ---------- */
+function drawInv(){
+  drawBg();
+  const a = state.a, narrow = W < 640;
+  const top = narrow ? 56 : 46, bottom = narrow ? 18 : 22;
+  const ppu = Math.min((H - top - bottom) / 8.0, W / 13.5);
+  const ox = narrow ? 44 : Math.max(76, Math.round(W * 0.20));
+  const oy = top + 6.2 * ppu;
+  const px = x => ox + x * ppu, py = y => oy - y * ppu;
+  const xMin = -(ox - 8) / ppu, xMax = (W - 10 - ox) / ppu;
+  const yMax = (oy - top) / ppu, yMin = -(H - 12 - oy) / ppu;
+
+  // unit grid
+  ctx.strokeStyle = 'rgba(15,23,42,.06)'; ctx.lineWidth = 1;
+  for (let gx = Math.ceil(xMin); gx <= Math.floor(xMax); gx++){
+    if (!gx) continue;
+    ctx.beginPath(); ctx.moveTo(px(gx), py(yMax)); ctx.lineTo(px(gx), py(yMin)); ctx.stroke();
+  }
+  for (let gy = Math.ceil(yMin); gy <= Math.floor(yMax); gy++){
+    if (!gy) continue;
+    ctx.beginPath(); ctx.moveTo(px(xMin), py(gy)); ctx.lineTo(px(xMax), py(gy)); ctx.stroke();
+  }
+
+  // axes
+  ctx.strokeStyle = PAL.axis; ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.moveTo(px(xMin), py(0)); ctx.lineTo(px(xMax) + 6, py(0)); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(px(0), py(yMin)); ctx.lineTo(px(0), py(yMax) - 6); ctx.stroke();
+  ctx.fillStyle = PAL.axis;
+  ctx.beginPath(); ctx.moveTo(px(xMax) + 13, py(0)); ctx.lineTo(px(xMax) + 3, py(0) - 5); ctx.lineTo(px(xMax) + 3, py(0) + 5); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(px(0), py(yMax) - 13); ctx.lineTo(px(0) - 5, py(yMax) - 3); ctx.lineTo(px(0) + 5, py(yMax) - 3); ctx.closePath(); ctx.fill();
+
+  // tick labels
+  const fs = narrow ? 9.5 : 11;
+  ctx.font = '700 ' + fs + 'px ' + FONT; ctx.fillStyle = PAL.dim; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const xStep = ppu < 30 ? 2 : 1;
+  for (let gx = Math.ceil(xMin); gx <= Math.floor(xMax); gx++){
+    if (!gx || gx % xStep || Math.abs(gx) > 12) continue;
+    ctx.fillText(minus(String(gx)), px(gx), py(0) + 12);
+  }
+  ctx.textAlign = 'right';
+  for (let gy = Math.ceil(yMin); gy <= Math.floor(yMax); gy++){
+    if (!gy) continue;
+    ctx.fillText(minus(String(gy)), px(0) - 6, py(gy));
+  }
+  ctx.textAlign = 'left'; ctx.fillText('O', px(0) + 5, py(0) + 11);
+  ctx.font = '800 ' + (narrow ? 11 : 13) + 'px ' + FONT; ctx.fillStyle = PAL.dim;
+  ctx.textAlign = 'right'; ctx.fillText('x', px(xMax) - 2, py(0) - 13);
+  ctx.textAlign = 'left'; ctx.fillText('y', px(0) + 8, py(yMax) + 2);
+
+  // y = x dashed line
+  ctx.save(); ctx.setLineDash([8, 6]); ctx.strokeStyle = 'rgba(124,58,237,.75)'; ctx.lineWidth = 2.2;
+  const d0 = Math.max(xMin, yMin), d1 = Math.min(xMax, yMax);
+  ctx.beginPath(); ctx.moveTo(px(d0), py(d0)); ctx.lineTo(px(d1), py(d1)); ctx.stroke(); ctx.restore();
+  pill('y = x', px(d1) - 8, py(d1) + 16, { anchor:'right', size: narrow ? 10.5 : 12.5, color: PAL.violet, border:'rgba(124,58,237,.45)' });
+
+  // clip region
+  ctx.save();
+  ctx.beginPath(); ctx.rect(px(xMin), py(yMax), px(xMax) - px(xMin), py(yMin) - py(yMax)); ctx.clip();
+
+  // curve y = a^x  (sample by pixel)
+  ctx.strokeStyle = PAL.blue; ctx.lineWidth = 3.4; ctx.lineJoin = 'round'; ctx.beginPath();
+  let pen = false;
+  for (let X = px(xMin); X <= px(xMax); X += 2){
+    const xx = (X - ox) / ppu, yy = Math.pow(a, xx);
+    if (yy > yMax + 1 || yy < yMin - 1){ pen = false; continue; }
+    if (!pen){ ctx.moveTo(X, py(yy)); pen = true; } else ctx.lineTo(X, py(yy));
+  }
+  ctx.stroke();
+
+  // curve y = log_a x  (sample by y -> x = a^y ; reflection of exp)
+  ctx.strokeStyle = PAL.emerald; ctx.lineWidth = 3.4; ctx.beginPath();
+  pen = false;
+  for (let Y = py(yMax); Y <= py(yMin); Y += 2){
+    const yy = (oy - Y) / ppu, xx = Math.pow(a, yy);
+    if (xx > xMax + 1 || xx < xMin - 1){ pen = false; continue; }
+    if (!pen){ ctx.moveTo(px(xx), Y); pen = true; } else ctx.lineTo(px(xx), Y);
+  }
+  ctx.stroke();
+  ctx.restore();
+
+  // curve labels
+  const yLab = 0.44 * yMax;
+  const xLab = Math.log(yLab) / Math.log(a);
+  pill('y = ' + fmtNum(a) + 'ˣ', px(xLab) + 12, py(yLab) - 18, { size: narrow ? 10.5 : 13, color: PAL.blue, border:'rgba(37,99,235,.45)' });
+  pill('y = log' + subNum(fmtNum(a)) + ' x', px(yLab) + 12, py(xLab) + 20, { size: narrow ? 10.5 : 13, color: PAL.emerald, border:'rgba(5,150,105,.45)' });
+
+  // symmetric points
+  const p = curP(), ap = Math.pow(a, p);
+  const Px = px(p), Py = py(ap), Qx = px(ap), Qy = py(p);
+  // segment P-Q
+  ctx.save(); ctx.setLineDash([5, 5]); ctx.strokeStyle = 'rgba(234,88,12,.9)'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(Px, Py); ctx.lineTo(Qx, Qy); ctx.stroke(); ctx.restore();
+  // midpoint on y = x
+  const Mx = px((p + ap) / 2), My = py((p + ap) / 2);
+  ctx.beginPath(); ctx.arc(Mx, My, 4.5, 0, 6.283); ctx.fillStyle = PAL.violet; ctx.fill();
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke();
+  // guide lines from P to axes
+  ctx.save(); ctx.setLineDash([3, 4]); ctx.strokeStyle = 'rgba(37,99,235,.45)'; ctx.lineWidth = 1.4;
+  ctx.beginPath(); ctx.moveTo(Px, Py); ctx.lineTo(Px, py(0)); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(Px, Py); ctx.lineTo(px(0), Py); ctx.stroke();
+  ctx.restore();
+  ctx.save(); ctx.setLineDash([3, 4]); ctx.strokeStyle = 'rgba(5,150,105,.45)'; ctx.lineWidth = 1.4;
+  ctx.beginPath(); ctx.moveTo(Qx, Qy); ctx.lineTo(Qx, py(0)); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(Qx, Qy); ctx.lineTo(px(0), Qy); ctx.stroke();
+  ctx.restore();
+
+  // point P
+  ctx.beginPath(); ctx.arc(Px, Py, 8.5, 0, 6.283); ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = PAL.blue; ctx.lineWidth = 3.2; ctx.stroke();
+  ctx.beginPath(); ctx.arc(Px, Py, 3.2, 0, 6.283); ctx.fillStyle = PAL.blue; ctx.fill();
+  // point Q
+  ctx.beginPath(); ctx.arc(Qx, Qy, 8.5, 0, 6.283); ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = PAL.emerald; ctx.lineWidth = 3.2; ctx.stroke();
+  ctx.beginPath(); ctx.arc(Qx, Qy, 3.2, 0, 6.283); ctx.fillStyle = PAL.emerald; ctx.fill();
+
+  // labels P, Q
+  const pn = '(' + fmt2(p) + ', ' + fmt2(ap) + ')', qn = '(' + fmt2(ap) + ', ' + fmt2(p) + ')';
+  const closePQ = Math.abs(ap - p) < 0.42;
+  const near = closePQ ? 24 : 12, vOff = closePQ ? 34 : 24;
+  pill('P' + pn, Px + (p > 0 ? -near : near), Py - vOff, { anchor: p > 0 ? 'right' : 'left', size: narrow ? 10 : 12, color: PAL.blue, border:'rgba(37,99,235,.5)' });
+  pill('Q' + qn, Qx + (ap > 0 ? near : -near), Qy + vOff, { anchor: ap > 0 ? 'left' : 'right', size: narrow ? 10 : 12, color: PAL.emerald, border:'rgba(5,150,105,.5)' });
+
+  // note on origin (0,1) & (1,0)
+  [ [0, 1, PAL.blue], [1, 0, PAL.emerald] ].forEach(o => {
+    const X = px(o[0]), Y = py(o[1]);
+    ctx.beginPath(); ctx.arc(X, Y, 3.8, 0, 6.283); ctx.fillStyle = o[2]; ctx.fill();
+  });
+}
+
+/* ---------- mode 2 : translation & symmetry ---------- */
+function drawMove(){
+  drawBg();
+  const a = state.a, func = state.func, p = state.p, q = state.q, sym = state.sym;
+  const narrow = W < 640;
+  const top = narrow ? 56 : 46, bottom = narrow ? 20 : 24, left = narrow ? 32 : 46, right = narrow ? 12 : 16;
+  const xMin = -5.6, xMax = 5.6, yMin = -4.2, yMax = 6.4;
+  const px = x => left + (x - xMin) / (xMax - xMin) * (W - left - right);
+  const py = y => top + (yMax - y) / (yMax - yMin) * (H - top - bottom);
+
+  const st = moveStage(), sp = moveProg();
+  const pCur = st === 0 ? 0 : p * (st === 1 ? sp : 1);
+  const qCur = st === 0 ? 0 : q * (st === 1 ? sp : 1);
+  const symCur = st === 2 ? sym : 'none';
+
+  // grid
+  ctx.strokeStyle = 'rgba(15,23,42,.06)'; ctx.lineWidth = 1;
+  for (let gx = Math.ceil(xMin); gx <= xMax; gx++){
+    if (!gx) continue;
+    ctx.beginPath(); ctx.moveTo(px(gx), py(yMax)); ctx.lineTo(px(gx), py(yMin)); ctx.stroke();
+  }
+  for (let gy = Math.ceil(yMin); gy <= yMax; gy++){
+    if (!gy) continue;
+    ctx.beginPath(); ctx.moveTo(px(xMin), py(gy)); ctx.lineTo(px(xMax), py(gy)); ctx.stroke();
+  }
+
+  // axes
+  ctx.strokeStyle = PAL.axis; ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.moveTo(px(xMin), py(0)); ctx.lineTo(px(xMax) + 6, py(0)); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(px(0), py(yMin)); ctx.lineTo(px(0), py(yMax) - 6); ctx.stroke();
+  ctx.fillStyle = PAL.axis;
+  ctx.beginPath(); ctx.moveTo(px(xMax) + 13, py(0)); ctx.lineTo(px(xMax) + 3, py(0) - 5); ctx.lineTo(px(xMax) + 3, py(0) + 5); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(px(0), py(yMax) - 13); ctx.lineTo(px(0) - 5, py(yMax) - 3); ctx.lineTo(px(0) + 5, py(yMax) - 3); ctx.closePath(); ctx.fill();
+
+  const fs = narrow ? 9.5 : 11;
+  ctx.font = '700 ' + fs + 'px ' + FONT; ctx.fillStyle = PAL.dim; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  for (let gx = Math.ceil(xMin); gx <= xMax; gx++){ if (!gx) continue; ctx.fillText(minus(String(gx)), px(gx), py(0) + 12); }
+  ctx.textAlign = 'right';
+  for (let gy = Math.ceil(yMin); gy <= yMax; gy++){ if (!gy) continue; ctx.fillText(minus(String(gy)), px(0) - 6, py(gy)); }
+  ctx.textAlign = 'left'; ctx.fillText('O', px(0) + 5, py(0) + 12);
+  ctx.font = '800 ' + (narrow ? 11 : 13) + 'px ' + FONT; ctx.fillStyle = PAL.dim;
+  ctx.textAlign = 'right'; ctx.fillText('x', px(xMax) - 2, py(0) - 13);
+  ctx.textAlign = 'left'; ctx.fillText('y', px(0) + 8, py(yMax) + 2);
+
+  // mirror axis highlight (stage 2)
+  if (st === 2 && sym !== 'none'){
+    ctx.save(); ctx.strokeStyle = 'rgba(5,150,105,.75)'; ctx.lineWidth = 3; ctx.setLineDash([2, 6]);
+    if (sym === 'x' || sym === 'origin'){ ctx.beginPath(); ctx.moveTo(px(xMin), py(0)); ctx.lineTo(px(xMax), py(0)); ctx.stroke(); }
+    if (sym === 'y' || sym === 'origin'){ ctx.beginPath(); ctx.moveTo(px(0), py(yMin)); ctx.lineTo(px(0), py(yMax)); ctx.stroke(); }
+    ctx.restore();
+    pill(sym === 'x' ? 'x축에 대칭' : (sym === 'y' ? 'y축에 대칭' : '원점에 대칭'), px(xMax) - 8, py(0) + (sym === 'x' || sym === 'origin' ? 22 : -22), { anchor:'right', size: narrow ? 10 : 12, color: PAL.emerald, border:'rgba(5,150,105,.5)', bg:'#ecfdf5' });
+  }
+
+  // clip to plot area
+  ctx.save();
+  ctx.beginPath(); ctx.rect(px(xMin), py(yMax), px(xMax) - px(xMin), py(yMin) - py(yMax)); ctx.clip();
+
+  const xs = x => (x - px(0)) / (px(1) - px(0)), ys = y => (py(0) - y) / (py(1) - py(0));
+  function strokeCurve(fn, color, lw, dash){
+    ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.lineJoin = 'round'; ctx.setLineDash(dash || []);
+    ctx.beginPath();
+    let pen = false;
+    for (let X = px(xMin) - 2; X <= px(xMax) + 2; X += 2){
+      const xx = xs(X), yy = fn(xx);
+      if (!isFinite(yy) || Math.abs(yy) > 60){ pen = false; continue; }
+      const Y = py(yy);
+      if (Y < py(yMax) - 40 || Y > py(yMin) + 40){ pen = false; continue; }
+      if (!pen){ ctx.moveTo(X, Y); pen = true; } else ctx.lineTo(X, Y);
+    }
+    ctx.stroke(); ctx.restore();
+  }
+
+  // 1) previous curve (dashed grey) when stage >= 1
+  if (st >= 1){
+    strokeCurve(xx => gTrans(xx, a, func, pCur, qCur), 'rgba(148,163,184,.9)', 2.4, [6, 6]);
+  }
+  // 2) current curve
+  const finalColor = (st === 2 && sym !== 'none') ? PAL.emerald : PAL.blue;
+  strokeCurve(xx => gFinal(xx, a, func, pCur, qCur, symCur), finalColor, 3.4, []);
+  ctx.restore();
+
+  // asymptote
+  const asymV = func === 'exp' ? qCur : ((symCur === 'y' || symCur === 'origin') ? -pCur : pCur);
+  ctx.save(); ctx.setLineDash([8, 6]); ctx.strokeStyle = PAL.orange; ctx.lineWidth = 2.3;
+  if (func === 'exp'){
+    ctx.beginPath(); ctx.moveTo(px(xMin), py(asymV)); ctx.lineTo(px(xMax), py(asymV)); ctx.stroke();
+    ctx.restore();
+    pill('점근선 y = ' + fmtNum(asymV), px(xMax) - 8, py(asymV) + (func === 'exp' && asymV > yMax - 1 ? 16 : -15), { anchor:'right', size: narrow ? 10 : 12, color: PAL.orange, border:'rgba(234,88,12,.45)' });
+  } else {
+    ctx.beginPath(); ctx.moveTo(px(asymV), py(yMin)); ctx.lineTo(px(asymV), py(yMax)); ctx.stroke();
+    ctx.restore();
+    pill('점근선 x = ' + fmtNum(asymV), px(asymV) + (asymV > 3 ? -8 : 8), py(yMax) + 16, { anchor: asymV > 3 ? 'right' : 'left', size: narrow ? 10 : 12, color: PAL.orange, border:'rgba(234,88,12,.45)' });
+  }
+
+  // anchor point (기준점)
+  let ax = func === 'exp' ? 0 : 1, ay = func === 'exp' ? 1 : 0;
+  ax += pCur; ay += qCur;
+  if (symCur === 'x') ay = -ay;
+  else if (symCur === 'y') ax = -ax;
+  else if (symCur === 'origin'){ ax = -ax; ay = -ay; }
+  if (ax >= xMin && ax <= xMax && ay >= yMin && ay <= yMax){
+    const AX = px(ax), AY = py(ay);
+    ctx.beginPath(); ctx.arc(AX, AY, 7.5, 0, 6.283); ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = PAL.orange; ctx.lineWidth = 3; ctx.stroke();
+    ctx.beginPath(); ctx.arc(AX, AY, 2.8, 0, 6.283); ctx.fillStyle = PAL.orange; ctx.fill();
+    pill('기준점 (' + fmtNum(ax) + ', ' + fmtNum(ay) + ')', AX + (ax > 2 ? -12 : 12), AY - 20, { anchor: ax > 2 ? 'right' : 'left', size: narrow ? 10 : 12, color: PAL.orange, border:'rgba(234,88,12,.45)' });
+  }
+
+  // stage caption pill
+  const cap = st === 0 ? (func === 'exp' ? '① 원래 그래프 y = ' + fmtNum(a) + 'ˣ' : '① 원래 그래프 y = log' + subNum(fmtNum(a)) + ' x')
+    : (st === 1 ? '② x축으로 ' + fmtNum(p) + ', y축으로 ' + fmtNum(q) + '만큼 평행이동'
+      : '③ ' + (sym === 'none' ? '대칭 없음 (평행이동만)' : (sym === 'x' ? 'x축 대칭' : (sym === 'y' ? 'y축 대칭' : '원점 대칭'))));
+  pill(cap, left + 4, H - 14, { size: narrow ? 10 : 12.5, color: PAL.blue, border:'rgba(37,99,235,.4)', top: H - (narrow ? 28 : 32) });
+}
+
+/* ===================== panel ===================== */
+function setText(el, val){ if (el.__v !== val){ el.__v = val; el.textContent = val; } }
+function setHTML(el, val){ if (el.__h !== val){ el.__h = val; el.innerHTML = val; } }
+function setRangePct(inp){
+  const min = +inp.min, max = +inp.max;
+  inp.style.setProperty('--pct', ((+inp.value - min) / (max - min) * 100).toFixed(1) + '%');
+}
+
+function tickInv(){
+  const a = state.a, aStr = fmt2(a);
+  const p = curP(), ap = Math.pow(a, p);
+  setHTML(c1Value, 'a = <span class="acc">' + aStr + '</span>');
+  setText(c1Sub, a > 1 ? 'a > 1 · 증가' : '0 < a < 1 · 감소');
+  setText(c1Note, a > 1
+    ? 'a > 1 → y = aˣ도, y = log' + subNum(fmtNum(a)) + ' x도 증가한다. 두 그래프는 y = x에 대하여 대칭!'
+    : '0 < a < 1 → y = aˣ도, y = log' + subNum(fmtNum(a)) + ' x도 감소한다. 두 그래프는 y = x에 대하여 대칭!');
+
+  if (Math.abs(+rA.value - a) > 1e-6) rA.value = a;
+  setRangePct(rA);
+  setText(vA, 'a = ' + aStr);
+
+  const r = invRange(a);
+  rP.min = r.lo.toFixed(2); rP.max = r.hi.toFixed(2);
+  if (Math.abs(+rP.value - p) > 0.02) rP.value = p;
+  setRangePct(rP);
+  setText(vP, 'p = ' + fmtNum(p));
+
+  setHTML(pqList,
+    '<div class="kv"><span>aᵖ</span><b class="acc num">' + aStr + '^' + fmt2(p) + ' ≈ ' + fmt2(ap) + '</b></div>' +
+    '<div class="kv"><span>점 P (지수함수 위)</span><b class="num">(' + fmt2(p) + ', ' + fmt2(ap) + ')</b></div>' +
+    '<div class="kv"><span>점 Q (로그함수 위)</span><b class="num">(' + fmt2(ap) + ', ' + fmt2(p) + ')</b></div>' +
+    '<div class="kv"><span>log' + subNum(fmtNum(a)) + ' ' + fmt2(ap) + '</span><b class="num">' + fmt2(p) + '  (x와 y가 바뀜)</b></div>');
+
+  setText(condBadge, '① 역함수 관계 · a = ' + aStr);
+  setText(stageBadge, 'y = ' + fmtNum(a) + 'ˣ ↔ y = log' + subNum(fmtNum(a)) + ' x');
+  if (stageBadge.className !== 'stage-badge ok') stageBadge.className = 'stage-badge ok';
+  setText(stageInfo, 'p = ' + fmt2(p) + ' · aᵖ = ' + fmt2(ap) + ' · y = x 대칭');
+  setText(sliderLabel, '점 P의 x좌표 p (' + fmtNum(r.lo) + ' ~ ' + fmtNum(r.hi) + ')');
+
+  quickBtns.forEach(b => b.classList.toggle('active', (b.dataset.side === 'gt') === (a > 1)));
+  stageTicks.querySelectorAll('.tick').forEach(b => b.classList.toggle('active', Math.abs(p - (+b.dataset.p)) < 0.045));
+}
+
+function tickMove(){
+  const a = state.a, aStr = fmtNum(a);
+  const func = state.func, p = state.p, q = state.q, sym = state.sym;
+  const st = moveStage();
+  const toks = exprTokens(a, func, p, q, sym);
+  const toksTrans = exprTokens(a, func, p, q, 'none');
+
+  c1Title.textContent = '변환된 함수';
+  setHTML(c1Value, 'y = ' + toksHTML(toks));
+  const finalAsym = func === 'exp' ? 'y = ' + fmtNum(q) : 'x = ' + fmtNum((sym === 'y' || sym === 'origin') ? -p : p);
+  setText(c1Sub, '점근선 ' + finalAsym);
+
+  const transDesc = func === 'exp'
+    ? 'y = ' + aStr + 'ˣ을 x축으로 ' + fmtNum(p) + ', y축으로 ' + fmtNum(q) + '만큼 평행이동'
+    : 'y = log' + subNum(aStr) + ' x를 x축으로 ' + fmtNum(p) + ', y축으로 ' + fmtNum(q) + '만큼 평행이동';
+  const symDesc = sym === 'none' ? '대칭 없음' : (sym === 'x' ? 'x축 대칭 → y = −f(x)' : (sym === 'y' ? 'y축 대칭 → y = f(−x)' : '원점 대칭 → y = −f(−x)'));
+  const stages = [ '① 원래 그래프', '② 평행이동', '③ 대칭이동' ];
+  setHTML(c1Note, stages[st] + ': ' + transDesc + ' → ' + symDesc + '. (y = ' + toksText(toksTrans) + ')');
+
+  if (Math.abs(+rMoveP.value - p) > 1e-6) rMoveP.value = p;
+  if (Math.abs(+rMoveQ.value - q) > 1e-6) rMoveQ.value = q;
+  setRangePct(rMoveP); setRangePct(rMoveQ);
+  setText(vMoveP, 'p = ' + fmtNum(p)); setText(vMoveQ, 'q = ' + fmtNum(q));
+
+  // feat list
+  const axv = (func === 'exp' ? 0 : 1) + p, ayv = (func === 'exp' ? 1 : 0) + q;
+  let fax = axv, fay = ayv;
+  if (sym === 'x') fay = -fay; else if (sym === 'y') fax = -fax; else if (sym === 'origin'){ fax = -fax; fay = -fay; }
+  const asymTxt = func === 'exp' ? 'y = ' + fmtNum(q) : 'x = ' + fmtNum((sym === 'y' || sym === 'origin') ? -p : p);
+  setHTML(featList,
+    '<div class="kv"><span>현재 함수</span><b class="acc">y = ' + toksHTML(toks) + '</b></div>' +
+    '<div class="kv"><span>점근선</span><b class="num">' + asymTxt + '</b></div>' +
+    '<div class="kv"><span>기준점 (' + (func === 'exp' ? '0, 1' : '1, 0') + '의 이동)</span><b class="num">(' + fmtNum(fax) + ', ' + fmtNum(fay) + ')</b></div>' +
+    '<div class="kv"><span>대칭</span><b>' + (sym === 'none' ? '없음' : symDesc) + '</b></div>');
+
+  setText(condBadge, '② 평행이동과 대칭이동 · ' + (func === 'exp' ? '지수함수' : '로그함수') + ' · a = ' + aStr);
+  const stTxt = st === 2 ? (sym === 'none' ? '③ 평행이동 완료 · 대칭 없음' : stages[st] + ' · ' + symDesc.split(' →')[0]) : stages[st] + ' · y = ' + toksText(toksTrans);
+  setText(stageBadge, stTxt);
+  if (stageBadge.className !== 'stage-badge ok') stageBadge.className = 'stage-badge ok';
+  setText(stageInfo, 'y = ' + toksText(toks) + ' · p = ' + fmtNum(p) + ', q = ' + fmtNum(q));
+  setText(sliderLabel, '이동 단계 (①→③)');
+
+  funcBtns.forEach(b => { const on = b.dataset.func === func; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+  symBtns.forEach(b => { const on = b.dataset.sym === sym; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+  stageTicks.querySelectorAll('.tick').forEach(b => b.classList.toggle('active', +b.dataset.stage === st));
+}
+
+/* ===================== board ===================== */
+function getBoard(){
+  if (state.mode === 'inv'){
+    const aStr = fmt2(state.a);
+    return {
+      tag: '① 역함수 관계와 y = x 대칭 · a = ' + aStr + ' (' + (state.a > 1 ? 'a > 1' : '0 < a < 1') + ')',
+      concept: [
+        '지수함수 y = aˣ (a > 0, a ≠ 1)의 역함수는 로그함수 y = log_a x이고, 두 그래프는 직선 y = x에 대하여 대칭이다.',
+        '점 (p, aᵖ)이 y = aˣ 위에 있으면 x와 y를 맞바꾼 점 (aᵖ, p)가 y = log_a x 위에 있다. (aᵖ = q ⇔ p = log_a q)',
+        'a > 1이면 두 함수 모두 증가하고, 0 < a < 1이면 모두 감소한다. y = aˣ는 (0, 1)을, y = log_a x는 (1, 0)을 지난다.'
+      ],
+      mis: { ox:false, text:'"y = 2ˣ의 역함수는 y = 2⁻ˣ이다"', explain:'x와 y를 바꾸면 x = 2ʸ ⇔ y = log₂ x이다. y = 2⁻ˣ은 y축에 대칭한 그래프일 뿐이다.' }
+    };
+  }
+  const toks = exprTokens(state.a, state.func, state.p, state.q, state.sym);
+  return {
+    tag: '② 평행이동과 대칭이동 · y = ' + toksText(toks),
+    concept: [
+      'y = a^(x−p) + q는 y = aˣ를 x축 방향으로 p, y축 방향으로 q만큼 평행이동한 그래프이고, 점근선은 y = q이다.',
+      'y = log_a(x−p) + q는 y = log_a x를 x축 방향으로 p, y축 방향으로 q만큼 평행이동한 그래프이고, 점근선은 x = p이다.',
+      'x축 대칭은 −f(x), y축 대칭은 f(−x), 원점 대칭은 −f(−x)로 바꾼다. 지수함수의 점근선 y = q는 대칭이동 후에도 그대로이다.'
+    ],
+    mis: { ox:false, text:'"y = 2^(x−1) + 3의 점근선은 y = 3이 아니라 y = 0이다"', explain:'x → −∞일 때 2^(x−1) → 0이므로 2^(x−1) + 3 → 3, 즉 점근선은 y = 3이다. 점근선도 q만큼 이동한다.' }
+  };
+}
+function renderBoard(){
+  const b = getBoard();
+  summaryTag.textContent = b.tag;
+  conceptList.innerHTML = b.concept.map(c => '<li>' + c + '</li>').join('');
+  const m = b.mis;
+  misconception.innerHTML = '<span class="ox ' + (m.ox ? 'o' : 'x') + '">' + (m.ox ? 'O' : 'X') + '</span>' +
+    '<span class="mis-q">' + m.text + '</span><span class="mis-ex">— ' + m.explain + '</span>';
+}
+
+/* ===================== UI sync ===================== */
+let lastKey = '';
+function buildTicks(){
+  if (state.mode === 'inv'){
+    const r = invRange(state.a);
+    const nice = [-1.2, -1, -0.5, 0, 0.5, 1, 1.5].filter(v => v > r.lo + 0.05 && v < r.hi - 0.05);
+    const use = nice.length >= 4 ? nice : [lerp(r.lo, r.hi, 0.1), lerp(r.lo, r.hi, 0.35), lerp(r.lo, r.hi, 0.65), lerp(r.lo, r.hi, 0.9)];
+    stageTicks.innerHTML = use.map(pv => {
+      const t = clamp((pv - r.lo) / (r.hi - r.lo), 0, 1) * 1000;
+      return '<button class="tick" type="button" data-p="' + pv + '" data-t="' + t.toFixed(1) + '" style="flex:1 1 0">p = ' + fmtNum(Math.round(pv * 100) / 100) + '</button>';
+    }).join('');
+  } else {
+    const names = ['① 원래 그래프', '② 평행이동', '③ 대칭이동'];
+    stageTicks.innerHTML = names.map((nm, i) => '<button class="tick" type="button" data-stage="' + i + '" data-t="' + Math.floor((i + 1) * 1000 / 3) + '" style="flex:1 1 0">' + nm + '</button>').join('');
+  }
+}
+function updateStatic(){
+  const isInv = state.mode === 'inv';
+  aQuick.hidden = !isInv;
+  funcOpts.hidden = isInv;
+  symOpts.hidden = isInv;
+  aCard.hidden = !isInv;
+  pCard.hidden = !isInv;
+  moveCard.hidden = isInv;
+  featCard.hidden = isInv;
+  c1Title.textContent = isInv ? '밑 a의 값' : '변환된 함수';
+  modeBtns.forEach(b => { const on = b.dataset.mode === state.mode; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+  buildTicks();
+  renderBoard();
+}
+function tickUI(force){
+  const key = state.mode + '|' + state.a + '|' + state.func + '|' + state.sym;
+  if (force || key !== lastKey){ lastKey = key; updateStatic(); }
+  playBtn.textContent = state.playing ? '⏸ 멈춤' : '▶ 재생';
+  playBtn.classList.toggle('playing', state.playing);
+  speedBtns.forEach(b => {
+    const on = +b.dataset.speed === state.speed;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+  timeSlider.style.setProperty('--pct', (state.t / 10).toFixed(1) + '%');
+  if (+timeSlider.value !== Math.round(state.t)) timeSlider.value = Math.round(state.t);
+  if (state.mode === 'inv') tickInv(); else tickMove();
+  renderScene();
+}
+
+/* ===================== animation ===================== */
+let lastNow = 0;
+function frame(now){
+  if (!lastNow) lastNow = now;
+  let dt = (now - lastNow) / 1000; lastNow = now;
+  dt = Math.min(dt, 0.05);
+  if (state.playing){
+    const rate = state.mode === 'inv' ? 200 : 250;
+    if (state.t < 1000){
+      state.t = Math.min(1000, state.t + dt * rate * state.speed);
+      if (state.t >= 1000){ state.t = 1000; state.playing = false; }
+      tickUI(false);
+    } else { state.playing = false; tickUI(false); }
+  }
+  requestAnimationFrame(frame);
+}
+
+/* ===================== events ===================== */
+function storeT(){ if (state.mode === 'inv') state.tInv = state.t; else state.tMove = state.t; }
+function setMode(mode){
+  if (state.mode === mode) return;
+  storeT();
+  state.mode = mode;
+  state.t = mode === 'inv' ? state.tInv : state.tMove;
+  state.playing = false;
+  lastKey = '';
+  tickUI(true);
+}
+function setA(a){
+  a = clamp(a, 0.2, 4);
+  if (Math.abs(a - 1) < 0.03) a = a >= state.a ? 1.05 : 0.95;
+  a = Math.round(a * 100) / 100;
+  if (state.mode === 'inv'){
+    const pNow = curP();
+    state.a = a;
+    const r = invRange(a);
+    state.t = clamp((pNow - r.lo) / (r.hi - r.lo), 0, 1) * 1000;
+  } else {
+    state.a = a;
+  }
+  state.playing = false;
+  lastKey = '';
+  tickUI(true);
+}
+function setFunc(f){ state.func = f; state.t = 1000; state.playing = false; lastKey = ''; tickUI(true); }
+function setSym(s){ state.sym = s; state.t = 1000; state.playing = false; tickUI(true); }
+function togglePlay(){
+  if (state.t >= 999.5) state.t = 0;
+  state.playing = !state.playing;
+  tickUI(false);
+}
+function seek(t){
+  state.t = clamp(t, 0, 1000);
+  tickUI(true);
+}
+playBtn.addEventListener('click', togglePlay);
+speedBtns.forEach(b => b.addEventListener('click', () => { state.speed = +b.dataset.speed; tickUI(false); }));
+timeSlider.addEventListener('input', () => { state.playing = false; seek(+timeSlider.value); });
+resetBtn.addEventListener('click', () => { state.t = 0; state.playing = true; tickUI(true); });
+modeBtns.forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+quickBtns.forEach(b => b.addEventListener('click', () => setA(b.dataset.side === 'gt' ? 2 : 0.5)));
+funcBtns.forEach(b => b.addEventListener('click', () => setFunc(b.dataset.func)));
+symBtns.forEach(b => b.addEventListener('click', () => setSym(b.dataset.sym)));
+rA.addEventListener('input', () => { setA(+rA.value); });
+rP.addEventListener('input', () => {
+  state.playing = false;
+  const r = invRange(state.a);
+  const p = +rP.value;
+  state.t = clamp((p - r.lo) / (r.hi - r.lo), 0, 1) * 1000;
+  tickUI(true);
+});
+rMoveP.addEventListener('input', () => { state.p = +rMoveP.value; state.t = 1000; state.playing = false; tickUI(true); });
+rMoveQ.addEventListener('input', () => { state.q = +rMoveQ.value; state.t = 1000; state.playing = false; tickUI(true); });
+stageTicks.addEventListener('click', e => {
+  const b = e.target.closest('.tick');
+  if (!b) return;
+  state.playing = false;
+  seek(+b.dataset.t);
+});
+window.addEventListener('keydown', e => {
+  const tag = (e.target && e.target.tagName) || '';
+  if (tag === 'INPUT' || tag === 'BUTTON' || tag === 'TEXTAREA') return;
+  if (e.code === 'Space'){ e.preventDefault(); togglePlay(); }
+  else if (e.code === 'ArrowRight'){ e.preventDefault(); state.playing = false; seek(state.t + 20); }
+  else if (e.code === 'ArrowLeft'){ e.preventDefault(); state.playing = false; seek(state.t - 20); }
+});
+window.addEventListener('resize', resize);
+if (window.ResizeObserver){
+  try { new ResizeObserver(() => resize()).observe(stageWrap); } catch (err) {}
+}
+
+/* ===================== init ===================== */
+resize();
+tickUI(true);
+requestAnimationFrame(frame);
+
+window.__algSim = { state, setMode, setA, setFunc, setSym, seek, tickUI, curP, invRange, moveStage, moveProg, gFinal, gTrans, exprTokens };
+})();
+</script>
+</body>
+</html>

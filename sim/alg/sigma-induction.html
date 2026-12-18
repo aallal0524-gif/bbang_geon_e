@@ -1,0 +1,1223 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#f8fafc">
+<title>수열의 합(Σ)과 수학적 귀납법 — 거듭제곱의 합·도미노 원리</title>
+<style>
+:root{
+  --paper:#f8fafc; --card:#ffffff; --ink:#0f172a; --ink-dim:#475569; --muted:#64748b;
+  --line:#e2e8f0; --line2:#cbd5e1; --blue:#2563eb; --blue-d:#1d4ed8; --blue-s:#eff6ff;
+  --emerald:#059669; --em-d:#047857; --em-s:#ecfdf5; --amber:#b45309; --am-s:#fffbeb;
+  --orange:#ea580c; --or-d:#c2410c; --or-s:#fff7ed; --violet:#7c3aed; --vi-d:#6d28d9; --vi-s:#f5f3ff;
+  --pink:#db2777; --sky:#0284c7; --red:#dc2626;
+  --grid:rgba(15,23,42,.05);
+  --font:"Jua","Pretendard","Noto Sans CJK KR","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+}
+*{box-sizing:border-box;}
+[hidden]{display:none !important;}
+html,body{margin:0;padding:0;}
+html{-webkit-text-size-adjust:100%;}
+body{
+  min-height:100vh; min-height:100dvh;
+  color:var(--ink); font-family:var(--font);
+  -webkit-font-smoothing:antialiased; overflow-x:hidden;
+  background-color:var(--paper);
+  background-image:
+    radial-gradient(1100px 520px at 8% -12%, rgba(219,234,254,.85) 0%, rgba(219,234,254,0) 62%),
+    radial-gradient(900px 520px at 102% 108%, rgba(209,250,229,.55) 0%, rgba(209,250,229,0) 60%),
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size:auto, auto, 24px 24px, 24px 24px;
+}
+#app{
+  position:relative; z-index:1; max-width:1680px; margin:0 auto;
+  padding:10px 16px calc(12px + env(safe-area-inset-bottom));
+  display:flex; flex-direction:column; gap:8px;
+}
+@media (min-width:1024px) and (min-height:600px){ #app{height:100vh; height:100dvh;} }
+
+/* ---------- top bar ---------- */
+.topbar{display:flex; flex-direction:column; gap:7px; flex:0 0 auto;}
+.title-row{display:flex; flex-direction:column; gap:1px; position:relative;}
+.crumb-row{display:flex; align-items:center; gap:7px; flex-wrap:wrap; min-width:0;}
+.back-link{
+  display:inline-flex; align-items:center; gap:3px; width:max-content;
+  font-size:11px; font-weight:700; color:var(--ink-dim); text-decoration:none;
+  padding:1px 8px 1px 6px; border-radius:99px; border:1px solid var(--line);
+  background:#fff; line-height:1.3; box-shadow:0 1px 2px rgba(15,23,42,.05);
+  -webkit-tap-highlight-color:transparent; transition:color .15s, border-color .15s, background .15s;
+}
+.back-link:hover{color:var(--blue); border-color:rgba(37,99,235,.45); background:var(--blue-s);}
+.back-link:focus-visible{outline:2px solid var(--blue); outline-offset:2px;}
+.kicker{font-size:12px; color:var(--blue); font-weight:700; letter-spacing:.02em;}
+h1{margin:0; font-size:clamp(19px,2vw,26px); line-height:1.15; font-weight:800; letter-spacing:-.01em; color:var(--ink);}
+.controls{display:flex; flex-wrap:wrap; align-items:center; gap:8px;}
+.btn,.speed,.mode-btn,.opt-btn,.tick{
+  font-family:inherit; color:var(--ink); cursor:pointer; -webkit-tap-highlight-color:transparent;
+  background:#fff; border:1.5px solid var(--line2);
+  border-radius:11px; font-weight:800;
+  transition:background .15s, transform .05s, border-color .15s, color .15s, box-shadow .15s;
+}
+.btn:active,.speed:active,.mode-btn:active,.opt-btn:active,.tick:active{transform:translateY(1px) scale(.985);}
+.btn:focus-visible,.speed:focus-visible,.mode-btn:focus-visible,.opt-btn:focus-visible,.tick:focus-visible,#timeSlider:focus-visible{outline:2px solid var(--blue); outline-offset:2px;}
+.btn{min-height:40px; padding:0 14px; font-size:14.5px; white-space:nowrap; box-shadow:0 1px 2px rgba(15,23,42,.05);}
+.btn:hover{border-color:#94a3b8;}
+#playBtn{min-width:98px; background:var(--blue); border-color:var(--blue); color:#fff; font-size:15px;}
+#playBtn:hover{background:var(--blue-d); border-color:var(--blue-d);}
+#playBtn.playing{background:var(--blue-d); border-color:var(--blue-d);}
+.speed-group{display:inline-flex; gap:4px;}
+.speed{min-height:40px; min-width:46px; padding:0 8px; font-size:13.5px; color:var(--ink-dim);}
+.speed.active{background:var(--blue); color:#fff; border-color:var(--blue); box-shadow:0 0 0 3px rgba(37,99,235,.15);}
+.time-box{
+  flex:1 1 320px; min-width:0; display:flex; flex-direction:column; gap:1px;
+  padding:4px 12px 4px; border-radius:13px; background:#fff; border:1.5px solid var(--line);
+  box-shadow:0 1px 2px rgba(15,23,42,.05);
+}
+.time-head{display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:0 10px; min-width:0;}
+.time-head label{font-size:11.5px; color:var(--ink-dim); white-space:nowrap; font-weight:700;}
+#stageInfo{font-size:13px; font-weight:800; color:var(--blue); min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1 1 auto; text-align:right;}
+input[type=range]#timeSlider{-webkit-appearance:none; appearance:none; width:100%; height:24px; background:transparent; margin:0; cursor:pointer; --pct:0%;}
+#timeSlider::-webkit-slider-runnable-track{height:6px; border-radius:99px; background:linear-gradient(90deg, var(--blue) 0 var(--pct), #e2e8f0 var(--pct) 100%);}
+#timeSlider::-webkit-slider-thumb{-webkit-appearance:none; width:20px; height:20px; margin-top:-7px; border-radius:50%; background:var(--blue); border:3px solid #fff; box-shadow:0 0 0 1.5px var(--blue), 0 2px 5px rgba(15,23,42,.28);}
+#timeSlider::-moz-range-track{height:6px; border-radius:99px; background:#e2e8f0;}
+#timeSlider::-moz-range-progress{height:6px; border-radius:99px; background:var(--blue);}
+#timeSlider::-moz-range-thumb{width:16px; height:16px; border-radius:50%; background:var(--blue); border:3px solid #fff;}
+.stage-ticks{display:flex; gap:3px; width:100%;}
+.tick{flex:1 1 0; min-width:0; height:22px; padding:0 3px; border-radius:7px; border:1px solid transparent; background:transparent; font-size:11px; font-weight:700; color:var(--ink-dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; box-shadow:none;}
+.tick:hover{background:#f1f5f9;}
+.tick.active{background:var(--blue-s); color:var(--blue); border-color:rgba(37,99,235,.4);}
+.filter-row{display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px;}
+.seg{display:flex; gap:4px; padding:3px; border-radius:13px; background:#f1f5f9; border:1.5px solid var(--line); min-width:0;}
+.mode-btn{min-height:36px; padding:0 14px; font-size:13.5px; border-radius:9px; border:1.5px solid transparent; background:transparent; white-space:nowrap; color:var(--ink-dim);}
+.mode-btn .sub{font-size:.82em; font-weight:700; opacity:.78;}
+.mode-btn.active{background:var(--blue); color:#fff; border-color:var(--blue); box-shadow:0 2px 4px rgba(37,99,235,.25);}
+.mode-btn.active .sub{opacity:.92;}
+.opt-btn{min-height:34px; padding:0 11px; font-size:12.5px; border-radius:9px; border:1.5px solid transparent; background:transparent; color:var(--ink-dim); white-space:nowrap; display:inline-flex; align-items:center; gap:4px; justify-content:center;}
+.opt-btn .sub{font-size:.84em; font-weight:700; opacity:.82;}
+.opt-btn.active{background:var(--blue-s); border-color:rgba(37,99,235,.55); color:var(--blue);}
+.opt-btn.active .sub{opacity:.95;}
+
+/* ---------- main ---------- */
+.main{flex:1 1 auto; min-height:300px; display:grid; grid-template-columns:minmax(0,1fr) 310px; gap:10px; align-items:stretch;}
+.stage-wrap{
+  position:relative; min-width:0; border-radius:18px; overflow:hidden;
+  border:1.5px solid var(--line); background:#ffffff;
+  box-shadow:0 2px 8px rgba(15,23,42,.06);
+}
+.stage-wrap canvas{position:absolute; inset:0; width:100%; height:100%; display:block;}
+.stage-overlay{position:absolute; top:9px; left:9px; display:flex; flex-wrap:wrap; gap:5px; pointer-events:none; max-width:calc(100% - 18px); z-index:2;}
+.cond-badge,.stage-badge{padding:4px 10px; border-radius:99px; font-size:12.5px; font-weight:800; white-space:nowrap; border:1px solid; backdrop-filter:blur(2px);}
+.cond-badge{background:rgba(255,255,255,.92); color:var(--ink); border-color:var(--line2);}
+.stage-badge{background:var(--blue-s); color:var(--blue); border-color:rgba(37,99,235,.4);}
+.stage-badge.off{background:var(--or-s); color:var(--orange); border-color:rgba(234,88,12,.45);}
+.stage-badge.warn{background:var(--am-s); color:var(--amber); border-color:rgba(217,119,6,.45);}
+.stage-badge.ok{background:var(--em-s); color:var(--emerald); border-color:rgba(5,150,105,.4);}
+
+.panel{display:flex; flex-direction:column; gap:4px; min-width:0; overflow-y:auto; padding-right:2px; scrollbar-width:thin; scrollbar-color:rgba(37,99,235,.4) transparent;}
+.panel::-webkit-scrollbar{width:5px;}
+.panel::-webkit-scrollbar-thumb{background:rgba(37,99,235,.35); border-radius:99px;}
+.panel::-webkit-scrollbar-track{background:transparent;}
+.card{background:var(--card); border:1.5px solid var(--line); border-radius:14px; padding:5px 10px; flex:0 0 auto; min-width:0; box-shadow:0 1px 2px rgba(15,23,42,.04);}
+.card-title{font-size:12px; font-weight:800; color:var(--blue); letter-spacing:.02em; margin-bottom:2px; display:flex; align-items:center; gap:6px;}
+.card-title .legend-inline{margin-left:auto; font-size:10.5px; font-weight:700; color:var(--ink-dim); letter-spacing:0; white-space:nowrap;}
+.card-title::before{content:""; width:7px; height:7px; border-radius:50%; background:var(--blue); flex:0 0 auto;}
+.big-row{display:flex; align-items:baseline; justify-content:space-between; gap:8px;}
+.big-value{font-size:22px; font-weight:800; color:var(--ink); letter-spacing:-.01em; line-height:1.12; white-space:nowrap;}
+.big-sub{font-size:11px; color:var(--ink-dim); font-weight:700; white-space:nowrap; text-align:right;}
+.gauge{position:relative; height:11px; border-radius:99px; background:#e2e8f0; margin:5px 0 2px;}
+.gauge-fill{height:100%; border-radius:99px; background:linear-gradient(90deg,#60a5fa,#2563eb 60%,#059669); width:0%; transition:width .12s linear;}
+.gauge-marker{position:absolute; top:50%; left:0%; width:16px; height:16px; margin:-8px 0 0 -8px; border-radius:50%; background:#fff; border:3px solid var(--blue); box-shadow:0 2px 5px rgba(15,23,42,.25); transition:left .12s linear;}
+.scale-row{display:flex; justify-content:space-between; align-items:baseline; font-size:10.5px; color:var(--ink-dim); font-weight:700;}
+.scale-row .mid{color:var(--blue); font-size:11.5px;}
+.note{font-size:11.5px; color:var(--ink-dim); margin-top:3px; line-height:1.32; min-height:1.32em; word-break:keep-all; font-weight:700;}
+.note b{color:var(--ink);}
+
+.kv{display:flex; align-items:baseline; justify-content:space-between; gap:8px; font-size:12px; padding:1.5px 0; border-bottom:1px dashed rgba(15,23,42,.1);}
+.kv:last-of-type{border-bottom:0;}
+.kv span{color:var(--ink-dim); font-weight:700; white-space:nowrap;}
+.kv b{color:var(--ink); font-weight:800; text-align:right; word-break:keep-all; font-variant-numeric:tabular-nums;}
+.kv b.acc{color:var(--blue);}
+.kv b.num{font-variant-numeric:tabular-nums;}
+.kv.cur{background:var(--blue-s); border-radius:6px; padding:1.5px 5px; border-bottom-color:transparent;}
+.kv.cur b{color:var(--blue-d);}
+
+/* ---------- board ---------- */
+.board{flex:0 0 auto; background:#fff; border:1.5px solid var(--line); border-radius:16px; padding:6px 12px 7px; word-break:keep-all; box-shadow:0 1px 2px rgba(15,23,42,.04);}
+.board-head{display:flex; flex-wrap:wrap; align-items:center; gap:5px 10px; margin-bottom:4px;}
+.board-label{font-size:12px; font-weight:800; color:var(--blue); letter-spacing:.02em;}
+.board-tag{font-size:12px; font-weight:800; color:#fff; background:var(--blue); padding:2px 10px; border-radius:99px;}
+#conceptList{margin:0; padding-left:20px; display:flex; flex-direction:column; gap:2px;}
+#conceptList li{font-size:clamp(12px,1.02vw,14.2px); line-height:1.36; color:var(--ink);}
+#conceptList li::marker{color:var(--blue); font-weight:800;}
+.mis-row{display:flex; flex-wrap:wrap; align-items:center; gap:3px 8px; margin-top:4px; padding-top:4px; border-top:1px dashed var(--line2); font-size:clamp(11.5px,0.94vw,13.2px); line-height:1.36;}
+.ox{flex:0 0 auto; width:24px; height:24px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-weight:900; font-size:15px; border:2px solid; color:#fff;}
+.ox.o{background:var(--emerald); border-color:var(--emerald);}
+.ox.x{background:var(--orange); border-color:var(--orange);}
+.mis-q{font-weight:800; color:var(--ink);}
+.mis-ex{color:var(--ink-dim);}
+
+/* ---------- responsive ---------- */
+@media (max-width:980px){
+  .main{grid-template-columns:minmax(0,1fr); min-height:0;}
+  .stage-wrap{height:clamp(300px,46vh,420px);}
+  .panel{overflow:visible; display:grid; grid-template-columns:minmax(0,1fr); gap:8px;}
+}
+@media (max-width:980px) and (min-width:640px){
+  .panel{grid-template-columns:minmax(0,1fr) minmax(0,1fr);}
+}
+@media (pointer:coarse){
+  .btn{min-height:44px;} .speed{min-height:44px; min-width:50px;}
+  .mode-btn{min-height:44px;} .opt-btn{min-height:44px;}
+  .tick{height:44px; font-size:11.5px;}
+  input[type=range]#timeSlider{height:44px;}
+  #timeSlider::-webkit-slider-thumb{width:26px; height:26px; margin-top:-10px;}
+  .back-link{min-height:44px; padding:0 12px; font-size:12px;}
+}
+@media (max-width:600px){
+  #app{padding:8px 10px calc(14px + env(safe-area-inset-bottom)); gap:7px;}
+  .controls{gap:6px;}
+  .time-box{flex-basis:100%; order:5; padding:4px 10px 5px;}
+  #playBtn{flex:1 1 auto; min-width:88px; padding:0 8px; font-size:14px;}
+  .speed{min-width:46px; padding:0 4px; font-size:13px;}
+  #resetBtn{padding:0 10px; font-size:13.5px;}
+  #stageInfo{flex:1 1 auto; text-align:right; white-space:normal; font-size:12.5px;}
+  .filter-row{gap:6px;}
+  .seg{width:100%;}
+  .mode-seg .mode-btn{flex:1 1 0; padding:0 6px; font-size:12px; white-space:normal; line-height:1.15;}
+  .opt-seg{display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:4px;}
+  .opt-seg .opt-btn{width:100%; padding:0 4px; font-size:11.5px; flex-direction:column; gap:0; line-height:1.12; white-space:normal; text-align:center;}
+  .cond-badge,.stage-badge{font-size:11px; padding:3px 8px;}
+  .tick{font-size:10px; padding:0 1px;}
+  .card{padding:8px 10px;}
+  .board{padding:9px 11px 10px;}
+  .big-value{font-size:21px;}
+}
+
+/* ---------- math additions ---------- */
+.rng-row{display:flex; align-items:center; gap:7px; min-width:0; padding:1.5px 0;}
+.rng-row label{font-size:11px; color:var(--ink-dim); font-weight:700; white-space:nowrap; min-width:50px;}
+.rng-row label b{color:var(--blue); font-weight:800;}
+.rng-row .rval{font-size:12px; font-weight:800; color:var(--ink); white-space:nowrap; min-width:44px; text-align:right; font-variant-numeric:tabular-nums;}
+.rng{flex:1 1 auto; min-width:0; -webkit-appearance:none; appearance:none; height:22px; background:transparent; margin:0; cursor:pointer; --pct:50%;}
+.rng::-webkit-slider-runnable-track{height:6px; border-radius:99px; background:linear-gradient(90deg, var(--blue) 0 var(--pct), #e2e8f0 var(--pct) 100%);}
+.rng::-webkit-slider-thumb{-webkit-appearance:none; width:18px; height:18px; margin-top:-6px; border-radius:50%; background:var(--blue); border:3px solid #fff; box-shadow:0 0 0 1.5px var(--blue), 0 2px 5px rgba(15,23,42,.25);}
+.rng::-moz-range-track{height:6px; border-radius:99px; background:#e2e8f0;}
+.rng::-moz-range-progress{height:6px; border-radius:99px; background:var(--blue);}
+.rng::-moz-range-thumb{width:13px; height:13px; border-radius:50%; background:var(--blue); border:3px solid #fff;}
+.rng:focus-visible{outline:2px solid var(--blue); outline-offset:2px;}
+.var-note{font-size:10.5px; color:var(--ink-dim); font-weight:700; line-height:1.3; margin-top:2px; word-break:keep-all;}
+@media (pointer:coarse){
+  .rng{height:44px;}
+  .rng::-webkit-slider-thumb{width:24px; height:24px; margin-top:-9px;}
+}
+.term-chips{font-size:11.5px; font-weight:800; color:var(--ink); line-height:1.4; margin-top:3px; font-variant-numeric:tabular-nums; word-break:keep-all; overflow-wrap:anywhere;}
+#recEq, #recGen{color:var(--blue-d);}
+#recBody .kv span{white-space:nowrap;}
+#domNote{margin-top:3px;}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <div class="title-row">
+      <div class="crumb-row">
+        <a class="back-link" href="index.html">← 목록으로</a>
+        <span class="kicker">움직이는 그림 · 대수 · Ⅲ. 수열</span>
+      </div>
+      <h1>수열의 합(Σ)과 수학적 귀납법</h1>
+    </div>
+    <div class="controls">
+      <button id="playBtn" class="btn" type="button" aria-label="재생 또는 멈춤">⏸ 멈춤</button>
+      <div class="speed-group" role="group" aria-label="배속">
+        <button class="speed" type="button" data-speed="0.5" aria-pressed="false">0.5×</button>
+        <button class="speed active" type="button" data-speed="1" aria-pressed="true">1×</button>
+        <button class="speed" type="button" data-speed="2" aria-pressed="false">2×</button>
+      </div>
+      <div class="time-box">
+        <div class="time-head">
+          <label id="sliderLabel" for="timeSlider">그림 그리기 진행</label>
+          <span id="stageInfo">…</span>
+        </div>
+        <input type="range" id="timeSlider" min="0" max="1000" step="1" value="0" aria-label="그림 그리기 진행 슬라이더">
+        <div id="stageTicks" class="stage-ticks"></div>
+      </div>
+      <button id="resetBtn" class="btn" type="button">↺ 처음부터</button>
+    </div>
+    <div class="filter-row">
+      <div class="seg mode-seg" role="group" aria-label="탐구 모드">
+        <button class="mode-btn active" type="button" data-mode="sum" aria-pressed="true"><span class="m-main">① 거듭제곱의 합</span> <span class="sub">(Σk, Σk², Σk³)</span></button>
+        <button class="mode-btn" type="button" data-mode="domino" aria-pressed="false"><span class="m-main">② 점화식과 수학적 귀납법</span> <span class="sub">(도미노 원리)</span></button>
+      </div>
+      <div class="seg opt-seg" id="sumOpts" role="group" aria-label="거듭제곱의 합 선택">
+        <button class="opt-btn active" type="button" data-which="k" aria-pressed="true"><span>Σk</span><span class="sub">삼각수</span></button>
+        <button class="opt-btn" type="button" data-which="k2" aria-pressed="false"><span>Σk²</span><span class="sub">제곱의 합</span></button>
+        <button class="opt-btn" type="button" data-which="k3" aria-pressed="false"><span>Σk³</span><span class="sub">세제곱의 합</span></button>
+      </div>
+      <div class="seg opt-seg" id="recOpts" role="group" aria-label="점화식 선택" hidden>
+        <button class="opt-btn active" type="button" data-rec="arith" aria-pressed="true"><span>aₙ₊₁ = aₙ + d</span><span class="sub">등차</span></button>
+        <button class="opt-btn" type="button" data-rec="geom" aria-pressed="false"><span>aₙ₊₁ = r·aₙ</span><span class="sub">등비</span></button>
+        <button class="opt-btn" type="button" data-rec="f" aria-pressed="false"><span>aₙ₊₁ = aₙ + f(n)</span><span class="sub">f(n) = 2n+1</span></button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main">
+    <section class="stage-wrap" id="stageWrap" aria-label="수열의 합과 수학적 귀납법 시뮬레이션">
+      <canvas id="stage"></canvas>
+      <div class="stage-overlay">
+        <span class="cond-badge" id="condBadge">① 거듭제곱의 합 · Σk · n = 5</span>
+        <span class="stage-badge" id="stageBadge">Σk = 15</span>
+      </div>
+    </section>
+
+    <aside class="panel" aria-label="실시간 관찰 지표">
+      <div class="card state-card">
+        <div class="card-title" id="stateTitle">거듭제곱의 합</div>
+        <div class="big-row">
+          <div class="big-value" id="stateValue">Σk = 15</div>
+          <span class="big-sub" id="stateSub">n = 5 · 삼각수</span>
+        </div>
+        <div class="gauge"><div class="gauge-fill" id="progFill"></div><div class="gauge-marker" id="progMarker"></div></div>
+        <div class="scale-row"><span id="scaleL">① 시작</span><span class="mid" id="scaleMid">진행 0%</span><span id="scaleR">④ 공식</span></div>
+        <div class="note" id="stateNote"></div>
+      </div>
+
+      <div class="card vars-card">
+        <div class="card-title" id="varTitle">조절 변수</div>
+        <div id="sumVars">
+          <div class="rng-row"><label for="rN">항수 <b>n</b></label><input class="rng" id="rN" type="range" min="1" max="8" step="1" value="5" aria-label="거듭제곱의 합 항수 n 조절"><span class="rval" id="vN">5</span></div>
+          <div class="var-note">n을 바꾸면 1부터 n까지의 합을 다시 그려요 (1 ~ 8)</div>
+        </div>
+        <div id="domVars" hidden>
+          <div class="rng-row"><label for="rDom">도미노 <b>개수</b></label><input class="rng" id="rDom" type="range" min="3" max="8" step="1" value="6" aria-label="도미노 개수 조절"><span class="rval" id="vDom">6</span></div>
+          <div class="rng-row"><label for="rA1">첫째항 <b>a₁</b></label><input class="rng" id="rA1" type="range" min="1" max="5" step="1" value="1" aria-label="점화식 첫째항 a1 조절"><span class="rval" id="vA1">1</span></div>
+          <div class="rng-row" id="pRow"><label for="rP" id="pLbl">공차 <b>d</b></label><input class="rng" id="rP" type="range" min="1" max="5" step="1" value="2" aria-label="점화식 매개변수 조절"><span class="rval" id="vP">2</span></div>
+          <div class="var-note" id="domNote">aₙ₊₁ = aₙ + d — 등차수열</div>
+        </div>
+      </div>
+
+      <div class="card sum-card">
+        <div class="card-title" id="sumTitle">공식 정리</div>
+        <div id="sumBody">
+          <div class="kv cur" id="kvK"><span>Σk = n(n+1)/2</span><b id="vk">15</b></div>
+          <div class="kv" id="kvK2"><span>Σk² = n(n+1)(2n+1)/6</span><b id="vk2">55</b></div>
+          <div class="kv" id="kvK3"><span>Σk³ = (Σk)²</span><b id="vk3">225</b></div>
+          <div class="var-note" id="sumIdent">Σk³ = (Σk)² → 225 = 15² ✓</div>
+        </div>
+        <div id="recBody" hidden>
+          <div class="kv"><span>점화식</span><b id="recEq">aₙ₊₁ = aₙ + 2</b></div>
+          <div class="kv"><span>일반항</span><b id="recGen">aₙ = 2n − 1</b></div>
+          <div class="term-chips" id="termChips">1 → 3 → 5 → 7 → 9 → 11</div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="board" aria-live="polite">
+    <div class="board-head">
+      <span class="board-label">오늘의 판서</span>
+      <span class="board-tag" id="summaryTag">① 거듭제곱의 합</span>
+    </div>
+    <ul id="conceptList"></ul>
+    <div class="mis-row" id="misconception"></div>
+  </footer>
+</div>
+
+<script>
+(function(){
+'use strict';
+
+/* ===================== shared utils ===================== */
+const $ = s => document.querySelector(s);
+const clamp = (v,a,b) => Math.min(b, Math.max(a, v));
+const smooth = (a,b,x) => { const t = (b <= a) ? (x >= b ? 1 : 0) : clamp((x-a)/(b-a),0,1); return t*t*(3-2*t); };
+const FONT = '"Jua","Pretendard","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif';
+const COL = {
+  ink:'#0f172a', dim:'#475569', soft:'#64748b', line:'#e2e8f0', line2:'#cbd5e1',
+  blue:'#2563eb', blueD:'#1d4ed8', blueBg:'#eff6ff', blueLine:'#bfdbfe',
+  emerald:'#059669', emeraldD:'#047857', emeraldBg:'#ecfdf5', emeraldLine:'#a7f3d0',
+  orange:'#ea580c', orangeD:'#c2410c', orangeBg:'#fff7ed', orangeLine:'#fed7aa',
+  violet:'#7c3aed', violetD:'#6d28d9', violetBg:'#f5f3ff', violetLine:'#ddd6fe',
+  amber:'#d97706', amberD:'#b45309', amberLine:'#fde68a'
+};
+function nstr(v, maxDec){
+  const md = maxDec == null ? 3 : maxDec;
+  const p10 = Math.pow(10, md);
+  let r = Math.round(v * p10) / p10;
+  if (Object.is(r, -0)) r = 0;
+  if (Math.abs(r) >= 1000) return Math.round(r).toLocaleString('en-US');
+  return String(r);
+}
+function rangeStr(f, n){
+  if (n === 1) return f(1);
+  if (n === 2) return f(1) + ' + ' + f(2);
+  return f(1) + ' + ' + f(2) + ' + … + ' + f(n);
+}
+function linearRHS(d, c){
+  let s = '';
+  if (d === 0) return nstr(c);
+  if (d === 1) s = 'n';
+  else if (d === -1) s = '−n';
+  else s = (d < 0 ? '−' : '') + Math.abs(d) + 'n';
+  if (c > 0) s += ' + ' + nstr(c);
+  else if (c < 0) s += ' − ' + nstr(-c);
+  return s;
+}
+const Tsum = n => n * (n + 1) / 2;
+const Sqsum = n => n * (n + 1) * (2 * n + 1) / 6;
+const Cusum = n => Tsum(n) * Tsum(n);
+function roundRectOn(c, x, y, w, h, r){
+  if (w < 0){ x += w; w = -w; }
+  if (h < 0){ y += h; h = -h; }
+  r = Math.min(r, w/2, h/2);
+  c.beginPath();
+  c.moveTo(x + r, y);
+  c.arcTo(x + w, y, x + w, y + h, r);
+  c.arcTo(x + w, y + h, x, y + h, r);
+  c.arcTo(x, y + h, x, y, r);
+  c.arcTo(x, y, x + w, y, r);
+  c.closePath();
+}
+
+/* ===================== state ===================== */
+const state = {
+  mode: 'sum',          // sum | domino
+  which: 'k',           // k | k2 | k3
+  rec: 'arith',         // arith | geom | f
+  t: 0, playing: true, speed: 1,
+  n: 5,
+  dom: 6, a1: 1, d: 2, r: 2
+};
+const RATE = 1000 / 3.4;
+
+/* ===================== DOM ===================== */
+const canvas = $('#stage');
+const ctx = canvas.getContext('2d');
+const stageWrap = $('#stageWrap');
+const playBtn = $('#playBtn');
+const speedBtns = Array.from(document.querySelectorAll('.speed'));
+const timeSlider = $('#timeSlider');
+const stageInfo = $('#stageInfo');
+const stageTicks = $('#stageTicks');
+const resetBtn = $('#resetBtn');
+const modeBtns = Array.from(document.querySelectorAll('.mode-btn'));
+const sumOpts = $('#sumOpts');
+const recOpts = $('#recOpts');
+const whichBtns = Array.from(document.querySelectorAll('#sumOpts .opt-btn'));
+const recBtns = Array.from(document.querySelectorAll('#recOpts .opt-btn'));
+const condBadge = $('#condBadge');
+const stageBadge = $('#stageBadge');
+const stateTitle = $('#stateTitle');
+const stateValue = $('#stateValue');
+const stateSub = $('#stateSub');
+const progFill = $('#progFill');
+const progMarker = $('#progMarker');
+const scaleL = $('#scaleL');
+const scaleMid = $('#scaleMid');
+const scaleR = $('#scaleR');
+const stateNote = $('#stateNote');
+const varTitle = $('#varTitle');
+const sumVars = $('#sumVars');
+const domVars = $('#domVars');
+const sumTitle = $('#sumTitle');
+const sumBody = $('#sumBody');
+const recBody = $('#recBody');
+const kvK = $('#kvK'), kvK2 = $('#kvK2'), kvK3 = $('#kvK3');
+const vk = $('#vk'), vk2 = $('#vk2'), vk3 = $('#vk3');
+const sumIdent = $('#sumIdent');
+const recEq = $('#recEq'), recGen = $('#recGen'), termChips = $('#termChips');
+const summaryTag = $('#summaryTag');
+const conceptList = $('#conceptList');
+const misconception = $('#misconception');
+const rN = $('#rN'), vN = $('#vN');
+const rDom = $('#rDom'), rA1 = $('#rA1'), rP = $('#rP'), pRow = $('#pRow'), pLbl = $('#pLbl');
+const vDom = $('#vDom'), vA1 = $('#vA1'), vP = $('#vP'), domNote = $('#domNote');
+
+let W = 0, H = 0, DPR = 1, mobileLayout = false;
+
+/* ===================== text helpers ===================== */
+function setText(el, val){ if (el.__v !== val){ el.__v = val; el.textContent = val; } }
+function setRangePct(inp){
+  const min = +inp.min, max = +inp.max;
+  inp.style.setProperty('--pct', ((+inp.value - min) / (max - min) * 100).toFixed(1) + '%');
+}
+
+/* ===================== ticks ===================== */
+function currentTicks(){
+  if (state.mode === 'sum'){
+    if (state.which === 'k') return [
+      { label:'① 삼각수', p:0.32 },
+      { label:'② 두 배', p:0.66 },
+      { label:'③ 직사각형', p:0.80 },
+      { label:'④ 공식', p:1.0 }
+    ];
+    if (state.which === 'k2') return [
+      { label:'① 블록', p:0.16 },
+      { label:'② 쌓기', p:0.38 },
+      { label:'③ 합', p:0.66 },
+      { label:'④ 공식', p:1.0 }
+    ];
+    return [
+      { label:'① 1³', p:0.18 },
+      { label:'② k³ 조각', p:0.42 },
+      { label:'③ (Σk)²', p:0.74 },
+      { label:'④ 공식', p:1.0 }
+    ];
+  }
+  return [
+    { label:'① n=1', p:0.20 },
+    { label:'② n=k', p:0.45 },
+    { label:'③ n=k+1', p:0.80 },
+    { label:'④ 결론', p:1.0 }
+  ];
+}
+function buildTicks(){
+  stageTicks.innerHTML = currentTicks().map(t =>
+    '<button class="tick" type="button" data-p="' + t.p + '">' + t.label + '</button>'
+  ).join('');
+}
+
+/* ===================== board (오늘의 판서) ===================== */
+function getBoard(){
+  if (state.mode === 'sum'){
+    const names = { k:'Σk (삼각수)', k2:'Σk² (제곱의 합)', k3:'Σk³ (세제곱의 합)' };
+    return {
+      tag: '① 거듭제곱의 합 · ' + names[state.which],
+      concept: [
+        '자연수의 합: 1부터 n까지의 합은 같은 삼각형을 거꾸로 붙여 n×(n+1) 직사각형을 만들면 2Σk = n(n+1), 즉 Σk = n(n+1)/2이다.',
+        '제곱의 합: 한 변이 k인 정사각형(k²)을 k=1부터 n까지 차례로 쌓으면 전체 넓이가 Σk²이며, Σk² = n(n+1)(2n+1)/6이다.',
+        '세제곱의 합: 한 변이 Σk인 큰 정사각형은 넓이가 k³인 ㄱ자 조각 n개로 나뉘므로 Σk³ = (Σk)² = {n(n+1)/2}²이다.'
+      ],
+      mis: { ox:false, text:'"Σk³ = (Σk)³ 이다"', explain:'Σk³ = (Σk)²이다. 1³+2³ = 9 = (1+2)²이지 (1+2)³ = 27이 아니다.' }
+    };
+  }
+  return {
+    tag: '② 점화식과 수학적 귀납법 (도미노 원리)',
+    concept: [
+      '수학적 귀납법 ① 출발: n = 1일 때 명제가 참임을 보인다. (첫 번째 도미노가 쓰러진다)',
+      '② 연쇄: n = k일 때 참이라고 가정하면 n = k+1일 때도 참임을 보인다. (쓰러진 도미노가 다음 도미노를 쓰러뜨린다)',
+      '①, ②가 모두 성립하면 모든 자연수 n에 대해 명제가 참이다. 점화식 aₙ₊₁ = aₙ + f(n)의 일반항도 이 원리로 정당화된다.'
+    ],
+    mis: { ox:false, text:'"n = 1만 확인하면 모든 자연수에서 성립한다"', explain:'n = 1은 출발일 뿐이다. ‘n = k ⇒ n = k+1’의 연쇄가 있어야 모든 자연수로 번진다.' }
+  };
+}
+function renderBoard(){
+  const b = getBoard();
+  summaryTag.textContent = b.tag;
+  conceptList.innerHTML = b.concept.map(c => '<li>' + c + '</li>').join('');
+  const m = b.mis;
+  misconception.innerHTML = '<span class="ox ' + (m.ox ? 'o' : 'x') + '">' + (m.ox ? 'O' : 'X') + '</span>' +
+    '<span class="mis-q">' + m.text + '</span><span class="mis-ex">— ' + m.explain + '</span>';
+}
+
+/* ===================== recurrence ===================== */
+function recTerms(){
+  const N = state.dom, out = [];
+  let v = state.a1; out.push(v);
+  for (let k = 1; k < N; k++){
+    if (state.rec === 'arith') v = v + state.d;
+    else if (state.rec === 'geom') v = v * state.r;
+    else v = v + (2 * k + 1);
+    out.push(v);
+  }
+  return out;
+}
+function recInfo(){
+  const terms = recTerms();
+  let eq = '', gen = '', note = '';
+  if (state.rec === 'arith'){
+    eq = 'aₙ₊₁ = aₙ + ' + state.d;
+    gen = 'aₙ = ' + linearRHS(state.d, state.a1 - state.d);
+    note = 'aₙ₊₁ = aₙ + d — 등차수열';
+  } else if (state.rec === 'geom'){
+    eq = 'aₙ₊₁ = ' + nstr(state.r) + '·aₙ';
+    gen = Math.abs(state.r - 1) < 1e-9 ? ('aₙ = ' + state.a1 + ' (일정)')
+      : ((state.a1 === 1 ? '' : state.a1 + '·') + (state.r < 0 ? '(' + nstr(state.r) + ')' : nstr(state.r)) + 'ⁿ⁻¹');
+    gen = 'aₙ = ' + gen;
+    note = 'aₙ₊₁ = r·aₙ — 등비수열';
+  } else {
+    eq = 'aₙ₊₁ = aₙ + (2n+1)';
+    gen = state.a1 === 1 ? 'aₙ = n²' : ('aₙ = n² + ' + (state.a1 - 1));
+    note = 'aₙ₊₁ = aₙ + f(n), f(n) = 2n + 1';
+  }
+  return { terms, eq, gen, note };
+}
+
+/* ===================== counts for stage info ===================== */
+function countK(p, n, kind){
+  // kind 'blue' | 'orange' : number of rows fully drawn
+  let c = 0;
+  for (let i = 0; i < n; i++){
+    const t0 = (kind === 'blue' ? 0.02 : 0.36) + i * (0.24 / n);
+    if (smooth(t0, t0 + 0.05, p) >= 1) c++;
+  }
+  return c;
+}
+function countK2(p, n){
+  let c = 0;
+  for (let k = 1; k <= n; k++){
+    const t0 = 0.02 + (k - 1) * 0.40 / n;
+    if (smooth(t0, t0 + 0.07, p) >= 1) c++;
+  }
+  return c;
+}
+function countK3(p, n){
+  let c = 0;
+  for (let k = 1; k <= n; k++){
+    const t0 = 0.02 + (k - 1) * 0.52 / n;
+    if (smooth(t0, t0 + 0.08, p) >= 1) c++;
+  }
+  return c;
+}
+
+/* ===================== UI sync ===================== */
+function syncRanges(){
+  rN.value = state.n; rDom.value = state.dom; rA1.value = state.a1;
+  if (state.rec === 'arith'){
+    rP.min = 1; rP.max = 5; rP.step = 1; rP.value = state.d;
+    pLbl.innerHTML = '공차 <b>d</b>'; pRow.hidden = false;
+  } else if (state.rec === 'geom'){
+    rP.min = 1.5; rP.max = 3; rP.step = 0.5; rP.value = state.r;
+    pLbl.innerHTML = '공비 <b>r</b>'; pRow.hidden = false;
+  } else {
+    pRow.hidden = true;
+  }
+  [rN, rDom, rA1, rP].forEach(setRangePct);
+  setText(vN, String(state.n));
+  setText(vDom, String(state.dom));
+  setText(vA1, nstr(state.a1));
+  setText(vP, state.rec === 'geom' ? nstr(state.r) : nstr(state.d));
+  whichBtns.forEach(b => {
+    const on = b.dataset.which === state.which;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+  recBtns.forEach(b => {
+    const on = b.dataset.rec === state.rec;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+  kvK.classList.toggle('cur', state.which === 'k');
+  kvK2.classList.toggle('cur', state.which === 'k2');
+  kvK3.classList.toggle('cur', state.which === 'k3');
+}
+
+function tickSum(p){
+  const n = state.n;
+  const tk = Tsum(n), sq = Sqsum(n), cu = Cusum(n);
+  setText(vk, nstr(tk)); setText(vk2, nstr(sq)); setText(vk3, nstr(cu));
+  setText(sumIdent, 'Σk³ = (Σk)² → ' + nstr(cu) + ' = ' + nstr(tk) + '² ✓');
+  let info = '';
+  if (state.which === 'k'){
+    setText(stateValue, 'Σk = ' + nstr(tk));
+    setText(stateSub, 'n = ' + n + ' · 삼각수');
+    setText(stateNote, 'Σk = n(n+1)/2 = ' + n + '×' + (n + 1) + '/2 = ' + nstr(tk));
+    setText(condBadge, '① 거듭제곱의 합 · Σk · n = ' + n);
+    const badge = 'Σk = ' + nstr(tk);
+    if (badge !== stageBadge.__v){ stageBadge.__v = badge; stageBadge.textContent = badge; stageBadge.className = 'stage-badge'; }
+    if (p < 0.34) info = '① 파랑 삼각수 ' + countK(p, n, 'blue') + '/' + n + '행';
+    else if (p < 0.66) info = '② 거꾸로 더하기 ' + countK(p, n, 'orange') + '/' + n + '행';
+    else info = '③ 2Σk = n(n+1) → Σk = ' + nstr(tk);
+  } else if (state.which === 'k2'){
+    setText(stateValue, 'Σk² = ' + nstr(sq));
+    setText(stateSub, 'n = ' + n + ' · 제곱의 합');
+    setText(stateNote, 'Σk² = n(n+1)(2n+1)/6 = ' + n + '×' + (n + 1) + '×' + (2 * n + 1) + '/6 = ' + nstr(sq));
+    setText(condBadge, '① 거듭제곱의 합 · Σk² · n = ' + n);
+    const badge = 'Σk² = ' + nstr(sq);
+    if (badge !== stageBadge.__v){ stageBadge.__v = badge; stageBadge.textContent = badge; stageBadge.className = 'stage-badge'; }
+    if (p < 0.52) info = '① k×k 블록 쌓기 ' + countK2(p, n) + '/' + n;
+    else if (p < 0.66) info = '② 합 구하기';
+    else info = '③ Σk² = ' + nstr(sq);
+  } else {
+    setText(stateValue, 'Σk³ = ' + nstr(cu));
+    setText(stateSub, 'n = ' + n + ' · 세제곱의 합');
+    setText(stateNote, 'Σk³ = (Σk)² = ' + nstr(tk) + '² = ' + nstr(cu));
+    setText(condBadge, '① 거듭제곱의 합 · Σk³ · n = ' + n);
+    const badge = 'Σk³ = ' + nstr(cu);
+    if (badge !== stageBadge.__v){ stageBadge.__v = badge; stageBadge.textContent = badge; stageBadge.className = 'stage-badge'; }
+    if (p < 0.62) info = '① k³ 조각 채우기 ' + countK3(p, n) + '/' + n;
+    else if (p < 0.74) info = '② 넓이 = (Σk)²';
+    else info = '③ Σk³ = (Σk)² = ' + nstr(cu);
+  }
+  setText(stageInfo, info);
+}
+
+function tickDom(p){
+  const sch = domSchedule();
+  const N = sch.N;
+  const stage = domStage(p);
+  const info = recInfo();
+  let cur = 0, fallen = 0;
+  for (let i = 1; i <= N; i++){
+    const u = clamp((p - sch.startOf(i)) / sch.durOf(i), 0, 1);
+    if (u >= 1) fallen++;
+    if (u > 0 && u < 1) cur = i;
+  }
+  let si = '';
+  if (stage === 1){
+    setText(stateValue, '① n = 1 성립');
+    setText(stateNote, '출발: n = 1일 때 성립 (첫 도미노)');
+    si = '① 출발 · n = 1';
+  } else if (stage === 2){
+    setText(stateValue, '② n = k ⇒ n = k+1');
+    setText(stateNote, '연쇄: n = k 성립 ⇒ n = k+1 성립');
+    si = cur >= 2 ? ('② 연쇄 · n = ' + (cur - 1) + ' ⇒ n = ' + cur) : '② 연쇄 · n = k ⇒ n = k+1';
+  } else {
+    setText(stateValue, '③ 모든 n 성립');
+    setText(stateNote, '결론: 모든 자연수 n에 대해 성립');
+    si = '③ 모든 자연수 n에 대해 성립 ✓';
+  }
+  setText(stateSub, '도미노 ' + N + '개');
+  setText(condBadge, '② 수학적 귀납법 · 도미노 ' + N + '개 · ' + info.eq);
+  const badge = '쓰러진 도미노 ' + fallen + '/' + N;
+  if (badge !== stageBadge.__v){ stageBadge.__v = badge; stageBadge.textContent = badge; stageBadge.className = stage === 3 ? 'stage-badge ok' : 'stage-badge'; }
+  setText(recEq, info.eq);
+  setText(recGen, info.gen);
+  setText(termChips, info.terms.map(v => nstr(v)).join(' → '));
+  setText(domNote, info.note);
+  setText(stageInfo, si);
+}
+
+function tickUI(){
+  const p = clamp(state.t / 1000, 0, 1);
+  progFill.style.width = (p * 100).toFixed(1) + '%';
+  progMarker.style.left = (p * 100).toFixed(1) + '%';
+  setText(scaleMid, '진행 ' + Math.round(p * 100) + '%');
+  if (state.mode === 'sum') tickSum(p); else tickDom(p);
+  if (+timeSlider.value !== Math.round(state.t)) timeSlider.value = Math.round(state.t);
+  timeSlider.style.setProperty('--pct', (state.t / 10).toFixed(1) + '%');
+  const ptxt = state.playing ? '⏸ 멈춤' : '▶ 재생';
+  if (playBtn.textContent !== ptxt) playBtn.textContent = ptxt;
+  playBtn.classList.toggle('playing', state.playing);
+  speedBtns.forEach(b => {
+    const on = +b.dataset.speed === state.speed;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+  stageTicks.querySelectorAll('.tick').forEach(b => b.classList.toggle('active', Math.abs(p - (+b.dataset.p)) < 0.015));
+}
+
+/* ===================== canvas helpers ===================== */
+function rr(x, y, w, h, r){ roundRectOn(ctx, x, y, w, h, r); }
+function text(s, x, y, color, size, align, weight){
+  ctx.font = (weight || 800) + ' ' + size + 'px ' + FONT;
+  ctx.fillStyle = color || COL.ink;
+  ctx.textAlign = align || 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(s, x, y);
+}
+function pill(s, x, y, opt){
+  opt = opt || {};
+  const size = opt.size || (mobileLayout ? 10.5 : 12.5);
+  ctx.font = '800 ' + size + 'px ' + FONT;
+  const tw = ctx.measureText(s).width;
+  const padX = opt.padX == null ? 8 : opt.padX;
+  const h = size + 10, w = tw + padX * 2;
+  let x0 = opt.anchor === 'right' ? x - w : (opt.anchor === 'center' ? x - w / 2 : x);
+  if (opt.clamp !== false) x0 = clamp(x0, 4, Math.max(4, W - w - 4));
+  const y0 = clamp(y - h / 2, 2, Math.max(2, H - h - 2));
+  rr(x0, y0, w, h, 8);
+  ctx.fillStyle = opt.bg || 'rgba(255,255,255,0.95)'; ctx.fill();
+  if (opt.border){ ctx.strokeStyle = opt.border; ctx.lineWidth = 1.3; ctx.stroke(); }
+  ctx.fillStyle = opt.color || COL.ink;
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillText(s, x0 + padX, y0 + h / 2 + 0.5);
+  return { x:x0, y:y0, w:w, h:h };
+}
+function drawBg(){
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = 'rgba(15,23,42,0.05)'; ctx.lineWidth = 1;
+  const step = 36;
+  for (let x = step; x < W; x += step){ ctx.beginPath(); ctx.moveTo(x + 0.5, 0); ctx.lineTo(x + 0.5, H); ctx.stroke(); }
+  for (let y = step; y < H; y += step){ ctx.beginPath(); ctx.moveTo(0, y + 0.5); ctx.lineTo(W, y + 0.5); ctx.stroke(); }
+}
+function regionBox(r){
+  rr(r.x, r.y, r.w, r.h, 12);
+  ctx.fillStyle = 'rgba(255,255,255,0.62)'; ctx.fill();
+  ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 1.2; ctx.stroke();
+}
+
+/* ===================== canvas: mode ① sums ===================== */
+const PALS = [
+  { fill:'rgba(37,99,235,0.16)', line:'#2563eb', txt:'#1d4ed8' },
+  { fill:'rgba(124,58,237,0.16)', line:'#7c3aed', txt:'#6d28d9' },
+  { fill:'rgba(5,150,105,0.16)', line:'#059669', txt:'#047857' },
+  { fill:'rgba(234,88,12,0.16)', line:'#ea580c', txt:'#c2410c' },
+  { fill:'rgba(217,119,6,0.16)', line:'#d97706', txt:'#b45309' }
+];
+const TILES = [
+  { fill:'rgba(37,99,235,0.34)', line:'#1d4ed8' },
+  { fill:'rgba(124,58,237,0.34)', line:'#6d28d9' },
+  { fill:'rgba(5,150,105,0.34)', line:'#047857' },
+  { fill:'rgba(234,88,12,0.34)', line:'#c2410c' },
+  { fill:'rgba(217,119,6,0.36)', line:'#b45309' }
+];
+
+function drawSum(p){
+  const R = { x:10, y:34, w:W - 20, h:H - 34 - 10 };
+  regionBox(R);
+  const wide = W >= 660;
+  const titles = {
+    k: '① 거듭제곱의 합 · Σk (삼각수 뒤집어 붙이기)',
+    k2: '① 거듭제곱의 합 · Σk² (정사각형 블록 쌓기)',
+    k3: '① 거듭제곱의 합 · Σk³ = (Σk)² (정사각형 넓이 분해)'
+  };
+  text(mobileLayout ? '① 거듭제곱의 합' : titles[state.which], R.x + 10, R.y + 13, COL.blueD, mobileLayout ? 11 : 12.5, 'left', 800);
+  if (state.which === 'k') drawSumK(R, p, wide);
+  else if (state.which === 'k2') drawSumK2(R, p, wide);
+  else drawSumK3(R, p, wide);
+}
+
+function drawSumK(R, p, wide){
+  const n = state.n, tv = Tsum(n);
+  const areaW = wide ? R.w * 0.56 : R.w - 16;
+  const areaH = R.h - (wide ? 86 : 72);
+  const s = Math.min(areaW / (n + 1), areaH / n, wide ? 42 : 32);
+  const fw = s * (n + 1), fh = s * n;
+  const fx = wide ? R.x + 18 + (areaW - fw) / 2 : R.x + (R.w - fw) / 2;
+  const fy = R.y + 30 + (areaH - fh) / 2;
+  // ghost grid
+  ctx.strokeStyle = 'rgba(15,23,42,0.08)'; ctx.lineWidth = 1;
+  for (let i = 0; i <= n; i++){ ctx.beginPath(); ctx.moveTo(fx, fy + i * s); ctx.lineTo(fx + fw, fy + i * s); ctx.stroke(); }
+  for (let j = 0; j <= n + 1; j++){ ctx.beginPath(); ctx.moveTo(fx + j * s, fy); ctx.lineTo(fx + j * s, fy + fh); ctx.stroke(); }
+  const gap = Math.max(1.2, s * 0.08);
+  const cellDraw = (cx0, cy0, kind, a) => {
+    if (a <= 0.01) return;
+    ctx.globalAlpha = a;
+    rr(cx0 + gap, cy0 + gap, s - 2 * gap, s - 2 * gap, Math.min(5, s * 0.18));
+    ctx.fillStyle = kind === 'blue' ? 'rgba(37,99,235,0.20)' : 'rgba(234,88,12,0.20)'; ctx.fill();
+    ctx.strokeStyle = kind === 'blue' ? COL.blue : COL.orange; ctx.lineWidth = 1.3; ctx.stroke();
+    ctx.globalAlpha = 1;
+  };
+  for (let i = 0; i < n; i++){
+    const tb = 0.02 + i * (0.24 / n);
+    const gb = smooth(tb, tb + 0.05, p);
+    const to = 0.36 + i * (0.24 / n);
+    const go = smooth(to, to + 0.05, p);
+    for (let j = 0; j <= i; j++) cellDraw(fx + j * s, fy + i * s, 'blue', gb);
+    for (let j = i + 1; j <= n; j++) cellDraw(fx + j * s, fy + i * s, 'orange', go);
+  }
+  // rectangle outline + labels
+  const gR = smooth(0.67, 0.78, p);
+  if (gR > 0){
+    ctx.globalAlpha = gR;
+    ctx.setLineDash([6, 4]); ctx.strokeStyle = COL.emerald; ctx.lineWidth = 2;
+    rr(fx, fy, fw, fh, 4); ctx.stroke(); ctx.setLineDash([]);
+    text((n + 1) + '칸', fx + fw / 2, fy - 11, COL.emeraldD, mobileLayout ? 10 : 12, 'center', 800);
+    text(n + '행', fx - 6, fy + fh / 2, COL.emeraldD, mobileLayout ? 9.5 : 11.5, 'right', 800);
+    ctx.globalAlpha = 1;
+  }
+  // side notes
+  if (wide){
+    const nx = R.x + 18 + areaW + 22, ny = R.y + 74;
+    text('파랑 = 1 + 2 + … + n', nx, ny, COL.blueD, 13, 'left', 800);
+    text('주황 = 거꾸로 놓은 같은 삼각수', nx, ny + 26, COL.orangeD, 13, 'left', 800);
+    text('두 삼각수를 맞물리면', nx, ny + 58, COL.ink, 13, 'left', 800);
+    text('n × (n + 1) 직사각형!', nx, ny + 84, COL.ink, 15, 'left', 900);
+    text('2Σk = n(n+1)', nx, ny + 118, COL.emeraldD, 15, 'left', 900);
+  }
+  // formula
+  const gf = smooth(0.80, 0.90, p);
+  if (gf > 0){
+    ctx.globalAlpha = gf;
+    const cx = R.x + R.w / 2, cy = R.y + R.h - (wide ? 16 : 12);
+    if (wide) text('2Σk = n(n+1) = ' + n + '×' + (n + 1) + ' = ' + (n * (n + 1)) + '   →   Σk = ' + tv, cx, cy, COL.emeraldD, 14.5, 'center', 900);
+    else text('2Σk = ' + n + '×' + (n + 1) + ' = ' + (n * (n + 1)) + ' → Σk = ' + tv, cx, cy, COL.emeraldD, 11, 'center', 900);
+    ctx.globalAlpha = 1;
+  }
+}
+
+function drawSumK2(R, p, wide){
+  const n = state.n, tv = Sqsum(n);
+  const totalCols = Tsum(n);
+  const areaW = wide ? R.w * 0.60 : R.w - 16;
+  const areaH = R.h - (wide ? 98 : 92);
+  const s = Math.min(areaW / totalCols, areaH / n, wide ? 30 : 26);
+  const fw = s * totalCols, fh = s * n;
+  const fx = wide ? R.x + 20 + (areaW - fw) / 2 : R.x + (R.w - fw) / 2;
+  const baseY = R.y + 30 + areaH;
+  // baseline
+  ctx.strokeStyle = 'rgba(15,23,42,0.14)'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(fx - 4, baseY + 0.5); ctx.lineTo(fx + fw + 4, baseY + 0.5); ctx.stroke();
+  for (let k = 1; k <= n; k++){
+    const t0 = 0.02 + (k - 1) * 0.40 / n;
+    const g = smooth(t0, t0 + 0.07, p);
+    if (g <= 0) continue;
+    const pal = PALS[(k - 1) % PALS.length];
+    const bx = fx + Tsum(k - 1) * s;
+    const bw = k * s;
+    const bh = k * s * g;
+    rr(bx, baseY - bh, bw, bh, 3);
+    ctx.fillStyle = pal.fill; ctx.fill();
+    ctx.strokeStyle = pal.line; ctx.lineWidth = 1.6; ctx.stroke();
+    if (g >= 0.999){
+      ctx.strokeStyle = 'rgba(15,23,42,0.10)'; ctx.lineWidth = 1;
+      for (let i = 1; i < k; i++){
+        ctx.beginPath(); ctx.moveTo(bx + i * s, baseY - bh); ctx.lineTo(bx + i * s, baseY); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(bx, baseY - i * s); ctx.lineTo(bx + bw, baseY - i * s); ctx.stroke();
+      }
+      if (k * s >= 22){
+        text(k + '²', bx + bw / 2, baseY + 12, pal.txt, Math.min(12, k * s * 0.34), 'center', 800);
+      }
+    }
+  }
+  // sum list
+  const gs = smooth(0.52, 0.64, p);
+  if (gs > 0){
+    ctx.globalAlpha = gs;
+    const list = [];
+    for (let k = 1; k <= n; k++) list.push(k * k);
+    text(n === 1 ? 'Σk² = 1' : ('Σk² = ' + list.join(' + ') + ' = ' + tv), R.x + R.w / 2, R.y + R.h - (wide ? 36 : 30), COL.orangeD, mobileLayout ? 10.5 : 13, 'center', 800);
+    ctx.globalAlpha = 1;
+  }
+  const gf = smooth(0.66, 0.78, p);
+  if (gf > 0){
+    ctx.globalAlpha = gf;
+    const cx = R.x + R.w / 2, cy = R.y + R.h - (wide ? 16 : 12);
+    if (wide) text('Σk² = n(n+1)(2n+1)/6 = ' + n + '×' + (n + 1) + '×' + (2 * n + 1) + '/6 = ' + tv, cx, cy, COL.emeraldD, 14.5, 'center', 900);
+    else text('Σk² = n(n+1)(2n+1)/6 = ' + tv, cx, cy, COL.emeraldD, 11, 'center', 900);
+    ctx.globalAlpha = 1;
+  }
+  if (wide){
+    const nx = R.x + 20 + areaW + 22, ny = R.y + 74;
+    text('한 변이 k인 정사각형 블록 = k²', nx, ny, COL.blueD, 13, 'left', 800);
+    text('k = 1, 2, …, n 블록을 차례로 쌓으면', nx, ny + 26, COL.ink, 13, 'left', 800);
+    text('전체 넓이 = 1² + 2² + … + n² = Σk²', nx, ny + 52, COL.orangeD, 13.5, 'left', 800);
+    text('Σk² = n(n+1)(2n+1)/6', nx, ny + 84, COL.emeraldD, 15, 'left', 900);
+  }
+}
+
+function drawSumK3(R, p, wide){
+  const n = state.n, Tn = Tsum(n), tv = Cusum(n);
+  const areaW = wide ? R.w * 0.50 : R.w - 16;
+  const areaH = R.h - (wide ? 104 : 74);
+  const s = Math.min(areaW / Tn, areaH / Tn, 16);
+  const fw = s * Tn;
+  const fx = wide ? R.x + 20 + (areaW - fw) / 2 : R.x + (R.w - fw) / 2;
+  const fy = R.y + 32 + (areaH - fw) / 2;
+  const X = u => fx + u * s;
+  const Y = v => fy + (Tn - v) * s;
+  // ghost big square
+  ctx.strokeStyle = 'rgba(15,23,42,0.12)'; ctx.lineWidth = 1; ctx.strokeRect(fx, fy, fw, fw);
+  // gnomons G_k
+  for (let k = 1; k <= n; k++){
+    const t0 = 0.02 + (k - 1) * 0.52 / n;
+    const g = smooth(t0, t0 + 0.08, p);
+    if (g <= 0) continue;
+    const a = Tsum(k - 1), b = Tsum(k);
+    ctx.globalAlpha = g;
+    ctx.beginPath();
+    ctx.moveTo(X(0), Y(a));
+    ctx.lineTo(X(0), Y(b));
+    ctx.lineTo(X(b), Y(b));
+    ctx.lineTo(X(b), Y(0));
+    ctx.lineTo(X(a), Y(0));
+    ctx.lineTo(X(a), Y(a));
+    ctx.closePath();
+    ctx.fillStyle = TILES[(k - 1) % TILES.length].fill;
+    ctx.fill();
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.6; ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+  // unit grid
+  ctx.strokeStyle = 'rgba(15,23,42,0.08)'; ctx.lineWidth = 1;
+  for (let i = 1; i < Tn; i++){
+    ctx.beginPath(); ctx.moveTo(fx + i * s, fy); ctx.lineTo(fx + i * s, fy + fw); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(fx, fy + i * s); ctx.lineTo(fx + fw, fy + i * s); ctx.stroke();
+  }
+  // outer border
+  ctx.strokeStyle = COL.emerald; ctx.lineWidth = 2; ctx.strokeRect(fx, fy, fw, fw);
+  // labels inside each gnomon's corner square
+  for (let k = 1; k <= n; k++){
+    const t0 = 0.02 + (k - 1) * 0.52 / n;
+    if (p < t0 + 0.08) continue;
+    const a = Tsum(k - 1), b = Tsum(k);
+    const cu = (a + b) / 2;
+    const side = (b - a) * s;
+    if (side >= 18){
+      text(nstr(k * k * k), X(cu), Y(cu), '#ffffff', Math.min(13, side * 0.42), 'center', 900);
+    }
+  }
+  // side length label
+  const gH = smooth(0.62, 0.74, p);
+  if (gH > 0 && wide){
+    ctx.globalAlpha = gH;
+    text('한 변 = ' + rangeStr(k => k, n) + ' = ' + Tn, fx + fw / 2, fy + fw + 15, COL.emeraldD, 12.5, 'center', 800);
+    ctx.globalAlpha = 1;
+  }
+  // formula
+  const gf = smooth(0.72, 0.86, p);
+  if (gf > 0){
+    ctx.globalAlpha = gf;
+    const cx = R.x + R.w / 2, cy = R.y + R.h - (wide ? 16 : 12);
+    if (wide) text('Σk³ = ' + rangeStr(k => k + '³', n) + ' = (' + rangeStr(k => k, n) + ')² = ' + Tn + '² = ' + tv, cx, cy, COL.emeraldD, 14.5, 'center', 900);
+    else text('Σk³ = (Σk)² = ' + Tn + '² = ' + tv, cx, cy, COL.emeraldD, 11, 'center', 900);
+    ctx.globalAlpha = 1;
+  }
+  if (wide){
+    const nx = R.x + 20 + areaW + 24, ny = R.y + 74;
+    text('한 변이 Σk인 큰 정사각형', nx, ny, COL.emeraldD, 13.5, 'left', 800);
+    text('ㄱ자 조각 하나의 넓이 = k³', nx, ny + 28, COL.violetD, 13, 'left', 800);
+    text('k² + 2k(1 + 2 + … + k−1) = k³', nx, ny + 52, COL.ink, 12.5, 'left', 800);
+    text('⇒ Σk³ = (Σk)²', nx, ny + 86, COL.emeraldD, 16, 'left', 900);
+  }
+}
+
+/* ===================== canvas: mode ② dominoes ===================== */
+function domSchedule(){
+  const N = state.dom;
+  const step = 0.58 / (N - 2);
+  const dur = Math.min(0.11, step * 0.95);
+  const startOf = i => i === 1 ? 0.05 : 0.22 + (i - 2) * step;
+  const durOf = i => i === 1 ? 0.13 : dur;
+  return { N, startOf, durOf, step, endAll: startOf(N) + durOf(N) };
+}
+function domStage(p){
+  const sch = domSchedule();
+  if (p < 0.22) return 1;
+  if (p >= sch.endAll + 0.015) return 3;
+  return 2;
+}
+
+function drawDomino(p){
+  const sch = domSchedule();
+  const N = sch.N;
+  const terms = recTerms();
+  const REST = 1.16, FLAT = 1.34;
+  const sinR = Math.sin(REST), sinF = Math.sin(FLAT);
+  const dwR = 0.24;
+  const availW = W - (mobileLayout ? 28 : 48);
+  let dh = availW / (dwR * N + sinR * (N - 1) + sinF);
+  dh = Math.min(dh, mobileLayout ? 72 : 128);
+  const dw = dh * dwR;
+  const spacing = dw + dh * sinR + 1;
+  const totalW = dw + spacing * (N - 1);
+  const extent = totalW + dh * sinF;
+  const left1 = (W - extent) / 2;
+  const right1 = left1 + dw;
+  const floorY = Math.round(H * (mobileLayout ? 0.70 : 0.74));
+  // floor + soft shadow
+  const fl0 = Math.max(14, left1 - 26), fl1 = Math.min(W - 14, left1 + extent + 26);
+  ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(fl0, floorY + 0.5); ctx.lineTo(fl1, floorY + 0.5); ctx.stroke();
+  const grd = ctx.createLinearGradient(0, floorY + 1, 0, floorY + 12);
+  grd.addColorStop(0, 'rgba(15,23,42,0.07)'); grd.addColorStop(1, 'rgba(15,23,42,0)');
+  ctx.fillStyle = grd; ctx.fillRect(fl0, floorY + 1, fl1 - fl0, 11);
+
+  let cur = -1, fallen = 0;
+  for (let i = 1; i <= N; i++){
+    const u = clamp((p - sch.startOf(i)) / sch.durOf(i), 0, 1);
+    if (u >= 1) fallen++;
+    if (u > 0 && u < 1) cur = i;
+  }
+  for (let i = 1; i <= N; i++){
+    const u = clamp((p - sch.startOf(i)) / sch.durOf(i), 0, 1);
+    const ang = Math.pow(u, 1.6) * (i === N ? FLAT : REST);
+    const px = right1 + (i - 1) * spacing;
+    const falling = u > 0 && u < 1;
+    const done = u >= 1;
+    ctx.save();
+    ctx.translate(px, floorY);
+    ctx.rotate(ang);
+    rr(-dw, -dh, dw, dh, Math.min(6, dw * 0.34));
+    ctx.fillStyle = falling ? '#fffbeb' : (done ? '#ecfdf5' : '#eff6ff');
+    ctx.fill();
+    ctx.strokeStyle = falling ? '#d97706' : (done ? COL.emerald : COL.blue);
+    ctx.lineWidth = 2; ctx.stroke();
+    if (dw >= 12){
+      ctx.strokeStyle = 'rgba(15,23,42,0.18)'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(-dw, -dh / 2); ctx.lineTo(0, -dh / 2); ctx.stroke();
+      if (dw >= 18){
+        ctx.fillStyle = falling ? '#d97706' : (done ? COL.emerald : COL.blue);
+        ctx.beginPath(); ctx.arc(-dw / 2, -dh * 0.25, Math.max(1.5, dw * 0.08), 0, 6.2832); ctx.fill();
+        ctx.beginPath(); ctx.arc(-dw / 2, -dh * 0.75, Math.max(1.5, dw * 0.08), 0, 6.2832); ctx.fill();
+      }
+    }
+    const numFs = Math.min(dw * 0.62, 15);
+    if (numFs >= 8.5){
+      ctx.font = '800 ' + numFs + 'px ' + FONT;
+      ctx.fillStyle = falling ? COL.amberD : (done ? COL.emeraldD : COL.blueD);
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(String(i), -dw / 2, -dh / 2 + 1);
+    }
+    ctx.restore();
+    const cxD = px - dw / 2;
+    text(String(i), cxD, floorY + 15, COL.dim, mobileLayout ? 10 : 11.5, 'center', 800);
+    text(nstr(terms[i - 1]), cxD, floorY + (mobileLayout ? 30 : 33), done ? COL.emeraldD : (falling ? COL.amberD : COL.blueD), mobileLayout ? 8.5 : 10.5, 'center', 800);
+  }
+  // caption pill (top center)
+  const stage = domStage(p);
+  const capY = 46;
+  if (stage === 1){
+    pill('① 출발 · n = 1일 때 성립을 확인', W / 2, capY,
+      { anchor:'center', size: mobileLayout ? 10.5 : 13, color: COL.blueD, bg:'rgba(255,255,255,0.96)', border: COL.blueLine });
+  } else if (stage === 2){
+    pill('② 연쇄 · n = k 성립 ⇒ n = k+1 성립', W / 2, capY,
+      { anchor:'center', size: mobileLayout ? 10.5 : 13, color: COL.amberD, bg:'rgba(255,255,255,0.96)', border: COL.amberLine });
+  } else {
+    pill('∴ 모든 자연수 n에 대해 성립!', W / 2, capY,
+      { anchor:'center', size: mobileLayout ? 12 : 15, color:'#ffffff', bg: COL.emerald, border: COL.emerald });
+  }
+  // current step pill near the falling domino
+  const pillY = floorY - dh - (mobileLayout ? 22 : 28);
+  if (stage === 1 && cur < 0 && p >= sch.startOf(1) + sch.durOf(1)){
+    pill('n = 1 성립!', clamp(right1 - dw / 2, 56, W - 56), pillY,
+      { anchor:'center', size: mobileLayout ? 9.5 : 11.5, color: COL.blueD, bg:'rgba(255,255,255,0.96)', border: COL.blueLine });
+  } else if (cur >= 1 && stage < 3){
+    const px = right1 + (cur - 1) * spacing - dw / 2;
+    const lab = cur === 1 ? 'n = 1 성립!' : ('n = ' + (cur - 1) + ' ⇒ n = ' + cur);
+    pill(lab, clamp(px, 56, W - 56), pillY,
+      { anchor:'center', size: mobileLayout ? 9.5 : 11.5, color: cur === 1 ? COL.blueD : COL.amberD, bg:'rgba(255,255,255,0.96)', border: cur === 1 ? COL.blueLine : COL.amberLine });
+  }
+  // legend
+  text('파랑 = 아직 · 노랑 = 쓰러지는 중 · 초록 = 성립(증명 완료)', W / 2, H - (mobileLayout ? 10 : 13), COL.dim, mobileLayout ? 8.5 : 11, 'center', 700);
+}
+
+/* ===================== scene loop ===================== */
+function renderScene(){
+  if (!W || !H) return;
+  mobileLayout = W < 620;
+  ctx.clearRect(0, 0, W, H);
+  drawBg();
+  const p = clamp(state.t / 1000, 0, 1);
+  if (state.mode === 'sum') drawSum(p); else drawDomino(p);
+}
+
+let lastNow = 0;
+function frame(now){
+  if (!lastNow) lastNow = now;
+  let dt = (now - lastNow) / 1000; lastNow = now;
+  dt = Math.min(dt, 0.05);
+  if (state.playing && state.t < 1000){
+    state.t = Math.min(1000, state.t + dt * RATE * state.speed);
+    if (state.t >= 1000) state.playing = false;
+    tickUI();
+  }
+  renderScene();
+  requestAnimationFrame(frame);
+}
+
+function resize(){
+  const r = stageWrap.getBoundingClientRect();
+  const w = Math.floor(r.width), h = Math.floor(r.height);
+  if (w < 10 || h < 10) return;
+  W = w; H = h;
+  DPR = Math.min(window.devicePixelRatio || 1, 2.5);
+  canvas.width = Math.floor(W * DPR);
+  canvas.height = Math.floor(H * DPR);
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+}
+
+/* ===================== actions ===================== */
+function restart(){
+  state.t = 0;
+  state.playing = true;
+  tickUI();
+}
+function seek(t){
+  state.t = clamp(t, 0, 1000);
+  tickUI();
+}
+function togglePlay(){
+  if (!state.playing && state.t >= 999.5) state.t = 0;
+  state.playing = !state.playing;
+  tickUI();
+}
+function setMode(mode){
+  if (state.mode === mode) return;
+  state.mode = mode;
+  modeBtns.forEach(b => {
+    const on = b.dataset.mode === mode;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+  const isSum = mode === 'sum';
+  sumOpts.hidden = !isSum;
+  recOpts.hidden = isSum;
+  sumVars.hidden = !isSum;
+  domVars.hidden = isSum;
+  sumBody.hidden = !isSum;
+  recBody.hidden = isSum;
+  stateTitle.textContent = isSum ? '거듭제곱의 합' : '수학적 귀납법 · 도미노';
+  varTitle.textContent = '조절 변수';
+  sumTitle.textContent = isSum ? '공식 정리' : '점화식 항 생성기';
+  scaleL.textContent = isSum ? '① 시작' : '① 출발';
+  scaleR.textContent = isSum ? '④ 공식' : '③ 결론';
+  stageBadge.__v = '';
+  buildTicks();
+  renderBoard();
+  syncRanges();
+  restart();
+}
+function setWhich(w){
+  if (state.which === w) return;
+  state.which = w;
+  syncRanges();
+  buildTicks();
+  renderBoard();
+  restart();
+}
+function setRec(rec){
+  if (state.rec === rec) return;
+  state.rec = rec;
+  syncRanges();
+  restart();
+}
+function onVar(inp){
+  if (inp === rN) state.n = +rN.value;
+  else if (inp === rDom) state.dom = +rDom.value;
+  else if (inp === rA1) state.a1 = +rA1.value;
+  else if (inp === rP){
+    if (state.rec === 'arith') state.d = +rP.value;
+    else if (state.rec === 'geom') state.r = +rP.value;
+  }
+  syncRanges();
+  restart();
+}
+
+playBtn.addEventListener('click', togglePlay);
+speedBtns.forEach(b => b.addEventListener('click', () => { state.speed = +b.dataset.speed; tickUI(); }));
+timeSlider.addEventListener('input', () => {
+  state.playing = false;
+  seek(+timeSlider.value);
+});
+resetBtn.addEventListener('click', () => {
+  state.t = 0; state.playing = true; tickUI();
+});
+modeBtns.forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+whichBtns.forEach(b => b.addEventListener('click', () => setWhich(b.dataset.which)));
+recBtns.forEach(b => b.addEventListener('click', () => setRec(b.dataset.rec)));
+[rN, rDom, rA1, rP].forEach(inp => inp.addEventListener('input', () => onVar(inp)));
+stageTicks.addEventListener('click', e => {
+  const b = e.target.closest('.tick');
+  if (!b) return;
+  state.playing = false;
+  seek((+b.dataset.p) * 1000);
+});
+window.addEventListener('keydown', e => {
+  const tag = (e.target && e.target.tagName) || '';
+  if (tag === 'INPUT' || tag === 'BUTTON' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+  if (e.code === 'Space'){ e.preventDefault(); togglePlay(); }
+  else if (e.code === 'ArrowRight'){ e.preventDefault(); state.playing = false; seek(state.t + 20); }
+  else if (e.code === 'ArrowLeft'){ e.preventDefault(); state.playing = false; seek(state.t - 20); }
+});
+window.addEventListener('resize', () => { resize(); });
+if (window.ResizeObserver){
+  try { new ResizeObserver(() => { resize(); }).observe(stageWrap); } catch (err) {}
+}
+
+/* ===================== init ===================== */
+buildTicks();
+syncRanges();
+renderBoard();
+resize();
+tickUI();
+requestAnimationFrame(frame);
+
+window.__sim = { state, setMode, setWhich, setRec, seek, tickUI, restart, Tsum, Sqsum, Cusum, recTerms, currentTicks };
+
+})();
+</script>
+</body>
+</html>
