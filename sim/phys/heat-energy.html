@@ -1,0 +1,1127 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#143828">
+<title>열과 에너지</title>
+<style>
+
+:root{
+  --chalk1:#143828; --chalk2:#1b4733; --chalk3:#0f2e21;
+  --ink:#f0f7ea; --ink-dim:#c2d6c6;
+  --lime:#b7f34d; --yellow:#ffd75e; --sky:#7cd6ff; --orange:#ff9f6b; --pink:#ff86b0; --violet:#c8a2ff;
+  --line:rgba(255,255,255,.16);
+  --card:rgba(6,24,17,.42);
+  --font:"Jua","Pretendard","Noto Sans CJK KR","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+}
+*{box-sizing:border-box;}
+[hidden]{display:none !important;}
+html,body{margin:0;padding:0;}
+html{-webkit-text-size-adjust:100%;}
+body{
+  min-height:100vh; min-height:100dvh;
+  color:var(--ink); font-family:var(--font);
+  -webkit-font-smoothing:antialiased; overflow-x:hidden;
+  background:
+    radial-gradient(1100px 700px at 15% -10%, #22593f 0%, rgba(34,89,63,0) 60%),
+    radial-gradient(900px 600px at 100% 100%, #1d5239 0%, rgba(29,82,57,0) 55%),
+    linear-gradient(160deg,#143828 0%, #1b4733 48%, #143828 100%);
+}
+body::before{
+  content:""; position:fixed; inset:0; pointer-events:none; opacity:.05; mix-blend-mode:overlay; z-index:0;
+  background-image:radial-gradient(rgba(255,255,255,.9) .6px, transparent .7px), radial-gradient(rgba(255,255,255,.6) .5px, transparent .6px);
+  background-size:7px 7px, 11px 11px; background-position:0 0, 3px 4px;
+}
+#app{
+  position:relative; z-index:1; max-width:1680px; margin:0 auto;
+  padding:10px 16px calc(12px + env(safe-area-inset-bottom));
+  display:flex; flex-direction:column; gap:8px;
+}
+@media (min-width:1024px) and (min-height:600px){ #app{height:100vh; height:100dvh;} }
+
+/* ---------- top bar ---------- */
+.topbar{display:flex; flex-direction:column; gap:7px; flex:0 0 auto;}
+.title-row{display:flex; flex-direction:column; gap:1px; position:relative;}
+.crumb-row{display:flex; align-items:center; gap:7px; flex-wrap:wrap; min-width:0;}
+.back-link{
+  display:inline-flex; align-items:center; gap:3px; width:max-content;
+  font-size:11px; font-weight:700; color:var(--ink-dim); text-decoration:none;
+  padding:1px 7px 1px 5px; border-radius:99px; border:1px solid var(--line);
+  background:rgba(6,24,17,.32); line-height:1.3;
+  -webkit-tap-highlight-color:transparent; transition:color .15s, border-color .15s, background .15s;
+}
+.back-link:hover{color:var(--lime); border-color:rgba(183,243,77,.5); background:rgba(183,243,77,.10);}
+.back-link:focus-visible{outline:2px solid var(--lime); outline-offset:2px;}
+.kicker{font-size:12px; color:var(--lime); font-weight:700; letter-spacing:.02em;}
+h1{margin:0; font-size:clamp(19px,2vw,26px); line-height:1.15; font-weight:800; letter-spacing:-.01em; text-shadow:0 1px 0 rgba(0,0,0,.28);}
+.controls{display:flex; flex-wrap:wrap; align-items:center; gap:8px;}
+.btn,.speed,.mode-btn,.opt-btn,.tick{
+  font-family:inherit; color:var(--ink); cursor:pointer; -webkit-tap-highlight-color:transparent;
+  background:rgba(255,255,255,.07); border:1.5px solid rgba(255,255,255,.20);
+  border-radius:11px; font-weight:800;
+  transition:background .15s, transform .05s, border-color .15s, color .15s;
+}
+.btn:active,.speed:active,.mode-btn:active,.opt-btn:active,.tick:active{transform:translateY(1px) scale(.985);}
+.btn:focus-visible,.speed:focus-visible,.mode-btn:focus-visible,.opt-btn:focus-visible,.tick:focus-visible,#timeSlider:focus-visible{outline:2px solid var(--lime); outline-offset:2px;}
+.btn{min-height:40px; padding:0 14px; font-size:14.5px; white-space:nowrap;}
+#playBtn{min-width:98px; background:rgba(183,243,77,.16); border-color:rgba(183,243,77,.65); color:var(--lime); font-size:15px;}
+#playBtn.playing{background:rgba(183,243,77,.26);}
+.speed-group{display:inline-flex; gap:4px;}
+.speed{min-height:40px; min-width:46px; padding:0 8px; font-size:13.5px;}
+.speed.active{background:var(--lime); color:#13351f; border-color:var(--lime); box-shadow:0 0 0 3px rgba(183,243,77,.16);}
+.time-box{
+  flex:1 1 320px; min-width:0; display:flex; flex-direction:column; gap:1px;
+  padding:4px 12px 4px; border-radius:13px; background:rgba(6,24,17,.36); border:1.5px solid var(--line);
+}
+.time-head{display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:0 10px; min-width:0;}
+.time-head label{font-size:11.5px; color:var(--ink-dim); white-space:nowrap; font-weight:700;}
+#stageInfo{font-size:13px; font-weight:800; color:var(--lime); min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1 1 auto; text-align:right;}
+input[type=range]#timeSlider{-webkit-appearance:none; appearance:none; width:100%; height:24px; background:transparent; margin:0; cursor:pointer; --pct:0%;}
+#timeSlider::-webkit-slider-runnable-track{height:6px; border-radius:99px; background:linear-gradient(90deg, var(--lime) 0 var(--pct), rgba(255,255,255,.20) var(--pct) 100%);}
+#timeSlider::-webkit-slider-thumb{-webkit-appearance:none; width:20px; height:20px; margin-top:-7px; border-radius:50%; background:var(--lime); border:3px solid #123623; box-shadow:0 0 0 2px rgba(183,243,77,.55), 0 2px 6px rgba(0,0,0,.4);}
+#timeSlider::-moz-range-track{height:6px; border-radius:99px; background:rgba(255,255,255,.20);}
+#timeSlider::-moz-range-progress{height:6px; border-radius:99px; background:var(--lime);}
+#timeSlider::-moz-range-thumb{width:16px; height:16px; border-radius:50%; background:var(--lime); border:3px solid #123623;}
+.stage-ticks{display:flex; gap:3px; width:100%;}
+.tick{flex:1 1 0; min-width:0; height:22px; padding:0 3px; border-radius:7px; border:1px solid transparent; background:transparent; font-size:11px; font-weight:700; color:var(--ink-dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.tick:hover{background:rgba(255,255,255,.07);}
+.tick.active{background:rgba(183,243,77,.18); color:var(--lime); border-color:rgba(183,243,77,.45);}
+.filter-row{display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px;}
+.seg{display:flex; gap:4px; padding:3px; border-radius:13px; background:rgba(6,24,17,.38); border:1.5px solid var(--line); min-width:0;}
+.mode-btn{min-height:36px; padding:0 14px; font-size:13.5px; border-radius:9px; border:1.5px solid transparent; background:transparent; white-space:nowrap;}
+.mode-btn.active{background:var(--lime); color:#13351f; border-color:var(--lime); box-shadow:0 0 0 3px rgba(183,243,77,.16);}
+.opt-btn{min-height:34px; padding:0 11px; font-size:12.5px; border-radius:9px; border:1.5px solid transparent; background:transparent; color:var(--ink-dim); white-space:nowrap; display:inline-flex; align-items:center; gap:4px; justify-content:center;}
+.opt-btn .sub{font-size:.84em; font-weight:700; opacity:.82;}
+.opt-btn.active{background:rgba(183,243,77,.16); border-color:rgba(183,243,77,.55); color:var(--lime);}
+.opt-btn.active .sub{opacity:.95;}
+#stateOpts .opt-btn.active{background:var(--yellow); color:#3a2a00; border-color:var(--yellow);}
+
+/* ---------- main ---------- */
+.main{flex:1 1 auto; min-height:300px; display:grid; grid-template-columns:minmax(0,1fr) 310px; gap:10px; align-items:stretch;}
+.stage-wrap{
+  position:relative; min-width:0; border-radius:18px; overflow:hidden;
+  border:1.5px solid rgba(255,255,255,.13); background:#153b2b;
+  box-shadow:inset 0 0 44px rgba(0,0,0,.35), 0 6px 20px rgba(0,0,0,.18);
+}
+.stage-wrap canvas{position:absolute; inset:0; width:100%; height:100%; display:block;}
+.stage-overlay{position:absolute; top:9px; left:9px; display:flex; flex-wrap:wrap; gap:5px; pointer-events:none; max-width:calc(100% - 18px); z-index:2;}
+.cond-badge,.stage-badge{padding:4px 10px; border-radius:99px; font-size:12.5px; font-weight:800; white-space:nowrap; border:1px solid; backdrop-filter:blur(3px);}
+.cond-badge{background:rgba(6,24,17,.68); color:#eaf6ff; border-color:rgba(255,255,255,.22);}
+.stage-badge{background:rgba(183,243,77,.20); color:var(--lime); border-color:rgba(183,243,77,.55);}
+.stage-badge.off{background:rgba(255,159,107,.18); color:var(--orange); border-color:rgba(255,159,107,.55);}
+.stage-badge.warn{background:rgba(255,215,94,.18); color:var(--yellow); border-color:rgba(255,215,94,.55);}
+
+.panel{display:flex; flex-direction:column; gap:4px; min-width:0; overflow-y:auto; padding-right:2px; scrollbar-width:thin; scrollbar-color:rgba(183,243,77,.45) transparent;}
+.panel::-webkit-scrollbar{width:5px;}
+.panel::-webkit-scrollbar-thumb{background:rgba(183,243,77,.42); border-radius:99px;}
+.panel::-webkit-scrollbar-track{background:transparent;}
+.card{background:var(--card); border:1.5px solid var(--line); border-radius:14px; padding:6px 10px; flex:0 0 auto; min-width:0;}
+.card-title{font-size:12px; font-weight:800; color:var(--lime); letter-spacing:.02em; margin-bottom:4px; display:flex; align-items:center; gap:6px;}
+.card-title .legend-inline{margin-left:auto; font-size:10.5px; font-weight:700; color:var(--ink-dim); letter-spacing:0; white-space:nowrap;}
+.card-title::before{content:""; width:7px; height:7px; border-radius:50%; background:var(--lime); box-shadow:0 0 8px rgba(183,243,77,.8); flex:0 0 auto;}
+.big-row{display:flex; align-items:baseline; justify-content:space-between; gap:8px;}
+.big-value{font-size:22px; font-weight:800; color:#fff; letter-spacing:-.01em; line-height:1.12;}
+.big-sub{font-size:11px; color:var(--ink-dim); font-weight:700; white-space:nowrap; text-align:right;}
+.gauge{position:relative; height:11px; border-radius:99px; background:rgba(255,255,255,.12); margin:6px 0 2px;}
+.gauge-fill{height:100%; border-radius:99px; background:linear-gradient(90deg,#7cd6ff,#b7f34d 60%,#ffd75e); width:0%; transition:width .12s linear;}
+.gauge-marker{position:absolute; top:50%; left:0%; width:16px; height:16px; margin:-8px 0 0 -8px; border-radius:50%; background:#fff; border:3px solid #123623; box-shadow:0 0 0 2px rgba(255,255,255,.75), 0 0 10px rgba(255,255,255,.55); transition:left .12s linear;}
+.scale-row{display:flex; justify-content:space-between; align-items:baseline; font-size:10.5px; color:var(--ink-dim); font-weight:700;}
+.scale-row .mid{color:var(--lime); font-size:11.5px;}
+.note{font-size:11.5px; color:#e6f1e4; margin-top:4px; line-height:1.32; min-height:1.32em; word-break:keep-all;}
+
+/* octet rows */
+.octet-row{display:flex; align-items:center; gap:7px; padding:2px 6px; border-radius:9px; background:rgba(255,255,255,.045); border:1px solid transparent; margin-bottom:3px;}
+.octet-row:last-child{margin-bottom:0;}
+.octet-row.done{background:rgba(183,243,77,.10); border-color:rgba(183,243,77,.28);}
+.octet-row.working{background:rgba(255,215,94,.10); border-color:rgba(255,215,94,.30);}
+.atom-chip{flex:0 0 auto; min-width:34px; height:24px; padding:0 6px; border-radius:8px; display:inline-flex; align-items:center; justify-content:center; font-size:13px; font-weight:900; color:#0e2418; background:var(--c,#b7f34d);}
+.octet-main{display:flex; flex-direction:column; min-width:0; flex:1 1 auto; line-height:1.2;}
+.octet-cfg{font-size:12.5px; font-weight:800; color:#fff; white-space:nowrap;}
+.octet-cfg .arr{color:var(--ink-dim); margin:0 2px; font-weight:700;}
+.octet-lbl{font-size:10.5px; color:var(--ink-dim); font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.octet-badge{flex:0 0 auto; font-size:10.5px; font-weight:800; padding:2px 7px; border-radius:99px; white-space:nowrap; border:1px solid;}
+.octet-badge.ok{color:#13351f; background:var(--lime); border-color:var(--lime);}
+.octet-badge.wait{color:var(--ink-dim); background:rgba(255,255,255,.07); border-color:rgba(255,255,255,.2);}
+.octet-badge.mid{color:#3a2a00; background:var(--yellow); border-color:var(--yellow);}
+
+/* summary kv */
+.kv{display:flex; align-items:baseline; justify-content:space-between; gap:8px; font-size:12px; padding:1.5px 0; border-bottom:1px dashed rgba(255,255,255,.10);}
+.kv:last-of-type{border-bottom:0;}
+.kv span{color:var(--ink-dim); font-weight:700; white-space:nowrap;}
+.kv b{color:#fff; font-weight:800; text-align:right; word-break:keep-all;}
+.kv b.lime{color:var(--lime);}
+
+/* carrier rows (mode 2) */
+.carrier{display:flex; align-items:center; gap:7px; padding:4px 8px; border-radius:9px; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.10); margin-bottom:4px; font-size:12px; line-height:1.22;}
+.carrier:last-child{margin-bottom:0;}
+.carrier.on{background:rgba(183,243,77,.10); border-color:rgba(183,243,77,.30);}
+.carrier .dot{flex:0 0 auto; width:22px; height:22px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-size:10.5px; font-weight:900; color:#0e2418; background:var(--c);}
+.carrier .ctxt{min-width:0; flex:1 1 auto;}
+.carrier .cname{font-weight:800; color:#f4faf0; display:block;}
+.carrier .cstat{font-size:11px; color:var(--ink-dim); font-weight:700; display:block;}
+.carrier .cbadge{flex:0 0 auto; font-size:10.5px; font-weight:800; padding:2px 7px; border-radius:99px; white-space:nowrap;}
+.carrier .cbadge.yes{background:var(--lime); color:#13351f;}
+.carrier .cbadge.no{background:rgba(255,159,107,.20); color:var(--orange); border:1px solid rgba(255,159,107,.55);}
+.carrier .cbadge.neu{background:rgba(255,215,94,.16); color:var(--yellow); border:1px solid rgba(255,215,94,.5);}
+
+/* conductivity table */
+.cond-table{width:100%; border-collapse:separate; border-spacing:3px; font-size:12px; text-align:center;}
+.cond-table th{font-weight:800; color:var(--ink-dim); font-size:11px; padding:1px 2px; white-space:nowrap;}
+.cond-table tbody th{text-align:left; color:#eaf4ff;}
+.cond-table td{padding:2px 2px; border-radius:8px; background:rgba(255,255,255,.05); font-weight:900; font-size:13px; color:rgba(240,247,234,.55); border:1px solid transparent;}
+.cond-table td.yes{color:var(--lime);}
+.cond-table td.no{color:rgba(255,159,107,.78);}
+.cond-table td.cur{background:rgba(183,243,77,.18); border-color:rgba(183,243,77,.62); color:#fff; box-shadow:0 0 0 2px rgba(183,243,77,.12);}
+.cond-legend{display:flex; justify-content:flex-end; gap:8px; font-size:10.5px; color:var(--ink-dim); margin-top:2px; font-weight:700;}
+
+/* ---------- board ---------- */
+.board{flex:0 0 auto; background:rgba(6,24,17,.42); border:1.5px solid var(--line); border-radius:16px; padding:6px 12px 7px; word-break:keep-all;}
+.board-head{display:flex; flex-wrap:wrap; align-items:center; gap:5px 10px; margin-bottom:4px;}
+.board-label{font-size:12px; font-weight:800; color:var(--lime); letter-spacing:.02em;}
+.board-tag{font-size:12px; font-weight:800; color:#13351f; background:var(--lime); padding:2px 10px; border-radius:99px;}
+#conceptList{margin:0; padding-left:20px; display:flex; flex-direction:column; gap:2px;}
+#conceptList li{font-size:clamp(12px,1.02vw,14.2px); line-height:1.36; color:#edf5e9;}
+#conceptList li::marker{color:var(--lime);}
+.mis-row{display:flex; flex-wrap:wrap; align-items:center; gap:3px 8px; margin-top:4px; padding-top:4px; border-top:1px dashed rgba(255,255,255,.16); font-size:clamp(11.5px,0.94vw,13.2px); line-height:1.36;}
+.ox{flex:0 0 auto; width:24px; height:24px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-weight:900; font-size:15px; border:2px solid;}
+.ox.o{color:#13351f; background:var(--lime); border-color:var(--lime);}
+.ox.x{color:#3a1206; background:#ff8a5c; border-color:#ff8a5c;}
+.mis-q{font-weight:800; color:#fff;}
+.mis-ex{color:var(--ink-dim);}
+
+/* ---------- responsive ---------- */
+@media (max-width:980px){
+  .main{grid-template-columns:minmax(0,1fr); min-height:0;}
+  .stage-wrap{height:clamp(300px,46vh,420px);}
+  .panel{overflow:visible; display:grid; grid-template-columns:minmax(0,1fr); gap:8px;}
+}
+@media (max-width:980px) and (min-width:640px){
+  .panel{grid-template-columns:minmax(0,1fr) minmax(0,1fr);}
+}
+@media (pointer:coarse){
+  .btn{min-height:44px;} .speed{min-height:44px; min-width:50px;}
+  .mode-btn{min-height:44px;} .opt-btn{min-height:44px;}
+  .tick{height:44px; font-size:11.5px;}
+  input[type=range]#timeSlider{height:44px;}
+  #timeSlider::-webkit-slider-thumb{width:26px; height:26px; margin-top:-10px;}
+}
+@media (max-width:600px){
+  #app{padding:8px 10px calc(14px + env(safe-area-inset-bottom)); gap:7px;}
+  .controls{gap:6px;}
+  .time-box{flex-basis:100%; order:5; padding:4px 10px 5px;}
+  #playBtn{flex:1 1 auto; min-width:88px; padding:0 8px; font-size:14px;}
+  .speed{min-width:42px; padding:0 4px; font-size:13px;}
+  #resetBtn{padding:0 10px; font-size:13.5px;}
+  #stageInfo{flex:1 1 auto; text-align:right; white-space:normal; font-size:12.5px;}
+  .filter-row{gap:6px;}
+  .seg{width:100%;}
+  .mode-seg .mode-btn{flex:1 1 0; padding:0 6px; font-size:12.5px;}
+  .opt-seg{display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:4px;}
+  .opt-seg .opt-btn{width:100%; padding:0 4px; font-size:12px; flex-direction:column; gap:0; line-height:1.12;}
+  #bondOpts.opt-seg{grid-template-columns:repeat(3, minmax(0,1fr));}
+  #condOpts.opt-seg{grid-template-columns:1fr 1fr;}
+  #stateOpts.opt-seg{grid-template-columns:repeat(3, minmax(0,1fr));}
+  .cond-badge,.stage-badge{font-size:11px; padding:3px 8px;}
+  .tick{font-size:10px; padding:0 1px;}
+  .card{padding:9px 10px;}
+  .board{padding:9px 11px 10px;}
+  .big-value{font-size:21px;}
+  .back-link{font-size:11px;}
+}
+
+
+/* ---------- heat-energy extras ---------- */
+#panelLaw, #panelEq{display:flex; flex-direction:column; gap:4px; min-width:0;}
+.ebar{display:flex; flex-direction:column; gap:4px;}
+.ebar-row{display:grid; grid-template-columns:78px minmax(0,1fr) 66px; align-items:center; gap:6px; font-size:11.5px;}
+.ebar-name{color:var(--ink-dim); font-weight:800; white-space:nowrap; font-size:11px;}
+.ebar-name b{color:#fff; font-weight:800;}
+.ebar-track{height:12px; border-radius:99px; background:rgba(255,255,255,.09); overflow:hidden; border:1px solid rgba(255,255,255,.10);}
+.ebar-fill{height:100%; width:0%; border-radius:99px; background:var(--c,#b7f34d); transition:width .08s linear;}
+.ebar-val{font-weight:800; color:#fff; text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; font-size:11.5px;}
+.ebar-val.neg{color:#ffb07a;}
+.proc-table{width:100%; border-collapse:separate; border-spacing:3px; font-size:12px; text-align:center;}
+.proc-table th{font-weight:800; color:var(--ink-dim); font-size:10.5px; padding:1px 2px; white-space:nowrap;}
+.proc-table tbody th{text-align:left; color:#eaf4ff; font-size:11.5px;}
+.proc-table td{padding:1px 2px; border-radius:7px; background:rgba(255,255,255,.05); font-weight:900; font-size:12.5px; color:rgba(240,247,234,.6); border:1px solid transparent; line-height:1.25;}
+.proc-table td.plus{color:var(--lime);}
+.proc-table td.zero{color:rgba(240,247,234,.55);}
+.proc-table td.minus{color:var(--orange);}
+.proc-table tr.cur td{background:rgba(183,243,77,.18); border-color:rgba(183,243,77,.62); color:#fff;}
+.proc-table tr.cur th{color:var(--lime);}
+#mbCanvas{width:100%; height:92px; display:block; border-radius:9px; background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.08);}
+.mb-legend{display:flex; gap:10px; font-size:10.5px; color:var(--ink-dim); font-weight:800; margin-top:3px; flex-wrap:wrap;}
+.mb-legend i{display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:3px; vertical-align:-1px;}
+@media (max-width:600px){
+  #procOpts.opt-seg{grid-template-columns:repeat(2,minmax(0,1fr));}
+  .mode-seg .mode-btn{white-space:normal; line-height:1.15; padding:4px 5px; font-size:12px;}
+  .ebar-row{grid-template-columns:72px minmax(0,1fr) 62px;}
+}
+
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <div class="title-row">
+      <div class="crumb-row">
+        <a class="back-link" href="index.html">← 목록으로</a>
+        <span class="kicker">움직이는 그림 · 물리학 · Ⅰ. 힘과 에너지</span>
+      </div>
+      <h1>열과 에너지</h1>
+    </div>
+    <div class="controls">
+      <button id="playBtn" class="btn" type="button" aria-label="재생 또는 멈춤">⏸ 멈춤</button>
+      <div class="speed-group" role="group" aria-label="배속">
+        <button class="speed" type="button" data-speed="0.5" aria-pressed="false">0.5×</button>
+        <button class="speed active" type="button" data-speed="1" aria-pressed="true">1×</button>
+        <button class="speed" type="button" data-speed="2" aria-pressed="false">2×</button>
+      </div>
+      <div class="time-box">
+        <div class="time-head">
+          <label id="sliderLabel" for="timeSlider">과정 진행</label>
+          <span id="stageInfo">…</span>
+        </div>
+        <input type="range" id="timeSlider" min="0" max="1000" step="1" value="0" aria-label="과정 진행 슬라이더">
+        <div id="stageTicks" class="stage-ticks"></div>
+      </div>
+      <button id="resetBtn" class="btn" type="button">↺ 처음부터</button>
+    </div>
+    <div class="filter-row">
+      <div class="seg mode-seg" role="group" aria-label="탐구 모드">
+        <button class="mode-btn active" type="button" data-mode="law" aria-pressed="true">① 열역학 제1법칙</button>
+        <button class="mode-btn" type="button" data-mode="eq" aria-pressed="false">② 열평형과 분자 운동</button>
+      </div>
+      <div class="seg opt-seg" id="procOpts" role="group" aria-label="열역학 과정 선택">
+        <button class="opt-btn active" type="button" data-proc="isochoric" aria-pressed="true">등적 <span class="sub">ΔV=0, W=0</span></button>
+        <button class="opt-btn" type="button" data-proc="isobaric" aria-pressed="false">등압 <span class="sub">P 일정, W=PΔV</span></button>
+        <button class="opt-btn" type="button" data-proc="isothermal" aria-pressed="false">등온 <span class="sub">ΔT=0, ΔU=0</span></button>
+        <button class="opt-btn" type="button" data-proc="adiabatic" aria-pressed="false">단열 <span class="sub">Q=0</span></button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main">
+    <section class="stage-wrap" id="stageWrap" aria-label="열과 에너지 시뮬레이션">
+      <canvas id="stage"></canvas>
+      <div class="stage-overlay">
+        <span class="cond-badge" id="condBadge">등적 과정 · ΔV = 0, W = 0</span>
+        <span class="stage-badge" id="stageBadge">처음 상태</span>
+      </div>
+    </section>
+
+    <aside class="panel" aria-label="실시간 관찰 지표">
+      <div id="panelLaw">
+        <div class="card">
+          <div class="card-title">실시간 상태</div>
+          <div class="big-row">
+            <div class="big-value" id="lawValue">T = 300 K</div>
+            <span class="big-sub" id="lawSub">P 2.00 atm · V 12.3 L</span>
+          </div>
+          <div class="gauge"><div class="gauge-fill" id="lawFill"></div><div class="gauge-marker" id="lawMarker"></div></div>
+          <div class="scale-row"><span id="lawScaleL">처음 상태</span><span class="mid" id="lawScaleMid">0%</span><span id="lawScaleR">최종 상태</span></div>
+          <div class="note" id="lawNote"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">에너지 수지 <span class="legend-inline">ΔU = Q − W</span></div>
+          <div class="ebar">
+            <div class="ebar-row"><span class="ebar-name">Q <b>흡수한 열</b></span><div class="ebar-track"><div class="ebar-fill" id="fillQ" style="--c:#ff9f6b"></div></div><span class="ebar-val" id="valQ">+0.00 kJ</span></div>
+            <div class="ebar-row"><span class="ebar-name">ΔU <b>내부 에너지</b></span><div class="ebar-track"><div class="ebar-fill" id="fillU" style="--c:#c8a2ff"></div></div><span class="ebar-val" id="valU">+0.00 kJ</span></div>
+            <div class="ebar-row"><span class="ebar-name">W <b>기체가 한 일</b></span><div class="ebar-track"><div class="ebar-fill" id="fillW" style="--c:#b7f34d"></div></div><span class="ebar-val" id="valW">+0.00 kJ</span></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">4가지 과정 한눈에 <span class="legend-inline">+ 증가 · 0 변화 없음 · − 감소</span></div>
+          <table class="proc-table" id="procTable" aria-label="열역학 과정별 Q W ΔU 부호">
+            <thead><tr><th>과정</th><th>Q</th><th>W</th><th>ΔU</th></tr></thead>
+            <tbody>
+              <tr data-proc="isochoric"><th>등적</th><td class="plus">+</td><td class="zero">0</td><td class="plus">+</td></tr>
+              <tr data-proc="isobaric"><th>등압</th><td class="plus">+</td><td class="plus">+</td><td class="plus">+</td></tr>
+              <tr data-proc="isothermal"><th>등온</th><td class="plus">+</td><td class="plus">+</td><td class="zero">0</td></tr>
+              <tr data-proc="adiabatic"><th>단열</th><td class="zero">0</td><td class="plus">+</td><td class="minus">−</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="panelEq" hidden>
+        <div class="card">
+          <div class="card-title">두 기체의 온도</div>
+          <div class="big-row">
+            <div class="big-value" id="eqValue">T₁ = 600 K</div>
+            <span class="big-sub" id="eqSub">T₂ = 300 K</span>
+          </div>
+          <div class="gauge"><div class="gauge-fill" id="eqFill"></div><div class="gauge-marker" id="eqMarker"></div></div>
+          <div class="scale-row"><span id="eqScaleL">ΔT 300 K</span><span class="mid" id="eqScaleMid">ΔT 300 K</span><span id="eqScaleR">ΔT 0 K</span></div>
+          <div class="note" id="eqNote"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">평균 운동 에너지 비교 <span class="legend-inline">Ē = 3/2 kT (×10⁻²¹ J)</span></div>
+          <div class="ebar">
+            <div class="ebar-row"><span class="ebar-name" style="color:#ffc09c">고온 기체</span><div class="ebar-track"><div class="ebar-fill" id="fillE1" style="--c:#ff9f6b"></div></div><span class="ebar-val" id="valE1">12.4</span></div>
+            <div class="ebar-row"><span class="ebar-name" style="color:#bfe8ff">저온 기체</span><div class="ebar-track"><div class="ebar-fill" id="fillE2" style="--c:#7cd6ff"></div></div><span class="ebar-val" id="valE2">6.2</span></div>
+          </div>
+          <div class="note" id="eqNote2">온도가 같아지면 두 기체의 평균 운동 에너지도 같아져요.</div>
+        </div>
+        <div class="card">
+          <div class="card-title">맥스웰-볼츠만 분포</div>
+          <canvas id="mbCanvas" aria-label="온도에 따른 분자 속력 분포 그래프"></canvas>
+          <div class="mb-legend"><span><i style="background:#ff9f6b"></i>고온 기체 T₁</span><span><i style="background:#7cd6ff"></i>저온 기체 T₂</span></div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="board" aria-live="polite">
+    <div class="board-head">
+      <span class="board-label">오늘의 판서</span>
+      <span class="board-tag" id="summaryTag">등적 과정</span>
+    </div>
+    <ul id="conceptList"></ul>
+    <div class="mis-row" id="misconception"></div>
+  </footer>
+</div>
+
+<script>
+(function(){
+'use strict';
+
+/* ===================== utils ===================== */
+const $ = s => document.querySelector(s);
+const clamp = (v,a,b) => Math.min(b, Math.max(a, v));
+const lerp = (a,b,t) => a + (b-a)*t;
+function mulberry32(a){ return function(){ a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function hexA(hex, a){ const n = parseInt(hex.slice(1),16); return 'rgba(' + (n>>16&255) + ',' + (n>>8&255) + ',' + (n&255) + ',' + a + ')'; }
+const kj = v => (v < -0.5 ? '−' : (v > 0.5 ? '+' : '')) + (Math.abs(v) / 1000).toFixed(2) + ' kJ';
+
+/* ===================== constants ===================== */
+const ATM = 101325;
+const NR = 8.314;              // n = 1 mol
+const CV = 1.5 * NR;
+const GAM = 5 / 3;
+const P0 = 2 * ATM, T0 = 300, V0 = NR * T0 / P0;   // V0 ≈ 12.31 L
+const QMAX = 6235, WMAX = 2494;                    // 막대 스케일 기준 (등압 최종값)
+const RATE = 140;
+const EQ_TEQ = 450, EQ_D0 = 150, EQ_LAMBDA = 0.6;  // T1 = 450 + 150 e^-0.6t
+const KB = 1.381e-23;
+
+const COL_COLD = [124, 214, 255], COL_HOT = [255, 159, 107];
+function tempCol(f){ f = clamp(f, 0, 1); return 'rgb(' + Math.round(lerp(COL_COLD[0], COL_HOT[0], f)) + ',' + Math.round(lerp(COL_COLD[1], COL_HOT[1], f)) + ',' + Math.round(lerp(COL_COLD[2], COL_HOT[2], f)) + ')'; }
+function tempColA(f, a){ f = clamp(f, 0, 1); return 'rgba(' + Math.round(lerp(COL_COLD[0], COL_HOT[0], f)) + ',' + Math.round(lerp(COL_COLD[1], COL_HOT[1], f)) + ',' + Math.round(lerp(COL_COLD[2], COL_HOT[2], f)) + ',' + a + ')'; }
+
+/* ===================== 열역학 과정 ===================== */
+function procState(proc, p){
+  p = clamp(p, 0, 1);
+  let P, V, T, Q, W, dU;
+  if (proc === 'isochoric'){
+    T = T0 * (1 + p); P = P0 * (1 + p); V = V0;
+    dU = CV * (T - T0); W = 0; Q = dU;
+  } else if (proc === 'isobaric'){
+    P = P0; T = T0 * (1 + p); V = V0 * (1 + p);
+    W = P * (V - V0); dU = CV * (T - T0); Q = dU + W;
+  } else if (proc === 'isothermal'){
+    T = T0; V = V0 * Math.pow(2, p); P = P0 * Math.pow(2, -p);
+    W = NR * T0 * Math.LN2 * p; dU = 0; Q = W;
+  } else {
+    V = V0 * Math.pow(2, p); T = T0 * Math.pow(2, -p * (GAM - 1)); P = P0 * Math.pow(2, -p * GAM);
+    dU = CV * (T - T0); Q = 0; W = -dU;
+  }
+  return { P, V, T, Q, W, dU };
+}
+function eqState(tn){
+  const tau = tn / 1000 * 10;
+  const amp = EQ_D0 * Math.exp(-EQ_LAMBDA * tau);
+  return { tau, T1: EQ_TEQ + amp, T2: EQ_TEQ - amp, dT: 2 * amp };
+}
+
+const PROCS = {
+  isochoric: {
+    short: '등적', badge: '등적 과정 · ΔV = 0, W = 0', stage: '가열 중 (부피 일정)',
+    note: '부피 일정(ΔV = 0) → 한 일 W = 0. 흡수한 열 Q가 모두 내부 에너지 증가(ΔU = Q)로!',
+    ticks: [{ t: 0, label: '300 K' }, { t: 500, label: '450 K' }, { t: 1000, label: '600 K' }]
+  },
+  isobaric: {
+    short: '등압', badge: '등압 과정 · P 일정, W = PΔV', stage: '등압 팽창 중',
+    note: '압력 일정 → Q = ΔU + W. 받은 열의 일부는 일 W = PΔV로, 나머지는 ΔU로!',
+    ticks: [{ t: 0, label: '300 K' }, { t: 500, label: '450 K' }, { t: 1000, label: '600 K' }]
+  },
+  isothermal: {
+    short: '등온', badge: '등온 과정 · ΔT = 0, ΔU = 0', stage: '등온 팽창 중',
+    note: '온도 일정 → ΔU = 0. 흡수한 열 Q가 모두 일 W로 전환 (Q = W = nRT ln(V₂/V₁))!',
+    ticks: [{ t: 0, label: '12.3 L' }, { t: 500, label: '17.4 L' }, { t: 1000, label: '24.6 L' }]
+  },
+  adiabatic: {
+    short: '단열', badge: '단열 과정 · Q = 0', stage: '단열 팽창 중',
+    note: '열 출입 Q = 0 → ΔU = −W. 일을 하는 만큼 내부 에너지가 줄어 온도가 내려가요!',
+    ticks: [{ t: 0, label: '300 K' }, { t: 500, label: '238 K' }, { t: 1000, label: '189 K' }]
+  }
+};
+
+/* ===================== 판서 ===================== */
+const BOARDS = {
+  isochoric: {
+    tag: '등적 과정 · ΔV = 0, W = 0',
+    concept: [
+      '부피가 일정한 과정에서는 ΔV = 0이므로 기체가 하는 일 W = PΔV = 0이다.',
+      '흡수한 열 Q는 모두 기체의 내부 에너지 증가에 쓰이므로 ΔU = Q이고, 온도와 압력이 함께 올라간다.',
+      'P-V 그래프에서 등적 과정은 수직선이고 곡선 아래 넓이가 0이므로 W = 0이다.'
+    ],
+    mis: { ox: false, text: '"등적 가열에서도 기체가 열을 받으면 일을 한다"', explain: '부피가 변하지 않으므로 W = 0. 받은 열 Q는 전부 내부 에너지 증가 ΔU로 간다.' }
+  },
+  isobaric: {
+    tag: '등압 과정 · P 일정',
+    concept: [
+      '압력이 일정한 과정에서 받은 열 Q의 일부는 일 W = PΔV로, 나머지는 내부 에너지 증가 ΔU = Q − W로 간다.',
+      '온도가 높아지면 부피가 비례해 커지며(V ∝ T), P-V 그래프에서는 수평선 아래 직사각형 넓이가 W이다.',
+      '단원자 기체에서 ΔU = 3/2 nRΔT, W = nRΔT 이므로 Q = 5/2 nRΔT 이다.'
+    ],
+    mis: { ox: false, text: '"등압 과정에서는 받은 열 Q가 모두 내부 에너지 증가 ΔU가 된다"', explain: 'Q = ΔU + W 로, 부피가 커지는 만큼 일 W = PΔV로 빠져나간다.' }
+  },
+  isothermal: {
+    tag: '등온 과정 · ΔT = 0',
+    concept: [
+      '온도가 일정하므로 ΔT = 0, 내부 에너지 변화 ΔU = 0이다. 따라서 Q = W이다.',
+      '등온 팽창에서는 흡수한 열 Q가 모두 기체가 한 일 W로 전환된다. (Q = W = nRT ln(V₂/V₁))',
+      'P-V 그래프는 P ∝ 1/V 인 곡선(쌍곡선)이고, 곡선 아래 넓이가 기체가 한 일 W이다.'
+    ],
+    mis: { ox: false, text: '"등온 팽창에서는 열을 가하지 않아도 기체의 부피가 커진다"', explain: 'ΔU = 0을 유지하려면 Q = W 만큼의 열을 계속 흡수해야 부피가 커진다.' }
+  },
+  adiabatic: {
+    tag: '단열 과정 · Q = 0',
+    concept: [
+      'Q = 0인 단열 과정에서는 ΔU = −W 이다. 기체가 팽창해 일을 하면 내부 에너지가 줄어 온도가 낮아진다.',
+      '단열 팽창: 부피 증가 → 온도·압력 감소. 단열 압축: 부피 감소 → 온도·압력 증가.',
+      'P-V 그래프에서 단열 곡선(P ∝ V⁻γ)은 등온 곡선보다 기울기가 더 가파르다.'
+    ],
+    mis: { ox: false, text: '"단열 과정에서는 온도가 변하지 않는다"', explain: '단열에서는 열 출입 Q = 0일 뿐, ΔU = −W로 일한 만큼 온도가 변한다.' }
+  },
+  eq: {
+    tag: '열평형과 분자 운동',
+    concept: [
+      '온도가 다른 두 기체가 접촉하면 열은 고온에서 저온으로 이동해 두 기체의 온도가 같아질 때까지 멈추지 않는다.',
+      '열평형에 도달하면 두 기체의 온도가 같아지고, 온도가 같으면 분자의 평균 운동 에너지(3/2 kT)도 같다.',
+      '온도가 높을수록 맥스웰-볼츠만 분포는 낮고 넓게 오른쪽으로 퍼지며 평균 속력이 커진다.'
+    ],
+    mis: { ox: false, text: '"열평형이 되면 두 기체 분자의 운동이 모두 멈춘다"', explain: '열평형에서도 분자는 계속 움직이며, 두 기체의 평균 운동 에너지가 같아질 뿐이다.' }
+  }
+};
+
+/* ===================== 상태 ===================== */
+const state = { mode: 'law', proc: 'isochoric', t: 0, playing: true, speed: 1 };
+
+/* ===================== DOM ===================== */
+const canvas = $('#stage');
+const ctx = canvas.getContext('2d');
+const stageWrap = $('#stageWrap');
+const playBtn = $('#playBtn');
+const speedBtns = Array.from(document.querySelectorAll('.speed'));
+const timeSlider = $('#timeSlider');
+const sliderLabel = $('#sliderLabel');
+const stageInfo = $('#stageInfo');
+const stageTicks = $('#stageTicks');
+const resetBtn = $('#resetBtn');
+const modeBtns = Array.from(document.querySelectorAll('.mode-btn'));
+const procBtns = Array.from(document.querySelectorAll('#procOpts .opt-btn'));
+const procOpts = $('#procOpts');
+const panelLaw = $('#panelLaw'), panelEq = $('#panelEq');
+const condBadge = $('#condBadge'), stageBadge = $('#stageBadge');
+const lawValue = $('#lawValue'), lawSub = $('#lawSub');
+const lawFill = $('#lawFill'), lawMarker = $('#lawMarker'), lawScaleMid = $('#lawScaleMid'), lawNote = $('#lawNote');
+const fillQ = $('#fillQ'), valQ = $('#valQ');
+const fillU = $('#fillU'), valU = $('#valU');
+const fillW = $('#fillW'), valW = $('#valW');
+const procRows = Array.from(document.querySelectorAll('#procTable tbody tr'));
+const eqValue = $('#eqValue'), eqSub = $('#eqSub');
+const eqFill = $('#eqFill'), eqMarker = $('#eqMarker'), eqScaleMid = $('#eqScaleMid'), eqNote = $('#eqNote'), eqNote2 = $('#eqNote2');
+const fillE1 = $('#fillE1'), valE1 = $('#valE1');
+const fillE2 = $('#fillE2'), valE2 = $('#valE2');
+const mbCanvas = $('#mbCanvas');
+const summaryTag = $('#summaryTag'), conceptList = $('#conceptList'), misconception = $('#misconception');
+const FONT = '"Jua","Pretendard","Noto Sans CJK KR","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif';
+let W = 0, H = 0, DPR = 1, mobileLayout = false;
+
+/* ===================== 입자 ===================== */
+function makeParts(n, seed){
+  const rnd = mulberry32(seed); const arr = [];
+  for (let i = 0; i < n; i++){
+    const a = rnd() * Math.PI * 2;
+    arr.push({ u: rnd(), v: rnd(), vx: Math.cos(a), vy: Math.sin(a), r: rnd() });
+  }
+  return arr;
+}
+function stepParts(parts, box, speed, dt){
+  if (dt <= 0) return;
+  const w = Math.max(10, box.x1 - box.x0), hh = Math.max(10, box.y1 - box.y0);
+  for (const p of parts){
+    p.u += p.vx * speed * dt / w;
+    p.v += p.vy * speed * dt / hh;
+    if (p.u < 0){ p.u = 0; p.vx = Math.abs(p.vx); }
+    if (p.u > 1){ p.u = 1; p.vx = -Math.abs(p.vx); }
+    if (p.v < 0){ p.v = 0; p.vy = Math.abs(p.vy); }
+    if (p.v > 1){ p.v = 1; p.vy = -Math.abs(p.vy); }
+  }
+}
+function drawParts(parts, box, tfrac, r){
+  const w = box.x1 - box.x0, hh = box.y1 - box.y0;
+  const col = tempCol(tfrac);
+  for (const p of parts){
+    const x = box.x0 + p.u * w, y = box.y0 + p.v * hh;
+    ctx.beginPath(); ctx.arc(x, y, r * (0.78 + 0.42 * p.r), 0, 6.283);
+    ctx.fillStyle = col; ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.55)';
+    ctx.beginPath(); ctx.arc(x - r * 0.3, y - r * 0.3, r * 0.3, 0, 6.283); ctx.fill();
+  }
+}
+let lawParts = [], eqPartsA = [], eqPartsB = [];
+
+/* ===================== 캔버스 helpers ===================== */
+function resize(){
+  const r = stageWrap.getBoundingClientRect();
+  const w = Math.floor(r.width), h = Math.floor(r.height);
+  if (w < 10 || h < 10) return;
+  W = w; H = h;
+  DPR = Math.min(window.devicePixelRatio || 1, 2.5);
+  canvas.width = Math.floor(W * DPR);
+  canvas.height = Math.floor(H * DPR);
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+}
+function roundRect(x, y, w, h, r){
+  r = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+function drawArrow(x1, y1, x2, y2, color, lw, head){
+  const ang = Math.atan2(y2 - y1, x2 - x1);
+  const len = Math.hypot(x2 - x1, y2 - y1);
+  if (len < 1) return;
+  head = head || Math.max(7, lw * 2.6);
+  const hx = x2 - Math.cos(ang) * head * 0.6, hy = y2 - Math.sin(ang) * head * 0.6;
+  ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = lw; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(hx, hy); ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(x2, y2);
+  ctx.lineTo(x2 - Math.cos(ang - 0.45) * head, y2 - Math.sin(ang - 0.45) * head);
+  ctx.lineTo(x2 - Math.cos(ang + 0.45) * head, y2 - Math.sin(ang + 0.45) * head);
+  ctx.closePath(); ctx.fill();
+}
+function pill(text, x, y, opt){
+  opt = opt || {};
+  const fs = opt.size || 12;
+  ctx.font = '800 ' + fs + 'px ' + FONT;
+  const tw = ctx.measureText(text).width;
+  const padX = opt.padX === undefined ? 7 : opt.padX;
+  const h = fs + 9;
+  let bx = x;
+  if (opt.anchor === 'center') bx = x - tw / 2 - padX;
+  else if (opt.anchor === 'right') bx = x - tw - padX * 2;
+  roundRect(bx, y - h / 2, tw + padX * 2, h, h / 2);
+  ctx.fillStyle = opt.bg || 'rgba(7,26,19,.8)'; ctx.fill();
+  if (opt.border){ ctx.strokeStyle = opt.border; ctx.lineWidth = 1.3; ctx.stroke(); }
+  ctx.fillStyle = opt.color || '#edf5e9';
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, bx + padX, y + 0.5);
+  return tw + padX * 2;
+}
+function drawBg(){
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, 'rgba(32,88,63,.55)'); g.addColorStop(1, 'rgba(11,38,27,.65)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = 'rgba(255,255,255,.035)'; ctx.lineWidth = 1;
+  for (let x = 24; x < W; x += 36){ ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+  for (let y = 24; y < H; y += 36){ ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+}
+
+/* ===================== 모드 1: 제1법칙 ===================== */
+function pvPts(proc, pFrom, pTo, n){
+  const pts = [];
+  for (let i = 0; i <= n; i++){
+    const q = lerp(pFrom, pTo, i / n);
+    const s = procState(proc, q);
+    pts.push([s.V * 1000, s.P / ATM]);
+  }
+  return pts;
+}
+function drawLaw(st, proc, p, tm, dta){
+  const mobile = mobileLayout;
+  const cylW = mobile ? Math.min(150, W * 0.42) : 140;
+  const cx = mobile ? W * 0.50 : Math.max(cylW / 2 + 78, Math.min(W * 0.25, W * 0.46 / 2 + 26));
+  const bottomY = mobile ? H * 0.45 : H - 34;
+  const maxTopY = mobile ? 106 : 100;
+  const rimY = maxTopY - 24;
+  const minH = mobile ? 30 : 46;
+  const maxH = Math.max(minH + 24, bottomY - maxTopY);
+  const fV = clamp((st.V * 1000 - 10.5) / (26.5 - 10.5), 0, 1);
+  const hGas = lerp(minH, maxH, fV);
+  const pistonY = bottomY - hGas;
+  const cylX0 = cx - cylW / 2, cylX1 = cx + cylW / 2;
+  const tfrac = clamp((st.T - 180) / (600 - 180), 0, 1);
+  const col = tempCol(tfrac);
+
+  // 기체 영역
+  roundRect(cylX0 + 3, pistonY, cylW - 6, bottomY - pistonY - 1, 4);
+  ctx.fillStyle = tempColA(tfrac, 0.11); ctx.fill();
+
+  // 입자
+  const box = { x0: cylX0 + 9, x1: cylX1 - 9, y0: pistonY + 9, y1: bottomY - 9 };
+  if (!lawParts.length) lawParts = makeParts(24, 77123);
+  stepParts(lawParts, box, 42 * Math.sqrt(st.T / T0), dta);
+  drawParts(lawParts, box, tfrac, mobile ? 2.4 : 3.1);
+
+  // 실린더 벽
+  ctx.strokeStyle = 'rgba(232,244,236,.82)'; ctx.lineWidth = mobile ? 3.5 : 4; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(cylX0, rimY); ctx.lineTo(cylX0, bottomY); ctx.moveTo(cylX1, rimY); ctx.lineTo(cylX1, bottomY); ctx.stroke();
+  ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(cylX0 - 5, bottomY); ctx.lineTo(cylX1 + 5, bottomY); ctx.stroke();
+  ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(232,244,236,.5)';
+  ctx.beginPath(); ctx.moveTo(cylX0 - 8, rimY); ctx.lineTo(cylX0 + 9, rimY); ctx.moveTo(cylX1 - 9, rimY); ctx.lineTo(cylX1 + 8, rimY); ctx.stroke();
+  ctx.strokeStyle = 'rgba(232,244,236,.15)'; ctx.lineWidth = 1.2;
+  for (let y = rimY + 8; y < bottomY; y += 10){
+    ctx.beginPath(); ctx.moveTo(cylX0 - 2, y); ctx.lineTo(cylX0 - 10, y + 7); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cylX1 + 2, y); ctx.lineTo(cylX1 + 10, y + 7); ctx.stroke();
+  }
+
+  // 피스톤 + 막대
+  const pTop = pistonY - 10;
+  roundRect(cylX0 - 7, pTop, cylW + 14, 10, 4);
+  const pgd = ctx.createLinearGradient(0, pTop, 0, pistonY);
+  pgd.addColorStop(0, '#eef8f2'); pgd.addColorStop(1, '#98b2a4');
+  ctx.fillStyle = pgd; ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 1.5; ctx.stroke();
+  roundRect(cx - 5, pTop - 26, 10, 26, 3); ctx.fillStyle = '#c9dbd0'; ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 1.2; ctx.stroke();
+
+  // ---- Q 화살표 (왼쪽 → 실린더)
+  const yQ = clamp((pistonY + bottomY) / 2, rimY + 16, bottomY - 18);
+  const qAbs = Math.abs(st.Q);
+  if (qAbs > 1){
+    const qlw = 3 + 7 * Math.min(1, qAbs / QMAX);
+    drawArrow(cylX0 - 56, yQ, cylX0 - 5, yQ, st.Q >= 0 ? '#ff9f6b' : '#7cd6ff', qlw, 13);
+  } else {
+    ctx.strokeStyle = 'rgba(214,232,220,.5)'; ctx.lineWidth = 2; ctx.setLineDash([4, 4]);
+    ctx.beginPath(); ctx.moveTo(cylX0 - 52, yQ); ctx.lineTo(cylX0 - 8, yQ); ctx.stroke(); ctx.setLineDash([]);
+    ctx.beginPath(); ctx.moveTo(cylX0 - 38, yQ - 7); ctx.lineTo(cylX0 - 24, yQ + 7); ctx.stroke();
+  }
+  pill(qAbs > 1 ? ('Q = ' + kj(st.Q)) : 'Q = 0', cylX0 - 6, yQ - (mobile ? 19 : 22), { size: mobile ? 9.5 : 11.5, color: st.Q >= 0 ? '#ffc09c' : '#bfe8ff', anchor: 'right' });
+
+  // ---- W 화살표 (피스톤 → 오른쪽)
+  const wAbs = Math.abs(st.W);
+  const yW = pistonY - 5;
+  if (wAbs > 0.5){
+    const wlw = 3 + 7 * Math.min(1, wAbs / WMAX);
+    drawArrow(cylX1 + 6, yW, cylX1 + 46, yW, '#b7f34d', wlw, 12);
+  }
+  pill(wAbs > 0.5 ? ('W = ' + kj(st.W)) : 'W = 0', cylX1 + 8, yW - (mobile ? 22 : 24), { size: mobile ? 9.5 : 11.5, color: '#d8f7b0', anchor: 'left' });
+
+  // ---- 온도 표시
+  pill('T = ' + st.T.toFixed(0) + ' K', cx, rimY - 20, { size: mobile ? 12 : 13.5, color: col, anchor: 'center' });
+  // ---- P·V 표시
+  pill('P ' + (st.P / ATM).toFixed(2) + ' atm · V ' + (st.V * 1000).toFixed(1) + ' L', cx, bottomY + 18, { size: mobile ? 9.5 : 11.5, color: '#e6f1e4', anchor: 'center' });
+
+  // ================= P-V 그래프 =================
+  const gx0 = mobile ? 50 : W * 0.50;
+  const gx1 = W - (mobile ? 16 : 30);
+  const gy0 = mobile ? H * 0.545 : 76;
+  const gy1 = H - (mobile ? 24 : 36);
+  const VMAXL = 30, PMAX = 4.6;
+  const X = vl => gx0 + vl / VMAXL * (gx1 - gx0);
+  const Y = pa => gy1 - pa / PMAX * (gy1 - gy0);
+
+  // 격자
+  ctx.font = '700 ' + (mobile ? 8.5 : 10) + 'px ' + FONT;
+  ctx.textBaseline = 'middle';
+  for (let vl = 10; vl <= 20; vl += 10){
+    ctx.strokeStyle = 'rgba(255,255,255,.08)'; ctx.lineWidth = 1; ctx.setLineDash([3, 4]);
+    ctx.beginPath(); ctx.moveTo(X(vl), gy1); ctx.lineTo(X(vl), gy0); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = 'rgba(214,232,220,.62)'; ctx.textAlign = 'center';
+    ctx.fillText(vl + '', X(vl), gy1 + 10);
+  }
+  for (let pa = 1; pa <= 4; pa++){
+    ctx.strokeStyle = 'rgba(255,255,255,.08)'; ctx.lineWidth = 1; ctx.setLineDash([3, 4]);
+    ctx.beginPath(); ctx.moveTo(gx0, Y(pa)); ctx.lineTo(gx1, Y(pa)); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = 'rgba(214,232,220,.62)'; ctx.textAlign = 'right';
+    ctx.fillText(pa + '', gx0 - 5, Y(pa));
+  }
+  // 축
+  ctx.strokeStyle = 'rgba(230,244,232,.55)'; ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.moveTo(gx0, gy1); ctx.lineTo(gx1, gy1); ctx.moveTo(gx0, gy1); ctx.lineTo(gx0, gy0 - 2); ctx.stroke();
+  ctx.font = '800 ' + (mobile ? 9 : 10.5) + 'px ' + FONT;
+  ctx.fillStyle = 'rgba(214,232,220,.8)';
+  ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+  ctx.fillText('V (L)', gx1, gy1 + 12);
+  ctx.textAlign = 'left';
+  ctx.fillText('P (atm)', gx0 + 4, gy0 - 6);
+
+  // W 넓이
+  if (proc !== 'isochoric' && p > 0.002){
+    const pts = pvPts(proc, 0, p, 36);
+    ctx.beginPath();
+    ctx.moveTo(X(pts[0][0]), Y(pts[0][1]));
+    for (let i = 1; i < pts.length; i++) ctx.lineTo(X(pts[i][0]), Y(pts[i][1]));
+    ctx.lineTo(X(pts[pts.length - 1][0]), gy1);
+    ctx.lineTo(X(pts[0][0]), gy1);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(183,243,77,.18)'; ctx.fill();
+  }
+  // 남은 경로 (점선)
+  if (p < 0.999){
+    const rest = pvPts(proc, p, 1, 30);
+    ctx.beginPath();
+    rest.forEach((q, i) => { if (i === 0) ctx.moveTo(X(q[0]), Y(q[1])); else ctx.lineTo(X(q[0]), Y(q[1])); });
+    ctx.strokeStyle = 'rgba(230,246,235,.35)'; ctx.lineWidth = 2; ctx.setLineDash([5, 5]); ctx.stroke(); ctx.setLineDash([]);
+  }
+  // 지나온 경로
+  const done = pvPts(proc, 0, p, 36);
+  ctx.beginPath();
+  done.forEach((q, i) => { if (i === 0) ctx.moveTo(X(q[0]), Y(q[1])); else ctx.lineTo(X(q[0]), Y(q[1])); });
+  ctx.strokeStyle = '#b7f34d'; ctx.lineWidth = 3.2; ctx.lineJoin = 'round'; ctx.stroke();
+
+  // 시작점
+  ctx.beginPath(); ctx.arc(X(V0 * 1000), Y(2), 4, 0, 6.283);
+  ctx.fillStyle = 'rgba(7,26,19,.9)'; ctx.fill();
+  ctx.strokeStyle = '#e6f1e4'; ctx.lineWidth = 1.8; ctx.stroke();
+  // 현재점
+  const cxp = X(st.V * 1000), cyp = Y(st.P / ATM);
+  const glow = ctx.createRadialGradient(cxp, cyp, 2, cxp, cyp, 16);
+  glow.addColorStop(0, 'rgba(183,243,77,.55)'); glow.addColorStop(1, 'rgba(183,243,77,0)');
+  ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(cxp, cyp, 16, 0, 6.283); ctx.fill();
+  ctx.beginPath(); ctx.arc(cxp, cyp, 5.5, 0, 6.283); ctx.fillStyle = '#b7f34d'; ctx.fill();
+  ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.8; ctx.stroke();
+
+  // W 라벨
+  pill(proc === 'isochoric' ? 'W = 0 (넓이 없음)' : ('W = 면적 = ' + kj(st.W)), gx0 + 6, gy0 + 11, { size: mobile ? 9.5 : 11.5, color: '#d8f7b0', anchor: 'left' });
+}
+
+/* ===================== 모드 2: 열평형 ===================== */
+function drawThermo(x, y0, y1, T, col){
+  const bulbR = mobileLayout ? 5.5 : 6.5;
+  const sy0 = y0 + 4, sy1 = y1 - bulbR * 2 - 2;
+  roundRect(x - 5, sy0, 10, sy1 - sy0, 5); ctx.fillStyle = 'rgba(255,255,255,.14)'; ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,.45)'; ctx.lineWidth = 1.2; ctx.stroke();
+  const frac = clamp((T - 200) / 500, 0, 1);
+  const fy0 = sy1 - (sy1 - sy0) * frac;
+  roundRect(x - 2.6, fy0, 5.2, sy1 - fy0 + 2, 2.6); ctx.fillStyle = col; ctx.fill();
+  ctx.beginPath(); ctx.arc(x, y1 - bulbR, bulbR, 0, 6.283); ctx.fillStyle = col; ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.lineWidth = 1.2; ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,255,255,.32)'; ctx.lineWidth = 1;
+  for (let i = 1; i <= 4; i++){ const ty = sy1 - (sy1 - sy0) * i / 5; ctx.beginPath(); ctx.moveTo(x + 5, ty); ctx.lineTo(x + 9, ty); ctx.stroke(); }
+}
+function drawEq(st, tm, dta){
+  const mobile = mobileLayout;
+  const top = mobile ? 56 : 46, bottom = H - (mobile ? 14 : 16);
+  let A, B, wx, wy, horiz;
+  if (!mobile){
+    const midX = W * 0.5;
+    A = { x0: 14, x1: midX - 12, y0: top, y1: bottom };
+    B = { x0: midX + 12, x1: W - 14, y0: top, y1: bottom };
+    wx = midX; wy = 0; horiz = false;
+  } else {
+    const midY = H * 0.5;
+    A = { x0: 12, x1: W - 12, y0: top, y1: midY - 11 };
+    B = { x0: 12, x1: W - 12, y0: midY + 11, y1: bottom };
+    wx = 0; wy = midY; horiz = true;
+  }
+  if (!eqPartsA.length) eqPartsA = makeParts(22, 31001);
+  if (!eqPartsB.length) eqPartsB = makeParts(22, 31002);
+
+  function chamber(box, T, label, labColor, parts, seed){
+    const tfrac = clamp((T - 280) / 320, 0, 1);
+    const col = tempCol(tfrac);
+    roundRect(box.x0, box.y0, box.x1 - box.x0, box.y1 - box.y0, 13);
+    ctx.fillStyle = tempColA(tfrac, 0.09); ctx.fill();
+    ctx.strokeStyle = tempColA(tfrac, 0.55); ctx.lineWidth = 2; ctx.stroke();
+    // 입자 영역
+    const pb = { x0: box.x0 + 10, x1: box.x1 - 32, y0: box.y0 + 44, y1: box.y1 - 10 };
+    stepParts(parts, pb, 50 * Math.sqrt(T / 300), dta);
+    drawParts(parts, pb, tfrac, mobile ? 2.5 : 3.4);
+    // 온도 수치
+    ctx.font = '900 ' + (mobile ? 20 : 26) + 'px ' + FONT;
+    ctx.fillStyle = col; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(T.toFixed(0) + ' K', (box.x0 + box.x1) / 2 + 10, box.y0 + 27);
+    // 이름표
+    pill(label, box.x0 + 10, box.y0 + 17, { size: mobile ? 10 : 12, color: labColor, anchor: 'left' });
+    // 온도계
+    drawThermo(box.x1 - 20, box.y0 + 44, box.y1 - 12, T, col);
+  }
+  chamber(A, st.T1, '고온 기체 T₁', '#ffc09c', eqPartsA, 1);
+  chamber(B, st.T2, '저온 기체 T₂', '#bfe8ff', eqPartsB, 2);
+
+  // 열전도 벽 + 열 이동 화살표
+  const dT = st.dT;
+  if (!horiz){
+    const wg = ctx.createLinearGradient(wx - 8, 0, wx + 8, 0);
+    wg.addColorStop(0, '#687f74'); wg.addColorStop(0.5, '#e6f2ea'); wg.addColorStop(1, '#687f74');
+    ctx.fillStyle = wg; ctx.fillRect(wx - 7, top - 4, 14, bottom - top + 8);
+    ctx.strokeStyle = 'rgba(255,255,255,.45)'; ctx.lineWidth = 1.2; ctx.strokeRect(wx - 7, top - 4, 14, bottom - top + 8);
+    const cy = (top + bottom) / 2;
+    if (dT > 2){
+      const lw = 2.5 + 5 * clamp(dT / 300, 0, 1);
+      const alpha = 0.45 + 0.5 * clamp(dT / 300, 0, 1);
+      for (let k = -1; k <= 1; k++){
+        const ay = cy + k * 62;
+        drawArrow(wx - 26, ay, wx + 26, ay, 'rgba(255,159,107,' + alpha.toFixed(2) + ')', lw, 11);
+      }
+    } else {
+      pill('열평형 ✓', wx, cy, { size: 13, color: '#13351f', bg: '#b7f34d', anchor: 'center' });
+    }
+    pill('열전도 벽', wx, bottom - 12, { size: 9.5, color: 'rgba(214,232,220,.8)', anchor: 'center' });
+  } else {
+    const x0 = 12, x1 = W - 12;
+    const wg = ctx.createLinearGradient(0, wy - 8, 0, wy + 8);
+    wg.addColorStop(0, '#687f74'); wg.addColorStop(0.5, '#e6f2ea'); wg.addColorStop(1, '#687f74');
+    ctx.fillStyle = wg; ctx.fillRect(x0, wy - 7, x1 - x0, 14);
+    ctx.strokeStyle = 'rgba(255,255,255,.45)'; ctx.lineWidth = 1.2; ctx.strokeRect(x0, wy - 7, x1 - x0, 14);
+    if (dT > 2){
+      const lw = 2.5 + 5 * clamp(dT / 300, 0, 1);
+      const alpha = 0.45 + 0.5 * clamp(dT / 300, 0, 1);
+      for (let k = -1; k <= 1; k++){
+        const ax = W / 2 + k * 74;
+        drawArrow(ax, wy - 24, ax, wy + 24, 'rgba(255,159,107,' + alpha.toFixed(2) + ')', lw, 11);
+      }
+    } else {
+      pill('열평형 ✓', W / 2, wy, { size: 12, color: '#13351f', bg: '#b7f34d', anchor: 'center' });
+    }
+  }
+}
+
+/* ===================== 맥스웰-볼츠만 그래프 ===================== */
+function drawMB(T1, T2){
+  const cv = mbCanvas;
+  const c2 = cv.getContext('2d');
+  const cw = cv.clientWidth || 280, ch = 92;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+  if (cv.width !== Math.round(cw * dpr) || cv.height !== Math.round(ch * dpr)){ cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr); }
+  c2.setTransform(dpr, 0, 0, dpr, 0, 0);
+  c2.clearRect(0, 0, cw, ch);
+  const x0 = 8, x1 = cw - 8, y0 = 5, y1 = ch - 15;
+  const VMAX = 3.3, FMAX = 0.95;
+  const Xv = v => x0 + v / VMAX * (x1 - x0);
+  const Yf = f => y1 - f / FMAX * (y1 - y0);
+  c2.strokeStyle = 'rgba(230,244,232,.45)'; c2.lineWidth = 1.2;
+  c2.beginPath(); c2.moveTo(x0, y0); c2.lineTo(x0, y1); c2.lineTo(x1, y1); c2.stroke();
+  c2.fillStyle = 'rgba(214,232,220,.7)'; c2.font = '700 9.5px ' + FONT;
+  c2.textAlign = 'right'; c2.textBaseline = 'bottom';
+  c2.fillText('분자 속력 →', x1 - 2, ch - 1);
+  c2.textAlign = 'left'; c2.textBaseline = 'top';
+  c2.fillText('분자 수', x0 + 3, y0);
+  function curve(T, color, lw){
+    const vmp = Math.sqrt(T / 300);
+    c2.beginPath();
+    for (let i = 0; i <= 90; i++){
+      const v = VMAX * i / 90;
+      const f = 0.8302 * (v * v / (vmp * vmp * vmp)) * Math.exp(-(v * v) / (vmp * vmp));
+      const px = Xv(v), py = Yf(f);
+      if (i === 0) c2.moveTo(px, py); else c2.lineTo(px, py);
+    }
+    c2.strokeStyle = color; c2.lineWidth = lw; c2.lineJoin = 'round'; c2.stroke();
+  }
+  curve(T2, '#7cd6ff', 2.2);
+  curve(T1, '#ff9f6b', 2.2);
+  // 평균 속력 표시 (v_mp)
+  const v1 = Math.sqrt(T1 / 300), v2 = Math.sqrt(T2 / 300);
+  c2.setLineDash([3, 3]); c2.lineWidth = 1.4;
+  c2.strokeStyle = 'rgba(124,214,255,.7)'; c2.beginPath(); c2.moveTo(Xv(v2), y1); c2.lineTo(Xv(v2), Yf(0.8302 / v2)); c2.stroke();
+  c2.strokeStyle = 'rgba(255,159,107,.7)'; c2.beginPath(); c2.moveTo(Xv(v1), y1); c2.lineTo(Xv(v1), Yf(0.8302 / v1)); c2.stroke();
+  c2.setLineDash([]);
+}
+
+/* ===================== 렌더 ===================== */
+let lastAnimT = 0;
+function renderScene(tm){
+  if (!W || !H) return;
+  ctx.clearRect(0, 0, W, H);
+  drawBg();
+  mobileLayout = W < 520;
+  const dta = clamp(tm - lastAnimT, 0, 0.05);
+  lastAnimT = tm;
+  if (state.mode === 'law'){
+    const p = state.t / 1000;
+    drawLaw(procState(state.proc, p), state.proc, p, tm, dta);
+  } else {
+    drawEq(eqState(state.t), tm, dta);
+  }
+}
+let lastNow = 0, animT = 0;
+function frame(now){
+  if (!lastNow) lastNow = now;
+  let dt = (now - lastNow) / 1000; lastNow = now;
+  dt = Math.min(dt, 0.05);
+  if (state.playing){
+    animT += dt * state.speed;
+    state.t += dt * RATE * state.speed;
+    if (state.t >= 1000){ state.t = 1000; state.playing = false; }
+    tickUI(false);
+  }
+  renderScene(animT);
+  requestAnimationFrame(frame);
+}
+
+/* ===================== 판서 ===================== */
+function renderBoard(key){
+  const b = BOARDS[key];
+  summaryTag.textContent = b.tag;
+  conceptList.innerHTML = b.concept.map(c => '<li>' + c + '</li>').join('');
+  const m = b.mis;
+  misconception.innerHTML = '<span class="ox ' + (m.ox ? 'o' : 'x') + '">' + (m.ox ? 'O' : 'X') + '</span>' +
+    '<span class="mis-q">' + m.text + '</span><span class="mis-ex">— ' + m.explain + '</span>';
+}
+
+/* ===================== 틱·UI ===================== */
+let tickList = [];
+function buildTicks(){
+  let ticks;
+  if (state.mode === 'law') ticks = PROCS[state.proc].ticks;
+  else ticks = [{ t: 0, label: '0 s' }, { t: 250, label: '2.5 s' }, { t: 500, label: '5 s' }, { t: 750, label: '7.5 s' }, { t: 1000, label: '10 s' }];
+  tickList = ticks;
+  stageTicks.innerHTML = ticks.map(tk =>
+    '<button class="tick" type="button" data-t="' + tk.t + '" style="flex:1 1 0">' + tk.label + '</button>'
+  ).join('');
+}
+
+let lastKey = '', lastInfo = '', lastBadge = '', lastBadgeCls = '', lastVal = '', lastSub = '', lastNote = '';
+function tickUI(force){
+  const key = state.mode + '|' + state.proc;
+  if (force || key !== lastKey){
+    lastKey = key;
+    const isLaw = state.mode === 'law';
+    panelLaw.hidden = !isLaw; panelEq.hidden = isLaw;
+    procOpts.hidden = !isLaw;
+    sliderLabel.textContent = isLaw ? '과정 진행' : '접촉 후 시간 (0 ~ 10 s)';
+    buildTicks();
+    renderBoard(isLaw ? state.proc : 'eq');
+    procRows.forEach(tr => tr.classList.toggle('cur', isLaw && tr.dataset.proc === state.proc));
+    lawNote.textContent = PROCS[state.proc].note;
+    eqNote2.textContent = '온도가 같아지면 두 기체의 평균 운동 에너지도 같아져요. (Ē = 3/2 kT)';
+    lastInfo = ''; lastBadge = ''; lastBadgeCls = ''; lastVal = ''; lastSub = ''; lastNote = '';
+  }
+  const p = state.t / 1000;
+
+  if (state.mode === 'law'){
+    const proc = state.proc;
+    const st = procState(proc, p);
+    const pct = (p * 100);
+    lawFill.style.width = pct.toFixed(1) + '%';
+    lawMarker.style.left = pct.toFixed(1) + '%';
+    lawScaleMid.textContent = Math.round(pct) + '%';
+    const valTxt = 'T = ' + st.T.toFixed(0) + ' K';
+    const subTxt = 'P ' + (st.P / ATM).toFixed(2) + ' atm · V ' + (st.V * 1000).toFixed(1) + ' L';
+    if (valTxt !== lastVal){ lastVal = valTxt; lawValue.textContent = valTxt; }
+    if (subTxt !== lastSub){ lastSub = subTxt; lawSub.textContent = subTxt; }
+
+    fillQ.style.width = clamp(Math.abs(st.Q) / QMAX * 100, 0, 100).toFixed(1) + '%';
+    fillU.style.width = clamp(Math.abs(st.dU) / QMAX * 100, 0, 100).toFixed(1) + '%';
+    fillW.style.width = clamp(Math.abs(st.W) / QMAX * 100, 0, 100).toFixed(1) + '%';
+    valQ.textContent = kj(st.Q); valQ.classList.toggle('neg', st.Q < -0.5);
+    valU.textContent = kj(st.dU); valU.classList.toggle('neg', st.dU < -0.5);
+    valW.textContent = kj(st.W); valW.classList.toggle('neg', st.W < -0.5);
+
+    const info = 'Q ' + kj(st.Q) + ' · W ' + kj(st.W) + ' · ΔU ' + kj(st.dU);
+    if (info !== lastInfo){ lastInfo = info; stageInfo.textContent = info; }
+    let badge, cls = 'stage-badge';
+    if (p <= 0.002) badge = '처음 상태';
+    else if (p >= 0.998) badge = '최종 상태 ✓';
+    else badge = PROCS[proc].stage;
+    if (badge !== lastBadge || cls !== lastBadgeCls){ lastBadge = badge; lastBadgeCls = cls; stageBadge.textContent = badge; stageBadge.className = cls; }
+    condBadge.textContent = PROCS[proc].badge;
+  } else {
+    const st = eqState(state.t);
+    const prog = clamp(1 - st.dT / (EQ_D0 * 2), 0, 1) * 100;
+    eqFill.style.width = prog.toFixed(1) + '%';
+    eqMarker.style.left = prog.toFixed(1) + '%';
+    eqScaleMid.textContent = 'ΔT ' + (st.dT < 1 ? st.dT.toFixed(1) : st.dT.toFixed(0)) + ' K';
+    const valTxt = 'T₁ = ' + st.T1.toFixed(0) + ' K';
+    const subTxt = 'T₂ = ' + st.T2.toFixed(0) + ' K';
+    if (valTxt !== lastVal){ lastVal = valTxt; eqValue.textContent = valTxt; }
+    if (subTxt !== lastSub){ lastSub = subTxt; eqSub.textContent = subTxt; }
+    const e1 = 1.5 * KB * st.T1 / 1e-21, e2 = 1.5 * KB * st.T2 / 1e-21;
+    fillE1.style.width = clamp(st.T1 / 600 * 100, 0, 100).toFixed(1) + '%';
+    fillE2.style.width = clamp(st.T2 / 600 * 100, 0, 100).toFixed(1) + '%';
+    valE1.textContent = e1.toFixed(1); valE2.textContent = e2.toFixed(1);
+    const eqReached = st.dT < 2;
+    const note = eqReached ? '열평형 도달! 두 기체의 온도가 ' + st.T1.toFixed(0) + ' K로 같아졌어요.' : '고온 기체에서 저온 기체로 열이 이동하고 있어요.';
+    if (note !== lastNote){ lastNote = note; eqNote.textContent = note; }
+    if (Math.abs(st.T1 - st.T2) > 2) eqNote2.textContent = '온도가 다르면 평균 운동 에너지도 달라요. 열평형에 가까워질수록 두 막대가 같아져요!';
+    const info = 'T₁ ' + st.T1.toFixed(0) + ' K · T₂ ' + st.T2.toFixed(0) + ' K · ΔT ' + st.dT.toFixed(1) + ' K';
+    if (info !== lastInfo){ lastInfo = info; stageInfo.textContent = info; }
+    const badge = eqReached ? '열평형 도달 ✓' : '열 이동 중 →';
+    const cls = 'stage-badge' + (eqReached ? '' : ' warn');
+    if (badge !== lastBadge || cls !== lastBadgeCls){ lastBadge = badge; lastBadgeCls = cls; stageBadge.textContent = badge; stageBadge.className = cls; }
+    condBadge.textContent = '열평형과 분자 운동 · 고온 600 K ↔ 저온 300 K';
+    drawMB(st.T1, st.T2);
+  }
+
+  timeSlider.style.setProperty('--pct', (state.t / 10).toFixed(1) + '%');
+  timeSlider.value = Math.round(state.t);
+  let act = 0;
+  for (let i = 0; i < tickList.length; i++){ if (state.t >= tickList[i].t - 1) act = i; }
+  const tickEls = stageTicks.children;
+  for (let i = 0; i < tickEls.length; i++) tickEls[i].classList.toggle('active', i === act);
+
+  playBtn.textContent = state.playing ? '⏸ 멈춤' : '▶ 재생';
+  playBtn.classList.toggle('playing', state.playing);
+  speedBtns.forEach(b => {
+    const on = +b.dataset.speed === state.speed;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+}
+
+/* ===================== 이벤트 ===================== */
+function syncModeBtns(){
+  modeBtns.forEach(b => { const on = b.dataset.mode === state.mode; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+  procBtns.forEach(b => { const on = b.dataset.proc === state.proc; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+}
+function setMode(mode){
+  if (state.mode === mode) return;
+  state.mode = mode; state.t = 0; state.playing = true;
+  syncModeBtns(); tickUI(true);
+}
+function setProc(proc){
+  if (state.proc === proc) return;
+  state.proc = proc; state.t = 0; state.playing = true;
+  syncModeBtns(); tickUI(true);
+}
+function togglePlay(){
+  if (!state.playing && state.t >= 999.5) state.t = 0;
+  state.playing = !state.playing;
+  tickUI(false);
+}
+function seek(t){
+  state.t = clamp(t, 0, 1000);
+  tickUI(true);
+}
+playBtn.addEventListener('click', togglePlay);
+speedBtns.forEach(b => b.addEventListener('click', () => { state.speed = +b.dataset.speed; tickUI(false); }));
+timeSlider.addEventListener('input', () => { state.playing = false; seek(+timeSlider.value); });
+resetBtn.addEventListener('click', () => { state.t = 0; state.playing = true; tickUI(true); });
+modeBtns.forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+procBtns.forEach(b => b.addEventListener('click', () => setProc(b.dataset.proc)));
+stageTicks.addEventListener('click', e => {
+  const b = e.target.closest('.tick');
+  if (!b) return;
+  state.playing = false;
+  seek(+b.dataset.t);
+});
+window.addEventListener('keydown', e => {
+  const tag = (e.target && e.target.tagName) || '';
+  if (tag === 'INPUT' || tag === 'BUTTON' || tag === 'TEXTAREA') return;
+  if (e.code === 'Space'){ e.preventDefault(); togglePlay(); }
+  else if (e.code === 'ArrowRight'){ e.preventDefault(); state.playing = false; seek(state.t + 15); }
+  else if (e.code === 'ArrowLeft'){ e.preventDefault(); state.playing = false; seek(state.t - 15); }
+});
+window.addEventListener('resize', resize);
+if (window.ResizeObserver){ try { new ResizeObserver(resize).observe(stageWrap); } catch (err) {} }
+
+/* ===================== 초기화 ===================== */
+syncModeBtns();
+resize();
+tickUI(true);
+requestAnimationFrame(frame);
+
+window.__heatSim = { state, setMode, setProc, seek, tickUI, procState, eqState };
+})();
+
+</script>
+</body>
+</html>

@@ -1,0 +1,1132 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#143828">
+<title>평형과 안정성 — 돌림힘과 무게중심</title>
+<style>
+
+:root{
+  --chalk1:#143828; --chalk2:#1b4733; --chalk3:#0f2e21;
+  --ink:#f0f7ea; --ink-dim:#c2d6c6;
+  --lime:#b7f34d; --yellow:#ffd75e; --sky:#7cd6ff; --orange:#ff9f6b; --pink:#ff86b0; --violet:#c8a2ff;
+  --line:rgba(255,255,255,.16);
+  --card:rgba(6,24,17,.42);
+  --font:"Jua","Pretendard","Noto Sans CJK KR","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+}
+*{box-sizing:border-box;}
+[hidden]{display:none !important;}
+html,body{margin:0;padding:0;}
+html{-webkit-text-size-adjust:100%;}
+body{
+  min-height:100vh; min-height:100dvh;
+  color:var(--ink); font-family:var(--font);
+  -webkit-font-smoothing:antialiased; overflow-x:hidden;
+  background:
+    radial-gradient(1100px 700px at 15% -10%, #22593f 0%, rgba(34,89,63,0) 60%),
+    radial-gradient(900px 600px at 100% 100%, #1d5239 0%, rgba(29,82,57,0) 55%),
+    linear-gradient(160deg,#143828 0%, #1b4733 48%, #143828 100%);
+}
+body::before{
+  content:""; position:fixed; inset:0; pointer-events:none; opacity:.05; mix-blend-mode:overlay; z-index:0;
+  background-image:radial-gradient(rgba(255,255,255,.9) .6px, transparent .7px), radial-gradient(rgba(255,255,255,.6) .5px, transparent .6px);
+  background-size:7px 7px, 11px 11px; background-position:0 0, 3px 4px;
+}
+#app{
+  position:relative; z-index:1; max-width:1680px; margin:0 auto;
+  padding:10px 16px calc(12px + env(safe-area-inset-bottom));
+  display:flex; flex-direction:column; gap:8px;
+}
+@media (min-width:1024px) and (min-height:600px){ #app{height:100vh; height:100dvh;} }
+
+/* ---------- top bar ---------- */
+.topbar{display:flex; flex-direction:column; gap:7px; flex:0 0 auto;}
+.title-row{display:flex; flex-direction:column; gap:1px; position:relative;}
+.crumb-row{display:flex; align-items:center; gap:7px; flex-wrap:wrap; min-width:0;}
+.back-link{
+  display:inline-flex; align-items:center; gap:3px; width:max-content;
+  font-size:11px; font-weight:700; color:var(--ink-dim); text-decoration:none;
+  padding:1px 7px 1px 5px; border-radius:99px; border:1px solid var(--line);
+  background:rgba(6,24,17,.32); line-height:1.3;
+  -webkit-tap-highlight-color:transparent; transition:color .15s, border-color .15s, background .15s;
+}
+.back-link:hover{color:var(--lime); border-color:rgba(183,243,77,.5); background:rgba(183,243,77,.10);}
+.back-link:focus-visible{outline:2px solid var(--lime); outline-offset:2px;}
+.kicker{font-size:12px; color:var(--lime); font-weight:700; letter-spacing:.02em;}
+h1{margin:0; font-size:clamp(19px,2vw,26px); line-height:1.15; font-weight:800; letter-spacing:-.01em; text-shadow:0 1px 0 rgba(0,0,0,.28);}
+.controls{display:flex; flex-wrap:wrap; align-items:center; gap:8px;}
+.btn,.speed,.mode-btn,.opt-btn,.tick{
+  font-family:inherit; color:var(--ink); cursor:pointer; -webkit-tap-highlight-color:transparent;
+  background:rgba(255,255,255,.07); border:1.5px solid rgba(255,255,255,.20);
+  border-radius:11px; font-weight:800;
+  transition:background .15s, transform .05s, border-color .15s, color .15s;
+}
+.btn:active,.speed:active,.mode-btn:active,.opt-btn:active,.tick:active{transform:translateY(1px) scale(.985);}
+.btn:focus-visible,.speed:focus-visible,.mode-btn:focus-visible,.opt-btn:focus-visible,.tick:focus-visible,#timeSlider:focus-visible{outline:2px solid var(--lime); outline-offset:2px;}
+.btn{min-height:40px; padding:0 14px; font-size:14.5px; white-space:nowrap;}
+#playBtn{min-width:98px; background:rgba(183,243,77,.16); border-color:rgba(183,243,77,.65); color:var(--lime); font-size:15px;}
+#playBtn.playing{background:rgba(183,243,77,.26);}
+.speed-group{display:inline-flex; gap:4px;}
+.speed{min-height:40px; min-width:46px; padding:0 8px; font-size:13.5px;}
+.speed.active{background:var(--lime); color:#13351f; border-color:var(--lime); box-shadow:0 0 0 3px rgba(183,243,77,.16);}
+.time-box{
+  flex:1 1 320px; min-width:0; display:flex; flex-direction:column; gap:1px;
+  padding:4px 12px 4px; border-radius:13px; background:rgba(6,24,17,.36); border:1.5px solid var(--line);
+}
+.time-head{display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:0 10px; min-width:0;}
+.time-head label{font-size:11.5px; color:var(--ink-dim); white-space:nowrap; font-weight:700;}
+#stageInfo{font-size:13px; font-weight:800; color:var(--lime); min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1 1 auto; text-align:right;}
+input[type=range]#timeSlider{-webkit-appearance:none; appearance:none; width:100%; height:24px; background:transparent; margin:0; cursor:pointer; --pct:0%;}
+#timeSlider::-webkit-slider-runnable-track{height:6px; border-radius:99px; background:linear-gradient(90deg, var(--lime) 0 var(--pct), rgba(255,255,255,.20) var(--pct) 100%);}
+#timeSlider::-webkit-slider-thumb{-webkit-appearance:none; width:20px; height:20px; margin-top:-7px; border-radius:50%; background:var(--lime); border:3px solid #123623; box-shadow:0 0 0 2px rgba(183,243,77,.55), 0 2px 6px rgba(0,0,0,.4);}
+#timeSlider::-moz-range-track{height:6px; border-radius:99px; background:rgba(255,255,255,.20);}
+#timeSlider::-moz-range-progress{height:6px; border-radius:99px; background:var(--lime);}
+#timeSlider::-moz-range-thumb{width:16px; height:16px; border-radius:50%; background:var(--lime); border:3px solid #123623;}
+.stage-ticks{display:flex; gap:3px; width:100%;}
+.tick{flex:1 1 0; min-width:0; height:22px; padding:0 3px; border-radius:7px; border:1px solid transparent; background:transparent; font-size:11px; font-weight:700; color:var(--ink-dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.tick:hover{background:rgba(255,255,255,.07);}
+.tick.active{background:rgba(183,243,77,.18); color:var(--lime); border-color:rgba(183,243,77,.45);}
+.filter-row{display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px;}
+.seg{display:flex; gap:4px; padding:3px; border-radius:13px; background:rgba(6,24,17,.38); border:1.5px solid var(--line); min-width:0;}
+.mode-btn{min-height:36px; padding:0 14px; font-size:13.5px; border-radius:9px; border:1.5px solid transparent; background:transparent; white-space:nowrap;}
+.mode-btn.active{background:var(--lime); color:#13351f; border-color:var(--lime); box-shadow:0 0 0 3px rgba(183,243,77,.16);}
+.opt-btn{min-height:34px; padding:0 11px; font-size:12.5px; border-radius:9px; border:1.5px solid transparent; background:transparent; color:var(--ink-dim); white-space:nowrap; display:inline-flex; align-items:center; gap:4px; justify-content:center;}
+.opt-btn .sub{font-size:.84em; font-weight:700; opacity:.82;}
+.opt-btn.active{background:rgba(183,243,77,.16); border-color:rgba(183,243,77,.55); color:var(--lime);}
+.opt-btn.active .sub{opacity:.95;}
+#stateOpts .opt-btn.active{background:var(--yellow); color:#3a2a00; border-color:var(--yellow);}
+
+/* ---------- main ---------- */
+.main{flex:1 1 auto; min-height:300px; display:grid; grid-template-columns:minmax(0,1fr) 310px; gap:10px; align-items:stretch;}
+.stage-wrap{
+  position:relative; min-width:0; border-radius:18px; overflow:hidden;
+  border:1.5px solid rgba(255,255,255,.13); background:#153b2b;
+  box-shadow:inset 0 0 44px rgba(0,0,0,.35), 0 6px 20px rgba(0,0,0,.18);
+}
+.stage-wrap canvas{position:absolute; inset:0; width:100%; height:100%; display:block;}
+.stage-overlay{position:absolute; top:9px; left:9px; display:flex; flex-wrap:wrap; gap:5px; pointer-events:none; max-width:calc(100% - 18px); z-index:2;}
+.cond-badge,.stage-badge{padding:4px 10px; border-radius:99px; font-size:12.5px; font-weight:800; white-space:nowrap; border:1px solid; backdrop-filter:blur(3px);}
+.cond-badge{background:rgba(6,24,17,.68); color:#eaf6ff; border-color:rgba(255,255,255,.22);}
+.stage-badge{background:rgba(183,243,77,.20); color:var(--lime); border-color:rgba(183,243,77,.55);}
+.stage-badge.off{background:rgba(255,159,107,.18); color:var(--orange); border-color:rgba(255,159,107,.55);}
+.stage-badge.warn{background:rgba(255,215,94,.18); color:var(--yellow); border-color:rgba(255,215,94,.55);}
+
+.panel{display:flex; flex-direction:column; gap:4px; min-width:0; overflow-y:auto; padding-right:2px; scrollbar-width:thin; scrollbar-color:rgba(183,243,77,.45) transparent;}
+.panel::-webkit-scrollbar{width:5px;}
+.panel::-webkit-scrollbar-thumb{background:rgba(183,243,77,.42); border-radius:99px;}
+.panel::-webkit-scrollbar-track{background:transparent;}
+.card{background:var(--card); border:1.5px solid var(--line); border-radius:14px; padding:6px 10px; flex:0 0 auto; min-width:0;}
+.card-title{font-size:12px; font-weight:800; color:var(--lime); letter-spacing:.02em; margin-bottom:4px; display:flex; align-items:center; gap:6px;}
+.card-title .legend-inline{margin-left:auto; font-size:10.5px; font-weight:700; color:var(--ink-dim); letter-spacing:0; white-space:nowrap;}
+.card-title::before{content:""; width:7px; height:7px; border-radius:50%; background:var(--lime); box-shadow:0 0 8px rgba(183,243,77,.8); flex:0 0 auto;}
+.big-row{display:flex; align-items:baseline; justify-content:space-between; gap:8px;}
+.big-value{font-size:22px; font-weight:800; color:#fff; letter-spacing:-.01em; line-height:1.12;}
+.big-sub{font-size:11px; color:var(--ink-dim); font-weight:700; white-space:nowrap; text-align:right;}
+.gauge{position:relative; height:11px; border-radius:99px; background:rgba(255,255,255,.12); margin:6px 0 2px;}
+.gauge-fill{height:100%; border-radius:99px; background:linear-gradient(90deg,#7cd6ff,#b7f34d 60%,#ffd75e); width:0%; transition:width .12s linear;}
+.gauge-marker{position:absolute; top:50%; left:0%; width:16px; height:16px; margin:-8px 0 0 -8px; border-radius:50%; background:#fff; border:3px solid #123623; box-shadow:0 0 0 2px rgba(255,255,255,.75), 0 0 10px rgba(255,255,255,.55); transition:left .12s linear;}
+.scale-row{display:flex; justify-content:space-between; align-items:baseline; font-size:10.5px; color:var(--ink-dim); font-weight:700;}
+.scale-row .mid{color:var(--lime); font-size:11.5px;}
+.note{font-size:11.5px; color:#e6f1e4; margin-top:4px; line-height:1.32; min-height:1.32em; word-break:keep-all;}
+
+/* octet rows */
+.octet-row{display:flex; align-items:center; gap:7px; padding:2px 6px; border-radius:9px; background:rgba(255,255,255,.045); border:1px solid transparent; margin-bottom:3px;}
+.octet-row:last-child{margin-bottom:0;}
+.octet-row.done{background:rgba(183,243,77,.10); border-color:rgba(183,243,77,.28);}
+.octet-row.working{background:rgba(255,215,94,.10); border-color:rgba(255,215,94,.30);}
+.atom-chip{flex:0 0 auto; min-width:34px; height:24px; padding:0 6px; border-radius:8px; display:inline-flex; align-items:center; justify-content:center; font-size:13px; font-weight:900; color:#0e2418; background:var(--c,#b7f34d);}
+.octet-main{display:flex; flex-direction:column; min-width:0; flex:1 1 auto; line-height:1.2;}
+.octet-cfg{font-size:12.5px; font-weight:800; color:#fff; white-space:nowrap;}
+.octet-cfg .arr{color:var(--ink-dim); margin:0 2px; font-weight:700;}
+.octet-lbl{font-size:10.5px; color:var(--ink-dim); font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.octet-badge{flex:0 0 auto; font-size:10.5px; font-weight:800; padding:2px 7px; border-radius:99px; white-space:nowrap; border:1px solid;}
+.octet-badge.ok{color:#13351f; background:var(--lime); border-color:var(--lime);}
+.octet-badge.wait{color:var(--ink-dim); background:rgba(255,255,255,.07); border-color:rgba(255,255,255,.2);}
+.octet-badge.mid{color:#3a2a00; background:var(--yellow); border-color:var(--yellow);}
+
+/* summary kv */
+.kv{display:flex; align-items:baseline; justify-content:space-between; gap:8px; font-size:12px; padding:1.5px 0; border-bottom:1px dashed rgba(255,255,255,.10);}
+.kv:last-of-type{border-bottom:0;}
+.kv span{color:var(--ink-dim); font-weight:700; white-space:nowrap;}
+.kv b{color:#fff; font-weight:800; text-align:right; word-break:keep-all;}
+.kv b.lime{color:var(--lime);}
+
+/* carrier rows (mode 2) */
+.carrier{display:flex; align-items:center; gap:7px; padding:4px 8px; border-radius:9px; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.10); margin-bottom:4px; font-size:12px; line-height:1.22;}
+.carrier:last-child{margin-bottom:0;}
+.carrier.on{background:rgba(183,243,77,.10); border-color:rgba(183,243,77,.30);}
+.carrier .dot{flex:0 0 auto; width:22px; height:22px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-size:10.5px; font-weight:900; color:#0e2418; background:var(--c);}
+.carrier .ctxt{min-width:0; flex:1 1 auto;}
+.carrier .cname{font-weight:800; color:#f4faf0; display:block;}
+.carrier .cstat{font-size:11px; color:var(--ink-dim); font-weight:700; display:block;}
+.carrier .cbadge{flex:0 0 auto; font-size:10.5px; font-weight:800; padding:2px 7px; border-radius:99px; white-space:nowrap;}
+.carrier .cbadge.yes{background:var(--lime); color:#13351f;}
+.carrier .cbadge.no{background:rgba(255,159,107,.20); color:var(--orange); border:1px solid rgba(255,159,107,.55);}
+.carrier .cbadge.neu{background:rgba(255,215,94,.16); color:var(--yellow); border:1px solid rgba(255,215,94,.5);}
+
+/* conductivity table */
+.cond-table{width:100%; border-collapse:separate; border-spacing:3px; font-size:12px; text-align:center;}
+.cond-table th{font-weight:800; color:var(--ink-dim); font-size:11px; padding:1px 2px; white-space:nowrap;}
+.cond-table tbody th{text-align:left; color:#eaf4ff;}
+.cond-table td{padding:2px 2px; border-radius:8px; background:rgba(255,255,255,.05); font-weight:900; font-size:13px; color:rgba(240,247,234,.55); border:1px solid transparent;}
+.cond-table td.yes{color:var(--lime);}
+.cond-table td.no{color:rgba(255,159,107,.78);}
+.cond-table td.cur{background:rgba(183,243,77,.18); border-color:rgba(183,243,77,.62); color:#fff; box-shadow:0 0 0 2px rgba(183,243,77,.12);}
+.cond-legend{display:flex; justify-content:flex-end; gap:8px; font-size:10.5px; color:var(--ink-dim); margin-top:2px; font-weight:700;}
+
+/* ---------- board ---------- */
+.board{flex:0 0 auto; background:rgba(6,24,17,.42); border:1.5px solid var(--line); border-radius:16px; padding:6px 12px 7px; word-break:keep-all;}
+.board-head{display:flex; flex-wrap:wrap; align-items:center; gap:5px 10px; margin-bottom:4px;}
+.board-label{font-size:12px; font-weight:800; color:var(--lime); letter-spacing:.02em;}
+.board-tag{font-size:12px; font-weight:800; color:#13351f; background:var(--lime); padding:2px 10px; border-radius:99px;}
+#conceptList{margin:0; padding-left:20px; display:flex; flex-direction:column; gap:2px;}
+#conceptList li{font-size:clamp(12px,1.02vw,14.2px); line-height:1.36; color:#edf5e9;}
+#conceptList li::marker{color:var(--lime);}
+.mis-row{display:flex; flex-wrap:wrap; align-items:center; gap:3px 8px; margin-top:4px; padding-top:4px; border-top:1px dashed rgba(255,255,255,.16); font-size:clamp(11.5px,0.94vw,13.2px); line-height:1.36;}
+.ox{flex:0 0 auto; width:24px; height:24px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-weight:900; font-size:15px; border:2px solid;}
+.ox.o{color:#13351f; background:var(--lime); border-color:var(--lime);}
+.ox.x{color:#3a1206; background:#ff8a5c; border-color:#ff8a5c;}
+.mis-q{font-weight:800; color:#fff;}
+.mis-ex{color:var(--ink-dim);}
+
+/* ---------- responsive ---------- */
+@media (max-width:980px){
+  .main{grid-template-columns:minmax(0,1fr); min-height:0;}
+  .stage-wrap{height:clamp(300px,46vh,420px);}
+  .panel{overflow:visible; display:grid; grid-template-columns:minmax(0,1fr); gap:8px;}
+}
+@media (max-width:980px) and (min-width:640px){
+  .panel{grid-template-columns:minmax(0,1fr) minmax(0,1fr);}
+}
+@media (pointer:coarse){
+  .btn{min-height:44px;} .speed{min-height:44px; min-width:50px;}
+  .mode-btn{min-height:44px;} .opt-btn{min-height:44px;}
+  .tick{height:44px; font-size:11.5px;}
+  input[type=range]#timeSlider{height:44px;}
+  #timeSlider::-webkit-slider-thumb{width:26px; height:26px; margin-top:-10px;}
+}
+@media (max-width:600px){
+  #app{padding:8px 10px calc(14px + env(safe-area-inset-bottom)); gap:7px;}
+  .controls{gap:6px;}
+  .time-box{flex-basis:100%; order:5; padding:4px 10px 5px;}
+  #playBtn{flex:1 1 auto; min-width:88px; padding:0 8px; font-size:14px;}
+  .speed{min-width:42px; padding:0 4px; font-size:13px;}
+  #resetBtn{padding:0 10px; font-size:13.5px;}
+  #stageInfo{flex:1 1 auto; text-align:right; white-space:normal; font-size:12.5px;}
+  .filter-row{gap:6px;}
+  .seg{width:100%;}
+  .mode-seg .mode-btn{flex:1 1 0; padding:0 6px; font-size:12.5px;}
+  .opt-seg{display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:4px;}
+  .opt-seg .opt-btn{width:100%; padding:0 4px; font-size:12px; flex-direction:column; gap:0; line-height:1.12;}
+  #bondOpts.opt-seg{grid-template-columns:repeat(3, minmax(0,1fr));}
+  #condOpts.opt-seg{grid-template-columns:1fr 1fr;}
+  #stateOpts.opt-seg{grid-template-columns:repeat(3, minmax(0,1fr));}
+  .cond-badge,.stage-badge{font-size:11px; padding:3px 8px;}
+  .tick{font-size:10px; padding:0 1px;}
+  .card{padding:9px 10px;}
+  .board{padding:9px 11px 10px;}
+  .big-value{font-size:21px;}
+  .back-link{font-size:11px;}
+}
+
+/* ---------- physics additions ---------- */
+.rng-row{display:flex; align-items:center; gap:7px; min-width:0; padding:1.5px 0;}
+.rng-row label{font-size:11px; color:var(--ink-dim); font-weight:700; white-space:nowrap; min-width:50px;}
+.rng-row label b{color:var(--lime); font-weight:800;}
+.rng-row .rval{font-size:12px; font-weight:800; color:#fff; white-space:nowrap; min-width:60px; text-align:right; font-variant-numeric:tabular-nums;}
+.rng{flex:1 1 auto; min-width:0; -webkit-appearance:none; appearance:none; height:22px; background:transparent; margin:0; cursor:pointer; --pct:50%;}
+.rng::-webkit-slider-runnable-track{height:6px; border-radius:99px; background:linear-gradient(90deg, var(--lime) 0 var(--pct), rgba(255,255,255,.20) var(--pct) 100%);}
+.rng::-webkit-slider-thumb{-webkit-appearance:none; width:18px; height:18px; margin-top:-6px; border-radius:50%; background:var(--lime); border:3px solid #123623; box-shadow:0 0 0 2px rgba(183,243,77,.55), 0 2px 6px rgba(0,0,0,.4);}
+.rng::-moz-range-track{height:6px; border-radius:99px; background:rgba(255,255,255,.20);}
+.rng::-moz-range-progress{height:6px; border-radius:99px; background:var(--lime);}
+.rng::-moz-range-thumb{width:13px; height:13px; border-radius:50%; background:var(--lime); border:3px solid #123623;}
+.rng:focus-visible{outline:2px solid var(--lime); outline-offset:2px;}
+.var-note{font-size:10.5px; color:var(--ink-dim); font-weight:700; line-height:1.3; margin-top:2px; word-break:keep-all;}
+.mbar{display:flex; align-items:center; gap:6px; font-size:11px; line-height:1.2; margin:2.5px 0;}
+.mbar .mlbl{flex:0 0 58px; color:var(--ink-dim); font-weight:700; font-size:10.5px; white-space:nowrap;}
+.mbar .mtrack{flex:1 1 auto; height:8px; border-radius:99px; background:rgba(255,255,255,.10); overflow:hidden; min-width:0;}
+.mbar .mtrack i{display:block; height:100%; border-radius:99px; background:var(--c, var(--lime)); width:0%; transition:width .12s linear;}
+.mbar .mval{flex:0 0 auto; font-weight:800; color:#fff; white-space:nowrap; min-width:52px; text-align:right; font-variant-numeric:tabular-nums;}
+.row2{display:flex; align-items:center; gap:7px; padding:3px 7px; border-radius:9px; background:rgba(255,255,255,.05); border:1px solid transparent; margin-bottom:3px;}
+.row2:last-child{margin-bottom:0;}
+.row2.on{background:rgba(183,243,77,.10); border-color:rgba(183,243,77,.30);}
+.row2.warn{background:rgba(255,159,107,.11); border-color:rgba(255,159,107,.35);}
+.chip{flex:0 0 auto; min-width:30px; height:22px; padding:0 6px; border-radius:7px; display:inline-flex; align-items:center; justify-content:center; font-size:12px; font-weight:900; color:#0e2418; background:var(--c,#b7f34d);}
+.row2 .rmain{flex:1 1 auto; min-width:0; display:flex; flex-direction:column; line-height:1.2;}
+.row2 .rt{font-size:12px; font-weight:800; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.row2 .rs{font-size:10.5px; color:var(--ink-dim); font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.badge{flex:0 0 auto; font-size:10.5px; font-weight:800; padding:2px 7px; border-radius:99px; white-space:nowrap; border:1px solid;}
+.badge.ok{color:#13351f; background:var(--lime); border-color:var(--lime);}
+.badge.no{color:var(--orange); background:rgba(255,159,107,.16); border-color:rgba(255,159,107,.55);}
+.badge.mid{color:#3a2a00; background:var(--yellow); border-color:var(--yellow);}
+.badge.sky{color:#062a3a; background:var(--sky); border-color:var(--sky);}
+.kv b.num{font-variant-numeric:tabular-nums;}
+@media (pointer:coarse){ .rng{height:44px;} .rng::-webkit-slider-thumb{width:24px; height:24px; margin-top:-9px;} }
+
+@media (pointer:coarse){ .back-link{min-height:44px; padding:0 12px; font-size:12px;} }
+
+#angOpts{grid-template-columns:repeat(3,minmax(0,1fr));}
+@media (max-width:600px){
+  #angOpts.opt-seg{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px;}
+  #angOpts .opt-btn{width:100%;}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <div class="title-row">
+      <div class="crumb-row">
+        <a class="back-link" href="index.html">← 목록으로</a>
+        <span class="kicker">움직이는 그림 · 물리학 · Ⅰ. 힘과 에너지</span>
+      </div>
+      <h1>평형과 안정성 — 돌림힘과 무게중심</h1>
+    </div>
+    <div class="controls">
+      <button id="playBtn" class="btn" type="button" aria-label="재생 또는 멈춤">⏸ 멈춤</button>
+      <div class="speed-group" role="group" aria-label="배속">
+        <button class="speed" type="button" data-speed="0.5" aria-pressed="false">0.5×</button>
+        <button class="speed active" type="button" data-speed="1" aria-pressed="true">1×</button>
+        <button class="speed" type="button" data-speed="2" aria-pressed="false">2×</button>
+      </div>
+      <div class="time-box">
+        <div class="time-head">
+          <label id="sliderLabel" for="timeSlider">회전 진행</label>
+          <span id="stageInfo">…</span>
+        </div>
+        <input type="range" id="timeSlider" min="0" max="1000" step="1" value="0" aria-label="회전 진행 슬라이더">
+        <div id="stageTicks" class="stage-ticks"></div>
+      </div>
+      <button id="resetBtn" class="btn" type="button">↺ 처음부터</button>
+    </div>
+    <div class="filter-row">
+      <div class="seg mode-seg" role="group" aria-label="탐구 모드">
+        <button class="mode-btn active" type="button" data-mode="torque" aria-pressed="true">① 돌림힘과 시소 평형</button>
+        <button class="mode-btn" type="button" data-mode="stability" aria-pressed="false">② 무게중심과 안정성</button>
+      </div>
+      <div class="seg opt-seg" id="angOpts" role="group" aria-label="힘의 각도 선택">
+        <button class="opt-btn active" type="button" data-ang="90" aria-pressed="true">θ = 90° <span class="sub">수직</span></button>
+        <button class="opt-btn" type="button" data-ang="60" aria-pressed="false">θ = 60° <span class="sub">비스듬</span></button>
+        <button class="opt-btn" type="button" data-ang="30" aria-pressed="false">θ = 30° <span class="sub">더 비스듬</span></button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main">
+    <section class="stage-wrap" id="stageWrap" aria-label="평형과 안정성 시뮬레이션">
+      <canvas id="stage"></canvas>
+      <div class="stage-overlay">
+        <span class="cond-badge" id="condBadge">① 시소 평형 · θ = 90°</span>
+        <span class="stage-badge" id="stageBadge">수평 평형 ✓</span>
+      </div>
+    </section>
+
+    <aside class="panel" aria-label="실시간 관찰 지표">
+      <div class="card state-card">
+        <div class="card-title" id="stateTitle">실시간 평형 상태</div>
+        <div class="big-row">
+          <div class="big-value" id="stateValue">수평 평형!</div>
+          <span class="big-sub" id="stateSub">…</span>
+        </div>
+        <div class="gauge"><div class="gauge-fill" id="progFill"></div><div class="gauge-marker" id="progMarker"></div></div>
+        <div class="scale-row"><span id="scaleL">↺ 왼쪽 낙하</span><span class="mid" id="scaleMid">평형 0</span><span id="scaleR">오른쪽 낙하 ↻</span></div>
+        <div class="note" id="stateNote"></div>
+      </div>
+
+      <div class="card mid-card">
+        <div class="card-title" id="varTitle">실험 변수</div>
+        <div id="torqueVars">
+          <div class="rng-row"><label for="rF1">F₁ <b>왼쪽</b></label><input class="rng" id="rF1" type="range" min="1" max="20" step="1" value="10" aria-label="왼쪽 추의 무게 F1 조절"><span class="rval" id="vF1">10 N</span></div>
+          <div class="rng-row"><label for="rR1">r₁ <b>거리</b></label><input class="rng" id="rR1" type="range" min="0.2" max="1.5" step="0.1" value="1.0" aria-label="왼쪽 거리 r1 조절"><span class="rval" id="vR1">1.0 m</span></div>
+          <div class="rng-row"><label for="rF2">F₂ <b>오른쪽</b></label><input class="rng" id="rF2" type="range" min="1" max="20" step="1" value="10" aria-label="오른쪽 힘 F2 조절"><span class="rval" id="vF2">10 N</span></div>
+          <div class="rng-row"><label for="rR2">r₂ <b>거리</b></label><input class="rng" id="rR2" type="range" min="0.2" max="1.5" step="0.1" value="1.0" aria-label="오른쪽 거리 r2 조절"><span class="rval" id="vR2">1.0 m</span></div>
+        </div>
+        <div id="stabVars" hidden>
+          <div class="rng-row"><label for="rHc">무게중심 <b>높이</b></label><input class="rng" id="rHc" type="range" min="0.5" max="2.2" step="0.05" value="1.3" aria-label="불안정 블록의 무게중심 높이 조절"><span class="rval" id="vHc">1.30 m</span></div>
+          <div class="var-note" id="stabVarNote">불안정 블록의 무게중심을 낮추면 한계각이 커져요. tan θ<sub>c</sub> = (밑넓이/2) ÷ 높이</div>
+        </div>
+      </div>
+
+      <div class="card sum-card">
+        <div class="card-title" id="sumTitle">돌림힘 계산</div>
+        <div id="sumBody"></div>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="board" aria-live="polite">
+    <div class="board-head">
+      <span class="board-label">오늘의 판서</span>
+      <span class="board-tag" id="summaryTag">① 돌림힘과 시소 평형 · 수평 평형</span>
+    </div>
+    <ul id="conceptList"></ul>
+    <div class="mis-row" id="misconception"></div>
+  </footer>
+</div>
+
+<script>
+(function(){
+'use strict';
+
+/* ===================== shared utils ===================== */
+const $ = s => document.querySelector(s);
+const clamp = (v,a,b) => Math.min(b, Math.max(a, v));
+const lerp = (a,b,t) => a + (b-a)*t;
+const smooth = (a,b,x) => { const t = clamp((x-a)/(b-a),0,1); return t*t*(3-2*t); };
+function mulberry32(a){ return function(){ a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a>>>15, 1|a); t = t + Math.imul(t ^ t>>>7, 61|t) ^ t; return ((t ^ t>>>14) >>> 0) / 4294967296; }; }
+function hexA(hex, a){ const n = parseInt(hex.slice(1),16); return 'rgba(' + (n>>16&255) + ',' + (n>>8&255) + ',' + (n&255) + ',' + a + ')'; }
+const ta = s => s.replace(/<sup>/g,'').replace(/<\/sup>/g,'');
+const DEG = Math.PI / 180;
+const FONT = '"Jua","Pretendard","Noto Sans CJK KR","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif';
+const PI = Math.PI;
+const fmt = (v, d) => (Math.abs(v) < 0.0005 ? 0 : v).toFixed(d == null ? 1 : d);
+
+function roundRect(x, y, w, h, r){
+  r = Math.min(r, w/2, h/2);
+  ctx.beginPath();
+  ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+function drawArrow(x1, y1, x2, y2, color, lw, hl){
+  const ang = Math.atan2(y2 - y1, x2 - x1);
+  ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = lw; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+  const h = hl || (6 + lw * 2);
+  ctx.beginPath(); ctx.moveTo(x2, y2);
+  ctx.lineTo(x2 - Math.cos(ang - 0.42) * h, y2 - Math.sin(ang - 0.42) * h);
+  ctx.lineTo(x2 - Math.cos(ang + 0.42) * h, y2 - Math.sin(ang + 0.42) * h);
+  ctx.closePath(); ctx.fill();
+}
+function pill(text, x, y, opt){
+  opt = opt || {};
+  const size = opt.size || (mobileLayout ? 10.5 : 13);
+  ctx.font = '800 ' + size + 'px ' + FONT;
+  const tw = ctx.measureText(text).width;
+  const padX = opt.padX == null ? 8 : opt.padX, h = size + 10;
+  const w = tw + padX * 2;
+  let x0;
+  if (opt.anchor === 'right') x0 = x - w;
+  else if (opt.anchor === 'center') x0 = x - w / 2;
+  else x0 = x;
+  if (opt.clamp !== false) x0 = clamp(x0, 4, Math.max(4, W - w - 4));
+  const y0 = clamp(y - h / 2, 2, Math.max(2, H - h - 2));
+  roundRect(x0, y0, w, h, 8);
+  ctx.fillStyle = opt.bg || 'rgba(7,26,19,0.82)'; ctx.fill();
+  if (opt.border){ ctx.strokeStyle = opt.border; ctx.lineWidth = 1.3; ctx.stroke(); }
+  ctx.fillStyle = opt.color || '#eef6ea';
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, x0 + padX, y0 + h / 2 + 1);
+  return { x:x0, y:y0, w:w, h:h };
+}
+function drawBg(tm){
+  const g = ctx.createRadialGradient(W*0.5, H*0.46, 10, W*0.5, H*0.5, Math.max(W,H)*0.78);
+  g.addColorStop(0, '#1e523b'); g.addColorStop(0.6, '#173f2e'); g.addColorStop(1, '#113122');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = 'rgba(255,255,255,.05)';
+  for (let i=0;i<70;i++){
+    const x = (i * 97.13) % 1 * W, y = (i * 53.77) % 1 * H;
+    ctx.beginPath(); ctx.arc(x, y, 0.8 + (i%3)*0.45, 0, 6.283); ctx.fill();
+  }
+  // chalk grid
+  ctx.strokeStyle = 'rgba(255,255,255,.045)'; ctx.lineWidth = 1;
+  const step = 46;
+  for (let x = step; x < W; x += step){ ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+  for (let y = step; y < H; y += step){ ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+}
+function canvasText(text, x, y, color, size, align, weight){
+  ctx.font = (weight || 800) + ' ' + (size || (mobileLayout ? 11 : 13)) + 'px ' + FONT;
+  ctx.fillStyle = color || '#eef6ea';
+  ctx.textAlign = align || 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, x, y);
+}
+function miniGraphSetup(x, y, w, h){
+  roundRect(x, y, w, h, 7);
+  ctx.fillStyle = 'rgba(6,24,17,.42)'; ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,.14)'; ctx.lineWidth = 1; ctx.stroke();
+}
+
+
+/* ===================== state ===================== */
+const state = {
+  mode: 'torque',     // torque | stability
+  t: 0,               // active timeline 0..1000
+  tTorque: 0,
+  tStab: 0,
+  playing: true,
+  speed: 1,
+  F1: 10, r1: 1.0, F2: 10, r2: 1.0, ang: 90,
+  hc: 1.3
+};
+const RATE_TORQUE = 650;   // 1.54 s per release
+const RATE_STAB = 200;     // 5 s sweep 0 -> 45 deg
+const MAX_TILT = 45;
+
+const PRESETS = [
+  { label:'평형 예시', F1:10, r1:1.0, F2:10, r2:1.0, ang:90 },
+  { label:'F₂ 두 배',  F1:10, r1:1.0, F2:20, r2:1.0, ang:90 },
+  { label:'r₂ 절반',   F1:10, r1:1.0, F2:20, r2:0.5, ang:90 },
+  { label:'θ 60°',     F1:10, r1:1.0, F2:20, r2:0.5, ang:60 }
+];
+const ANG_TICKS = [0, 10, 20, 30, 40];
+
+/* ===================== DOM ===================== */
+const canvas = $('#stage');
+const ctx = canvas.getContext('2d');
+const stageWrap = $('#stageWrap');
+const playBtn = $('#playBtn');
+const speedBtns = Array.from(document.querySelectorAll('.speed'));
+const timeSlider = $('#timeSlider');
+const sliderLabel = $('#sliderLabel');
+const stageInfo = $('#stageInfo');
+const stageTicks = $('#stageTicks');
+const resetBtn = $('#resetBtn');
+const modeBtns = Array.from(document.querySelectorAll('.mode-btn'));
+const angBtns = Array.from(document.querySelectorAll('#angOpts .opt-btn'));
+const angOpts = $('#angOpts');
+const condBadge = $('#condBadge');
+const stageBadge = $('#stageBadge');
+const stateTitle = $('#stateTitle');
+const stateValue = $('#stateValue');
+const stateSub = $('#stateSub');
+const progFill = $('#progFill');
+const progMarker = $('#progMarker');
+const scaleL = $('#scaleL');
+const scaleMid = $('#scaleMid');
+const scaleR = $('#scaleR');
+const stateNote = $('#stateNote');
+const varTitle = $('#varTitle');
+const torqueVars = $('#torqueVars');
+const stabVars = $('#stabVars');
+const sumTitle = $('#sumTitle');
+const sumBody = $('#sumBody');
+const summaryTag = $('#summaryTag');
+const conceptList = $('#conceptList');
+const misconception = $('#misconception');
+const rF1 = $('#rF1'), rR1 = $('#rR1'), rF2 = $('#rF2'), rR2 = $('#rR2'), rHc = $('#rHc');
+const vF1 = $('#vF1'), vR1 = $('#vR1'), vF2 = $('#vF2'), vR2 = $('#vR2'), vHc = $('#vHc');
+
+let W = 0, H = 0, DPR = 1, mobileLayout = false;
+
+/* ===================== physics ===================== */
+function torqueCalc(){
+  const sinT = Math.sin(state.ang * DEG);
+  const tau1 = state.r1 * state.F1;           // left side, counter-clockwise (+)
+  const tau2 = state.r2 * state.F2 * sinT;    // right side, clockwise (-)
+  const net = tau1 - tau2;
+  const balanced = Math.abs(net) <= 0.151;
+  return { sinT, tau1, tau2, net, balanced };
+}
+function tiltDegAt(t){
+  const c = torqueCalc();
+  if (c.balanced) return 0;
+  const p = clamp(t / 1000, 0, 1);
+  const target = Math.sign(c.net) * 14 * smooth(0, 1.4, Math.abs(c.net));
+  return target * (1 - Math.exp(-4.5 * p) * Math.cos(6.5 * p));
+}
+const B_STABLE = { b: 2.6, h: 1.1, hc: 0.55 };
+const B_UNSTABLE = { b: 0.8, h: 2.6 };
+function stabilityCalc(){
+  const tilt = state.t / 1000 * MAX_TILT;
+  const thc1 = Math.atan((B_STABLE.b / 2) / B_STABLE.hc) / DEG;
+  const thc2 = Math.atan((B_UNSTABLE.b / 2) / state.hc) / DEG;
+  const tipped1 = tilt > thc1 + 0.01;
+  const tipped2 = tilt > thc2 + 0.01;
+  let alpha1, alpha2;
+  if (!tipped1) alpha1 = tilt;
+  else { const f = smooth(thc1, thc1 + 7, tilt); alpha1 = thc1 + (90 - thc1) * Math.pow(f, 1.6); }
+  if (!tipped2) alpha2 = tilt;
+  else { const f = smooth(thc2, thc2 + 7, tilt); alpha2 = thc2 + (90 - thc2) * Math.pow(f, 1.6); }
+  return { tilt, thc1, thc2, tipped1, tipped2, alpha1, alpha2 };
+}
+function activePreset(){
+  for (let i = 0; i < PRESETS.length; i++){
+    const p = PRESETS[i];
+    if (Math.abs(p.F1 - state.F1) < 0.01 && Math.abs(p.r1 - state.r1) < 0.01 &&
+        Math.abs(p.F2 - state.F2) < 0.01 && Math.abs(p.r2 - state.r2) < 0.01 && p.ang === state.ang) return i;
+  }
+  return -1;
+}
+
+/* ===================== UI sync ===================== */
+let lastKey = '', lastInfo = '', lastBadge = '', lastBadgeCls = '';
+let lastVal = '', lastSub = '', lastNote = '', lastScaleMid = '';
+
+function buildTicks(){
+  if (state.mode === 'torque'){
+    stageTicks.innerHTML = PRESETS.map((p, i) =>
+      '<button class="tick" type="button" data-preset="' + i + '" style="flex:1 1 0">' + p.label + '</button>'
+    ).join('');
+  } else {
+    stageTicks.innerHTML = ANG_TICKS.map(d =>
+      '<button class="tick" type="button" data-deg="' + d + '" style="flex:1 1 0">' + d + '°</button>'
+    ).join('');
+  }
+}
+
+function getBoard(){
+  if (state.mode === 'torque'){
+    const c = torqueCalc();
+    const tail = c.balanced ? '수평 평형' : (c.net > 0 ? '왼쪽이 내려가는 회전 ↺' : '오른쪽이 내려가는 회전 ↻');
+    return {
+      tag: '① 돌림힘과 시소 평형 · ' + tail,
+      concept: [
+        '돌림힘(토크)은 τ = rF sin θ — 회전축에서 힘의 작용점까지의 거리 r과, 힘이 지레와 이루는 각 θ로 정해진다.',
+        '시소가 수평 평형이면 회전축 양쪽의 돌림힘 크기가 같다: r₁F₁ sin 90° = r₂F₂ sin θ (두 돌림힘의 방향은 서로 반대).',
+        '힘의 각도 θ가 90°에서 작아지면 유효 거리 r sin θ가 줄어들어, 같은 힘으로도 돌림힘이 작아진다.'
+      ],
+      mis: { ox:false, text:'"양쪽 추의 무게가 같으면 시소는 언제나 수평으로 평형을 이룬다"', explain:'무게가 같아도 받침점까지의 거리나 힘의 각도가 다르면 돌림힘이 달라져 기울어진다.' }
+    };
+  }
+  const c = stabilityCalc();
+  return {
+    tag: '② 무게중심과 안정성 · ' + (c.tipped2 ? '불안정 블록 넘어짐' : '두 블록 모두 버팀'),
+    concept: [
+      '물체에 작용하는 힘의 합과 돌림힘의 합이 모두 0일 때 물체는 평형 상태에 있다.',
+      '무게중심에서 내린 연직선이 지지면(밑면) 안을 지나면 무게중심이 낮아지는 쪽으로 되돌아오는 안정한 평형이 된다.',
+      '밑넓이가 넓고 무게중심이 낮을수록 한계각이 커진다: tan θc = (밑넓이/2) ÷ (무게중심 높이). 수선이 밑면 밖으로 나가면 넘어진다.'
+    ],
+    mis: { ox:true, text:'"밑넓이가 넓어도 무게중심이 높으면 작은 기울기에도 쉽게 넘어질 수 있다"', explain:'한계각은 (밑넓이/2)과 무게중심 높이의 비로 정해져, 두 값을 함께 비교해야 안정성을 판단할 수 있다.' }
+  };
+}
+
+function renderBoard(){
+  const b = getBoard();
+  summaryTag.textContent = b.tag;
+  conceptList.innerHTML = b.concept.map(c => '<li>' + c + '</li>').join('');
+  const m = b.mis;
+  misconception.innerHTML = '<span class="ox ' + (m.ox ? 'o' : 'x') + '">' + (m.ox ? 'O' : 'X') + '</span>' +
+    '<span class="mis-q">' + m.text + '</span><span class="mis-ex">— ' + m.explain + '</span>';
+}
+
+function setRangePct(inp){
+  const min = +inp.min, max = +inp.max;
+  inp.style.setProperty('--pct', ((+inp.value - min) / (max - min) * 100).toFixed(1) + '%');
+}
+function syncRanges(){
+  rF1.value = state.F1; rR1.value = state.r1; rF2.value = state.F2; rR2.value = state.r2; rHc.value = state.hc;
+  [rF1, rR1, rF2, rR2, rHc].forEach(setRangePct);
+  vF1.textContent = state.F1 + ' N';
+  vR1.textContent = state.r1.toFixed(1) + ' m';
+  vF2.textContent = state.F2 + ' N';
+  vR2.textContent = state.r2.toFixed(1) + ' m';
+  vHc.textContent = state.hc.toFixed(2) + ' m';
+  angBtns.forEach(b => {
+    const on = +b.dataset.ang === state.ang;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+}
+
+function updateStatic(){
+  if (state.mode === 'torque'){
+    stateTitle.textContent = '실시간 평형 상태';
+    scaleL.textContent = '↺ 왼쪽 낙하'; scaleMid.textContent = '평형 0'; scaleR.textContent = '오른쪽 낙하 ↻';
+    varTitle.textContent = '실험 변수';
+    torqueVars.hidden = false; stabVars.hidden = true; angOpts.hidden = false;
+    sumTitle.textContent = '돌림힘 계산';
+  } else {
+    stateTitle.textContent = '실시간 안정성';
+    scaleL.textContent = '0°'; scaleMid.textContent = '기울기'; scaleR.textContent = '45°';
+    varTitle.textContent = '실험 변수';
+    torqueVars.hidden = true; stabVars.hidden = false; angOpts.hidden = true;
+    sumTitle.textContent = '무게중심 수선 점검';
+  }
+  renderBoard();
+}
+
+function setText(el, val, cacheKey){
+  if (el.__v !== val){ el.__v = val; el.textContent = val; }
+}
+function setHTML(el, val){ if (el.__h !== val){ el.__h = val; el.innerHTML = val; } }
+
+function tickUI(force){
+  if (state.mode === 'torque'){
+    const c = torqueCalc();
+    const idx = activePreset();
+    const key = 't|' + c.balanced + '|' + idx;
+    if (force || key !== lastKey){ lastKey = key; updateStatic(); }
+    tickUI_torque(c);
+    stageTicks.querySelectorAll('.tick').forEach(b => b.classList.toggle('active', +b.dataset.preset === idx));
+    sliderLabel.textContent = '회전 진행';
+    timeSlider.setAttribute('aria-label', '회전 진행 슬라이더');
+  } else {
+    const c = stabilityCalc();
+    const key = 's|' + c.tipped2 + '|' + c.tipped1;
+    if (force || key !== lastKey){ lastKey = key; updateStatic(); }
+    tickUI_stab(c);
+    const deg = c.tilt;
+    stageTicks.querySelectorAll('.tick').forEach(b => b.classList.toggle('active', Math.abs(deg - (+b.dataset.deg)) < 0.6));
+    sliderLabel.textContent = '기울기 각도 (0 ~ 45°)';
+    timeSlider.setAttribute('aria-label', '기울기 각도 슬라이더');
+  }
+  timeSlider.style.setProperty('--pct', (state.t / 10).toFixed(1) + '%');
+  if (+timeSlider.value !== Math.round(state.t)) timeSlider.value = Math.round(state.t);
+
+  playBtn.textContent = state.playing ? '⏸ 멈춤' : '▶ 재생';
+  playBtn.classList.toggle('playing', state.playing);
+  speedBtns.forEach(b => {
+    const on = +b.dataset.speed === state.speed;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+}
+
+function tickUI_torque(c){
+  const pct = clamp(50 + c.net / 30 * 50, 0, 100);
+  progFill.style.width = pct.toFixed(1) + '%';
+  progMarker.style.left = pct.toFixed(1) + '%';
+
+  const val = c.balanced ? '수평 평형!' : (c.net > 0 ? '왼쪽 회전 ↺' : '오른쪽 회전 ↻');
+  setText(stateValue, val);
+  const sub = 'τ₁ ' + fmt(c.tau1, 1) + ' · τ₂ ' + fmt(c.tau2, 1) + ' N·m';
+  setText(stateSub, sub);
+  let note;
+  if (c.balanced) note = 'τ₁ = τ₂ — 양쪽 돌림힘의 크기가 같아 수평 평형을 이루었어요.';
+  else if (c.net > 0) note = '왼쪽 돌림힘이 ' + fmt(c.net, 1) + ' N·m 더 커서 왼쪽(반시계 방향)으로 회전해요.';
+  else note = '오른쪽 돌림힘이 ' + fmt(-c.net, 1) + ' N·m 더 커서 오른쪽(시계 방향)으로 회전해요.';
+  setText(stateNote, note);
+
+  const info = c.balanced ? '평형 ✓ · 알짜 돌림힘 0 N·m' : '알짜 돌림힘 ' + (c.net > 0 ? '+' : '−') + fmt(Math.abs(c.net), 1) + ' N·m';
+  setText(stageInfo, info);
+  const badge = c.balanced ? '수평 평형 ✓' : (c.net > 0 ? '반시계 회전 ↺' : '시계 회전 ↻');
+  const bcls = 'stage-badge' + (c.balanced ? '' : ' warn');
+  if (badge !== lastBadge || bcls !== lastBadgeCls){ lastBadge = badge; lastBadgeCls = bcls; stageBadge.textContent = badge; stageBadge.className = bcls; }
+
+  condBadge.textContent = '① 시소 평형 · F₁=' + state.F1 + ' N, r₁=' + state.r1.toFixed(1) + ' m / F₂=' + state.F2 + ' N, r₂=' + state.r2.toFixed(1) + ' m, θ=' + state.ang + '°';
+
+  const ok = c.balanced;
+  const rows =
+    '<div class="kv"><span>τ₁ = r₁F₁ sin 90°</span><b class="num">' + state.r1.toFixed(1) + ' × ' + state.F1 + ' = ' + fmt(c.tau1, 1) + ' N·m</b></div>' +
+    '<div class="kv"><span>τ₂ = r₂F₂ sin θ</span><b class="num">' + state.r2.toFixed(1) + ' × ' + state.F2 + ' × sin' + state.ang + '° = ' + fmt(c.tau2, 1) + ' N·m</b></div>' +
+    '<div class="kv"><span>평형 조건 τ₁ = τ₂</span><b class="num ' + (ok ? 'lime' : '') + '">' + fmt(c.tau1, 1) + (ok ? ' = ' : ' ≠ ') + fmt(c.tau2, 1) + (ok ? ' ✓ 평형' : ' ✗ 불평형') + '</b></div>';
+  setHTML(sumBody, rows);
+}
+
+function tickUI_stab(c){
+  const pct = clamp(c.tilt / MAX_TILT * 100, 0, 100);
+  progFill.style.width = pct.toFixed(1) + '%';
+  progMarker.style.left = pct.toFixed(1) + '%';
+  setText(scaleMid, '기울기 ' + c.tilt.toFixed(1) + '°');
+
+  const val = c.tipped2 ? '불안정: 넘어짐 ✗' : '아직 버팀';
+  setText(stateValue, val);
+  setText(stateSub, '기울기 ' + c.tilt.toFixed(1) + '° · 한계각 ' + c.thc2.toFixed(1) + '°');
+  let note;
+  if (!c.tipped2) note = '두 블록 모두 무게중심 수선이 밑면 안에 있어요. 기울기를 더 키워 보세요.';
+  else if (!c.tipped1) note = '불안정 블록은 무게중심 수선이 밑면 밖으로 나가 넘어졌어요! 안정 블록은 수선이 밑면 안에 그대로 있죠.';
+  else note = '기울기가 너무 커서 두 블록 모두 넘어졌어요.';
+  setText(stateNote, note);
+
+  setText(stageInfo, '기울기 ' + c.tilt.toFixed(1) + '° · 불안정 한계각 ' + c.thc2.toFixed(1) + '°');
+  const badge = c.tipped2 ? '불안정 블록 넘어짐!' : '두 블록 모두 버팀';
+  const bcls = 'stage-badge' + (c.tipped2 ? ' off' : '');
+  if (badge !== lastBadge || bcls !== lastBadgeCls){ lastBadge = badge; lastBadgeCls = bcls; stageBadge.textContent = badge; stageBadge.className = bcls; }
+  condBadge.textContent = '② 안정성 비교 · 기울기 ' + c.tilt.toFixed(1) + '°';
+
+  const r1 = !c.tipped1
+    ? '<div class="row2 on"><span class="chip" style="--c:#b7f34d">안정</span>' +
+      '<span class="rmain"><span class="rt">한계각 ' + c.thc1.toFixed(1) + '°</span><span class="rs">밑넓이 2.6 m · 무게중심 0.55 m</span></span>' +
+      '<span class="badge ok">유지 ✓</span></div>'
+    : '<div class="row2 warn"><span class="chip" style="--c:#b7f34d">안정</span>' +
+      '<span class="rmain"><span class="rt">한계각 ' + c.thc1.toFixed(1) + '°</span><span class="rs">밑넓이 2.6 m · 무게중심 0.55 m</span></span>' +
+      '<span class="badge no">넘어짐 ✗</span></div>';
+  const r2 = !c.tipped2
+    ? '<div class="row2 on"><span class="chip" style="--c:#ff9f6b">불안정</span>' +
+      '<span class="rmain"><span class="rt">한계각 ' + c.thc2.toFixed(1) + '°</span><span class="rs">밑넓이 0.8 m · 무게중심 ' + state.hc.toFixed(2) + ' m</span></span>' +
+      '<span class="badge ok">유지 ✓</span></div>'
+    : '<div class="row2 warn"><span class="chip" style="--c:#ff9f6b">불안정</span>' +
+      '<span class="rmain"><span class="rt">한계각 ' + c.thc2.toFixed(1) + '°</span><span class="rs">밑넓이 0.8 m · 무게중심 ' + state.hc.toFixed(2) + ' m</span></span>' +
+      '<span class="badge no">넘어짐 ✗</span></div>';
+  setHTML(sumBody, r1 + r2);
+}
+
+/* ===================== canvas ===================== */
+function resize(){
+  const r = stageWrap.getBoundingClientRect();
+  const w = Math.floor(r.width), h = Math.floor(r.height);
+  if (w < 10 || h < 10) return;
+  W = w; H = h;
+  DPR = Math.min(window.devicePixelRatio || 1, 2.5);
+  canvas.width = Math.floor(W * DPR);
+  canvas.height = Math.floor(H * DPR);
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+}
+
+function drawFloor(groundY){
+  ctx.strokeStyle = 'rgba(255,255,255,.30)'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(W * 0.03, groundY); ctx.lineTo(W * 0.97, groundY); ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,255,255,.10)'; ctx.lineWidth = 1;
+  for (let x = W * 0.05; x < W * 0.96; x += 22){
+    ctx.beginPath(); ctx.moveTo(x, groundY + 2); ctx.lineTo(x - 12, groundY + 16); ctx.stroke();
+  }
+  ctx.fillStyle = 'rgba(0,0,0,.16)';
+  ctx.fillRect(0, groundY + 2, W, Math.max(0, H - groundY - 2));
+}
+
+function drawTorque(tm){
+  const c = torqueCalc();
+  const tilt = tiltDegAt(state.t);
+  const cx = W * 0.5;
+  const pivotY = H * 0.44;
+  const groundY = H * 0.90;
+  const ppm = Math.min(W * 0.46 / 1.7, 360);
+  const half = 1.7 * ppm;
+  const ph = -tilt * DEG;
+  const rot = (lx, ly) => ({ x: cx + lx * Math.cos(ph) - ly * Math.sin(ph), y: pivotY + lx * Math.sin(ph) + ly * Math.cos(ph) });
+
+  drawFloor(groundY);
+
+  // level reference line
+  ctx.strokeStyle = 'rgba(183,243,77,.28)'; ctx.lineWidth = 1.2; ctx.setLineDash([7, 7]);
+  ctx.beginPath(); ctx.moveTo(cx - half * 1.04, pivotY); ctx.lineTo(cx + half * 1.04, pivotY); ctx.stroke();
+  ctx.setLineDash([]);
+
+  // fulcrum (stand)
+  const standW = mobileLayout ? 26 : 36, standH = groundY - pivotY - 4;
+  ctx.beginPath();
+  ctx.moveTo(cx, pivotY + 4);
+  ctx.lineTo(cx + standW, groundY);
+  ctx.lineTo(cx - standW, groundY);
+  ctx.closePath();
+  const g = ctx.createLinearGradient(cx - standW, pivotY, cx + standW, groundY);
+  g.addColorStop(0, '#2c6c4f'); g.addColorStop(1, '#1a4632');
+  ctx.fillStyle = g; ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,.42)'; ctx.lineWidth = 1.5; ctx.stroke();
+  // base plate
+  roundRect(cx - standW - 16, groundY - 6, (standW + 16) * 2, 10, 4);
+  ctx.fillStyle = '#234f3a'; ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.3)'; ctx.lineWidth = 1.2; ctx.stroke();
+  // pivot bolt
+  ctx.beginPath(); ctx.arc(cx, pivotY, 6.5, 0, 6.283);
+  ctx.fillStyle = '#ffd75e'; ctx.fill();
+  ctx.strokeStyle = '#123623'; ctx.lineWidth = 2; ctx.stroke();
+
+  // beam
+  ctx.save();
+  ctx.translate(cx, pivotY); ctx.rotate(ph);
+  const bh = mobileLayout ? 8 : 11;
+  roundRect(-half, -bh / 2, half * 2, bh, bh / 2);
+  const bg = ctx.createLinearGradient(0, -bh, 0, bh);
+  bg.addColorStop(0, '#f2c27a'); bg.addColorStop(1, '#c58a45');
+  ctx.fillStyle = bg; ctx.fill();
+  ctx.strokeStyle = 'rgba(60,30,5,.55)'; ctx.lineWidth = 1.2; ctx.stroke();
+  // ruler ticks every 0.25 m
+  ctx.strokeStyle = 'rgba(60,30,5,.45)'; ctx.lineWidth = 1;
+  for (let m = 0.25; m <= 1.65; m += 0.25){
+    const d = m * ppm;
+    ctx.beginPath(); ctx.moveTo(-d, -bh / 2); ctx.lineTo(-d, -bh / 2 + 3.5); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(d, -bh / 2); ctx.lineTo(d, -bh / 2 + 3.5); ctx.stroke();
+  }
+  ctx.restore();
+
+  const LL = rot(-state.r1 * ppm, 0);
+  const RR = rot(state.r2 * ppm, 0);
+  const F1col = '#ff9f6b', F2col = '#7cd6ff';
+
+  // ---------- left weight (always perpendicular: 90 deg) ----------
+  const strL = mobileLayout ? 14 : 18;
+  const boxW = mobileLayout ? 26 : 34, boxH = mobileLayout ? 20 : 26;
+  const bTop = LL.y + strL, bCx = LL.x;
+  ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.moveTo(LL.x, LL.y); ctx.lineTo(LL.x, bTop); ctx.stroke();
+  roundRect(bCx - boxW / 2, bTop, boxW, boxH, 6);
+  ctx.fillStyle = 'rgba(255,159,107,.90)'; ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,.65)'; ctx.lineWidth = 1.4; ctx.stroke();
+  canvasText(state.F1 + 'N', bCx, bTop + boxH / 2 + 1, '#3a1a08', mobileLayout ? 10 : 12, 'center', 900);
+  const aLen1 = 16 + state.F1 * 1.8;
+  const a1x = bCx, a1y0 = bTop + boxH + 2, a1y1 = a1y0 + aLen1;
+  drawArrow(a1x, a1y0, a1x, a1y1, F1col, 3.2, 9);
+  pill('F₁ = ' + state.F1 + ' N', a1x + (mobileLayout ? 8 : 12), (a1y0 + a1y1) / 2, { size: mobileLayout ? 10 : 11.5, color:'#ffd0b8', bg:'rgba(7,26,19,.72)' });
+
+  // ---------- right force at angle theta ----------
+  const th = state.ang * DEG;
+  const ulx = -Math.cos(th), uly = Math.sin(th);       // local force direction (down-left for <90)
+  const ux = ulx * Math.cos(ph) - uly * Math.sin(ph);
+  const uy = ulx * Math.sin(ph) + uly * Math.cos(ph);
+  const aLen2 = 26 + state.F2 * 2.3;
+  const a2x = RR.x + ux * aLen2, a2y = RR.y + uy * aLen2;
+  // effective arm: foot of perpendicular from fulcrum to line of action
+  const rpx = state.r2 * ppm;
+  const footLocalX = rpx * Math.sin(th) * Math.sin(th);
+  const footLocalY = rpx * Math.sin(th) * Math.cos(th);
+  const FT = rot(footLocalX, footLocalY);
+  ctx.strokeStyle = '#ffd75e'; ctx.lineWidth = 1.8; ctx.setLineDash([6, 5]);
+  ctx.beginPath(); ctx.moveTo(cx, pivotY); ctx.lineTo(FT.x, FT.y); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.beginPath(); ctx.arc(FT.x, FT.y, 3.5, 0, 6.283); ctx.fillStyle = '#ffd75e'; ctx.fill();
+  // extended line of action (dashed beyond arrow)
+  ctx.strokeStyle = 'rgba(124,214,255,.30)'; ctx.lineWidth = 1.2; ctx.setLineDash([3, 5]);
+  ctx.beginPath(); ctx.moveTo(RR.x + ux * aLen2 + ux * 20, RR.y + uy * aLen2 + uy * 20);
+  ctx.lineTo(FT.x - ux * 16, FT.y - uy * 16); ctx.stroke();
+  ctx.setLineDash([]);
+
+  // angle arc at application point
+  const v1x = -Math.cos(ph), v1y = -Math.sin(ph); // beam direction toward the fulcrum
+  const a1ang = Math.atan2(v1y, v1x), a2ang = Math.atan2(uy, ux);
+  let dAng = a2ang - a1ang;
+  while (dAng > PI) dAng -= 2 * PI;
+  while (dAng < -PI) dAng += 2 * PI;
+  const arcR = mobileLayout ? 20 : 30;
+  ctx.strokeStyle = 'rgba(255,215,94,.9)'; ctx.lineWidth = 1.8;
+  ctx.beginPath(); ctx.arc(RR.x, RR.y, arcR, a1ang, a1ang + dAng, dAng < 0); ctx.stroke();
+  const midA = a1ang + dAng / 2;
+  if (state.ang < 90){
+    pill('θ = ' + state.ang + '°', RR.x + Math.cos(midA) * (arcR + 22), RR.y + Math.sin(midA) * (arcR + 22),
+      { size: mobileLayout ? 10 : 11.5, anchor:'center', color:'#ffe9a8', bg:'rgba(7,26,19,.72)' });
+  } else if (!mobileLayout){
+    pill('θ = 90° (수직)', RR.x + (RR.x > cx ? 8 : -8), RR.y + arcR + 16, { size: 11, anchor: RR.x > cx ? 'left' : 'right', color:'#ffe9a8', bg:'rgba(7,26,19,.66)' });
+  }
+  // force arrow
+  drawArrow(RR.x, RR.y, a2x, a2y, F2col, 3.4, 10);
+  pill('F₂ = ' + state.F2 + ' N', RR.x + ux * (aLen2 + (mobileLayout ? 14 : 20)), RR.y + uy * (aLen2 + (mobileLayout ? 14 : 20)),
+    { size: mobileLayout ? 10 : 11.5, anchor:'center', color:'#c9ecff', bg:'rgba(7,26,19,.72)' });
+  // application point dot
+  ctx.beginPath(); ctx.arc(RR.x, RR.y, 4.5, 0, 6.283); ctx.fillStyle = F2col; ctx.fill();
+
+  // arm label
+  const fMid = { x: (cx + FT.x) / 2, y: (pivotY + FT.y) / 2 };
+  let nx = -(FT.y - pivotY), ny = (FT.x - cx);
+  const nl = Math.hypot(nx, ny) || 1; nx /= nl; ny /= nl;
+  if (mobileLayout ? ny < 0 : ny > 0){ nx = -nx; ny = -ny; }
+  const armTxt = state.ang === 90 ? ('r₂ sin 90° = ' + state.r2.toFixed(2) + ' m') : ('r₂ sin θ = ' + (state.r2 * c.sinT).toFixed(2) + ' m');
+  pill(armTxt, fMid.x + nx * (mobileLayout ? 20 : 26), fMid.y + ny * (mobileLayout ? 20 : 26),
+    { size: mobileLayout ? 9.5 : 11, anchor:'center', color:'#ffe9a8', bg:'rgba(7,26,19,.78)', border:'rgba(255,215,94,.5)' });
+
+  // torque pills above each arm
+  pill('τ₁ = ' + fmt(c.tau1, 1) + ' N·m ↺', LL.x, LL.y - (mobileLayout ? 16 : 22), { size: mobileLayout ? 9.5 : 12, anchor:'center', color:'#ffd0b8', bg:'rgba(7,26,19,.78)', border:'rgba(255,159,107,.55)' });
+  pill('τ₂ = ' + fmt(c.tau2, 1) + ' N·m ↻', RR.x, RR.y - (mobileLayout ? 16 : 22), { size: mobileLayout ? 9.5 : 12, anchor:'center', color:'#c9ecff', bg:'rgba(7,26,19,.78)', border:'rgba(124,214,255,.55)' });
+
+  // status note at bottom center
+  if (c.balanced){
+    pill('τ₁ = τ₂ → 수평 평형!', cx, groundY - (mobileLayout ? 16 : 20), { size: mobileLayout ? 11 : 14, anchor:'center', color:'#13351f', bg:'rgba(183,243,77,.92)' });
+  } else {
+    const side = c.net > 0 ? '왼쪽이 내려가요 (반시계 ↺)' : '오른쪽이 내려가요 (시계 ↻)';
+    pill(side, cx, groundY - (mobileLayout ? 16 : 20), { size: mobileLayout ? 11 : 14, anchor:'center', color:'#3a2a00', bg:'rgba(255,215,94,.92)' });
+  }
+
+  // horizontal indicator when tilted
+  if (Math.abs(tilt) > 0.4){
+    ctx.strokeStyle = 'rgba(255,255,255,.4)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.arc(cx, pivotY, 46, 0, 6.283); ctx.stroke();
+    canvasText('기울기 ' + Math.abs(tilt).toFixed(1) + '°', cx, pivotY + (tilt > 0 ? 66 : -66), '#eaf4ff', mobileLayout ? 10 : 12, 'center', 800);
+  }
+}
+
+function drawBlock(pivotX, groundY, b, h, hc, alphaDeg, accent, isStableBlock){
+  const u = drawBlock.u;
+  const a = alphaDeg * DEG;
+  const bw = b * u, hh = h * u;
+  const cosA = Math.cos(a), sinA = Math.sin(a);
+  const pt = (lx, ly) => ({ x: pivotX + lx * cosA - ly * sinA, y: groundY + lx * sinA + ly * cosA });
+
+  // footprint on the floor (original base width)
+  const fpX0 = pivotX - bw;
+  roundRect(fpX0, groundY - 3, bw, 8, 4);
+  ctx.fillStyle = isStableBlock ? 'rgba(183,243,77,.45)' : 'rgba(255,159,107,.45)';
+  ctx.fill();
+
+  // block body
+  ctx.save();
+  ctx.translate(pivotX, groundY); ctx.rotate(a);
+  roundRect(-bw, -hh, bw, hh, Math.min(10, bw * 0.12));
+  const g = ctx.createLinearGradient(-bw, -hh, 0, 0);
+  g.addColorStop(0, isStableBlock ? '#3a7d5c' : '#7a5a3a');
+  g.addColorStop(1, isStableBlock ? '#255540' : '#4f3722');
+  ctx.fillStyle = g; ctx.fill();
+  ctx.strokeStyle = hexA(accent, 0.9); ctx.lineWidth = 2; ctx.stroke();
+  // inner cross lines (chalk block look)
+  ctx.strokeStyle = 'rgba(255,255,255,.10)'; ctx.lineWidth = 1;
+  const n = Math.max(2, Math.round(bw / 30));
+  for (let i = 1; i < n; i++){ ctx.beginPath(); ctx.moveTo(-bw + bw * i / n, -hh + 4); ctx.lineTo(-bw + bw * i / n, -4); ctx.stroke(); }
+  ctx.restore();
+
+  // COM (rotates with the body)
+  const com = pt(-bw / 2, -hc * u);
+  // vertical line from COM to the floor
+  const outside = com.x > pivotX + 0.5 || com.x < fpX0 - 0.5;
+  const lc = outside ? '#ff9f6b' : '#b7f34d';
+  ctx.strokeStyle = lc; ctx.lineWidth = 2; ctx.setLineDash([6, 5]);
+  ctx.beginPath(); ctx.moveTo(com.x, com.y); ctx.lineTo(com.x, groundY + 10); ctx.stroke();
+  ctx.setLineDash([]);
+  // marker on the floor where the vertical line lands
+  ctx.beginPath(); ctx.moveTo(com.x, groundY + 14); ctx.lineTo(com.x - 6, groundY + 24); ctx.lineTo(com.x + 6, groundY + 24); ctx.closePath();
+  ctx.fillStyle = lc; ctx.fill();
+  // COM dot
+  ctx.beginPath(); ctx.arc(com.x, com.y, mobileLayout ? 5.5 : 7, 0, 6.283);
+  ctx.fillStyle = '#ffd75e'; ctx.fill();
+  ctx.strokeStyle = '#123623'; ctx.lineWidth = 2; ctx.stroke();
+  ctx.strokeStyle = '#123623'; ctx.lineWidth = 1.4;
+  ctx.beginPath(); ctx.moveTo(com.x - 5, com.y); ctx.lineTo(com.x + 5, com.y); ctx.moveTo(com.x, com.y - 5); ctx.lineTo(com.x, com.y + 5); ctx.stroke();
+  return { com, outside };
+}
+
+function drawStability(tm){
+  const c = stabilityCalc();
+  const u = Math.min(H * 0.50 / B_UNSTABLE.h, (W * 0.36 - 10) / 2.6);
+  drawBlock.u = u;
+  const groundY = H * 0.80;
+  drawFloor(groundY);
+
+  const px2 = W - 10 - B_UNSTABLE.h * u;
+  const px1 = W * 0.25 + (B_STABLE.b / 2) * u;
+
+  // titles
+  const ty = mobileLayout ? 64 : 62;
+  canvasText('안정한 평형', W * 0.25, ty, '#b7f34d', mobileLayout ? 11.5 : 15, 'center', 900);
+  canvasText(mobileLayout ? '밑넓음 · 무게중심 낮음' : '밑넓이 넓음 · 무게중심 낮음', W * 0.25, ty + (mobileLayout ? 15 : 19), '#c2d6c6', mobileLayout ? 9.5 : 11.5, 'center', 700);
+  canvasText('불안정한 평형', px2 - (B_UNSTABLE.b * u) / 2, ty, '#ff9f6b', mobileLayout ? 11.5 : 15, 'center', 900);
+  canvasText(mobileLayout ? '밑좁음 · 무게중심 높음' : '밑넓이 좁음 · 무게중심 높음', px2 - (B_UNSTABLE.b * u) / 2, ty + (mobileLayout ? 15 : 19), '#c2d6c6', mobileLayout ? 9.5 : 11.5, 'center', 700);
+
+  const r1 = drawBlock(px1, groundY, B_STABLE.b, B_STABLE.h, B_STABLE.hc, c.alpha1, '#b7f34d', true);
+  const r2 = drawBlock(px2, groundY, B_UNSTABLE.b, B_UNSTABLE.h, state.hc, c.alpha2, '#ff9f6b', false);
+
+  // footer facts under the floor line
+  const fy = groundY + (mobileLayout ? 26 : 30);
+  const fx2 = px2 - (B_UNSTABLE.b * u) / 2;
+  canvasText('한계각 ' + c.thc1.toFixed(1) + '°', W * 0.25, fy, r1.outside ? '#ff9f6b' : '#b7f34d', mobileLayout ? 11 : 13, 'center', 800);
+  canvasText(r1.outside ? '수선이 밑면 밖 ✗' : '수선이 밑면 안 ✓', W * 0.25, fy + (mobileLayout ? 16 : 19), r1.outside ? '#ff9f6b' : '#dff5c9', mobileLayout ? 10 : 12, 'center', 700);
+  canvasText('한계각 ' + c.thc2.toFixed(1) + '°', fx2, fy, r2.outside ? '#ff9f6b' : '#b7f34d', mobileLayout ? 11 : 13, 'center', 800);
+  canvasText(r2.outside ? '수선 밖 ✗ 넘어짐' : '수선이 밑면 안 ✓', fx2, fy + (mobileLayout ? 16 : 19), r2.outside ? '#ff9f6b' : '#dff5c9', mobileLayout ? 10 : 12, 'center', 700);
+
+  // tilt angle chip
+  pill('기울기 ' + c.tilt.toFixed(1) + '°', W * 0.5, H - (mobileLayout ? 14 : 18), { size: mobileLayout ? 11 : 13, anchor:'center', color:'#062a3a', bg:'rgba(124,214,255,.92)' });
+}
+
+/* ===================== scene loop ===================== */
+function renderScene(tm){
+  if (!W || !H) return;
+  ctx.clearRect(0, 0, W, H);
+  drawBg(tm);
+  mobileLayout = W < 520;
+  if (state.mode === 'torque') drawTorque(tm);
+  else drawStability(tm);
+}
+
+let lastNow = 0, animT = 0;
+function frame(now){
+  if (!lastNow) lastNow = now;
+  let dt = (now - lastNow) / 1000; lastNow = now;
+  dt = Math.min(dt, 0.05);
+  if (state.playing){
+    animT += dt * state.speed;
+    const rate = state.mode === 'torque' ? RATE_TORQUE : RATE_STAB;
+    if (state.t < 1000){
+      state.t = Math.min(1000, state.t + dt * rate * state.speed);
+      if (state.t >= 1000) state.playing = false;
+      tickUI(false);
+    }
+  }
+  renderScene(animT);
+  requestAnimationFrame(frame);
+}
+
+/* ===================== events ===================== */
+function restartTorque(){
+  state.tTorque = 0; state.t = 0; state.playing = true;
+}
+function setMode(mode){
+  if (state.mode === mode) return;
+  if (state.mode === 'torque') state.tTorque = state.t; else state.tStab = state.t;
+  state.mode = mode;
+  state.t = mode === 'torque' ? state.tTorque : state.tStab;
+  if (mode === 'torque' && state.t >= 999) state.t = state.tTorque = 0;
+  state.playing = true;
+  modeBtns.forEach(b => {
+    const on = b.dataset.mode === mode;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+  buildTicks();
+  lastKey = ''; lastBadge = '';
+  tickUI(true);
+}
+function setAng(ang){
+  state.ang = ang;
+  syncRanges();
+  restartTorque();
+  tickUI(true);
+}
+function applyPreset(i){
+  const p = PRESETS[i];
+  state.F1 = p.F1; state.r1 = p.r1; state.F2 = p.F2; state.r2 = p.r2; state.ang = p.ang;
+  syncRanges();
+  restartTorque();
+  lastKey = '';
+  tickUI(true);
+}
+function onVarInput(){
+  state.F1 = +rF1.value; state.r1 = +rR1.value; state.F2 = +rF2.value; state.r2 = +rR2.value;
+  syncRanges();
+  restartTorque();
+  lastKey = '';
+  tickUI(true);
+}
+function togglePlay(){
+  if (!state.playing && state.t >= 999.5) state.t = 0;
+  state.playing = !state.playing;
+  tickUI(false);
+}
+function seek(t){
+  t = clamp(t, 0, 1000);
+  state.t = t;
+  if (state.mode === 'torque') state.tTorque = t; else state.tStab = t;
+  tickUI(true);
+}
+
+playBtn.addEventListener('click', togglePlay);
+speedBtns.forEach(b => b.addEventListener('click', () => { state.speed = +b.dataset.speed; tickUI(false); }));
+timeSlider.addEventListener('input', () => {
+  if (state.mode === 'stability') state.playing = false;
+  seek(+timeSlider.value);
+});
+resetBtn.addEventListener('click', () => {
+  if (state.mode === 'torque'){ state.tTorque = 0; state.t = 0; }
+  else { state.tStab = 0; state.t = 0; }
+  state.playing = true;
+  tickUI(true);
+});
+modeBtns.forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+angBtns.forEach(b => b.addEventListener('click', () => setAng(+b.dataset.ang)));
+[rF1, rR1, rF2, rR2].forEach(inp => inp.addEventListener('input', onVarInput));
+rHc.addEventListener('input', () => {
+  state.hc = +rHc.value;
+  syncRanges();
+  lastKey = '';
+  tickUI(true);
+});
+stageTicks.addEventListener('click', e => {
+  const b = e.target.closest('.tick');
+  if (!b) return;
+  if (state.mode === 'torque'){
+    applyPreset(+b.dataset.preset);
+  } else {
+    state.playing = false;
+    seek((+b.dataset.deg) / MAX_TILT * 1000);
+  }
+});
+window.addEventListener('keydown', e => {
+  const tag = (e.target && e.target.tagName) || '';
+  if (tag === 'INPUT' || tag === 'BUTTON' || tag === 'TEXTAREA') return;
+  if (e.code === 'Space'){ e.preventDefault(); togglePlay(); }
+  else if (e.code === 'ArrowRight'){ e.preventDefault(); state.playing = false; seek(state.t + 20); }
+  else if (e.code === 'ArrowLeft'){ e.preventDefault(); state.playing = false; seek(state.t - 20); }
+});
+window.addEventListener('resize', resize);
+if (window.ResizeObserver){
+  try { new ResizeObserver(resize).observe(stageWrap); } catch (err) {}
+}
+
+/* ===================== init ===================== */
+buildTicks();
+syncRanges();
+resize();
+tickUI(true);
+requestAnimationFrame(frame);
+
+window.__physSim = { state, setMode, setAng, applyPreset, seek, tickUI, torqueCalc, stabilityCalc };
+
+})();
+</script>
+</body>
+</html>
