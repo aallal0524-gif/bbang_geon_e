@@ -1,0 +1,1520 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#143828">
+<title>빅뱅 원소 생성과 스펙트럼 실험</title>
+<style>
+:root{
+  --chalk1:#143828; --chalk2:#1b4733; --chalk3:#0f2e21;
+  --ink:#f0f7ea; --ink-dim:#c2d6c6;
+  --lime:#b7f34d; --yellow:#ffd75e; --sky:#7cd6ff; --orange:#ff9f6b; --pink:#ff86b0;
+  --line:rgba(255,255,255,.16);
+  --card:rgba(6,24,17,.42);
+  --font:"Jua","Pretendard","Noto Sans CJK KR","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+html{-webkit-text-size-adjust:100%;}
+[hidden]{display:none !important;}
+body{
+  min-height:100vh; min-height:100dvh;
+  color:var(--ink); font-family:var(--font);
+  -webkit-font-smoothing:antialiased; overflow-x:hidden;
+  background:
+    radial-gradient(1100px 700px at 15% -10%, #22593f 0%, rgba(34,89,63,0) 60%),
+    radial-gradient(900px 600px at 100% 100%, #1d5239 0%, rgba(29,82,57,0) 55%),
+    linear-gradient(160deg,#143828 0%, #1b4733 48%, #143828 100%);
+}
+body::before{
+  content:""; position:fixed; inset:0; pointer-events:none; opacity:.05; mix-blend-mode:overlay; z-index:0;
+  background-image:radial-gradient(rgba(255,255,255,.9) .6px, transparent .7px), radial-gradient(rgba(255,255,255,.6) .5px, transparent .6px);
+  background-size:7px 7px, 11px 11px; background-position:0 0, 3px 4px;
+}
+#app{
+  position:relative; z-index:1; max-width:1680px; margin:0 auto;
+  padding:10px 16px calc(12px + env(safe-area-inset-bottom));
+  display:flex; flex-direction:column; gap:8px;
+}
+@media (min-width:1024px) and (min-height:600px){ #app{height:100vh; height:100dvh;} }
+
+/* ---------- top bar ---------- */
+.topbar{display:flex; flex-direction:column; gap:7px; flex:0 0 auto;}
+.title-row{display:flex; flex-direction:column; gap:1px;}
+.kicker-row{display:flex; align-items:center; gap:8px; min-width:0;}
+.back-link{
+  display:inline-flex; align-items:center; gap:4px; margin:0 0 0 -4px; flex:0 0 auto;
+  padding:2px 8px 2px 6px; border-radius:99px; border:1px solid rgba(255,255,255,.18);
+  font-size:11.5px; font-weight:800; color:var(--ink-dim); text-decoration:none; line-height:1.2;
+  background:rgba(6,24,17,.30);
+  transition:color .15s, border-color .15s, background .15s;
+}
+.back-link:hover,.back-link:focus-visible{color:var(--lime); border-color:rgba(183,243,77,.45); background:rgba(183,243,77,.10); outline:none;}
+.kicker{font-size:12px; color:var(--lime); font-weight:700; letter-spacing:.02em;}
+h1{margin:0; font-size:clamp(19px,2vw,26px); line-height:1.15; font-weight:800; letter-spacing:-.01em; text-shadow:0 1px 0 rgba(0,0,0,.28);}
+.controls{display:flex; flex-wrap:wrap; align-items:center; gap:8px;}
+.btn,.speed,.opt,.tick{
+  font-family:inherit; color:var(--ink); cursor:pointer; -webkit-tap-highlight-color:transparent;
+  background:rgba(255,255,255,.07); border:1.5px solid rgba(255,255,255,.20);
+  border-radius:11px; font-weight:800;
+  transition:background .15s, transform .05s, border-color .15s, color .15s;
+}
+.btn:active,.speed:active,.opt:active,.tick:active{transform:translateY(1px) scale(.985);}
+.btn:focus-visible,.speed:focus-visible,.opt:focus-visible,.tick:focus-visible,#timeSlider:focus-visible,.back-link:focus-visible{outline:2px solid var(--lime); outline-offset:2px;}
+.btn{min-height:40px; padding:0 14px; font-size:14.5px; white-space:nowrap;}
+#playBtn{min-width:98px; background:rgba(183,243,77,.16); border-color:rgba(183,243,77,.65); color:var(--lime); font-size:15px;}
+#playBtn.playing{background:rgba(183,243,77,.26);}
+.speed-group{display:inline-flex; gap:4px;}
+.speed{min-height:40px; min-width:46px; padding:0 8px; font-size:13.5px;}
+.speed.active{background:var(--lime); color:#13351f; border-color:var(--lime); box-shadow:0 0 0 3px rgba(183,243,77,.16);}
+.time-box{
+  flex:1 1 320px; min-width:0; display:flex; flex-direction:column; gap:1px;
+  padding:4px 12px 4px; border-radius:13px; background:rgba(6,24,17,.36); border:1.5px solid var(--line);
+}
+.time-head{display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:0 10px; min-width:0;}
+.time-head label{font-size:11.5px; color:var(--ink-dim); white-space:nowrap; font-weight:700;}
+#stageInfo{font-size:13px; font-weight:800; color:var(--lime); min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1 1 auto; text-align:right;}
+input[type=range]#timeSlider{-webkit-appearance:none; appearance:none; width:100%; height:24px; background:transparent; margin:0; cursor:pointer; --pct:0%;}
+#timeSlider::-webkit-slider-runnable-track{height:6px; border-radius:99px; background:linear-gradient(90deg, var(--lime) 0 var(--pct), rgba(255,255,255,.20) var(--pct) 100%);}
+#timeSlider::-webkit-slider-thumb{-webkit-appearance:none; width:20px; height:20px; margin-top:-7px; border-radius:50%; background:var(--lime); border:3px solid #123623; box-shadow:0 0 0 2px rgba(183,243,77,.55), 0 2px 6px rgba(0,0,0,.4);}
+#timeSlider::-moz-range-track{height:6px; border-radius:99px; background:rgba(255,255,255,.20);}
+#timeSlider::-moz-range-progress{height:6px; border-radius:99px; background:var(--lime);}
+#timeSlider::-moz-range-thumb{width:16px; height:16px; border-radius:50%; background:var(--lime); border:3px solid #123623;}
+.stage-ticks{display:flex; gap:3px; width:100%;}
+.tick{flex:1 1 0; min-width:0; height:22px; padding:0 3px; border-radius:7px; border:1px solid transparent; background:transparent; font-size:11px; font-weight:700; color:var(--ink-dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.tick:hover{background:rgba(255,255,255,.07);}
+.tick.active{background:rgba(183,243,77,.18); color:var(--lime); border-color:rgba(183,243,77,.45);}
+.filter-row{display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px;}
+.seg{display:flex; gap:4px; padding:3px; border-radius:13px; background:rgba(6,24,17,.38); border:1.5px solid var(--line); min-width:0;}
+.opt{min-height:34px; padding:0 12px; font-size:13px; border-radius:9px; border:1.5px solid transparent; background:transparent; white-space:nowrap;}
+.opt.active{background:var(--lime); color:#13351f; border-color:var(--lime);}
+.opt.mode.active{box-shadow:0 0 0 3px rgba(183,243,77,.16);}
+.opt.cond.active{background:var(--sky); color:#0a2636; border-color:var(--sky);}
+.opt.gas.active{background:var(--yellow); color:#3a2a00; border-color:var(--yellow);}
+.ef{min-height:34px; padding:0 11px; font-size:12.5px; border-radius:9px; border:1.5px solid transparent; background:transparent; color:var(--ink-dim); white-space:nowrap;}
+.ef.active{background:rgba(183,243,77,.16); border-color:rgba(183,243,77,.55); color:var(--lime);}
+.seg.disabled{opacity:.36; pointer-events:none;}
+.filter-hint{font-size:11.5px; color:var(--ink-dim); font-weight:700;}
+
+/* ---------- main ---------- */
+.main{flex:1 1 auto; min-height:300px; display:grid; grid-template-columns:minmax(0,1fr) 304px; gap:10px; align-items:stretch;}
+.stage-wrap{
+  position:relative; min-width:0; border-radius:18px; overflow:hidden;
+  border:1.5px solid rgba(255,255,255,.13); background:#153b2b;
+  box-shadow:inset 0 0 44px rgba(0,0,0,.35), 0 6px 20px rgba(0,0,0,.18);
+}
+.stage-wrap canvas{position:absolute; inset:0; width:100%; height:100%; display:block;}
+.stage-overlay{position:absolute; top:9px; left:9px; display:flex; flex-wrap:wrap; gap:5px; pointer-events:none; max-width:calc(100% - 18px); z-index:2;}
+.cond-badge,.stage-badge{padding:4px 10px; border-radius:99px; font-size:12.5px; font-weight:800; white-space:nowrap; border:1px solid; backdrop-filter:blur(3px);}
+.cond-badge{background:rgba(6,24,17,.68); color:#eaf6ff; border-color:rgba(255,255,255,.22);}
+.stage-badge{background:rgba(183,243,77,.20); color:var(--lime); border-color:rgba(183,243,77,.55);}
+
+.panel{display:flex; flex-direction:column; gap:7px; min-width:0; overflow:hidden; padding-right:1px;}
+.card{background:var(--card); border:1.5px solid var(--line); border-radius:14px; padding:8px 11px; flex:0 0 auto; min-width:0;}
+.layers-card{flex:1 1 auto; min-height:104px; display:flex; flex-direction:column;}
+.layer-list{overflow-y:auto; min-height:0; padding-right:3px; scrollbar-width:thin; scrollbar-color:rgba(183,243,77,.45) transparent; display:flex; flex-direction:column; gap:4px;}
+.layer-list::-webkit-scrollbar{width:5px;}
+.layer-list::-webkit-scrollbar-thumb{background:rgba(183,243,77,.42); border-radius:99px;}
+.layer-list::-webkit-scrollbar-track{background:transparent;}
+.layers-card.scrollable .card-title::after{content:"↕ 스크롤"; margin-left:auto; font-size:10px; font-weight:700; color:var(--ink-dim); letter-spacing:0;}
+.card-title{font-size:12px; font-weight:800; color:var(--lime); letter-spacing:.02em; margin-bottom:6px; display:flex; align-items:center; gap:6px;}
+.card-title::before{content:""; width:7px; height:7px; border-radius:50%; background:var(--lime); box-shadow:0 0 8px rgba(183,243,77,.8); flex:0 0 auto;}
+.temp-head{display:flex; align-items:baseline; justify-content:space-between; gap:8px;}
+.temp-value{font-size:22px; font-weight:800; color:#fff; letter-spacing:-.01em; line-height:1.12;}
+.temp-value sup{font-size:.62em; vertical-align:super;}
+.temp-sub{font-size:11px; color:var(--ink-dim); font-weight:700; white-space:nowrap;}
+.temp-gauge{position:relative; height:12px; border-radius:99px; background:rgba(255,255,255,.12); margin:8px 0 3px;}
+.temp-fill{height:100%; border-radius:99px; background:linear-gradient(90deg,#7cd6ff,#ffd75e 55%,#ff9f6b 78%,#ff5a5a); width:30%; transition:width .12s linear;}
+.temp-marker{position:absolute; top:50%; left:30%; width:16px; height:16px; margin:-8px 0 0 -8px; border-radius:50%; background:#fff; border:3px solid #123623; box-shadow:0 0 0 2px rgba(255,255,255,.75), 0 0 10px rgba(255,255,255,.55); transition:left .12s linear;}
+.temp-scale{display:flex; justify-content:space-between; font-size:10.5px; color:var(--ink-dim);}
+.temp-note{font-size:11.5px; color:#e6f1e4; margin-top:4px; line-height:1.32; min-height:1.32em; word-break:keep-all;}
+.layer{display:flex; align-items:flex-start; gap:5px; font-size:12px; line-height:1.28; padding:3px 6px; border-radius:8px; background:rgba(255,255,255,.045); color:#dcebdb; border:1px solid transparent;}
+.layer.on{background:rgba(183,243,77,.10); color:#f5fbf0; border-color:rgba(183,243,77,.25);}
+.layer.dimmed{opacity:.3;}
+.layer .dots{display:inline-flex; gap:2px; flex:0 0 auto; margin-top:3px;}
+.el-dot{width:9px; height:9px; border-radius:50%; background:var(--c); box-shadow:0 0 6px var(--c); flex:0 0 auto;}
+.ltxt{min-width:0;}
+.bal-row{display:flex; flex-direction:column; gap:5px;}
+.bal-side{display:grid; grid-template-columns:74px 1fr; align-items:center; gap:6px;}
+.bal-label{font-size:11.5px; font-weight:700; color:var(--ink-dim); white-space:nowrap;}
+.bal-bar{height:10px; border-radius:99px; background:rgba(255,255,255,.10); overflow:hidden;}
+.bal-bar i{display:block; height:100%; width:0%; border-radius:99px; transition:width .18s;}
+.hbar i{background:linear-gradient(90deg,#7cd6ff,#b7f34d);}
+.hebar i{background:linear-gradient(90deg,#ffd75e,#ff9f6b);}
+.ratio-note{margin-top:6px; font-size:11.5px; color:#e6f1e4; line-height:1.32; word-break:keep-all;}
+
+/* spectrum panel */
+.spec-type{font-size:19.5px; font-weight:800; color:#fff; line-height:1.15; letter-spacing:-.01em;}
+.spec-desc{font-size:11px; color:var(--ink-dim); line-height:1.32; margin-top:3px; word-break:keep-all;}
+.lam-readout{margin-top:5px; padding:3px 9px; border-radius:9px; background:rgba(255,255,255,.07); border:1px solid var(--line); font-size:12px; font-weight:800; color:var(--yellow); line-height:1.28; word-break:keep-all;}
+.line-row{display:flex; align-items:center; gap:6px; font-size:11.2px; line-height:1.2; padding:1px 6px; border-radius:8px; background:rgba(255,255,255,.045); border:1px solid transparent;}
+.spec-lines .layer-list{gap:2px;}
+.spec-lines .card-title{margin-bottom:4px;}
+.line-row.hit{background:rgba(255,215,94,.12); border-color:rgba(255,215,94,.45);}
+.line-nm{font-weight:800; color:#fff; min-width:60px; white-space:nowrap;}
+.line-lb{color:var(--ink-dim); min-width:0;}
+.line-note{font-size:11.5px; line-height:1.32; color:#dcebdb; padding:2px 4px; word-break:keep-all;}
+.spec-three{display:flex; flex-direction:column; gap:3px;}
+.spec-row{display:grid; grid-template-columns:30px 58px 1fr; align-items:center; gap:6px; padding:2px 6px; border-radius:8px; background:rgba(255,255,255,.045); border:1px solid transparent; font-size:10.8px; color:#dcebdb; line-height:1.22;}
+.spec-row.active{background:rgba(183,243,77,.10); border-color:rgba(183,243,77,.35); color:#f5fbf0;}
+.st-name{font-weight:800; color:var(--lime);}
+.st-bar{height:10px; border-radius:4px; display:block; overflow:hidden;}
+.st-bar.cont{background:linear-gradient(90deg,#8a4cff,#3b7bff,#25d0ff,#35e06a,#ffe23a,#ff8a2a,#ff3a2a);}
+.st-bar.abs{background:linear-gradient(90deg,#8a4cff 0 5%,#04120b 5% 8%,#3b7bff 8% 16%,#25d0ff 16% 28%,#04120b 28% 32%,#35e06a 32% 44%,#ffe23a 44% 56%,#04120b 56% 60%,#ff8a2a 60% 70%,#ff3a2a 70% 92%,#04120b 92% 95%,#ff3a2a 95% 100%);}
+.st-bar.em{background:linear-gradient(90deg,#04120b 0 10%,#ff4d4d 10% 14%,#04120b 14% 40%,#ffe23a 40% 44%,#04120b 44% 68%,#6be06a 68% 72%,#04120b 72% 88%,#8a7cff 88% 92%,#04120b 92% 100%);}
+
+/* ---------- board ---------- */
+.board{flex:0 0 auto; background:rgba(6,24,17,.42); border:1.5px solid var(--line); border-radius:16px; padding:7px 13px 9px; word-break:keep-all;}
+.board-head{display:flex; flex-wrap:wrap; align-items:center; gap:5px 10px; margin-bottom:4px;}
+.board-label{font-size:12px; font-weight:800; color:var(--lime); letter-spacing:.02em;}
+.board-tag{font-size:12px; font-weight:800; color:#13351f; background:var(--lime); padding:2px 10px; border-radius:99px;}
+#conceptList{margin:0; padding-left:20px; display:flex; flex-direction:column; gap:2px;}
+#conceptList li{font-size:clamp(12.5px,1.06vw,14.8px); line-height:1.42; color:#edf5e9;}
+#conceptList li::marker{color:var(--lime);}
+.mis-row{display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; margin-top:5px; padding-top:5px; border-top:1px dashed rgba(255,255,255,.16); font-size:clamp(12px,0.98vw,13.8px); line-height:1.4;}
+.ox{flex:0 0 auto; width:24px; height:24px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-weight:900; font-size:15px; border:2px solid;}
+.ox.o{color:#13351f; background:var(--lime); border-color:var(--lime);}
+.ox.x{color:#3a1206; background:#ff8a5c; border-color:#ff8a5c;}
+.mis-q{font-weight:800; color:#fff;}
+.mis-ex{color:var(--ink-dim);}
+
+/* ---------- responsive ---------- */
+@media (max-width:980px){
+  .main{grid-template-columns:minmax(0,1fr); min-height:0;}
+  .stage-wrap{height:clamp(290px,46vh,400px);}
+  .panel{overflow:visible; display:grid; grid-template-columns:minmax(0,1fr); gap:8px;}
+  .layers-card{min-height:0;}
+  .layer-list{overflow:visible;}
+}
+@media (max-width:980px) and (min-width:640px){
+  .panel{grid-template-columns:minmax(0,1fr) minmax(0,1fr);}
+  .layers-card{grid-column:1 / -1;}
+}
+@media (pointer:coarse){
+  .btn{min-height:44px;} .speed{min-height:44px; min-width:50px;} .opt{min-height:44px;}
+  .tick{height:44px; font-size:11.5px;}
+  input[type=range]#timeSlider{height:44px;}
+  #timeSlider::-webkit-slider-thumb{width:26px; height:26px; margin-top:-10px;}
+  .back-link{min-height:32px; align-items:center;}
+}
+@media (max-width:600px){
+  #app{padding:8px 10px calc(14px + env(safe-area-inset-bottom)); gap:7px;}
+  .controls{gap:6px;}
+  .time-box{flex-basis:100%; order:5; padding:4px 10px 5px;}
+  #playBtn{flex:1 1 auto; min-width:88px; padding:0 8px; font-size:14px;}
+  .speed{min-width:42px; padding:0 4px; font-size:13px;}
+  #resetBtn{padding:0 10px; font-size:13.5px;}
+  #stageInfo{flex:1 1 auto; text-align:right; white-space:normal; font-size:12.5px;}
+  .filter-row{gap:6px;}
+  .seg{width:100%;}
+  .seg.mode-seg{display:grid; grid-template-columns:1fr 1fr; gap:4px;}
+  .opt.mode{width:100%; padding:0 4px; font-size:12.5px; white-space:normal; line-height:1.15;}
+  .seg.filters6{display:grid; grid-template-columns:1fr 1fr 1fr; gap:4px;}
+  .seg.filters6 .ef{width:100%; padding:0 3px; font-size:11.5px;}
+  .seg.trio{display:grid; grid-template-columns:1fr 1fr 1fr; gap:4px;}
+  .seg.trio .opt{width:100%; padding:0 3px; font-size:12px;}
+  .cond-badge,.stage-badge{font-size:11px; padding:3px 8px;}
+  .tick{font-size:10px; padding:0 1px;}
+  .card{padding:9px 10px;}
+  .board{padding:9px 11px 10px;}
+  .temp-value{font-size:21px;}
+  .spec-type{font-size:20px;}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <div class="title-row">
+      <div class="kicker-row">
+        <a class="back-link" href="index.html">← 목록으로</a>
+        <span class="kicker">움직이는 그림 · 통합과학1 · 2단원 물질과 규칙성</span>
+      </div>
+      <h1>빅뱅 우주 초기 원소 생성과 스펙트럼 실험</h1>
+    </div>
+    <div class="controls">
+      <button id="playBtn" class="btn" type="button" aria-label="재생 또는 멈춤">⏸ 멈춤</button>
+      <div class="speed-group" role="group" aria-label="배속">
+        <button class="speed" type="button" data-speed="0.5" aria-pressed="false">0.5×</button>
+        <button class="speed active" type="button" data-speed="1" aria-pressed="true">1×</button>
+        <button class="speed" type="button" data-speed="2" aria-pressed="false">2×</button>
+      </div>
+      <div class="time-box">
+        <div class="time-head">
+          <label id="sliderLabel" for="timeSlider">경과 시간(우주 나이)</label>
+          <span id="stageInfo">…</span>
+        </div>
+        <input type="range" id="timeSlider" min="0" max="1000" step="1" value="0" aria-label="시간 슬라이더">
+        <div id="stageTicks" class="stage-ticks"></div>
+      </div>
+      <button id="resetBtn" class="btn" type="button">↺ 처음부터</button>
+    </div>
+    <div class="filter-row">
+      <div class="seg mode-seg" role="group" aria-label="실험 모드">
+        <button class="opt mode active" type="button" data-mode="cosmos" aria-pressed="true">① 우주 초기 원소 생성</button>
+        <button class="opt mode" type="button" data-mode="spectrum" aria-pressed="false">② 선스펙트럼 비교 실험</button>
+      </div>
+      <div class="seg elem filters6" id="cosmosFilters" role="group" aria-label="입자 필터">
+        <button class="opt ef active" type="button" data-filter="all" aria-pressed="true">전체 입자</button>
+        <button class="opt ef" type="button" data-filter="quark" aria-pressed="false">쿼크</button>
+        <button class="opt ef" type="button" data-filter="proton" aria-pressed="false">양성자 p</button>
+        <button class="opt ef" type="button" data-filter="neutron" aria-pressed="false">중성자 n</button>
+        <button class="opt ef" type="button" data-filter="electron" aria-pressed="false">전자 e⁻</button>
+        <button class="opt ef" type="button" data-filter="photon" aria-pressed="false">광자 γ</button>
+      </div>
+      <div class="seg trio" id="spectrumConds" role="group" aria-label="광원 조건" hidden>
+        <button class="opt cond active" type="button" data-cond="cont" aria-pressed="true">고온 광원</button>
+        <button class="opt cond" type="button" data-cond="abs" aria-pressed="false">저온 기체 구름</button>
+        <button class="opt cond" type="button" data-cond="em" aria-pressed="false">고온 기체 방전관</button>
+      </div>
+      <div class="seg trio" id="spectrumGases" role="group" aria-label="기체 종류" hidden>
+        <button class="opt gas active" type="button" data-gas="H" aria-pressed="true">수소 H</button>
+        <button class="opt gas" type="button" data-gas="He" aria-pressed="false">헬륨 He</button>
+        <button class="opt gas" type="button" data-gas="X" aria-pressed="false">미지 별빛</button>
+      </div>
+      <span class="filter-hint" id="filterHint" hidden>고온 광원은 기체 없이 모든 파장을 냅니다</span>
+    </div>
+  </header>
+
+  <main class="main">
+    <section class="stage-wrap" id="stageWrap" aria-label="빅뱅 원소 생성과 스펙트럼 애니메이션">
+      <canvas id="stage"></canvas>
+      <div class="stage-overlay">
+        <span class="cond-badge" id="condBadge">빅뱅 우주 · 시간 순</span>
+        <span class="stage-badge" id="stageBadge">쿼크·전자</span>
+      </div>
+    </section>
+
+    <aside class="panel" aria-label="실시간 관찰 지표">
+      <!-- ① cosmos cards -->
+      <div class="card temp-card cosmos-only">
+        <div class="card-title">실시간 우주 온도</div>
+        <div class="temp-head">
+          <div class="temp-value" id="tempValue">1.0×10<sup>13</sup> K</div>
+          <span class="temp-sub" id="tempSub">빅뱅 직후</span>
+        </div>
+        <div class="temp-gauge"><div class="temp-fill" id="tempFill"></div><div class="temp-marker" id="tempMarker"></div></div>
+        <div class="temp-scale"><span>2.7 K</span><span>10³</span><span>10⁶</span><span>10⁹</span><span>10¹³ K</span></div>
+        <div class="temp-note" id="tempNote"></div>
+      </div>
+
+      <div class="card ratio-card cosmos-only">
+        <div class="card-title">수소 : 헬륨 질량비</div>
+        <div class="bal-row">
+          <div class="bal-side"><span class="bal-label" id="hLabel">수소 100 %</span><div class="bal-bar hbar"><i id="hBar"></i></div></div>
+          <div class="bal-side"><span class="bal-label" id="heLabel">헬륨 0 %</span><div class="bal-bar hebar"><i id="heBar"></i></div></div>
+        </div>
+        <div class="ratio-note" id="ratioNote">아직 원자핵 생성 전 — 양성자·중성자가 따로</div>
+      </div>
+
+      <div class="card layers-card cosmos-only" id="layersCard">
+        <div class="card-title">지금 우주를 이루는 입자</div>
+        <div id="layerList" class="layer-list"></div>
+      </div>
+
+      <!-- ② spectrum cards -->
+      <div class="card temp-card spec-only" hidden>
+        <div class="card-title">관찰한 스펙트럼</div>
+        <div class="spec-type" id="specType">연속 스펙트럼</div>
+        <div class="spec-desc" id="specDesc"></div>
+        <div class="lam-readout" id="lamReadout">λ = 520 nm · 초록</div>
+      </div>
+
+      <div class="card layers-card spec-lines spec-only" id="specLinesCard" hidden>
+        <div class="card-title" id="specLinesTitle">수소(H)의 선 위치</div>
+        <div id="specLineList" class="layer-list"></div>
+      </div>
+
+      <div class="card spec-only" hidden>
+        <div class="card-title">스펙트럼 세 가지</div>
+        <div class="spec-three">
+          <div class="spec-row" data-kind="cont"><span class="st-name">연속</span><span class="st-bar cont"></span><span>모든 파장 · 끊김 없이 이어짐</span></div>
+          <div class="spec-row" data-kind="abs"><span class="st-name">흡수</span><span class="st-bar abs"></span><span>연속 스펙트럼 + 어두운 선</span></div>
+          <div class="spec-row" data-kind="em"><span class="st-name">방출</span><span class="st-bar em"></span><span>검은 바탕 + 밝은 선</span></div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="board" aria-live="polite">
+    <div class="board-head">
+      <span class="board-label">오늘의 판서</span>
+      <span class="board-tag" id="summaryTag">빅뱅 우주 · 쿼크·전자</span>
+    </div>
+    <ul id="conceptList"></ul>
+    <div class="mis-row" id="misconception"></div>
+  </footer>
+</div>
+
+<script>
+(function(){
+'use strict';
+
+/* ===================== utils ===================== */
+const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+const clamp = (v,a,b) => Math.min(b, Math.max(a, v));
+const lerp = (a,b,t) => a + (b-a)*t;
+const easeOut = t => 1 - Math.pow(1 - clamp(t,0,1), 3);
+const easeIn = t => Math.pow(clamp(t,0,1), 3);
+const easeOutQuad = t => 1 - (1 - clamp(t,0,1))*(1 - clamp(t,0,1));
+const easeInOut = t => { t = clamp(t,0,1); return t < 0.5 ? 2*t*t : 1 - Math.pow(-2*t + 2, 2)/2; };
+function mulberry32(a){ return function(){ a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a>>>15, 1|a); t = t + Math.imul(t ^ t>>>7, 61|t) ^ t; return ((t ^ t>>>14) >>> 0) / 4294967296; }; }
+function hexRGB(h){ const n = parseInt(h.slice(1),16); return [n>>16&255, n>>8&255, n&255]; }
+function mixRGB(h1, h2, t){ const a = hexRGB(h1), b = hexRGB(h2); t = clamp(t,0,1); return [Math.round(lerp(a[0],b[0],t)), Math.round(lerp(a[1],b[1],t)), Math.round(lerp(a[2],b[2],t))]; }
+function cssRGB(arr, a){ return a == null ? 'rgb(' + arr[0] + ',' + arr[1] + ',' + arr[2] + ')' : 'rgba(' + arr[0] + ',' + arr[1] + ',' + arr[2] + ',' + a + ')'; }
+function hexA(hex, a){ const n = parseInt(hex.slice(1),16); return 'rgba(' + (n>>16&255) + ',' + (n>>8&255) + ',' + (n&255) + ',' + a + ')'; }
+function fmtTempHTML(logT){
+  if (logT < 1.2) return Math.pow(10, logT).toFixed(1) + ' K';
+  let exp = Math.floor(logT), m = Math.pow(10, logT - exp);
+  if (m >= 9.95){ m /= 10; exp += 1; }
+  const ms = m >= 9.90 ? m.toFixed(0) : m.toFixed(1);
+  return ms + '×10<sup>' + exp + '</sup> K';
+}
+/* wavelength (nm) → RGB (visible 400~700) */
+function nmToRGB(w){
+  let r=0,g=0,b=0;
+  if (w >= 380 && w < 440){ r = -(w-440)/60; b = 1; }
+  else if (w < 490){ g = (w-440)/50; b = 1; }
+  else if (w < 510){ g = 1; b = -(w-510)/20; }
+  else if (w < 580){ r = (w-510)/70; g = 1; }
+  else if (w < 645){ r = 1; g = -(w-645)/65; }
+  else if (w < 781){ r = 1; }
+  let f = 1;
+  if (w < 420) f = 0.35 + 0.65*(w-380)/40;
+  else if (w > 700) f = 0.35 + 0.65*(780-w)/80;
+  const gam = v => Math.round(255 * Math.pow(clamp(v*f,0,1), 0.8));
+  return [gam(r), gam(g), gam(b)];
+}
+function colorName(nm){
+  if (nm < 435) return '보라';
+  if (nm < 480) return '파랑';
+  if (nm < 500) return '청록';
+  if (nm < 560) return '초록';
+  if (nm < 595) return '노랑';
+  if (nm < 625) return '주황';
+  return '빨강';
+}
+
+/* ===================== starfield ===================== */
+const stars = (()=>{ const rnd = mulberry32(1234); const a=[]; for(let i=0;i<150;i++) a.push({x:rnd(), y:rnd(), r:0.4+rnd()*1.2, a:0.12+rnd()*0.32, ph:rnd()*6.283}); return a; })();
+
+/* ===================== ① cosmos model ===================== */
+const COSMOS = [
+{
+  id:'quark', short:'쿼크·전자', tick:'쿼크·전자', name:'쿼크·전자·광자의 바다', from:0, to:180,
+  tempLog: p => lerp(13, 9.9, p),
+  tempSub: '빅뱅 직후',
+  tempNote: p => p < 0.6 ? '우주가 매우 뜨겁고 빽빽해 쿼크·전자·광자가 따로 자유롭게 움직인다' : '온도가 내려가며 쿼크 3개가 뭉치기 시작한다',
+  ageText: p => p < 0.55 ? '빅뱅 직후 10⁻⁶초 미만' : '빅뱅 후 10⁻⁶초',
+  concept: [
+    '빅뱅 직후 우주는 매우 높은 온도와 밀도로, 물질이 쿼크·전자 같은 기본 입자 상태로 뒤섞여 있었다.',
+    '온도가 약 10¹³ K 아래로 내려가면 쿼크 3개가 뭉쳐 양성자(uud)와 중성자(udd)가 만들어진다.',
+    '이 시기에는 빛(광자)이 전자에 계속 흡수·산란되어 자유롭게 진행하지 못한다.'
+  ],
+  mis:{ox:false, text:'"빅뱅 직후 우주에는 처음부터 양성자와 중성자가 있었다"', explain:'처음에는 쿼크가 자유롭게 있다가 온도가 낮아지며 양성자·중성자가 만들어진다.'}
+},
+{
+  id:'nucleon', short:'양성자·중성자', tick:'양성자·중성자', name:'양성자·중성자 형성 (7 : 1)', from:180, to:400,
+  tempLog: p => lerp(9.9, 8.95, p),
+  tempSub: '약 10¹⁰ K → 10⁹ K',
+  tempNote: p => p < 0.8 ? '온도가 낮아지며 중성자가 양성자로 바뀐다 (양성자 : 중성자 → 7 : 1)' : '양성자 : 중성자 = 7 : 1로 비율이 고정된다',
+  ageText: p => '빅뱅 후 1초 ~ 3분',
+  concept: [
+    '온도가 약 10¹⁰ K 아래로 내려가면 쿼크 3개가 뭉쳐 양성자(uud)와 중성자(udd)가 된다.',
+    '온도가 낮아지며 중성자가 양성자로 바뀌어, 양성자와 중성자의 개수비는 약 7 : 1로 정해진다.',
+    '이 비율이 이후 만들어지는 수소와 헬륨의 양을 결정한다.'
+  ],
+  mis:{ox:false, text:'"양성자와 중성자는 개수비가 1 : 1로 같다"', explain:'중성자가 양성자로 바뀌어 양성자 : 중성자 ≈ 7 : 1이 된다.'}
+},
+{
+  id:'helium', short:'헬륨 핵', tick:'헬륨 핵', name:'헬륨 원자핵 생성 (질량비 3 : 1)', from:400, to:640,
+  tempLog: p => lerp(8.95, 8.2, p),
+  tempSub: '약 10⁹ K',
+  tempNote: p => p < 0.6 ? '양성자 2개 + 중성자 2개가 결합해 헬륨 원자핵이 된다' : '수소 원자핵 12개 : 헬륨 원자핵 1개 → 질량비 약 3 : 1',
+  ageText: p => '빅뱅 후 약 3분 ~ 20분',
+  concept: [
+    '온도가 약 10⁹ K 부근으로 낮아지면 양성자 2개와 중성자 2개가 결합해 헬륨 원자핵(⁴He)이 만들어진다.',
+    '수소 원자핵(양성자)과 헬륨 원자핵의 개수비는 약 12 : 1이다.',
+    '헬륨 원자핵 1개는 양성자 4개만큼의 질량이므로 질량비는 수소 : 헬륨 ≈ 3 : 1 (수소 약 75 %, 헬륨 약 25 %)이 된다.'
+  ],
+  mis:{ox:false, text:'"우주의 수소와 헬륨은 개수비도 3 : 1이다"', explain:'개수비는 12 : 1이고, 질량비가 약 3 : 1이다.'}
+},
+{
+  id:'atom', short:'원자 형성', tick:'원자 형성', name:'중성 원자 형성 · 빛의 해방', from:640, to:830,
+  tempLog: p => lerp(8.2, 3.48, p),
+  tempSub: '약 3000 K',
+  tempNote: p => p < 0.6 ? '전자가 원자핵에 붙잡혀 중성 원자가 된다' : '빛이 물질에 붙잡히지 않고 자유롭게 우주를 날아간다',
+  ageText: p => '빅뱅 후 약 38만 년',
+  concept: [
+    '온도가 약 3000 K로 낮아지면 전자가 원자핵에 붙잡혀 중성 원자가 만들어진다.',
+    '전자가 빠져나가자 빛이 물질에 흡수·산란되지 않고 처음으로 자유롭게 우주를 진행한다.',
+    '이때 방출된 빛이 오늘날 우주 배경 복사로 관측된다.'
+  ],
+  mis:{ox:true, text:'"빅뱅 후 38만 년 무렵 전자와 원자핵이 결합해 중성 원자가 만들어졌다"', explain:'이때 빛이 물질로부터 분리되어 자유롭게 진행할 수 있게 된다.'}
+},
+{
+  id:'cmb', short:'우주 배경 복사', tick:'배경 복사', name:'우주 배경 복사 (현재 약 2.7 K)', from:830, to:1000,
+  tempLog: p => lerp(3.48, 0.43, p),
+  tempSub: '현재 2.7 K',
+  tempNote: p => '방출 당시 약 3000 K → 우주 팽창으로 식어 현재 약 2.7 K',
+  ageText: p => '빅뱅 후 38만 년 → 오늘',
+  concept: [
+    '우주 배경 복사는 빅뱅 후 약 38만 년(약 3000 K) 때 방출된 빛이 지금까지 우주를 진행해 온 것이다.',
+    '우주 팽창과 함께 파장이 길어져 현재 온도는 약 2.7 K로 관측된다.',
+    '우주 모든 방향에서 거의 같은 세기로 관측되어 빅뱅 우주의 증거가 된다.'
+  ],
+  mis:{ox:false, text:'"우주 배경 복사의 현재 온도는 약 3000 K이다"', explain:'방출 당시가 약 3000 K이고, 현재는 약 2.7 K이다.'}
+}
+];
+const STAGE_IDX = {quark:0, nucleon:1, helium:2, atom:3, cmb:4};
+
+/* ---- cosmos particles ---- */
+const NS = 16; // final nucleons: 14 protons (0..13) + 2 neutrons (14,15)
+const NUC_BASE = (()=>{ const a=[]; for(let i=0;i<NS;i++){ const ang = i*2.39996 + 0.4; const rr = Math.sqrt((i+0.6)/NS)*0.82; a.push({x:Math.cos(ang)*rr, y:Math.sin(ang)*rr}); } return a; })();
+const HE_IDS = [0,1,14,15];
+const HE_BASE = (()=>{ let x=0,y=0; for(const i of HE_IDS){ x += NUC_BASE[i].x; y += NUC_BASE[i].y; } return {x:x/4, y:y/4}; })();
+const HE_OFF = {0:{x:-0.52,y:-0.52}, 1:{x:0.52,y:-0.52}, 14:{x:-0.52,y:0.52}, 15:{x:0.52,y:0.52}};
+
+const QK = (()=>{ const r = mulberry32(101); const a=[]; for(let i=0;i<48;i++){ const nuc = Math.floor(i/3), k = i%3; const isP = nuc <= 13; const up = isP ? k < 2 : k < 1; a.push({nuc:nuc, k:k, up:up, a0:r()*6.283, rr:0.25+0.68*r(), w:(r()-0.5)*1.1, ph:r()*6.283}); } return a; })();
+const ELEC = (()=>{ const r = mulberry32(202); const a=[]; for(let i=0;i<14;i++){ a.push({a0:r()*6.283, rr:0.3+0.6*r(), w:(r()-0.5)*0.9, ph:r()*6.283}); } return a; })();
+const PHOT = (()=>{ const r = mulberry32(303); const a=[]; for(let i=0;i<56;i++){ a.push({a0:r()*6.283, rr:0.25+0.65*r(), w:0.5+r()*0.9, ph:r()*6.283, ang:r()*6.283, rr2:r()}); } return a; })();
+
+function nucXY(i, cx, cy, Rx, Ry){ return {x: cx + NUC_BASE[i].x*Rx, y: cy + NUC_BASE[i].y*Ry}; }
+function heXY(cx, cy, Rx, Ry){ return {x: cx + HE_BASE.x*Rx, y: cy + HE_BASE.y*Ry}; }
+function quarkFree(q, time, cx, cy, Rx, Ry){
+  const ang = q.a0 + time*q.w*0.55 + Math.sin(time*1.4 + q.ph)*0.5;
+  const rr = q.rr*(0.86 + 0.12*Math.sin(time*0.9 + q.ph));
+  return {x: cx + Math.cos(ang)*Rx*rr, y: cy + Math.sin(ang)*Ry*rr};
+}
+function elecFree(e, time, cx, cy, Rx, Ry){
+  const ang = e.a0 + time*e.w*0.5;
+  const rr = e.rr*(0.9 + 0.1*Math.sin(time*1.1 + e.ph));
+  return {x: cx + Math.cos(ang)*Rx*rr, y: cy + Math.sin(ang)*Ry*rr};
+}
+function photonTrapped(ph, time, cx, cy, Rx, Ry){
+  const ang = ph.a0 + time*ph.w*0.5 + Math.sin(time*1.7 + ph.ph)*0.7;
+  const rr = ph.rr*(0.55 + 0.30*Math.sin(time*1.3*ph.w + ph.ph));
+  return {x: cx + Math.cos(ang)*Rx*rr, y: cy + Math.sin(ang)*Ry*rr};
+}
+function nucleonState(i, stId, p){
+  if (i >= 8 && i <= 13){
+    const flipP = stId === 'nucleon' ? p : 1;
+    const fk = clamp((flipP - (0.08 + (i-8)*0.12))/0.12, 0, 1);
+    return { isProton: fk >= 0.5, flipAmt: fk };
+  }
+  return { isProton: i <= 13, flipAmt: 1 };
+}
+function cosmosCounts(st, p){
+  let pc = 0;
+  for (let i=0;i<16;i++){ if (nucleonState(i, st.id, p).isProton) pc++; }
+  return {p: pc, n: 16 - pc};
+}
+
+/* ===================== ② spectrum model ===================== */
+const GASES = {
+  H: { name:'수소(H)', short:'수소', lines:[
+      {nm:656.3, label:'H-α', col:'빨강'},
+      {nm:486.1, label:'H-β', col:'청록'},
+      {nm:434.0, label:'H-γ', col:'보라'},
+      {nm:410.2, label:'H-δ', col:'보라'}
+    ] },
+  He: { name:'헬륨(He)', short:'헬륨', lines:[
+      {nm:667.8, label:'He', col:'빨강'},
+      {nm:587.6, label:'He D₃', col:'노랑'},
+      {nm:501.6, label:'He', col:'초록'},
+      {nm:447.1, label:'He', col:'파랑'}
+    ] },
+  X: { name:'미지 별빛', short:'미지 별빛', lines:[
+      {nm:656.3, label:'H-α', col:'빨강', src:'수소'},
+      {nm:587.6, label:'He D₃', col:'노랑', src:'헬륨'},
+      {nm:501.6, label:'He', col:'초록', src:'헬륨'},
+      {nm:486.1, label:'H-β', col:'청록', src:'수소'},
+      {nm:434.0, label:'H-γ', col:'보라', src:'수소'}
+    ] }
+};
+const KIND_NAME = {cont:'연속 스펙트럼', abs:'흡수 스펙트럼', em:'방출 스펙트럼'};
+const COND_NAME = {cont:'고온 광원', abs:'저온 기체 구름', em:'고온 기체 방전관'};
+const SPEC_DESC = {
+  cont:'고온·고밀도 광원이 모든 파장의 빛을 내어, 색이 끊김 없이 이어진다.',
+  abs:'연속 스펙트럼이 저온 기체를 지나며 특정 파장이 흡수되어 어두운 선이 생겼다.',
+  em:'고온의 저밀도 기체가 특정 파장의 빛만 내어, 검은 바탕에 밝은 선이 나타났다.'
+};
+function nearestLine(lam){
+  if (state.cond === 'cont') return null;
+  let best = null;
+  for (const l of GASES[state.gas].lines){ const d = Math.abs(l.nm - lam); if (!best || d < best.d) best = {line:l, d:d}; }
+  return (best && best.d <= 3.2) ? best : null;
+}
+function specConcept(cond, gas){
+  const G = GASES[gas];
+  const lineTxt = G.lines.map(l => Math.round(l.nm) + ' nm').join(' · ');
+  if (cond === 'cont') return [
+    '고온이고 밀도가 큰 물체(백열 전구·태양 표면 등)는 모든 파장의 빛을 내어 연속 스펙트럼을 만든다.',
+    '프리즘은 파장이 짧은 보라색 빛을 더 많이 꺾어, 짧은 파장(보라)에서 긴 파장(빨강)까지 색이 펼쳐진다.',
+    '연속 스펙트럼에는 밝거나 어두운 선이 없이 색이 끊김 없이 이어진다.'
+  ];
+  if (cond === 'abs'){
+    if (gas === 'X') return [
+      '미지 별빛의 흡수선 위치를 수소·헬륨의 기준선과 대조하면 별의 대기 성분을 알 수 있다.',
+      '656 nm·486 nm·434 nm의 흡수선은 수소(H)의 H-α·H-β·H-γ 선과 일치한다.',
+      '587 nm·502 nm의 흡수선은 헬륨(He)의 선과 일치한다 → 이 별의 대기에는 수소와 헬륨이 있다.'
+    ];
+    return [
+      '고온 광원의 연속 스펙트럼이 저온 ' + G.name + ' 기체 구름을 통과하면, 기체가 특정 파장의 빛을 흡수해 어두운 흡수선이 생긴다.',
+      G.name + '의 흡수선은 ' + lineTxt + ' 부근에 나타난다(원소마다 고유한 위치).',
+      '따라서 흡수선의 위치를 보면 기체가 어떤 원소인지 알아낼 수 있다.'
+    ];
+  }
+  if (gas === 'X') return [
+    '미지 기체 방전관의 방출선 위치를 수소·헬륨의 기준선과 대조하면 기체의 성분을 알 수 있다.',
+    '656 nm·486 nm·434 nm의 밝은 선은 수소(H)의 선과 일치한다.',
+    '587 nm·502 nm의 밝은 선은 헬륨(He)의 선과 일치한다 → 이 기체에는 수소와 헬륨이 들어 있다.'
+  ];
+  return [
+    '고온의 저밀도 기체(방전관 속 ' + G.name + ')는 특정 파장의 빛만 내어, 검은 바탕에 밝은 방출선이 줄지어 있는 방출 스펙트럼을 만든다.',
+    G.name + '의 방출선은 ' + lineTxt + ' 부근에 나타난다(원소마다 고유한 위치).',
+    '방출선의 파장 위치는 같은 원소의 흡수선 위치와 같다.'
+  ];
+}
+function specMis(cond, gas){
+  if (cond === 'cont') return {ox:true, text:'"고온의 밀도 높은 물체는 연속 스펙트럼을 낸다"', explain:'모든 파장의 빛이 섞여 있어 끊기는 부분 없이 이어진다.'};
+  if (cond === 'abs'){
+    if (gas === 'X') return {ox:true, text:'"미지 별빛의 흡수선을 수소·헬륨의 선과 비교해 별의 대기 원소를 알 수 있다"', explain:'선의 파장 위치는 원소마다 고유하므로 대조하여 판별할 수 있다.'};
+    return {ox:false, text:'"흡수 스펙트럼의 어두운 선은 모든 원소에서 같은 위치에 생긴다"', explain:'흡수선의 위치는 원소마다 고유하다.'};
+  }
+  if (gas === 'X') return {ox:false, text:'"방출선과 흡수선의 위치는 서로 다르다"', explain:'방출선과 흡수선은 같은 원소에 대해 같은 파장 위치에 나타난다.'};
+  return {ox:false, text:'"고온의 저밀도 기체는 연속 스펙트럼을 낸다"', explain:'저밀도 기체는 특정 파장만 내어 방출 스펙트럼(밝은 선)을 만든다.'};
+}
+
+/* ===================== state & dom ===================== */
+const state = { mode:'cosmos', filter:'all', cond:'cont', gas:'H', t:0, playing:true, speed:1 };
+const RATE = 1000/62; // 1× → 약 62초에 전체 진행
+
+const stageWrap = $('#stageWrap');
+const canvas = $('#stage');
+const ctx = canvas.getContext('2d');
+const playBtn = $('#playBtn');
+const speedBtns = $$('.speed');
+const timeSlider = $('#timeSlider');
+const sliderLabel = $('#sliderLabel');
+const stageInfo = $('#stageInfo');
+const stageTicks = $('#stageTicks');
+const resetBtn = $('#resetBtn');
+const modeBtns = $$('.opt.mode');
+const filterBtns = $$('#cosmosFilters .ef');
+const condBtns = $$('#spectrumConds .cond');
+const gasBtns = $$('#spectrumGases .gas');
+const cosmosFilters = $('#cosmosFilters');
+const spectrumConds = $('#spectrumConds');
+const spectrumGases = $('#spectrumGases');
+const filterHint = $('#filterHint');
+const condBadge = $('#condBadge');
+const stageBadge = $('#stageBadge');
+const tempValue = $('#tempValue');
+const tempSub = $('#tempSub');
+const tempFill = $('#tempFill');
+const tempMarker = $('#tempMarker');
+const tempNote = $('#tempNote');
+const hLabel = $('#hLabel');
+const heLabel = $('#heLabel');
+const hBar = $('#hBar');
+const heBar = $('#heBar');
+const ratioNote = $('#ratioNote');
+const layersCard = $('#layersCard');
+const layerList = $('#layerList');
+const specType = $('#specType');
+const specDesc = $('#specDesc');
+const lamReadout = $('#lamReadout');
+const specLinesTitle = $('#specLinesTitle');
+const specLineList = $('#specLineList');
+const summaryTag = $('#summaryTag');
+const conceptList = $('#conceptList');
+const misconception = $('#misconception');
+const cosmosCards = $$('.cosmos-only');
+const specCards = $$('.spec-only');
+
+const FONT = '"Jua","Pretendard","Noto Sans CJK KR","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif';
+let W = 0, H = 0, DPR = 1, FS = 13, mobileLayout = false;
+let lastKey = '', lastLayersSig = '', lastTemp = '', lastNote = '', lastInfo = '', lastLam = '', lastRatio = '', lastH = '', lastHe = '';
+
+function getStage(t){ for (const st of COSMOS){ if (t < st.to) return st; } return COSMOS[COSMOS.length-1]; }
+function stageP(t, st){ return clamp((t - st.from)/(st.to - st.from), 0, 1); }
+function hhFractions(st, p){
+  const idx = STAGE_IDX[st.id];
+  if (idx < 2) return {H:100, He:0};
+  if (idx === 2) { const f = easeInOut(clamp(p/0.62, 0, 1)); return {H:100 - 25*f, He:25*f}; }
+  return {H:75, He:25};
+}
+
+/* ===================== UI sync ===================== */
+function buildTicks(){
+  if (state.mode === 'cosmos'){
+    stageTicks.innerHTML = COSMOS.map(st =>
+      '<button class="tick" type="button" data-from="' + st.from + '" style="flex:' + (st.to - st.from) + ' 1 0">' + (st.tick || st.short) + '</button>'
+    ).join('');
+  } else {
+    const wl = [[400,'보라 400'],[470,'파랑 470'],[520,'초록 520'],[580,'노랑 580'],[660,'빨강 660']];
+    stageTicks.innerHTML = wl.map(w =>
+      '<button class="tick" type="button" data-nm="' + w[0] + '" style="flex:1 1 0">' + w[1] + '</button>'
+    ).join('');
+  }
+}
+
+function renderLayerList(items){
+  layerList.innerHTML = items.map(l => {
+    const dimmed = (state.filter !== 'all' && l.f && l.f !== state.filter);
+    const dots = '<span class="dots"><span class="el-dot" style="--c:' + l.c + '"></span></span>';
+    return '<div class="layer ' + (l.on ? 'on ' : '') + (dimmed ? 'dimmed' : '') + '">' + dots + '<span class="ltxt">' + l.text + '</span></div>';
+  }).join('');
+  layersCard.classList.toggle('scrollable', layerList.scrollHeight > layerList.clientHeight + 2);
+}
+
+function cosmosLayers(st, p){
+  const c = cosmosCounts(st, p);
+  if (st.id === 'quark') return [
+    {c:'#ffd75e', text:'쿼크(u·d) 48개 — 자유롭게 돌아다닌다', on:true, f:'quark'},
+    {c:'#7cd6ff', text:'전자(e⁻) 14개 — 자유 전자', on:true, f:'electron'},
+    {c:'#fff3b0', text:'광자(γ) — 전자에 흡수·산란되어 갇혀 있음', on:true, f:'photon'}
+  ];
+  if (st.id === 'nucleon') return [
+    {c:'#7cd6ff', text:'양성자(p) ' + c.p + '개 (uud)', on:true, f:'proton'},
+    {c:'#ffb27a', text:'중성자(n) ' + c.n + '개 (udd)' + (c.n === 2 ? ' → 양성자 : 중성자 = 7 : 1' : ' — 양성자로 바뀌는 중'), on:true, f:'neutron'},
+    {c:'#7cd6ff', text:'전자(e⁻) 14개 — 아직 자유', on:true, f:'electron'},
+    {c:'#fff3b0', text:'광자(γ) — 아직 갇혀 있음', on:true, f:'photon'}
+  ];
+  if (st.id === 'helium') return [
+    {c:'#ffd75e', text:'헬륨 원자핵(2p + 2n) 1개', on:true, f:'proton'},
+    {c:'#7cd6ff', text:'수소 원자핵(p) 12개', on:true, f:'proton'},
+    {c:'#7cd6ff', text:'전자(e⁻) 14개 — 아직 자유', on:true, f:'electron'},
+    {c:'#fff3b0', text:'광자(γ) — 아직 갇혀 있음', on:true, f:'photon'}
+  ];
+  if (st.id === 'atom') return [
+    {c:'#7cd6ff', text:'수소 원자(H) 12개 — 전자 1개씩', on:true, f:'proton'},
+    {c:'#ffd75e', text:'헬륨 원자(He) 1개 — 전자 2개', on:true, f:'proton'},
+    {c:'#fff3b0', text:'광자(γ) — 자유롭게 우주를 날아간다!', on:true, f:'photon'}
+  ];
+  return [
+    {c:'#fff3b0', text:'우주 배경 복사(γ) — 사방으로 균일하게 진행', on:true, f:'photon'},
+    {c:'#7cd6ff', text:'수소 원자 12개 · 헬륨 원자 1개', on:true, f:'proton'},
+    {c:'#c2d6c6', text:'현재 온도 약 2.7 K — 빅뱅 우주의 증거', on:false}
+  ];
+}
+
+function tickCosmosUI(force){
+  const st = getStage(state.t);
+  const p = stageP(state.t, st);
+  const key = 'cosmos|' + state.filter + '|' + st.id;
+  if (force || key !== lastKey){
+    lastKey = key;
+    condBadge.textContent = '빅뱅 우주 · 시간 순';
+    stageBadge.textContent = st.name;
+    summaryTag.textContent = '빅뱅 우주 · ' + st.name;
+    conceptList.innerHTML = st.concept.map(c => '<li>' + c + '</li>').join('');
+    const m = st.mis;
+    misconception.innerHTML = '<span class="ox ' + (m.ox ? 'o' : 'x') + '">' + (m.ox ? 'O' : 'X') + '</span>' +
+      '<span class="mis-q">' + m.text + '</span><span class="mis-ex">— ' + m.explain + '</span>';
+    stageTicks.querySelectorAll('.tick').forEach(b => b.classList.toggle('active', +b.dataset.from === st.from));
+  }
+  const layers = cosmosLayers(st, p);
+  const lsig = state.filter + '|' + JSON.stringify(layers) + '|' + st.id;
+  if (force || lsig !== lastLayersSig){ lastLayersSig = lsig; renderLayerList(layers); }
+
+  const logT = st.tempLog(p);
+  const tHTML = fmtTempHTML(logT);
+  if (tHTML !== lastTemp){ lastTemp = tHTML; tempValue.innerHTML = tHTML; }
+  const pct = clamp((logT - 0.3)/(13.3 - 0.3)*100, 0, 100);
+  tempFill.style.width = pct + '%';
+  tempMarker.style.left = pct + '%';
+  if (st.tempSub !== lastNote){ lastNote = st.tempSub; tempSub.textContent = st.tempSub; }
+  const note = st.tempNote(p);
+  if (note !== tempNote.textContent) tempNote.textContent = note;
+
+  const fr = hhFractions(st, p);
+  const hs = Math.round(fr.H) + ' %', hes = Math.round(fr.He) + ' %';
+  if (hs !== lastH){ lastH = hs; hLabel.textContent = '수소 ' + hs; hBar.style.width = fr.H.toFixed(1) + '%'; }
+  if (hes !== lastHe){ lastHe = hes; heLabel.textContent = '헬륨 ' + hes; heBar.style.width = fr.He.toFixed(1) + '%'; }
+  let rn;
+  if (STAGE_IDX[st.id] < 2) rn = '아직 헬륨 원자핵 생성 전 — 수소(양성자) 100 %';
+  else if (st.id === 'helium') rn = '수소 원자핵 12 : 헬륨 원자핵 1 (개수비) → 질량비 약 3 : 1';
+  else rn = '개수비 12 : 1 · 질량비 약 3 : 1 (수소 75 %, 헬륨 25 %) — 오늘날까지 거의 그대로';
+  if (rn !== lastRatio){ lastRatio = rn; ratioNote.textContent = rn; }
+
+  const info = st.name + ' · ' + st.ageText(p);
+  if (info !== lastInfo){ lastInfo = info; stageInfo.textContent = info; }
+}
+
+function renderSpecLines(){
+  const cond = state.cond, gas = state.gas, G = GASES[gas];
+  if (cond === 'cont'){
+    specLinesTitle.textContent = '고온 광원 — 기체 없음';
+    specLineList.innerHTML = '<div class="line-note">모든 파장의 빛을 고르게 내므로 스펙트럼에 밝거나 어두운 선이 없다.</div>';
+    return;
+  }
+  specLinesTitle.textContent = G.name + '의 ' + (cond === 'em' ? '방출선' : '흡수선') + ' 위치';
+  specLineList.innerHTML = G.lines.map(l => {
+    const c = nmToRGB(l.nm);
+    const lb = l.src ? l.src + ' ' + l.label + '와 일치' : l.label + ' · ' + l.col;
+    return '<div class="line-row" data-nm="' + l.nm + '"><span class="el-dot" style="--c:rgb(' + c[0] + ',' + c[1] + ',' + c[2] + ')"></span>' +
+      '<span class="line-nm">' + l.nm.toFixed(1) + ' nm</span><span class="line-lb">' + lb + '</span></div>';
+  }).join('') + (gas === 'X' ? '<div class="line-note">→ 대조 결과: 수소(H) + 헬륨(He)이 들어 있다</div>' : '');
+}
+
+function tickSpectrumUI(force){
+  const cond = state.cond, gas = state.gas;
+  const lam = 400 + state.t/1000*300;
+  const kind = KIND_NAME[cond];
+  const hit = nearestLine(lam);
+  const key = 'spectrum|' + cond + '|' + gas;
+  if (force || key !== lastKey){
+    lastKey = key;
+    condBadge.textContent = '② ' + COND_NAME[cond];
+    stageBadge.textContent = kind;
+    summaryTag.textContent = '선스펙트럼 실험 · ' + kind + (cond === 'cont' ? ' · ' + COND_NAME.cont : ' · ' + GASES[gas].short);
+    specType.textContent = kind;
+    specDesc.textContent = SPEC_DESC[cond];
+    conceptList.innerHTML = specConcept(cond, gas).map(c => '<li>' + c + '</li>').join('');
+    const m = specMis(cond, gas);
+    misconception.innerHTML = '<span class="ox ' + (m.ox ? 'o' : 'x') + '">' + (m.ox ? 'O' : 'X') + '</span>' +
+      '<span class="mis-q">' + m.text + '</span><span class="mis-ex">— ' + m.explain + '</span>';
+    renderSpecLines();
+    $$('.spec-row').forEach(r => r.classList.toggle('active', r.dataset.kind === cond));
+    const dis = cond === 'cont';
+    spectrumGases.classList.toggle('disabled', dis);
+    spectrumGases.setAttribute('aria-disabled', dis ? 'true' : 'false');
+    filterHint.hidden = !dis;
+  }
+  const lr = 'λ = ' + Math.round(lam) + ' nm · ' + colorName(lam) + (hit ? ' — ' + (hit.line.src ? hit.line.src + ' ' : GASES[gas].short + ' ') + hit.line.label + (cond === 'abs' ? ' 흡수선' : ' 방출선') : '');
+  if (lr !== lastLam){ lastLam = lr; lamReadout.textContent = lr; }
+  specLineList.querySelectorAll('.line-row').forEach(r => {
+    r.classList.toggle('hit', !!hit && Math.abs(parseFloat(r.dataset.nm) - lam) < 3.2);
+  });
+  const info = 'λ ' + Math.round(lam) + ' nm' + (hit ? ' · ' + hit.line.label : ' · ' + colorName(lam));
+  if (info !== lastInfo){ lastInfo = info; stageInfo.textContent = info; }
+  stageTicks.querySelectorAll('.tick').forEach(b => b.classList.toggle('active', Math.abs(+b.dataset.nm - lam) < 26));
+}
+
+function tickUI(force){
+  if (state.mode === 'cosmos') tickCosmosUI(force); else tickSpectrumUI(force);
+  timeSlider.value = Math.round(state.t);
+  timeSlider.style.setProperty('--pct', (state.t/10).toFixed(1) + '%');
+  measureOverlay();
+  playBtn.textContent = state.playing ? '⏸ 멈춤' : '▶ 재생';
+  playBtn.classList.toggle('playing', state.playing);
+  speedBtns.forEach(b => {
+    const on = +b.dataset.speed === state.speed;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+}
+
+/* ===================== canvas helpers ===================== */
+function resize(){
+  const r = stageWrap.getBoundingClientRect();
+  const w = Math.floor(r.width), h = Math.floor(r.height);
+  if (w < 10 || h < 10) return;
+  W = w; H = h;
+  DPR = Math.min(window.devicePixelRatio || 1, 2.5);
+  canvas.width = Math.floor(W * DPR);
+  canvas.height = Math.floor(H * DPR);
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  measureOverlay();
+}
+function radialGlow(cx, cy, r0, r1, c0, c1){
+  const g = ctx.createRadialGradient(cx, cy, r0, cx, cy, r1);
+  g.addColorStop(0, c0); g.addColorStop(1, c1);
+  return g;
+}
+function roundRect(x, y, w, h, r){
+  r = Math.min(r, w/2, h/2);
+  ctx.beginPath();
+  ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+function drawDot(x, y, r, color, alpha, glow){
+  if (alpha <= 0.005) return;
+  if (glow){
+    ctx.globalAlpha = clamp(alpha * 0.26, 0, 1); ctx.fillStyle = color;
+    ctx.beginPath(); ctx.arc(x, y, r * 2.3, 0, 6.283); ctx.fill();
+  }
+  ctx.globalAlpha = clamp(alpha, 0, 1); ctx.fillStyle = color;
+  ctx.beginPath(); ctx.arc(x, y, r, 0, 6.283); ctx.fill();
+  ctx.globalAlpha = 1;
+}
+function drawArrow(x1, y1, x2, y2, color, lw){
+  const ang = Math.atan2(y2 - y1, x2 - x1);
+  ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = lw; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+  const hl = 6 + lw * 2;
+  ctx.beginPath(); ctx.moveTo(x2, y2);
+  ctx.lineTo(x2 - Math.cos(ang - 0.45) * hl, y2 - Math.sin(ang - 0.45) * hl);
+  ctx.lineTo(x2 - Math.cos(ang + 0.45) * hl, y2 - Math.sin(ang + 0.45) * hl);
+  ctx.closePath(); ctx.fill();
+}
+function pill(text, x, y, opt){
+  opt = opt || {};
+  const size = opt.size || FS;
+  ctx.font = '800 ' + size + 'px ' + FONT;
+  const tw = ctx.measureText(text).width;
+  const padX = 9, h = size + 10;
+  const w = tw + padX * 2;
+  let x0;
+  if (opt.anchor === 'right') x0 = x - w;
+  else if (opt.anchor === 'center') x0 = x - w / 2;
+  else x0 = x;
+  x0 = clamp(x0, 4, Math.max(4, W - w - 4));
+  const y0 = clamp(y - h / 2, 2, Math.max(2, H - h - 2));
+  roundRect(x0, y0, w, h, 8);
+  ctx.fillStyle = opt.bg || 'rgba(7,26,19,0.78)'; ctx.fill();
+  if (opt.border){ ctx.strokeStyle = opt.border; ctx.lineWidth = 1.3; ctx.stroke(); }
+  ctx.fillStyle = opt.color || '#eef6ea';
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, x0 + padX, y0 + h / 2 + 1);
+  return {x:x0, y:y0, w:w, h:h};
+}
+function headline(text, x, y, size, color){
+  ctx.font = '900 ' + size + 'px ' + FONT;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(4, size * 0.22);
+  ctx.strokeStyle = 'rgba(6,22,15,0.88)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color; ctx.fillText(text, x, y);
+}
+const stageOverlay = document.querySelector('.stage-overlay');
+let ovRight = 160, ovBottom = 36;
+function measureOverlay(){
+  const wr = stageWrap.getBoundingClientRect();
+  const or = stageOverlay.getBoundingClientRect();
+  if (wr.width < 10 || or.width < 1) return;
+  ovRight = Math.max(0, or.right - wr.left);
+  ovBottom = Math.max(0, or.bottom - wr.top);
+}
+function topAnchor(w, wantY){
+  const right = ovRight + 10;
+  let x = W / 2;
+  if (x - w / 2 < right) x = right + w / 2;
+  if (x + w / 2 > W - 4) return {x: W / 2, y: ovBottom + 16 + 12};
+  return {x: x, y: (wantY == null ? 25 : wantY)};
+}
+function topLabel(text, opt){
+  opt = opt || {};
+  const size = opt.size || FS;
+  ctx.font = '800 ' + size + 'px ' + FONT;
+  const w = ctx.measureText(text).width + 18;
+  const a = topAnchor(w, opt.y);
+  return pill(text, a.x, a.y, Object.assign({anchor:'center'}, opt));
+}
+function topHeadline(text, size, color, wantY){
+  ctx.font = '900 ' + size + 'px ' + FONT;
+  const w = ctx.measureText(text).width;
+  const a = topAnchor(w, wantY == null ? 25 : wantY);
+  headline(text, a.x, a.y, size, color);
+  return a;
+}
+
+/* ===================== ① cosmos rendering ===================== */
+function drawCosmosBg(heat, time){
+  const top = mixRGB('#123524', '#2e1a12', heat*0.92);
+  const bot = mixRGB('#0c2318', '#1b0d09', heat*0.92);
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, cssRGB(top)); g.addColorStop(1, cssRGB(bot));
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  const sa = 0.22 + 0.78*(1 - heat);
+  for (const s of stars){
+    const tw = 0.62 + 0.38*Math.sin(time*1.3 + s.ph);
+    ctx.globalAlpha = s.a * tw * sa;
+    ctx.fillStyle = '#eaf6ff';
+    ctx.beginPath(); ctx.arc(s.x*W, s.y*H, s.r, 0, 6.283); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  const cx = W*0.5, cy = H*0.53;
+  const glowC = mixRGB('#7cd6ff', '#ffb36b', heat);
+  ctx.fillStyle = radialGlow(cx, cy, 0, Math.max(W, H)*0.55, cssRGB(glowC, 0.09 + 0.22*heat), 'rgba(0,0,0,0)');
+  ctx.beginPath(); ctx.arc(cx, cy, Math.max(W, H)*0.55, 0, 6.283); ctx.fill();
+  const v = ctx.createRadialGradient(W*0.5, H*0.5, Math.min(W, H)*0.25, W*0.5, H*0.5, Math.max(W, H)*0.78);
+  v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(2,10,7,0.42)');
+  ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
+}
+
+function drawNucleon(x, y, r, col, alpha, label){
+  if (alpha <= 0.01) return;
+  ctx.globalAlpha = alpha;
+  const g = ctx.createRadialGradient(x - r*0.32, y - r*0.32, r*0.12, x, y, r);
+  g.addColorStop(0, '#ffffff'); g.addColorStop(0.42, col); g.addColorStop(1, col);
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.arc(x, y, r, 0, 6.283); ctx.fill();
+  ctx.strokeStyle = 'rgba(8,24,18,0.6)'; ctx.lineWidth = 1.2; ctx.stroke();
+  ctx.fillStyle = 'rgba(8,24,18,0.88)';
+  ctx.font = '800 ' + Math.round(r*1.15) + 'px ' + FONT;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(label, x, y + 0.5);
+  ctx.globalAlpha = 1;
+}
+function drawPhoton(x, y, alpha, S){
+  if (alpha <= 0.01) return;
+  if (x < -24 || x > W + 24 || y < -24 || y > H + 24) return;
+  ctx.globalAlpha = clamp(alpha*0.30, 0, 1); ctx.fillStyle = '#fff2a8';
+  ctx.beginPath(); ctx.arc(x, y, 5.0*S, 0, 6.283); ctx.fill();
+  ctx.globalAlpha = clamp(alpha, 0, 1); ctx.fillStyle = '#fffbe2';
+  ctx.beginPath(); ctx.arc(x, y, 2.2*S, 0, 6.283); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,246,190,0.9)'; ctx.lineWidth = 1.1;
+  const l = 4.8*S;
+  ctx.beginPath(); ctx.moveTo(x - l, y); ctx.lineTo(x + l, y); ctx.moveTo(x, y - l); ctx.lineTo(x, y + l); ctx.stroke();
+  ctx.globalAlpha = 1;
+}
+
+function renderCosmos(time){
+  const st = getStage(state.t), p = stageP(state.t, st);
+  const logT = st.tempLog(p);
+  const heat = clamp((logT - 2.7)/(13 - 2.7), 0, 1);
+  drawCosmosBg(heat, time);
+
+  const cx = W*0.5, cy = H*0.54;
+  const Rx = Math.min(W*0.42, H*0.92), Ry = Math.min(W*0.30, H*0.42);
+  const S = clamp(Math.min(W, H)/400, 0.76, 1.25);
+  const filt = state.filter;
+  const da = type => (filt === 'all' || filt === type) ? 1 : 0.15;
+  const idx = STAGE_IDX[st.id];
+  const heC = heXY(cx, cy, Rx, Ry);
+  const rn = 9.5*S;
+
+  /* ---------- quarks (stage 1) ---------- */
+  if (st.id === 'quark'){
+    const bond = easeIn(clamp((p - 0.62)/0.38, 0, 1));
+    for (const q of QK){
+      const free = quarkFree(q, time, cx, cy, Rx, Ry);
+      const nb = nucXY(q.nuc, cx, cy, Rx, Ry);
+      const a = q.k*2.094 + 0.4;
+      const tx = nb.x + Math.cos(a)*3.6*S, ty = nb.y + Math.sin(a)*3.6*S;
+      const x = lerp(free.x, tx, bond), y = lerp(free.y, ty, bond);
+      drawDot(x, y, (q.up ? 3.4 : 3.0)*S, q.up ? '#ffd75e' : '#c8a2ff', da('quark'), true);
+    }
+    if (bond > 0.75){
+      ctx.globalAlpha = (bond - 0.75)/0.25 * 0.5;
+      ctx.setLineDash([4, 4]); ctx.strokeStyle = '#ffd75e'; ctx.lineWidth = 1.4;
+      for (let i=0;i<16;i++){
+        const nb = nucXY(i, cx, cy, Rx, Ry);
+        ctx.beginPath(); ctx.arc(nb.x, nb.y, rn*0.9, 0, 6.283); ctx.stroke();
+      }
+      ctx.setLineDash([]); ctx.globalAlpha = 1;
+    }
+  }
+
+  /* ---------- nucleons / nuclei (stage 2~5) ---------- */
+  let pc = 8, nc = 8;
+  if (st.id !== 'quark'){
+    const hc = st.id === 'nucleon' ? 0 : (st.id === 'helium' ? easeInOut(clamp(p/0.55, 0, 1)) : 1);
+    for (let i=0;i<16;i++){
+      let pos = nucXY(i, cx, cy, Rx, Ry);
+      const ns = nucleonState(i, st.id, p);
+      const inHe = (i === 0 || i === 1 || i === 14 || i === 15);
+      if (inHe && hc > 0){
+        const off = HE_OFF[i];
+        const tx = heC.x + off.x*rn*0.86, ty = heC.y + off.y*rn*0.86;
+        pos = {x: lerp(pos.x, tx, hc), y: lerp(pos.y, ty, hc)};
+      }
+      let col;
+      if (i >= 8 && i <= 13) col = cssRGB(mixRGB('#ffb27a', '#7cd6ff', ns.flipAmt));
+      else col = ns.isProton ? '#7cd6ff' : '#ffb27a';
+      let alpha = da(ns.isProton ? 'proton' : 'neutron');
+      let label = ns.isProton ? 'p' : 'n';
+      // in atom/cmb stage, H nuclei become H atoms
+      if ((st.id === 'atom' || st.id === 'cmb')){
+        const cap = st.id === 'atom' ? easeInOut(clamp(p/0.72, 0, 1)) : 1;
+        if (!inHe && cap > 0.72) label = 'H';
+      }
+      drawNucleon(pos.x, pos.y, inHe && hc > 0.01 ? rn*(1 - 0.1*hc) : rn, col, alpha, label);
+      // beta decay flash when neutron flips
+      if (i >= 8 && i <= 13 && ns.flipAmt > 0 && ns.flipAmt < 1){
+        const f = ns.flipAmt;
+        ctx.globalAlpha = (1 - f)*0.9; ctx.strokeStyle = '#fff3b0'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(pos.x, pos.y, rn + 10*S*f, 0, 6.283); ctx.stroke();
+        ctx.globalAlpha = 1;
+        const ea = f*6.283 + i;
+        drawDot(pos.x + Math.cos(ea)*(rn + 22*S*f), pos.y + Math.sin(ea)*(rn + 22*S*f), 2.6*S, '#7cd6ff', (1 - f)*da('electron'), true);
+      }
+    }
+    if (st.id === 'nucleon'){
+      const c = cosmosCounts(st, p); pc = c.p; nc = c.n;
+      // small label near remaining neutrons
+      const nb14 = nucXY(14, cx, cy, Rx, Ry);
+      pill('중성자 n (2개)', nb14.x, nb14.y + rn + 13*S, {anchor:'center', size: mobileLayout ? 10 : 12, color:'#ffb27a', border:'rgba(255,159,107,.5)'});
+    }
+    if (st.id === 'helium' || st.id === 'atom' || st.id === 'cmb'){
+      const a = st.id === 'helium' ? clamp((hc - 0.7)/0.3, 0, 1) : 1;
+      if (a > 0.02){
+        ctx.globalAlpha = a * 0.9;
+        ctx.fillStyle = radialGlow(heC.x, heC.y, 0, rn*3.2, 'rgba(255,224,130,0.34)', 'rgba(255,224,130,0)');
+        ctx.beginPath(); ctx.arc(heC.x, heC.y, rn*3.2, 0, 6.283); ctx.fill();
+        ctx.globalAlpha = 1;
+        pill(st.id === 'helium' ? '헬륨 원자핵 He (2p + 2n)' : '헬륨 원자 He', heC.x, heC.y - rn*(mobileLayout ? 4.5 : 2.2), {anchor:'center', size: mobileLayout ? 10.5 : FS, color:'#ffe27a', border:'rgba(255,215,94,.55)'});
+      }
+    }
+  }
+
+  /* ---------- electrons ---------- */
+  if (st.id === 'quark' || st.id === 'nucleon' || st.id === 'helium'){
+    for (const e of ELEC){
+      const f = elecFree(e, time, cx, cy, Rx, Ry);
+      drawDot(f.x, f.y, 3.1*S, '#7cd6ff', da('electron'), true);
+    }
+  } else if (st.id === 'atom' || st.id === 'cmb'){
+    const cap = st.id === 'atom' ? easeInOut(clamp(p/0.72, 0, 1)) : 1;
+    for (let i=0;i<14;i++){
+      const e = ELEC[i];
+      const free = elecFree(e, time, cx, cy, Rx, Ry);
+      const isHeE = i < 2;
+      const center = isHeE ? heC : nucXY(i, cx, cy, Rx, Ry);
+      const orbR = (isHeE ? 25 : 17)*S;
+      const ang = (isHeE ? i*Math.PI : i*1.7) + time*0.7;
+      const tx = center.x + Math.cos(ang)*orbR, ty = center.y + Math.sin(ang)*orbR*0.86;
+      const x = lerp(free.x, tx, cap), y = lerp(free.y, ty, cap);
+      if (cap > 0.5){
+        ctx.globalAlpha = (cap - 0.5)/0.5 * da('electron') * 0.6;
+        ctx.strokeStyle = '#7cd6ff'; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.ellipse(center.x, center.y, orbR, orbR*0.86, 0, 0, 6.283); ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
+      drawDot(x, y, 3.0*S, '#7cd6ff', da('electron'), true);
+    }
+  }
+
+  /* ---------- photons ---------- */
+  if (idx <= 2){
+    for (const ph of PHOT){
+      const f = photonTrapped(ph, time, cx, cy, Rx, Ry);
+      drawPhoton(f.x, f.y, da('photon'), S);
+    }
+  } else if (st.id === 'atom'){
+    const rel = easeIn(clamp((p - 0.30)/0.55, 0, 1));
+    for (const ph of PHOT){
+      const tp = photonTrapped(ph, time, cx, cy, Rx, Ry);
+      if (rel <= 0){ drawPhoton(tp.x, tp.y, da('photon'), S); continue; }
+      const dist = rel * Math.max(W, H) * 0.72;
+      const x = tp.x + Math.cos(ph.ang)*dist, y = tp.y + Math.sin(ph.ang)*dist;
+      drawPhoton(x, y, da('photon')*(1 - rel*0.20), S);
+    }
+    if (rel > 0.02 && rel < 0.98){
+      for (let k=0;k<2;k++){
+        const rr = rel * Math.max(W, H)*0.62 * (1 - k*0.3);
+        ctx.strokeStyle = 'rgba(255,246,190,' + (0.34*(1 - rel*0.7)) + ')'; ctx.lineWidth = 2.4 - k;
+        ctx.beginPath(); ctx.arc(cx, cy, Math.max(1, rr), 0, 6.283); ctx.stroke();
+      }
+    }
+  } else if (st.id === 'cmb'){
+    for (const ph of PHOT){
+      const q = ((time*0.085*ph.w + ph.rr2) % 1);
+      const dist = q * Math.max(W, H)*0.62;
+      const x = cx + Math.cos(ph.ang)*dist, y = cy + Math.sin(ph.ang)*dist*0.80;
+      drawPhoton(x, y, da('photon')*(1 - q*0.82), S);
+    }
+    for (let k=0;k<3;k++){
+      const q = ((time*0.12 + k/3) % 1);
+      const rr = q * Math.max(W, H)*0.55;
+      ctx.strokeStyle = 'rgba(255,214,140,' + (0.26*(1 - q)) + ')'; ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.arc(cx, cy, Math.max(1, rr), 0, 6.283); ctx.stroke();
+    }
+  }
+
+  /* ---------- labels ---------- */
+  const filtAbsent = (filt === 'quark' && st.id !== 'quark');
+  let bot;
+  if (st.id === 'quark') bot = '온도 약 10¹³ K — 쿼크 3개가 뭉치면 양성자·중성자';
+  else if (st.id === 'nucleon') bot = '양성자 ' + pc + '개 : 중성자 ' + nc + '개' + (nc === 2 ? ' → 7 : 1 완성!' : ' (중성자 → 양성자)');
+  else if (st.id === 'helium') bot = '수소 원자핵 12 : 헬륨 원자핵 1 (개수비) → 질량비 약 3 : 1';
+  else if (st.id === 'atom') bot = '약 3000 K — 전자가 붙잡히자 빛이 자유롭게 날아간다';
+  else bot = '현재 약 2.7 K — 우주 모든 방향에서 균일하게 관측';
+  if (filtAbsent) bot = '이 단계에는 자유 쿼크가 없다 — 양성자·중성자 안에 갇혀 있음';
+  const yBot = H - (mobileLayout ? 16 : 20);
+  pill(bot, cx, yBot, {anchor:'center', size: mobileLayout ? 10.5 : 13, color: filtAbsent ? '#ffd75e' : (st.id === 'helium' || st.id === 'cmb' ? '#b7f34d' : '#eaf4ff'), border: filtAbsent ? 'rgba(255,215,94,.5)' : (st.id === 'helium' || st.id === 'cmb' ? 'rgba(183,243,77,.5)' : 'rgba(255,255,255,.2)')});
+
+  // top headline
+  if (!mobileLayout){
+    const heads = {
+      quark:   ['빅뱅 직후 — 쿼크·전자·광자의 바다', '#ffe27a'],
+      nucleon: ['쿼크 3개 → 양성자·중성자', '#ffe27a'],
+      helium:  ['헬륨 원자핵 생성 (2p + 2n)', '#ffe27a'],
+      atom:    ['중성 원자 형성 · 빛의 해방', '#b7f34d'],
+      cmb:     ['우주 배경 복사 — 빅뱅의 증거', '#b7f34d']
+    };
+    const hd = heads[st.id];
+    topHeadline(hd[0], 22, hd[1]);
+  }
+  // legend (desktop only) for quark stage
+  if (st.id === 'quark' && !mobileLayout){
+    const ly = H - 46;
+    pill('● 쿼크(u·d)', W*0.5 - 200, ly, {anchor:'center', size:11.5, color:'#ffd75e', border:'rgba(255,215,94,.45)'});
+    pill('● 전자 e⁻', W*0.5 - 70, ly, {anchor:'center', size:11.5, color:'#7cd6ff', border:'rgba(124,214,255,.45)'});
+    pill('✦ 광자 γ', W*0.5 + 50, ly, {anchor:'center', size:11.5, color:'#fff3b0', border:'rgba(255,243,176,.45)'});
+  }
+}
+
+/* ===================== ② spectrum rendering ===================== */
+function glintLam(i, cond, gas){
+  const ls = GASES[gas].lines;
+  if (cond === 'em') return ls[i % ls.length].nm;
+  if (cond === 'abs') return (i % 3 === 0) ? ls[((i/3)|0) % ls.length].nm : 402 + ((i*53 + 19) % 297);
+  return 402 + ((i*47 + 13) % 297);
+}
+
+function renderSpectrum(time){
+  const cond = state.cond, gas = state.gas;
+  const lam = 400 + state.t/1000*300;
+  const S = clamp(Math.min(W, H)/420, 0.82, 1.25);
+
+  // bg
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, '#163a28'); g.addColorStop(0.55, '#123021'); g.addColorStop(1, '#0c2217');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  for (const s of stars){ ctx.globalAlpha = s.a*0.5; ctx.fillStyle = '#eaf6ff'; ctx.beginPath(); ctx.arc(s.x*W, s.y*H, s.r*0.8, 0, 6.283); ctx.fill(); }
+  ctx.globalAlpha = 1;
+
+  const bandX0 = mobileLayout ? 12 : Math.max(W*0.30, 280);
+  const bandX1 = W - (mobileLayout ? 12 : 16);
+  const bandW = bandX1 - bandX0;
+  const bandH = clamp(H*0.13, 26, 46);
+  const bandY = mobileLayout ? H*0.62 : H*0.64;
+  const yM = H*(mobileLayout ? 0.29 : 0.31);
+  const srcX = mobileLayout ? W*0.10 : W*0.055;
+  const cloudX = mobileLayout ? W*0.255 : W*0.145;
+  const prismX = mobileLayout ? W*0.41 : Math.max(W*0.195, cloudX + 72*S);
+  const pw = 20*S, ph = 21*S;
+  const prismTop = {x: prismX, y: yM - ph};
+  const prismL = {x: prismX - pw, y: yM + ph*0.8};
+  const prismR = {x: prismX + pw, y: yM + ph*0.8};
+  const entry = {x: prismX - pw*0.5, y: yM};
+  const exit = {x: prismX + pw*0.45, y: yM + ph*0.45};
+  const srcEdge = {x: srcX + (mobileLayout ? 13 : 18)*S, y: yM};
+  const bandXOf = nm => bandX0 + (nm - 400)/300*bandW;
+  const maxDist = Math.hypot(W, H);
+
+  const lines = GASES[gas].lines;
+  const activeLines = (cond === 'cont') ? [] : lines;
+  const cloudR = (mobileLayout ? 27 : 42)*S;
+
+  /* --- beam source → prism --- */
+  const beamLayer = (w, a, col) => {
+    ctx.strokeStyle = col; ctx.globalAlpha = a; ctx.lineWidth = w; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(srcEdge.x, yM); ctx.lineTo(entry.x, yM); ctx.stroke();
+    ctx.globalAlpha = 1;
+  };
+  if (cond === 'em'){
+    for (const l of activeLines){
+      const c = nmToRGB(l.nm);
+      ctx.strokeStyle = 'rgb(' + c[0] + ',' + c[1] + ',' + c[2] + ')'; ctx.globalAlpha = 0.85; ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.moveTo(srcEdge.x, yM); ctx.lineTo(entry.x, yM); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  } else {
+    beamLayer(8, 0.10, '#fffbe6');
+    beamLayer(3.6, 0.28, '#fffbe6');
+    beamLayer(1.4, 0.85, '#ffffff');
+  }
+
+  /* --- gas cloud (absorption) --- */
+  if (cond === 'abs'){
+    ctx.fillStyle = radialGlow(cloudX, yM, cloudR*0.1, cloudR, 'rgba(170,235,255,0.30)', 'rgba(170,235,255,0)');
+    ctx.beginPath(); ctx.arc(cloudX, yM, cloudR, 0, 6.283); ctx.fill();
+    ctx.fillStyle = radialGlow(cloudX - cloudR*0.3, yM - cloudR*0.2, 0, cloudR*0.7, 'rgba(210,245,255,0.22)', 'rgba(210,245,255,0)');
+    ctx.beginPath(); ctx.arc(cloudX - cloudR*0.3, yM - cloudR*0.2, cloudR*0.7, 0, 6.283); ctx.fill();
+    // drifting gas atoms
+    for (let i=0;i<7;i++){
+      const a = i*0.9 + time*0.5*(i%2?1:-1);
+      const rr = cloudR*(0.25 + 0.5*((i*37)%10)/10);
+      drawDot(cloudX + Math.cos(a)*rr, yM + Math.sin(a)*rr*0.7, 2.4*S, '#cfefff', 0.75, false);
+    }
+    ctx.font = '800 ' + Math.round(15*S) + 'px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = 'rgba(240,252,255,0.92)';
+    ctx.fillText(gas === 'X' ? '?' : gas, cloudX, yM + 0.5);
+    pill('저온 기체 구름', cloudX, yM - cloudR - 12*S, {anchor:'center', size: mobileLayout ? 10.5 : 12.5, color:'#cfefff', border:'rgba(124,214,255,.5)'});
+  }
+
+  /* --- prism --- */
+  ctx.beginPath(); ctx.moveTo(prismTop.x, prismTop.y); ctx.lineTo(prismL.x, prismL.y); ctx.lineTo(prismR.x, prismR.y); ctx.closePath();
+  ctx.fillStyle = 'rgba(190,230,255,0.17)'; ctx.fill();
+  ctx.strokeStyle = 'rgba(225,245,255,0.85)'; ctx.lineWidth = 1.6; ctx.lineJoin = 'round'; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(prismTop.x, prismTop.y + 3); ctx.lineTo(prismX, prismL.y - 3); ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 1; ctx.stroke();
+  pill('프리즘', prismX, prismL.y + 13*S, {anchor:'center', size: mobileLayout ? 10 : 12, color:'#eaf4ff', border:'rgba(255,255,255,.22)'});
+
+  /* --- fan from prism to band --- */
+  if (cond === 'em'){
+    for (const l of activeLines){
+      const c = nmToRGB(l.nm);
+      const tx = bandXOf(l.nm);
+      ctx.strokeStyle = 'rgb(' + c[0] + ',' + c[1] + ',' + c[2] + ')'; ctx.globalAlpha = 0.70; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(exit.x, exit.y); ctx.lineTo(tx, bandY); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  } else {
+    ctx.save();
+    const fg = ctx.createLinearGradient(bandX0, 0, bandX1, 0);
+    for (let nm=400; nm<=700; nm+=10){ const c = nmToRGB(nm); fg.addColorStop((nm-400)/300, 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',0.42)'); }
+    ctx.fillStyle = fg; ctx.globalAlpha = 0.55;
+    ctx.beginPath(); ctx.moveTo(exit.x, exit.y); ctx.lineTo(bandX0, bandY); ctx.lineTo(bandX1, bandY); ctx.closePath(); ctx.fill();
+    ctx.restore();
+    ctx.globalAlpha = 1;
+  }
+
+  /* --- spectrum band --- */
+  roundRect(bandX0, bandY, bandW, bandH, 8); ctx.save(); ctx.clip();
+  if (cond === 'em'){
+    ctx.fillStyle = '#04120b'; ctx.fillRect(bandX0, bandY, bandW, bandH);
+  } else {
+    const bg = ctx.createLinearGradient(bandX0, 0, bandX1, 0);
+    for (let nm=400; nm<=700; nm+=5){ const c = nmToRGB(nm); bg.addColorStop((nm-400)/300, 'rgb(' + c[0] + ',' + c[1] + ',' + c[2] + ')'); }
+    ctx.fillStyle = bg; ctx.fillRect(bandX0, bandY, bandW, bandH);
+  }
+  if (cond === 'abs'){
+    for (const l of activeLines){
+      const x = bandXOf(l.nm), w = Math.max(2.2, bandW*0.007);
+      ctx.fillStyle = 'rgba(4,14,9,0.93)'; ctx.fillRect(x - w/2, bandY, w, bandH);
+    }
+  } else if (cond === 'em'){
+    for (const l of activeLines){
+      const x = bandXOf(l.nm), w = Math.max(2.6, bandW*0.009);
+      const c = nmToRGB(l.nm);
+      ctx.shadowColor = 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',0.9)'; ctx.shadowBlur = 10;
+      ctx.fillStyle = 'rgb(' + c[0] + ',' + c[1] + ',' + c[2] + ')'; ctx.fillRect(x - w/2, bandY + 1, w, bandH - 2);
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = 'rgba(255,255,255,0.55)'; ctx.fillRect(x - w*0.18, bandY + 3, w*0.36, bandH - 6);
+    }
+  }
+  ctx.restore();
+  roundRect(bandX0, bandY, bandW, bandH, 8); ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = 1.4; ctx.stroke();
+
+  // axis
+  ctx.font = '700 ' + (mobileLayout ? 9.5 : 10.5) + 'px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+  ctx.fillStyle = 'rgba(230,241,228,0.8)';
+  const stepNm = mobileLayout ? 100 : 50;
+  for (let nm=400; nm<=700; nm+=stepNm){
+    const x = bandXOf(nm);
+    ctx.fillRect(x - 0.75, bandY + bandH, 1.5, 4);
+    const tx = clamp(x, bandX0 + 14, bandX1 - 14);
+    ctx.fillText(nm + (nm === 700 ? ' nm' : ''), tx, bandY + bandH + 5);
+  }
+  pill(KIND_NAME[cond], bandX0, bandY - 13, {anchor:'left', size: mobileLayout ? 10.5 : 12.5, color: cond === 'em' ? '#ffd75e' : (cond === 'abs' ? '#7cd6ff' : '#b7f34d'), border: cond === 'em' ? 'rgba(255,215,94,.5)' : (cond === 'abs' ? 'rgba(124,214,255,.5)' : 'rgba(183,243,77,.5)')});
+
+  /* --- wavelength cursor --- */
+  const curX = bandXOf(lam);
+  ctx.strokeStyle = 'rgba(255,255,255,0.95)'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(curX, bandY - 5); ctx.lineTo(curX, bandY + bandH + 5); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(curX, bandY - 4); ctx.lineTo(curX - 5, bandY - 12); ctx.lineTo(curX + 5, bandY - 12); ctx.closePath();
+  ctx.fillStyle = '#ffffff'; ctx.fill();
+  const cc = nmToRGB(lam);
+  drawDot(curX, bandY + bandH + 14, 4.2, 'rgb(' + cc[0] + ',' + cc[1] + ',' + cc[2] + ')', 1, true);
+  if (!mobileLayout){
+    const hitL = nearestLine(lam);
+    const ctxt = 'λ ' + Math.round(lam) + ' nm · ' + colorName(lam) + (hitL ? ' · ' + (hitL.line.src ? hitL.line.src + ' ' : GASES[gas].short + ' ') + hitL.line.label : '');
+    pill(ctxt, curX, bandY + bandH + 26, {anchor:'center', size: 11.5, color:'#ffffff', border:'rgba(255,255,255,.3)', bg:'rgba(7,26,19,0.85)'});
+  }
+
+  /* --- photons (glints) along the path --- */
+  const N = 26;
+  const uAbs = 0.45 * (cloudX - srcEdge.x) / Math.max(1, (entry.x - srcEdge.x));
+  for (let i=0;i<N;i++){
+    const u = ((time*0.42 + i/N) % 1);
+    const wl = glintLam(i, cond, gas);
+    const c = nmToRGB(wl);
+    const col = 'rgb(' + c[0] + ',' + c[1] + ',' + c[2] + ')';
+    if (cond === 'abs'){
+      let near = 999;
+      for (const l of lines) near = Math.min(near, Math.abs(l.nm - wl));
+      if (near <= 5){
+        // absorbed in the gas cloud
+        if (u <= uAbs){
+          const f = u / uAbs;
+          const x = lerp(srcEdge.x, entry.x, f), y = yM;
+          drawDot(x, y, 3.0*S, col, 0.95, true);
+        } else if (u < uAbs + 0.07){
+          const f = (u - uAbs)/0.07;
+          ctx.globalAlpha = 1 - f; ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = 1.6;
+          ctx.beginPath(); ctx.arc(cloudX, yM, cloudR*(0.25 + 0.55*f), 0, 6.283); ctx.stroke();
+          ctx.globalAlpha = 1;
+        }
+        continue;
+      }
+    }
+    let x, y, a = 0.95;
+    if (u < 0.45){
+      const f = u/0.45;
+      x = lerp(srcEdge.x, entry.x, f); y = yM;
+    } else {
+      const f = (u - 0.45)/0.55;
+      const tx = bandXOf(wl);
+      x = lerp(exit.x, tx, f); y = lerp(exit.y, bandY, f);
+      a = 0.95*(1 - f*0.25);
+    }
+    drawDot(x, y, 3.0*S, col, a, true);
+  }
+
+  /* --- source --- */
+  if (cond === 'em'){
+    const gw = 30*S, gh = 11*S;
+    const glowCol = gas === 'H' ? '#ff86b0' : (gas === 'He' ? '#ffd75e' : '#7cd6ff');
+    ctx.fillStyle = radialGlow(srcX, yM, 0, gw*1.5, hexA(glowCol, 0.4), 'rgba(0,0,0,0)');
+    ctx.beginPath(); ctx.arc(srcX, yM, gw*1.5, 0, 6.283); ctx.fill();
+    roundRect(srcX - gw, yM - gh, gw*2, gh*2, gh);
+    ctx.fillStyle = 'rgba(10,26,20,0.85)'; ctx.fill();
+    ctx.strokeStyle = hexA(glowCol, 0.9); ctx.lineWidth = 1.6; ctx.stroke();
+    roundRect(srcX - gw*0.72, yM - gh*0.55, gw*1.44, gh*1.1, gh*0.5);
+    ctx.fillStyle = hexA(glowCol, 0.75); ctx.fill();
+    // electrodes
+    ctx.fillStyle = 'rgba(210,225,220,0.9)';
+    ctx.fillRect(srcX - gw - 3*S, yM - gh*0.45, 4*S, gh*0.9);
+    ctx.fillRect(srcX + gw - 1*S, yM - gh*0.45, 4*S, gh*0.9);
+    pill('고온 기체 방전관', srcX, yM - gh - 14*S, {anchor:'center', size: mobileLayout ? 10 : 12.5, color:'#ffd9e8', border:'rgba(255,134,176,.5)'});
+  } else {
+    const r = 13*S;
+    ctx.fillStyle = radialGlow(srcX, yM, r*0.3, r*3.4, 'rgba(255,244,200,0.55)', 'rgba(255,244,200,0)');
+    ctx.beginPath(); ctx.arc(srcX, yM, r*3.4, 0, 6.283); ctx.fill();
+    const sg = ctx.createRadialGradient(srcX - r*0.25, yM - r*0.25, r*0.1, srcX, yM, r);
+    sg.addColorStop(0, '#ffffff'); sg.addColorStop(0.55, '#fff2b0'); sg.addColorStop(1, '#ffb84a');
+    ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(srcX, yM, r, 0, 6.283); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.6)'; ctx.lineWidth = 1.3; ctx.stroke();
+    pill('고온 광원', srcX, yM - r - 14*S, {anchor:'center', size: mobileLayout ? 10 : 12.5, color:'#fff2b0', border:'rgba(255,215,94,.5)'});
+  }
+
+  /* --- headline / caption --- */
+  const yBot = H - (mobileLayout ? 15 : 18);
+  let cap, capCol = '#eaf4ff', capBrd = 'rgba(255,255,255,.2)';
+  if (cond === 'cont') cap = '고온 광원 → 프리즘 → 연속 스펙트럼 (모든 파장)';
+  else if (cond === 'abs') cap = cond === 'abs' && gas === 'X' ? '미지 별빛의 흡수선을 수소·헬륨과 대조 → 수소 + 헬륨' : GASES[gas].short + ' 기체가 특정 파장을 흡수 → 어두운 흡수선';
+  else cap = gas === 'X' ? '미지 기체의 방출선을 수소·헬륨과 대조 → 수소 + 헬륨' : GASES[gas].short + ' 기체가 특정 파장만 방출 → 밝은 방출선';
+  if ((cond === 'abs' || cond === 'em') && gas === 'X'){ capCol = '#b7f34d'; capBrd = 'rgba(183,243,77,.5)'; }
+  pill(cap, W*0.5, yBot, {anchor:'center', size: mobileLayout ? 10.5 : 13, color: capCol, border: capBrd});
+
+  if (!mobileLayout){
+    const hd = cond === 'cont' ? ['고온 광원 → 연속 스펙트럼', '#ffe27a']
+      : cond === 'abs' ? ['고온 광원 + 저온 기체 구름 → 흡수 스펙트럼', '#7cd6ff']
+      : ['고온 기체 방전관 → 방출 스펙트럼', '#ff86b0'];
+    topHeadline(hd[0], 22, hd[1]);
+  }
+}
+
+/* ===================== render loop ===================== */
+function renderScene(time){
+  if (!W || !H) return;
+  ctx.clearRect(0, 0, W, H);
+  mobileLayout = W < 520;
+  FS = Math.max(11, Math.min(16, Math.round(Math.min(W, H)/30)));
+  if (state.mode === 'cosmos') renderCosmos(time); else renderSpectrum(time);
+}
+
+let lastNow = 0;
+function frame(now){
+  if (!lastNow) lastNow = now;
+  let dt = (now - lastNow)/1000; lastNow = now;
+  dt = Math.min(dt, 0.05);
+  if (state.playing){
+    state.t += dt * RATE * state.speed;
+    if (state.t >= 1000){ state.t = 1000; state.playing = false; }
+    tickUI(false);
+  }
+  renderScene(now/1000);
+  requestAnimationFrame(frame);
+}
+
+/* ===================== events ===================== */
+function setMode(mode){
+  if (state.mode === mode) return;
+  state.mode = mode;
+  modeBtns.forEach(b => {
+    const on = b.dataset.mode === mode;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+  const spec = mode === 'spectrum';
+  cosmosFilters.hidden = spec;
+  spectrumConds.hidden = !spec;
+  spectrumGases.hidden = !spec;
+  filterHint.hidden = !(spec && state.cond === 'cont');
+  cosmosCards.forEach(el => { el.hidden = spec; });
+  specCards.forEach(el => { el.hidden = !spec; });
+  sliderLabel.textContent = spec ? '파장 λ (400 ~ 700 nm) 스캔' : '경과 시간(우주 나이)';
+  timeSlider.setAttribute('aria-label', spec ? '파장 슬라이더' : '시간 슬라이더');
+  state.t = 0; state.playing = true;
+  buildTicks();
+  lastKey = ''; lastLayersSig = ''; lastTemp = ''; lastNote = ''; lastInfo = ''; lastLam = ''; lastH = ''; lastHe = ''; lastRatio = '';
+  tickUI(true);
+}
+function setFilter(f){
+  state.filter = f;
+  filterBtns.forEach(b => {
+    const on = b.dataset.filter === f;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+  lastLayersSig = '';
+  tickUI(true);
+}
+function setCond(c){
+  if (state.cond === c) return;
+  state.cond = c;
+  condBtns.forEach(b => {
+    const on = b.dataset.cond === c;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+  lastKey = '';
+  tickUI(true);
+}
+function setGas(g){
+  if (state.gas === g) return;
+  state.gas = g;
+  gasBtns.forEach(b => {
+    const on = b.dataset.gas === g;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+  lastKey = '';
+  tickUI(true);
+}
+function togglePlay(){
+  if (!state.playing && state.t >= 999.5) state.t = 0;
+  state.playing = !state.playing;
+  tickUI(false);
+}
+function seek(t){ state.t = clamp(t, 0, 1000); tickUI(true); }
+
+playBtn.addEventListener('click', togglePlay);
+speedBtns.forEach(b => b.addEventListener('click', () => { state.speed = +b.dataset.speed; tickUI(false); }));
+timeSlider.addEventListener('input', () => { state.t = clamp(+timeSlider.value, 0, 1000); tickUI(true); });
+resetBtn.addEventListener('click', () => { state.t = 0; state.playing = true; tickUI(true); });
+modeBtns.forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+filterBtns.forEach(b => b.addEventListener('click', () => setFilter(b.dataset.filter)));
+condBtns.forEach(b => b.addEventListener('click', () => setCond(b.dataset.cond)));
+gasBtns.forEach(b => b.addEventListener('click', () => setGas(b.dataset.gas)));
+stageTicks.addEventListener('click', e => {
+  const b = e.target.closest('.tick');
+  if (!b) return;
+  state.playing = false;
+  if (state.mode === 'cosmos') state.t = Math.min(999, +b.dataset.from + 1);
+  else state.t = clamp((+b.dataset.nm - 400)/300*1000, 0, 1000);
+  tickUI(true);
+});
+window.addEventListener('keydown', e => {
+  const tag = (e.target && e.target.tagName) || '';
+  if (tag === 'INPUT' || tag === 'BUTTON' || tag === 'TEXTAREA') return;
+  if (e.code === 'Space'){ e.preventDefault(); togglePlay(); }
+  else if (e.code === 'ArrowRight'){ e.preventDefault(); state.playing = false; seek(state.t + 12); }
+  else if (e.code === 'ArrowLeft'){ e.preventDefault(); state.playing = false; seek(state.t - 12); }
+});
+window.addEventListener('resize', resize);
+if (window.ResizeObserver){
+  try { new ResizeObserver(resize).observe(stageWrap); } catch (err) {}
+}
+
+/* ===================== init ===================== */
+buildTicks();
+resize();
+tickUI(true);
+requestAnimationFrame(frame);
+
+window.__sim = { state: state, setMode: setMode, setFilter: setFilter, setCond: setCond, setGas: setGas, seek: seek, tickUI: tickUI };
+
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1709 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#143828">
+<title>이온 결합·공유 결합과 전기 전도성 실험</title>
+<style>
+:root{
+  --chalk1:#143828; --chalk2:#1b4733; --chalk3:#0f2e21;
+  --ink:#f0f7ea; --ink-dim:#c2d6c6;
+  --lime:#b7f34d; --yellow:#ffd75e; --sky:#7cd6ff; --orange:#ff9f6b; --pink:#ff86b0; --violet:#c8a2ff;
+  --line:rgba(255,255,255,.16);
+  --card:rgba(6,24,17,.42);
+  --font:"Jua","Pretendard","Noto Sans CJK KR","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+}
+*{box-sizing:border-box;}
+[hidden]{display:none !important;}
+html,body{margin:0;padding:0;}
+html{-webkit-text-size-adjust:100%;}
+body{
+  min-height:100vh; min-height:100dvh;
+  color:var(--ink); font-family:var(--font);
+  -webkit-font-smoothing:antialiased; overflow-x:hidden;
+  background:
+    radial-gradient(1100px 700px at 15% -10%, #22593f 0%, rgba(34,89,63,0) 60%),
+    radial-gradient(900px 600px at 100% 100%, #1d5239 0%, rgba(29,82,57,0) 55%),
+    linear-gradient(160deg,#143828 0%, #1b4733 48%, #143828 100%);
+}
+body::before{
+  content:""; position:fixed; inset:0; pointer-events:none; opacity:.05; mix-blend-mode:overlay; z-index:0;
+  background-image:radial-gradient(rgba(255,255,255,.9) .6px, transparent .7px), radial-gradient(rgba(255,255,255,.6) .5px, transparent .6px);
+  background-size:7px 7px, 11px 11px; background-position:0 0, 3px 4px;
+}
+#app{
+  position:relative; z-index:1; max-width:1680px; margin:0 auto;
+  padding:10px 16px calc(12px + env(safe-area-inset-bottom));
+  display:flex; flex-direction:column; gap:8px;
+}
+@media (min-width:1024px) and (min-height:600px){ #app{height:100vh; height:100dvh;} }
+
+/* ---------- top bar ---------- */
+.topbar{display:flex; flex-direction:column; gap:7px; flex:0 0 auto;}
+.title-row{display:flex; flex-direction:column; gap:1px; position:relative;}
+.crumb-row{display:flex; align-items:center; gap:7px; flex-wrap:wrap; min-width:0;}
+.back-link{
+  display:inline-flex; align-items:center; gap:3px; width:max-content;
+  font-size:11px; font-weight:700; color:var(--ink-dim); text-decoration:none;
+  padding:1px 7px 1px 5px; border-radius:99px; border:1px solid var(--line);
+  background:rgba(6,24,17,.32); line-height:1.3;
+  -webkit-tap-highlight-color:transparent; transition:color .15s, border-color .15s, background .15s;
+}
+.back-link:hover{color:var(--lime); border-color:rgba(183,243,77,.5); background:rgba(183,243,77,.10);}
+.back-link:focus-visible{outline:2px solid var(--lime); outline-offset:2px;}
+.kicker{font-size:12px; color:var(--lime); font-weight:700; letter-spacing:.02em;}
+h1{margin:0; font-size:clamp(19px,2vw,26px); line-height:1.15; font-weight:800; letter-spacing:-.01em; text-shadow:0 1px 0 rgba(0,0,0,.28);}
+.controls{display:flex; flex-wrap:wrap; align-items:center; gap:8px;}
+.btn,.speed,.mode-btn,.opt-btn,.tick{
+  font-family:inherit; color:var(--ink); cursor:pointer; -webkit-tap-highlight-color:transparent;
+  background:rgba(255,255,255,.07); border:1.5px solid rgba(255,255,255,.20);
+  border-radius:11px; font-weight:800;
+  transition:background .15s, transform .05s, border-color .15s, color .15s;
+}
+.btn:active,.speed:active,.mode-btn:active,.opt-btn:active,.tick:active{transform:translateY(1px) scale(.985);}
+.btn:focus-visible,.speed:focus-visible,.mode-btn:focus-visible,.opt-btn:focus-visible,.tick:focus-visible,#timeSlider:focus-visible{outline:2px solid var(--lime); outline-offset:2px;}
+.btn{min-height:40px; padding:0 14px; font-size:14.5px; white-space:nowrap;}
+#playBtn{min-width:98px; background:rgba(183,243,77,.16); border-color:rgba(183,243,77,.65); color:var(--lime); font-size:15px;}
+#playBtn.playing{background:rgba(183,243,77,.26);}
+.speed-group{display:inline-flex; gap:4px;}
+.speed{min-height:40px; min-width:46px; padding:0 8px; font-size:13.5px;}
+.speed.active{background:var(--lime); color:#13351f; border-color:var(--lime); box-shadow:0 0 0 3px rgba(183,243,77,.16);}
+.time-box{
+  flex:1 1 320px; min-width:0; display:flex; flex-direction:column; gap:1px;
+  padding:4px 12px 4px; border-radius:13px; background:rgba(6,24,17,.36); border:1.5px solid var(--line);
+}
+.time-head{display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:0 10px; min-width:0;}
+.time-head label{font-size:11.5px; color:var(--ink-dim); white-space:nowrap; font-weight:700;}
+#stageInfo{font-size:13px; font-weight:800; color:var(--lime); min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1 1 auto; text-align:right;}
+input[type=range]#timeSlider{-webkit-appearance:none; appearance:none; width:100%; height:24px; background:transparent; margin:0; cursor:pointer; --pct:0%;}
+#timeSlider::-webkit-slider-runnable-track{height:6px; border-radius:99px; background:linear-gradient(90deg, var(--lime) 0 var(--pct), rgba(255,255,255,.20) var(--pct) 100%);}
+#timeSlider::-webkit-slider-thumb{-webkit-appearance:none; width:20px; height:20px; margin-top:-7px; border-radius:50%; background:var(--lime); border:3px solid #123623; box-shadow:0 0 0 2px rgba(183,243,77,.55), 0 2px 6px rgba(0,0,0,.4);}
+#timeSlider::-moz-range-track{height:6px; border-radius:99px; background:rgba(255,255,255,.20);}
+#timeSlider::-moz-range-progress{height:6px; border-radius:99px; background:var(--lime);}
+#timeSlider::-moz-range-thumb{width:16px; height:16px; border-radius:50%; background:var(--lime); border:3px solid #123623;}
+.stage-ticks{display:flex; gap:3px; width:100%;}
+.tick{flex:1 1 0; min-width:0; height:22px; padding:0 3px; border-radius:7px; border:1px solid transparent; background:transparent; font-size:11px; font-weight:700; color:var(--ink-dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.tick:hover{background:rgba(255,255,255,.07);}
+.tick.active{background:rgba(183,243,77,.18); color:var(--lime); border-color:rgba(183,243,77,.45);}
+.filter-row{display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px;}
+.seg{display:flex; gap:4px; padding:3px; border-radius:13px; background:rgba(6,24,17,.38); border:1.5px solid var(--line); min-width:0;}
+.mode-btn{min-height:36px; padding:0 14px; font-size:13.5px; border-radius:9px; border:1.5px solid transparent; background:transparent; white-space:nowrap;}
+.mode-btn.active{background:var(--lime); color:#13351f; border-color:var(--lime); box-shadow:0 0 0 3px rgba(183,243,77,.16);}
+.opt-btn{min-height:34px; padding:0 11px; font-size:12.5px; border-radius:9px; border:1.5px solid transparent; background:transparent; color:var(--ink-dim); white-space:nowrap; display:inline-flex; align-items:center; gap:4px; justify-content:center;}
+.opt-btn .sub{font-size:.84em; font-weight:700; opacity:.82;}
+.opt-btn.active{background:rgba(183,243,77,.16); border-color:rgba(183,243,77,.55); color:var(--lime);}
+.opt-btn.active .sub{opacity:.95;}
+#stateOpts .opt-btn.active{background:var(--yellow); color:#3a2a00; border-color:var(--yellow);}
+
+/* ---------- main ---------- */
+.main{flex:1 1 auto; min-height:300px; display:grid; grid-template-columns:minmax(0,1fr) 310px; gap:10px; align-items:stretch;}
+.stage-wrap{
+  position:relative; min-width:0; border-radius:18px; overflow:hidden;
+  border:1.5px solid rgba(255,255,255,.13); background:#153b2b;
+  box-shadow:inset 0 0 44px rgba(0,0,0,.35), 0 6px 20px rgba(0,0,0,.18);
+}
+.stage-wrap canvas{position:absolute; inset:0; width:100%; height:100%; display:block;}
+.stage-overlay{position:absolute; top:9px; left:9px; display:flex; flex-wrap:wrap; gap:5px; pointer-events:none; max-width:calc(100% - 18px); z-index:2;}
+.cond-badge,.stage-badge{padding:4px 10px; border-radius:99px; font-size:12.5px; font-weight:800; white-space:nowrap; border:1px solid; backdrop-filter:blur(3px);}
+.cond-badge{background:rgba(6,24,17,.68); color:#eaf6ff; border-color:rgba(255,255,255,.22);}
+.stage-badge{background:rgba(183,243,77,.20); color:var(--lime); border-color:rgba(183,243,77,.55);}
+.stage-badge.off{background:rgba(255,159,107,.18); color:var(--orange); border-color:rgba(255,159,107,.55);}
+.stage-badge.warn{background:rgba(255,215,94,.18); color:var(--yellow); border-color:rgba(255,215,94,.55);}
+
+.panel{display:flex; flex-direction:column; gap:4px; min-width:0; overflow-y:auto; padding-right:2px; scrollbar-width:thin; scrollbar-color:rgba(183,243,77,.45) transparent;}
+.panel::-webkit-scrollbar{width:5px;}
+.panel::-webkit-scrollbar-thumb{background:rgba(183,243,77,.42); border-radius:99px;}
+.panel::-webkit-scrollbar-track{background:transparent;}
+.card{background:var(--card); border:1.5px solid var(--line); border-radius:14px; padding:6px 10px; flex:0 0 auto; min-width:0;}
+.card-title{font-size:12px; font-weight:800; color:var(--lime); letter-spacing:.02em; margin-bottom:4px; display:flex; align-items:center; gap:6px;}
+.card-title .legend-inline{margin-left:auto; font-size:10.5px; font-weight:700; color:var(--ink-dim); letter-spacing:0; white-space:nowrap;}
+.card-title::before{content:""; width:7px; height:7px; border-radius:50%; background:var(--lime); box-shadow:0 0 8px rgba(183,243,77,.8); flex:0 0 auto;}
+.big-row{display:flex; align-items:baseline; justify-content:space-between; gap:8px;}
+.big-value{font-size:22px; font-weight:800; color:#fff; letter-spacing:-.01em; line-height:1.12;}
+.big-sub{font-size:11px; color:var(--ink-dim); font-weight:700; white-space:nowrap; text-align:right;}
+.gauge{position:relative; height:11px; border-radius:99px; background:rgba(255,255,255,.12); margin:6px 0 2px;}
+.gauge-fill{height:100%; border-radius:99px; background:linear-gradient(90deg,#7cd6ff,#b7f34d 60%,#ffd75e); width:0%; transition:width .12s linear;}
+.gauge-marker{position:absolute; top:50%; left:0%; width:16px; height:16px; margin:-8px 0 0 -8px; border-radius:50%; background:#fff; border:3px solid #123623; box-shadow:0 0 0 2px rgba(255,255,255,.75), 0 0 10px rgba(255,255,255,.55); transition:left .12s linear;}
+.scale-row{display:flex; justify-content:space-between; align-items:baseline; font-size:10.5px; color:var(--ink-dim); font-weight:700;}
+.scale-row .mid{color:var(--lime); font-size:11.5px;}
+.note{font-size:11.5px; color:#e6f1e4; margin-top:4px; line-height:1.32; min-height:1.32em; word-break:keep-all;}
+
+/* octet rows */
+.octet-row{display:flex; align-items:center; gap:7px; padding:2px 6px; border-radius:9px; background:rgba(255,255,255,.045); border:1px solid transparent; margin-bottom:3px;}
+.octet-row:last-child{margin-bottom:0;}
+.octet-row.done{background:rgba(183,243,77,.10); border-color:rgba(183,243,77,.28);}
+.octet-row.working{background:rgba(255,215,94,.10); border-color:rgba(255,215,94,.30);}
+.atom-chip{flex:0 0 auto; min-width:34px; height:24px; padding:0 6px; border-radius:8px; display:inline-flex; align-items:center; justify-content:center; font-size:13px; font-weight:900; color:#0e2418; background:var(--c,#b7f34d);}
+.octet-main{display:flex; flex-direction:column; min-width:0; flex:1 1 auto; line-height:1.2;}
+.octet-cfg{font-size:12.5px; font-weight:800; color:#fff; white-space:nowrap;}
+.octet-cfg .arr{color:var(--ink-dim); margin:0 2px; font-weight:700;}
+.octet-lbl{font-size:10.5px; color:var(--ink-dim); font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.octet-badge{flex:0 0 auto; font-size:10.5px; font-weight:800; padding:2px 7px; border-radius:99px; white-space:nowrap; border:1px solid;}
+.octet-badge.ok{color:#13351f; background:var(--lime); border-color:var(--lime);}
+.octet-badge.wait{color:var(--ink-dim); background:rgba(255,255,255,.07); border-color:rgba(255,255,255,.2);}
+.octet-badge.mid{color:#3a2a00; background:var(--yellow); border-color:var(--yellow);}
+
+/* summary kv */
+.kv{display:flex; align-items:baseline; justify-content:space-between; gap:8px; font-size:12px; padding:1.5px 0; border-bottom:1px dashed rgba(255,255,255,.10);}
+.kv:last-of-type{border-bottom:0;}
+.kv span{color:var(--ink-dim); font-weight:700; white-space:nowrap;}
+.kv b{color:#fff; font-weight:800; text-align:right; word-break:keep-all;}
+.kv b.lime{color:var(--lime);}
+
+/* carrier rows (mode 2) */
+.carrier{display:flex; align-items:center; gap:7px; padding:4px 8px; border-radius:9px; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.10); margin-bottom:4px; font-size:12px; line-height:1.22;}
+.carrier:last-child{margin-bottom:0;}
+.carrier.on{background:rgba(183,243,77,.10); border-color:rgba(183,243,77,.30);}
+.carrier .dot{flex:0 0 auto; width:22px; height:22px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-size:10.5px; font-weight:900; color:#0e2418; background:var(--c);}
+.carrier .ctxt{min-width:0; flex:1 1 auto;}
+.carrier .cname{font-weight:800; color:#f4faf0; display:block;}
+.carrier .cstat{font-size:11px; color:var(--ink-dim); font-weight:700; display:block;}
+.carrier .cbadge{flex:0 0 auto; font-size:10.5px; font-weight:800; padding:2px 7px; border-radius:99px; white-space:nowrap;}
+.carrier .cbadge.yes{background:var(--lime); color:#13351f;}
+.carrier .cbadge.no{background:rgba(255,159,107,.20); color:var(--orange); border:1px solid rgba(255,159,107,.55);}
+.carrier .cbadge.neu{background:rgba(255,215,94,.16); color:var(--yellow); border:1px solid rgba(255,215,94,.5);}
+
+/* conductivity table */
+.cond-table{width:100%; border-collapse:separate; border-spacing:3px; font-size:12px; text-align:center;}
+.cond-table th{font-weight:800; color:var(--ink-dim); font-size:11px; padding:1px 2px; white-space:nowrap;}
+.cond-table tbody th{text-align:left; color:#eaf4ff;}
+.cond-table td{padding:2px 2px; border-radius:8px; background:rgba(255,255,255,.05); font-weight:900; font-size:13px; color:rgba(240,247,234,.55); border:1px solid transparent;}
+.cond-table td.yes{color:var(--lime);}
+.cond-table td.no{color:rgba(255,159,107,.78);}
+.cond-table td.cur{background:rgba(183,243,77,.18); border-color:rgba(183,243,77,.62); color:#fff; box-shadow:0 0 0 2px rgba(183,243,77,.12);}
+.cond-legend{display:flex; justify-content:flex-end; gap:8px; font-size:10.5px; color:var(--ink-dim); margin-top:2px; font-weight:700;}
+
+/* ---------- board ---------- */
+.board{flex:0 0 auto; background:rgba(6,24,17,.42); border:1.5px solid var(--line); border-radius:16px; padding:6px 12px 7px; word-break:keep-all;}
+.board-head{display:flex; flex-wrap:wrap; align-items:center; gap:5px 10px; margin-bottom:4px;}
+.board-label{font-size:12px; font-weight:800; color:var(--lime); letter-spacing:.02em;}
+.board-tag{font-size:12px; font-weight:800; color:#13351f; background:var(--lime); padding:2px 10px; border-radius:99px;}
+#conceptList{margin:0; padding-left:20px; display:flex; flex-direction:column; gap:2px;}
+#conceptList li{font-size:clamp(12px,1.02vw,14.2px); line-height:1.36; color:#edf5e9;}
+#conceptList li::marker{color:var(--lime);}
+.mis-row{display:flex; flex-wrap:wrap; align-items:center; gap:3px 8px; margin-top:4px; padding-top:4px; border-top:1px dashed rgba(255,255,255,.16); font-size:clamp(11.5px,0.94vw,13.2px); line-height:1.36;}
+.ox{flex:0 0 auto; width:24px; height:24px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-weight:900; font-size:15px; border:2px solid;}
+.ox.o{color:#13351f; background:var(--lime); border-color:var(--lime);}
+.ox.x{color:#3a1206; background:#ff8a5c; border-color:#ff8a5c;}
+.mis-q{font-weight:800; color:#fff;}
+.mis-ex{color:var(--ink-dim);}
+
+/* ---------- responsive ---------- */
+@media (max-width:980px){
+  .main{grid-template-columns:minmax(0,1fr); min-height:0;}
+  .stage-wrap{height:clamp(300px,46vh,420px);}
+  .panel{overflow:visible; display:grid; grid-template-columns:minmax(0,1fr); gap:8px;}
+}
+@media (max-width:980px) and (min-width:640px){
+  .panel{grid-template-columns:minmax(0,1fr) minmax(0,1fr);}
+}
+@media (pointer:coarse){
+  .btn{min-height:44px;} .speed{min-height:44px; min-width:50px;}
+  .mode-btn{min-height:44px;} .opt-btn{min-height:44px;}
+  .tick{height:44px; font-size:11.5px;}
+  input[type=range]#timeSlider{height:44px;}
+  #timeSlider::-webkit-slider-thumb{width:26px; height:26px; margin-top:-10px;}
+}
+@media (max-width:600px){
+  #app{padding:8px 10px calc(14px + env(safe-area-inset-bottom)); gap:7px;}
+  .controls{gap:6px;}
+  .time-box{flex-basis:100%; order:5; padding:4px 10px 5px;}
+  #playBtn{flex:1 1 auto; min-width:88px; padding:0 8px; font-size:14px;}
+  .speed{min-width:42px; padding:0 4px; font-size:13px;}
+  #resetBtn{padding:0 10px; font-size:13.5px;}
+  #stageInfo{flex:1 1 auto; text-align:right; white-space:normal; font-size:12.5px;}
+  .filter-row{gap:6px;}
+  .seg{width:100%;}
+  .mode-seg .mode-btn{flex:1 1 0; padding:0 6px; font-size:12.5px;}
+  .opt-seg{display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:4px;}
+  .opt-seg .opt-btn{width:100%; padding:0 4px; font-size:12px; flex-direction:column; gap:0; line-height:1.12;}
+  #bondOpts.opt-seg{grid-template-columns:repeat(3, minmax(0,1fr));}
+  #condOpts.opt-seg{grid-template-columns:1fr 1fr;}
+  #stateOpts.opt-seg{grid-template-columns:repeat(3, minmax(0,1fr));}
+  .cond-badge,.stage-badge{font-size:11px; padding:3px 8px;}
+  .tick{font-size:10px; padding:0 1px;}
+  .card{padding:9px 10px;}
+  .board{padding:9px 11px 10px;}
+  .big-value{font-size:21px;}
+  .back-link{font-size:11px;}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <div class="title-row">
+      <div class="crumb-row">
+        <a class="back-link" href="index.html">← 목록으로</a>
+        <span class="kicker">움직이는 그림 · 통합과학1 · 2단원 물질과 규칙성</span>
+      </div>
+      <h1>이온 결합·공유 결합과 전기 전도성</h1>
+    </div>
+    <div class="controls">
+      <button id="playBtn" class="btn" type="button" aria-label="재생 또는 멈춤">⏸ 멈춤</button>
+      <div class="speed-group" role="group" aria-label="배속">
+        <button class="speed" type="button" data-speed="0.5" aria-pressed="false">0.5×</button>
+        <button class="speed active" type="button" data-speed="1" aria-pressed="true">1×</button>
+        <button class="speed" type="button" data-speed="2" aria-pressed="false">2×</button>
+      </div>
+      <div class="time-box">
+        <div class="time-head">
+          <label id="sliderLabel" for="timeSlider">반응 진행</label>
+          <span id="stageInfo">…</span>
+        </div>
+        <input type="range" id="timeSlider" min="0" max="1000" step="1" value="0" aria-label="반응 진행 슬라이더">
+        <div id="stageTicks" class="stage-ticks"></div>
+      </div>
+      <button id="resetBtn" class="btn" type="button">↺ 처음부터</button>
+    </div>
+    <div class="filter-row">
+      <div class="seg mode-seg" role="group" aria-label="실험 모드">
+        <button class="mode-btn active" type="button" data-mode="bond" aria-pressed="true">① 결합 형성</button>
+        <button class="mode-btn" type="button" data-mode="cond" aria-pressed="false">② 전기 전도성 실험</button>
+      </div>
+      <div class="seg opt-seg" id="bondOpts" role="group" aria-label="결합 모형 선택">
+        <button class="opt-btn active" type="button" data-model="nacl" aria-pressed="true">NaCl <span class="sub">이온 결합</span></button>
+        <button class="opt-btn" type="button" data-model="h2o" aria-pressed="false">H₂O <span class="sub">공유 결합</span></button>
+        <button class="opt-btn" type="button" data-model="o2" aria-pressed="false">O₂ <span class="sub">공유 결합</span></button>
+      </div>
+      <div class="seg opt-seg" id="condOpts" role="group" aria-label="물질 선택" hidden>
+        <button class="opt-btn active" type="button" data-sub="nacl" aria-pressed="true">NaCl <span class="sub">이온 결합</span></button>
+        <button class="opt-btn" type="button" data-sub="glucose" aria-pressed="false">포도당 <span class="sub">공유 결합</span></button>
+      </div>
+      <div class="seg opt-seg" id="stateOpts" role="group" aria-label="상태 선택" hidden>
+        <button class="opt-btn" type="button" data-state="solid" aria-pressed="false">고체</button>
+        <button class="opt-btn active" type="button" data-state="aq" aria-pressed="true">수용액</button>
+        <button class="opt-btn" type="button" data-state="melt" aria-pressed="false">용융(액체)</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main">
+    <section class="stage-wrap" id="stageWrap" aria-label="화학 결합·전기 전도성 시뮬레이션">
+      <canvas id="stage"></canvas>
+      <div class="stage-overlay">
+        <span class="cond-badge" id="condBadge">NaCl · 이온 결합</span>
+        <span class="stage-badge" id="stageBadge">① 원자 (전자 배치)</span>
+      </div>
+    </section>
+
+    <aside class="panel" aria-label="실시간 관찰 지표">
+      <div class="card state-card">
+        <div class="card-title" id="stateTitle">실시간 결합 상태</div>
+        <div class="big-row">
+          <div class="big-value" id="stateValue">원자 상태</div>
+          <span class="big-sub" id="stateSub">Na (2,8,1) · Cl (2,8,7)</span>
+        </div>
+        <div class="gauge"><div class="gauge-fill" id="progFill"></div><div class="gauge-marker" id="progMarker"></div></div>
+        <div class="scale-row"><span id="scaleL">시작 · 원자</span><span class="mid" id="scaleMid">0%</span><span id="scaleR">완성 · 옥텟</span></div>
+        <div class="note" id="stateNote"></div>
+      </div>
+
+      <div class="card mid-card">
+        <div class="card-title" id="midTitle">옥텟 규칙 점검</div>
+        <div id="midBody"></div>
+      </div>
+
+      <div class="card sum-card">
+        <div class="card-title" id="sumTitle">결합 요약</div>
+        <div id="sumBody"></div>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="board" aria-live="polite">
+    <div class="board-head">
+      <span class="board-label">오늘의 판서</span>
+      <span class="board-tag" id="summaryTag">① 결합 형성 · NaCl 이온 결합</span>
+    </div>
+    <ul id="conceptList"></ul>
+    <div class="mis-row" id="misconception"></div>
+  </footer>
+</div>
+
+<script>
+(function(){
+'use strict';
+
+/* ===================== utils ===================== */
+const $ = s => document.querySelector(s);
+const clamp = (v,a,b) => Math.min(b, Math.max(a, v));
+const lerp = (a,b,t) => a + (b-a)*t;
+const smooth = (a,b,x) => { const t = clamp((x-a)/(b-a),0,1); return t*t*(3-2*t); };
+function mulberry32(a){ return function(){ a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a>>>15, 1|a); t = t + Math.imul(t ^ t>>>7, 61|t) ^ t; return ((t ^ t>>>14) >>> 0) / 4294967296; }; }
+function hexA(hex, a){ const n = parseInt(hex.slice(1),16); return 'rgba(' + (n>>16&255) + ',' + (n>>8&255) + ',' + (n&255) + ',' + a + ')'; }
+const ta = s => s.replace(/<sup>/g,'').replace(/<\/sup>/g,''); // plain text helper for canvas
+
+/* ===================== data ===================== */
+const C = {
+  Na:'#ff86b0', Cl:'#7cd6ff', O:'#ff9f6b', H:'#e6f1fa', e:'#ffd75e',
+  lime:'#b7f34d', yellow:'#ffd75e', sky:'#7cd6ff', pink:'#ff86b0', orange:'#ff9f6b', violet:'#c8a2ff'
+};
+
+const MODELS = {
+  nacl: {
+    id:'nacl', formula:'NaCl', kind:'ionic', kindName:'이온 결합',
+    badge:'NaCl · 이온 결합',
+    ticks:[
+      {from:0, to:220, short:'① 원자 (전자 배치)'},
+      {from:220, to:640, short:'② 전자 이동 (Na → Cl)'},
+      {from:640, to:1000, short:'③ Na⁺·Cl⁻ 이온 결합'}
+    ],
+    stages:[
+      {to:220, value:'원자 상태', sub:'Na (2,8,1) · Cl (2,8,7)', note:'Na의 최외각 전자 1개가 Cl로 이동할 준비가 됐어요.'},
+      {to:640, value:'전자 이동 중', sub:'Na → Cl · 전자 1개 이동', note:'Na는 전자 1개를 잃고, Cl은 전자 1개를 얻어요.'},
+      {to:1001, value:'이온 결합 완성!', sub:'Na⁺ + Cl⁻ · 정전기적 인력', note:'두 이온 모두 최외각 8개로 옥텟 규칙을 만족! 정전기적 인력으로 결합해요.'}
+    ],
+    scaleL:'시작 · 원자', scaleR:'완성 · 옥텟',
+    summary:[['결합 종류','이온 결합'],['전자 이동','Na → Cl (전자 1개)'],['입자','Na⁺, Cl⁻ (1 : 1)']],
+    sumNote:'양이온(Na⁺)과 음이온(Cl⁻)이 정전기적 인력으로 결합해요. ② 전기 전도성 실험에서 확인해 보세요!',
+    octetRows:[
+      {sym:'Na', color:C.Na, pre:'2, 8, 1', post:'2, 8', preLbl:'Na 원자 · 최외각 1개', postLbl:'Na⁺ 양이온', zero:'', preBadge:'전자 1개 방출', postBadge:'✓ 옥텟'},
+      {sym:'Cl', color:C.Cl, pre:'2, 8, 7', post:'2, 8, 8', preLbl:'Cl 원자 · 최외각 7개', postLbl:'Cl⁻ 음이온', preBadge:'전자 1개 획득', postBadge:'✓ 옥텟'}
+    ],
+    board:{
+      tag:'결합 형성 · NaCl 이온 결합',
+      concept:[
+        'Na 원자는 최외각 전자 1개를 Cl 원자에 넘겨 Na⁺(2, 8)이 되고, Cl 원자는 전자 1개를 받아 Cl⁻(2, 8, 8)이 된다.',
+        'Na⁺와 Cl⁻는 정전기적 인력으로 결합하며, 이를 이온 결합이라고 한다. (양이온 : 음이온 = 1 : 1)',
+        'Na⁺와 Cl⁻ 모두 최외각 전자 8개로 옥텟 규칙을 만족한다.'
+      ],
+      mis:{ox:false, text:'"NaCl에서 Na와 Cl은 전자쌍을 공유해 결합한다"', explain:'Na는 전자를 Cl에 완전히 잃고 Cl은 얻어 이온이 된 뒤 정전기적 인력으로 결합한다.'}
+    }
+  },
+  h2o: {
+    id:'h2o', formula:'H₂O', kind:'covalent', kindName:'공유 결합',
+    badge:'H₂O · 공유 결합',
+    ticks:[
+      {from:0, to:220, short:'① 원자 (전자 배치)'},
+      {from:220, to:680, short:'② 전자쌍 공유'},
+      {from:680, to:1000, short:'③ H₂O 분자 완성'}
+    ],
+    stages:[
+      {to:220, value:'원자 상태', sub:'O (2,6) · H (1) × 2', note:'O는 최외각 전자 6개, H는 1개씩 가지고 있어요.'},
+      {to:680, value:'전자쌍 공유 중', sub:'O–H 공유 전자쌍 2쌍', note:'O의 전자 2개와 H의 전자 1개씩이 서로 전자쌍을 이루며 공유돼요.'},
+      {to:1001, value:'H₂O 분자 완성!', sub:'O 옥텟 8 · H 듀엣 2', note:'O는 전자 8개(옥텟), 각 H는 전자 2개(듀엣)를 이루어 안정해져요.'}
+    ],
+    scaleL:'시작 · 원자', scaleR:'완성 · 옥텟',
+    summary:[['결합 종류','공유 결합'],['공유 전자쌍','2쌍 (O–H × 2)'],['입자','H₂O 분자']],
+    sumNote:'비금속 원소 O와 H가 전자쌍을 공유해요. O에는 비공유 전자쌍이 2쌍 있어요.',
+    octetRows:[
+      {sym:'O', color:C.O, pre:'2, 6', post:'2, 8', preLbl:'O 원자 · 최외각 6개', postLbl:'O · 비공유 전자쌍 2쌍', preBadge:'전자 2개 부족', postBadge:'✓ 옥텟'},
+      {sym:'H', color:C.H, pre:'1', post:'2', preLbl:'H 원자 × 2 · 최외각 1개', postLbl:'H · 전자쌍 1쌍씩 공유', preBadge:'전자 1개 부족', postBadge:'✓ 듀엣'}
+    ],
+    board:{
+      tag:'결합 형성 · H₂O 공유 결합',
+      concept:[
+        '수소(H)와 산소(O)는 비금속 원소끼리 전자쌍을 공유하여 공유 결합을 한다.',
+        'O는 최외각 전자 6개 중 2개를 H 2개와 각각 1쌍씩 공유해 최외각 8개(옥텟 규칙)를 만족한다.',
+        'H는 전자 2개를 공유(듀엣)해 안정해지며, H₂O 분자에는 2개의 공유 전자쌍과 2개의 비공유 전자쌍이 있다.'
+      ],
+      mis:{ox:false, text:'"H₂O에서 O는 전자를 H에게 완전히 넘겨 이온이 된다"', explain:'비금속 원소끼리는 전자를 주고받지 않고 전자쌍을 공유한다.'}
+    }
+  },
+  o2: {
+    id:'o2', formula:'O₂', kind:'covalent', kindName:'공유 결합',
+    badge:'O₂ · 공유 결합',
+    ticks:[
+      {from:0, to:220, short:'① 원자 (전자 배치)'},
+      {from:220, to:680, short:'② 전자쌍 2쌍 공유'},
+      {from:680, to:1000, short:'③ O=O 분자 완성'}
+    ],
+    stages:[
+      {to:220, value:'원자 상태', sub:'O (2,6) × 2', note:'O 원자 2개는 각각 최외각 전자 6개를 가지고 있어요.'},
+      {to:680, value:'전자쌍 2쌍 공유 중', sub:'O=O 이중 결합 형성', note:'두 O 원자가 전자 2개씩 내어 전자쌍 2쌍(전자 4개)을 공유해요.'},
+      {to:1001, value:'O₂ 분자 완성!', sub:'두 O 모두 옥텟 8 ✓', note:'각 O는 공유 전자 4개 + 비공유 전자쌍 4개 = 최외각 8개로 옥텟을 만족해요.'}
+    ],
+    scaleL:'시작 · 원자', scaleR:'완성 · 옥텟',
+    summary:[['결합 종류','공유 결합'],['공유 전자쌍','2쌍 (O=O 이중 결합)'],['입자','O₂ 분자']],
+    sumNote:'비금속 원소 O 두 개가 전자쌍 2쌍을 공유하는 이중 결합을 만들어요.',
+    octetRows:[
+      {sym:'O', color:C.O, pre:'2, 6', post:'2, 8', preLbl:'O 원자 (왼쪽) · 최외각 6개', postLbl:'공유 4개 + 비공유 4개', preBadge:'전자 2개 부족', postBadge:'✓ 옥텟'},
+      {sym:'O', color:C.O, pre:'2, 6', post:'2, 8', preLbl:'O 원자 (오른쪽) · 최외각 6개', postLbl:'공유 4개 + 비공유 4개', preBadge:'전자 2개 부족', postBadge:'✓ 옥텟'}
+    ],
+    board:{
+      tag:'결합 형성 · O₂ 공유 결합',
+      concept:[
+        '비금속 원소인 O 원자 2개가 전자쌍 2쌍(전자 4개)을 공유하는 이중 결합(O=O)을 이룬다.',
+        '각 O는 공유 전자 4개와 비공유 전자쌍 2쌍(4개)을 합쳐 최외각 8개로 옥텟 규칙을 만족한다.',
+        'O₂는 비금속 원소끼리 전자쌍을 공유한 공유 결합 물질이다.'
+      ],
+      mis:{ox:true, text:'"O₂의 두 O 원자는 전자쌍을 2쌍 공유해 O=O 이중 결합을 이룬다"', explain:'공유 전자 4개와 비공유 전자 4개를 합쳐 두 O 모두 옥텟을 만족한다.'}
+    }
+  }
+};
+
+const SUBS = {
+  nacl: { id:'nacl', name:'염화 나트륨', badge:'NaCl · 이온 결합', kind:'ionic', kindName:'이온 결합' },
+  glucose: { id:'glucose', name:'포도당', badge:'포도당 · 공유 결합', kind:'covalent', kindName:'공유 결합' }
+};
+const STATE_KO = { solid:'고체', aq:'수용액', melt:'용융(액체)' };
+const STATE_SHORT = { solid:'고체', aq:'수용액', melt:'용융' };
+
+const COND_BOARD = {
+  'nacl|solid': {
+    tag:'전기 전도성 · NaCl 고체',
+    concept:[
+      '고체 상태의 NaCl은 Na⁺와 Cl⁻가 규칙적으로 배열된 결정 격자에 고정되어 있어 이온이 자유롭게 움직일 수 없다.',
+      '전하를 나르는 입자가 움직이지 못하므로 전류가 흐르지 않고, 전구에 불이 켜지지 않으며 전류계 바늘도 0을 가리킨다.',
+      '이온 결합 물질은 고체 상태에서 전류가 흐르지 않는다. → 수용액·용융 상태와 비교해 보세요.'
+    ],
+    mis:{ox:false, text:'"NaCl 고체는 이온으로 이루어졌으므로 전류가 잘 흐른다"', explain:'이온이 있어도 격자에 고정되어 움직이지 못하면 전류가 흐르지 않는다.'}
+  },
+  'nacl|aq': {
+    tag:'전기 전도성 · NaCl 수용액',
+    concept:[
+      'NaCl을 물에 녹이면 결정 격자가 무너지며 Na⁺와 Cl⁻로 나뉘어 물속에서 자유롭게 움직일 수 있다.',
+      '(−)극 쪽으로는 Na⁺(양이온)가, (+)극 쪽으로는 Cl⁻(음이온)가 이동하며 전류를 나른다.',
+      '전류가 흐르므로 전구에 불이 켜지고 전류계 바늘이 움직인다.'
+    ],
+    mis:{ox:true, text:'"NaCl 수용액에서 전류를 나르는 입자는 Na⁺와 Cl⁻ 이온이다"', explain:'물 분자가 아니라 NaCl에서 나뉜 Na⁺·Cl⁻ 이온이 전하를 나른다.'}
+  },
+  'nacl|melt': {
+    tag:'전기 전도성 · NaCl 용융액',
+    concept:[
+      'NaCl을 고온으로 가열해 녹이면(용융) 이온 사이의 인력이 약해져 결정 격자가 무너진다.',
+      '용융액 속에서 Na⁺와 Cl⁻가 자유롭게 이동하므로 전류가 흐른다.',
+      '전구에 불이 켜지고 전류계 바늘이 움직인다 — 이온 결합 물질은 용융 상태에서도 전류가 흐른다.'
+    ],
+    mis:{ox:false, text:'"이온 결합 물질은 물에 녹일 때만 전류가 흐른다"', explain:'고체를 가열해 용융액으로 만들어도 이온이 자유롭게 이동해 전류가 흐른다.'}
+  },
+  'glucose|solid': {
+    tag:'전기 전도성 · 포도당 고체',
+    concept:[
+      '포도당은 탄소·수소·산소가 공유 결합한 중성 분자로, 전하를 띤 이온이 없다.',
+      '고체 상태에서는 분자가 고정되어 있어 전류를 나를 입자가 움직이지 못한다.',
+      '공유 결합 물질은 고체 상태에서 전류가 흐르지 않는다.'
+    ],
+    mis:{ox:false, text:'"포도당 고체는 탄소·수소·산소가 전자를 공유해 결합했으므로 전류가 흐른다"', explain:'전하를 띤 이온이나 자유 전자가 없어 전류가 흐르지 않는다.'}
+  },
+  'glucose|aq': {
+    tag:'전기 전도성 · 포도당 수용액',
+    concept:[
+      '포도당을 물에 녹여도 분자 상태로 흩어질 뿐, 이온으로 나뉘지 않는다.',
+      '전하지 않은 중성 분자가 움직여도 전류는 흐르지 않는다.',
+      '전구는 켜지지 않고 전류계 바늘도 움직이지 않는다 — 공유 결합 물질은 수용액에서도 전류가 흐르지 않는다.'
+    ],
+    mis:{ox:true, text:'"포도당 수용액에는 전류를 나를 이온이 없어 전류가 흐르지 않는다"', explain:'포도당 분자는 전하를 띠지 않으므로 수용액에서도 전류가 흐르지 않는다.'}
+  },
+  'glucose|melt': {
+    tag:'전기 전도성 · 포도당 용융액',
+    concept:[
+      '포도당은 공유 결합 물질(분자)이라 가열해 액체가 되어도 이온으로 나뉘지 않고 중성 분자 상태로 움직인다.',
+      '전하를 띤 이온이 생기지 않으므로 전류가 흐르지 않는다.',
+      '공유 결합 물질은 용융 상태에서도 전류가 흐르지 않는다.'
+    ],
+    mis:{ox:false, text:'"공유 결합 물질도 녹이면 이온으로 나뉘어 전류가 흐른다"', explain:'공유 결합 물질은 액체가 되어도 분자로 존재하므로 전류가 흐르지 않는다.'}
+  }
+};
+
+/* ===================== state ===================== */
+const state = {
+  mode:'bond',        // bond | cond
+  model:'nacl',       // nacl | h2o | o2   (mode 1)
+  sub:'nacl',         // nacl | glucose    (mode 2)
+  condState:'aq',     // solid | aq | melt (mode 2)
+  t: 0,               // current slider value 0..1000
+  tBond: 0,
+  tCond: 600,
+  playing: true,
+  speed: 1
+};
+const RATE = 105;
+const MAX_I = 90;   // mA at 9 V (conducting)
+
+/* ===================== DOM ===================== */
+const canvas = $('#stage');
+const ctx = canvas.getContext('2d');
+const stageWrap = $('#stageWrap');
+const playBtn = $('#playBtn');
+const speedBtns = Array.from(document.querySelectorAll('.speed'));
+const timeSlider = $('#timeSlider');
+const sliderLabel = $('#sliderLabel');
+const stageInfo = $('#stageInfo');
+const stageTicks = $('#stageTicks');
+const resetBtn = $('#resetBtn');
+const modeBtns = Array.from(document.querySelectorAll('.mode-btn'));
+const modelBtns = Array.from(document.querySelectorAll('#bondOpts .opt-btn'));
+const subBtns = Array.from(document.querySelectorAll('#condOpts .opt-btn'));
+const stateBtns = Array.from(document.querySelectorAll('#stateOpts .opt-btn'));
+const bondOpts = $('#bondOpts');
+const condOpts = $('#condOpts');
+const stateOpts = $('#stateOpts');
+const condBadge = $('#condBadge');
+const stageBadge = $('#stageBadge');
+const stateTitle = $('#stateTitle');
+const stateValue = $('#stateValue');
+const stateSub = $('#stateSub');
+const progFill = $('#progFill');
+const progMarker = $('#progMarker');
+const scaleL = $('#scaleL');
+const scaleMid = $('#scaleMid');
+const scaleR = $('#scaleR');
+const stateNote = $('#stateNote');
+const midTitle = $('#midTitle');
+const midBody = $('#midBody');
+const sumTitle = $('#sumTitle');
+const sumBody = $('#sumBody');
+const summaryTag = $('#summaryTag');
+const conceptList = $('#conceptList');
+const misconception = $('#misconception');
+
+const FONT = '"Jua","Pretendard","Noto Sans CJK KR","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif';
+let W = 0, H = 0, DPR = 1, mobileLayout = false;
+
+/* ===================== derived helpers ===================== */
+function getBondStage(modelId, t){
+  const arr = MODELS[modelId].stages;
+  for (let i=0;i<arr.length;i++){ if (t < arr[i].to) return { st: arr[i], idx: i }; }
+  return { st: arr[arr.length-1], idx: arr.length-1 };
+}
+function condStatus(){
+  const sub = state.sub, cs = state.condState;
+  const V = state.tCond / 1000 * 9;
+  const liquid = cs !== 'solid';
+  const conducting = sub === 'nacl' && liquid;
+  const current = conducting ? V * (MAX_I / 9) : 0;
+  return { sub, cs, V, liquid, conducting: conducting && V > 0.02, canConduct: conducting, current };
+}
+
+/* ===================== UI sync ===================== */
+let lastKey = '', lastInfo = '', lastVal = '', lastSub = '', lastNote = '', lastBadge = '';
+
+function buildTicks(){
+  if (state.mode === 'bond'){
+    const m = MODELS[state.model];
+    stageTicks.innerHTML = m.ticks.map(tk =>
+      '<button class="tick" type="button" data-from="' + tk.from + '" style="flex:' + (tk.to - tk.from) + ' 1 0">' + tk.short + '</button>'
+    ).join('');
+  } else {
+    const presets = [0, 3, 6, 9];
+    stageTicks.innerHTML = presets.map((v, i) =>
+      '<button class="tick" type="button" data-volt="' + v + '" style="flex:1 1 0">' + v + ' V</button>'
+    ).join('');
+  }
+}
+
+function renderBoard(key){
+  let b;
+  if (state.mode === 'bond') b = MODELS[state.model].board;
+  else b = COND_BOARD[state.sub + '|' + state.condState];
+  summaryTag.textContent = b.tag;
+  conceptList.innerHTML = b.concept.map(c => '<li>' + c + '</li>').join('');
+  const m = b.mis;
+  misconception.innerHTML = '<span class="ox ' + (m.ox ? 'o' : 'x') + '">' + (m.ox ? 'O' : 'X') + '</span>' +
+    '<span class="mis-q">' + m.text + '</span><span class="mis-ex">— ' + m.explain + '</span>';
+}
+
+function renderBondPanel(key){
+  const m = MODELS[state.model];
+  stateTitle.textContent = '실시간 결합 상태';
+  scaleL.textContent = m.scaleL;
+  scaleR.textContent = m.scaleR;
+
+  const { st, idx } = getBondStage(state.model, state.t);
+  const p = state.t / 1000;
+  const t = state.t;
+
+  // octet rows (static per stage bucket)
+  let bucket;
+  if (state.model === 'nacl') bucket = t < 220 ? 0 : (t < 600 ? 1 : 2);
+  else bucket = t < 220 ? 0 : (t < 680 ? 1 : 2);
+
+  const rows = m.octetRows.map(r => {
+    let cfg, lbl, badge, cls;
+    if (bucket === 0){ cfg = r.pre; lbl = r.preLbl; badge = r.preBadge; cls = ''; }
+    else if (bucket === 1){
+      cfg = r.pre + ' <span class="arr">→</span> ' + r.post;
+      lbl = r.postLbl;
+      badge = '변하는 중…'; cls = 'working';
+    } else {
+      cfg = r.post; lbl = r.postLbl; badge = r.postBadge; cls = 'done';
+    }
+    const badgeCls = cls === 'done' ? 'ok' : (cls === 'working' ? 'mid' : 'wait');
+    const bd = bucket === 0 ? r.preBadge : badge;
+    return '<div class="octet-row ' + cls + '">' +
+      '<span class="atom-chip" style="--c:' + r.color + '">' + r.sym + '</span>' +
+      '<div class="octet-main"><span class="octet-cfg">' + cfg + '</span><span class="octet-lbl">' + lbl + '</span></div>' +
+      '<span class="octet-badge ' + badgeCls + '">' + bd + '</span></div>';
+  }).join('');
+  midTitle.textContent = '옥텟 규칙 점검';
+  midBody.innerHTML = rows;
+
+  // summary card
+  sumTitle.textContent = '결합 요약';
+  sumBody.innerHTML = m.summary.map(kv => '<div class="kv"><span>' + kv[0] + '</span><b' + (kv[0]==='결합 종류' ? ' class="lime"' : '') + '>' + kv[1] + '</b></div>').join('') +
+    '<div class="note">' + m.sumNote + '</div>';
+}
+function renderCondPanel(key){
+  const s = COND_BOARD[state.sub + '|' + state.condState];
+  stateTitle.textContent = '실시간 전류계';
+  scaleL.textContent = '0 mA';
+  scaleMid.textContent = '';
+  scaleR.textContent = MAX_I + ' mA';
+
+  let rows = '';
+  if (state.sub === 'nacl'){
+    const solid = state.condState === 'solid';
+    const aq = state.condState === 'aq';
+    const st1 = solid ? '격자에 고정 (이동 ✗)' : (aq ? '왼쪽 (−)극으로 이동 →' : '자유롭게 이동 · 왼쪽 (−)극 →');
+    const st2 = solid ? '격자에 고정 (이동 ✗)' : (aq ? '오른쪽 (+)극으로 이동 →' : '자유롭게 이동 · 오른쪽 (+)극 →');
+    rows =
+      '<div class="carrier ' + (solid ? '' : 'on') + '"><span class="dot" style="--c:' + C.Na + '">Na⁺</span>' +
+      '<span class="ctxt"><span class="cname">Na⁺ 양이온</span><span class="cstat">' + st1 + '</span></span>' +
+      '<span class="cbadge ' + (solid ? 'no' : 'yes') + '">' + (solid ? '이동 ✗' : '전하 운반') + '</span></div>' +
+      '<div class="carrier ' + (solid ? '' : 'on') + '"><span class="dot" style="--c:' + C.Cl + '">Cl⁻</span>' +
+      '<span class="ctxt"><span class="cname">Cl⁻ 음이온</span><span class="cstat">' + st2 + '</span></span>' +
+      '<span class="cbadge ' + (solid ? 'no' : 'yes') + '">' + (solid ? '이동 ✗' : '전하 운반') + '</span></div>';
+    midTitle.textContent = '전하를 나르는 입자';
+  } else {
+    const cs = state.condState;
+    const stt = cs === 'solid' ? '고체 격자에 고정 · 전하 없음' : (cs === 'aq' ? '물속에 퍼진 중성 분자' : '자유롭게 이동하지만 중성');
+    rows =
+      '<div class="carrier"><span class="dot" style="--c:' + C.yellow + '">C₆</span>' +
+      '<span class="ctxt"><span class="cname">포도당 분자 (중성)</span><span class="cstat">' + stt + '</span></span>' +
+      '<span class="cbadge neu">전하 0</span></div>';
+    midTitle.textContent = '전하를 나르는 입자';
+  }
+  midBody.innerHTML = rows;
+
+  const curSub = state.sub;
+  const curState = state.condState;
+  const cell = (kind, st) => {
+    const yes = kind === 'ionic' && st !== 'solid';
+    const isCur = (kind === (curSub === 'nacl' ? 'ionic' : 'covalent')) && (st === curState);
+    return '<td class="' + (yes ? 'yes' : 'no') + (isCur ? ' cur' : '') + '">' + (yes ? '○' : '✗') + '</td>';
+  };
+  sumTitle.innerHTML = '전도성 한눈에 <span class="legend-inline">○ 흐름 · ✗ 없음</span>';
+  sumBody.innerHTML =
+    '<table class="cond-table" aria-label="물질 종류와 상태에 따른 전기 전도성">' +
+      '<thead><tr><th></th><th>고체</th><th>수용액</th><th>용융</th></tr></thead>' +
+      '<tbody>' +
+        '<tr><th>이온 결합</th>' + cell('ionic','solid') + cell('ionic','aq') + cell('ionic','melt') + '</tr>' +
+        '<tr><th>공유 결합</th>' + cell('covalent','solid') + cell('covalent','aq') + cell('covalent','melt') + '</tr>' +
+      '</tbody></table>' +
+    '<div class="note">' + s.mis.explain + '</div>';
+}
+
+function updateStatic(key){
+  if (state.mode === 'bond'){
+    const m = MODELS[state.model];
+    condBadge.textContent = m.badge;
+    bondOpts.hidden = false; condOpts.hidden = true; stateOpts.hidden = true;
+    renderBondPanel(key);
+  } else {
+    const sub = SUBS[state.sub];
+    condBadge.textContent = sub.badge + ' · ' + STATE_KO[state.condState];
+    bondOpts.hidden = true; condOpts.hidden = false; stateOpts.hidden = false;
+    renderCondPanel(key);
+  }
+  renderBoard(key);
+}
+
+function tickUI(force){
+  const key = state.mode + '|' + state.model + '|' + state.sub + '|' + state.condState;
+  if (force || key !== lastKey){
+    lastKey = key;
+    updateStatic(key);
+    lastInfo = ''; lastVal = ''; lastSub = ''; lastNote = ''; lastBadge = '';
+  }
+
+  if (state.mode === 'bond'){
+    const m = MODELS[state.model];
+    const { st, idx } = getBondStage(state.model, state.t);
+    const pct = Math.round(state.t / 10);
+    progFill.style.width = pct + '%';
+    progMarker.style.left = pct + '%';
+    if (scaleMid.textContent !== pct + '%') scaleMid.textContent = pct + '%';
+    if (st.value !== lastVal){ lastVal = st.value; stateValue.textContent = st.value; }
+    if (st.sub !== lastSub){ lastSub = st.sub; stateSub.innerHTML = st.sub; }
+    if (st.note !== lastNote){ lastNote = st.note; stateNote.textContent = st.note; }
+    const info = st.value + ' · ' + ta(st.sub);
+    if (info !== lastInfo){ lastInfo = info; stageInfo.textContent = info; }
+    if (st.value !== lastBadge){ lastBadge = st.value; stageBadge.textContent = st.value; stageBadge.className = 'stage-badge' + (idx === 2 ? '' : ' warn'); }
+    stageTicks.querySelectorAll('.tick').forEach(b => {
+      b.classList.toggle('active', +b.dataset.from === m.ticks[idx].from);
+    });
+    timeSlider.style.setProperty('--pct', (state.t / 10).toFixed(1) + '%');
+    timeSlider.value = Math.round(state.t);
+  } else {
+    const cs = condStatus();
+    const pct = Math.round(clamp(cs.current / MAX_I, 0, 1) * 1000) / 10;
+    progFill.style.width = pct + '%';
+    progMarker.style.left = pct + '%';
+    const curTxt = Math.round(cs.current) + ' mA';
+    if (curTxt !== lastVal){ lastVal = curTxt; stateValue.textContent = curTxt; }
+    const subTxt = '전압 ' + cs.V.toFixed(1) + ' V';
+    if (subTxt !== lastSub){ lastSub = subTxt; stateSub.textContent = subTxt; }
+    let note;
+    if (state.sub === 'nacl'){
+      if (state.condState === 'solid') note = '이온이 결정 격자에 고정 → 움직이지 못해 전류가 흐르지 않아요.';
+      else if (cs.V <= 0.02) note = '전압이 0 V예요. 전압을 올리면 이온이 이동하며 전류가 흘러요.';
+      else note = '이온이 자유롭게 이동해 전류가 흘러요! (Na⁺ → 왼쪽 (−)극, Cl⁻ → 오른쪽 (+)극)';
+    } else {
+      if (state.condState === 'solid') note = '중성 포도당 분자가 고정되어 있어 전류를 나를 입자가 없어요.';
+      else if (state.condState === 'aq') note = '중성 포도당 분자만 있어 전류가 흐르지 않아요.';
+      else note = '중성 분자만 움직여요 — 이온이 없어 전류가 흐르지 않아요.';
+    }
+    if (note !== lastNote){ lastNote = note; stateNote.textContent = note; }
+    const info = '전압 ' + cs.V.toFixed(1) + ' V · 전류 ' + Math.round(cs.current) + ' mA';
+    if (info !== lastInfo){ lastInfo = info; stageInfo.textContent = info; }
+    let badge, cls;
+    if (cs.canConduct && cs.V > 0.02){ badge = '전류 ○ · 전구 켜짐'; cls = 'stage-badge'; }
+    else if (cs.canConduct){ badge = '전압 0 V · 전류 없음'; cls = 'stage-badge warn'; }
+    else { badge = '전류 ✗ · 전구 꺼짐'; cls = 'stage-badge off'; }
+    if (badge !== lastBadge || cls !== lastBadgeCls){ lastBadge = badge; lastBadgeCls = cls; stageBadge.textContent = badge; stageBadge.className = cls; }
+    const vv = Math.round(cs.V);
+    stageTicks.querySelectorAll('.tick').forEach(b => {
+      b.classList.toggle('active', Math.abs(vv - (+b.dataset.volt)) < 0.5);
+    });
+    timeSlider.style.setProperty('--pct', (state.t / 10).toFixed(1) + '%');
+    timeSlider.value = Math.round(state.t);
+  }
+
+  playBtn.textContent = state.playing ? '⏸ 멈춤' : '▶ 재생';
+  playBtn.classList.toggle('playing', state.playing);
+  speedBtns.forEach(b => {
+    const on = +b.dataset.speed === state.speed;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+}
+let lastBadgeCls = '';
+
+/* ===================== canvas helpers ===================== */
+function resize(){
+  const r = stageWrap.getBoundingClientRect();
+  const w = Math.floor(r.width), h = Math.floor(r.height);
+  if (w < 10 || h < 10) return;
+  W = w; H = h;
+  DPR = Math.min(window.devicePixelRatio || 1, 2.5);
+  canvas.width = Math.floor(W * DPR);
+  canvas.height = Math.floor(H * DPR);
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+}
+function roundRect(x, y, w, h, r){
+  r = Math.min(r, w/2, h/2);
+  ctx.beginPath();
+  ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+function drawArrow(x1, y1, x2, y2, color, lw){
+  const ang = Math.atan2(y2 - y1, x2 - x1);
+  ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = lw; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+  const hl = 6 + lw * 2;
+  ctx.beginPath(); ctx.moveTo(x2, y2);
+  ctx.lineTo(x2 - Math.cos(ang - 0.45) * hl, y2 - Math.sin(ang - 0.45) * hl);
+  ctx.lineTo(x2 - Math.cos(ang + 0.45) * hl, y2 - Math.sin(ang + 0.45) * hl);
+  ctx.closePath(); ctx.fill();
+}
+function pill(text, x, y, opt){
+  opt = opt || {};
+  const size = opt.size || (mobileLayout ? 10.5 : 13);
+  ctx.font = '800 ' + size + 'px ' + FONT;
+  const tw = ctx.measureText(text).width;
+  const padX = 9, h = size + 10;
+  const w = tw + padX * 2;
+  let x0;
+  if (opt.anchor === 'right') x0 = x - w;
+  else if (opt.anchor === 'center') x0 = x - w / 2;
+  else x0 = x;
+  x0 = clamp(x0, 4, Math.max(4, W - w - 4));
+  const y0 = clamp(y - h / 2, 2, Math.max(2, H - h - 2));
+  roundRect(x0, y0, w, h, 8);
+  ctx.fillStyle = opt.bg || 'rgba(7,26,19,0.80)'; ctx.fill();
+  if (opt.border){ ctx.strokeStyle = opt.border; ctx.lineWidth = 1.3; ctx.stroke(); }
+  ctx.fillStyle = opt.color || '#eef6ea';
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, x0 + padX, y0 + h / 2 + 1);
+  return { x:x0, y:y0, w:w, h:h };
+}
+function electron(x, y, r, color, glow){
+  if (glow){
+    ctx.globalAlpha = 0.26; ctx.fillStyle = color;
+    ctx.beginPath(); ctx.arc(x, y, r * 2.3, 0, 6.283); ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+  ctx.fillStyle = color;
+  ctx.beginPath(); ctx.arc(x, y, r, 0, 6.283); ctx.fill();
+  ctx.strokeStyle = 'rgba(0,0,0,.28)'; ctx.lineWidth = 1; ctx.stroke();
+}
+function nucleus(x, y, r, color, symbol, charge, fs){
+  ctx.save();
+  const g = ctx.createRadialGradient(x - r*0.32, y - r*0.34, r*0.12, x, y, r);
+  g.addColorStop(0, '#ffffff'); g.addColorStop(0.25, color); g.addColorStop(1, color);
+  ctx.globalAlpha = 0.95;
+  ctx.beginPath(); ctx.arc(x, y, r, 0, 6.283);
+  ctx.fillStyle = g; ctx.fill();
+  ctx.globalAlpha = 1;
+  ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 1.6; ctx.stroke();
+  ctx.fillStyle = '#0d2317';
+  ctx.font = '900 ' + (fs || Math.round(r * 0.86)) + 'px ' + FONT;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(symbol, x, y + 1);
+  if (charge){
+    ctx.font = '900 ' + Math.round((fs || r * 0.86) * 0.72) + 'px ' + FONT;
+    ctx.fillStyle = charge === '+' ? '#ffd75e' : '#7cd6ff';
+    ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    ctx.fillText(charge, x + r * 0.72, y - r * 0.62);
+  }
+  ctx.restore();
+}
+function shellCircle(cx, cy, r, alpha, color, lw){
+  ctx.beginPath(); ctx.arc(cx, cy, r, 0, 6.283);
+  ctx.strokeStyle = color || 'rgba(255,255,255,.26)';
+  ctx.globalAlpha = alpha == null ? 1 : alpha;
+  ctx.lineWidth = lw || 1.3; ctx.stroke();
+  ctx.globalAlpha = 1;
+}
+function drawBg(tm){
+  const g = ctx.createRadialGradient(W*0.5, H*0.46, 10, W*0.5, H*0.5, Math.max(W,H)*0.78);
+  g.addColorStop(0, '#1e523b'); g.addColorStop(0.6, '#173f2e'); g.addColorStop(1, '#113122');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  // chalk dust
+  ctx.fillStyle = 'rgba(255,255,255,.05)';
+  for (let i=0;i<70;i++){
+    const x = (i * 97.13) % 1 * W, y = (i * 53.77) % 1 * H;
+    ctx.beginPath(); ctx.arc(x, y, 0.8 + (i%3)*0.45, 0, 6.283); ctx.fill();
+  }
+}
+function qbez(p0, c, p1, t){
+  const u = 1 - t;
+  return { x: u*u*p0.x + 2*u*t*c.x + t*t*p1.x, y: u*u*p0.y + 2*u*t*c.y + t*t*p1.y };
+}
+const DEG = Math.PI / 180;
+
+/* ===================== mode 1: NaCl ===================== */
+function drawNaCl(p, tm){
+  const cy = H * 0.50;
+  const bR = clamp(Math.min(W * 0.150, H * 0.235), 34, 92);
+  const ion = smooth(0.42, 0.80, p);
+  const xNa = lerp(W * 0.27, W * 0.32, ion);
+  const xCl = lerp(W * 0.73, W * 0.68, ion);
+  const rNa = lerp(bR, bR * 0.70, ion);
+  const rCl = lerp(bR * 0.93, bR * 1.06, ion);
+  const arrived = p >= 0.60;
+  const moved = p >= 0.22;
+
+  const es = Math.max(2.4, bR * 0.052);   // electron size
+  const osc = Math.sin(tm * 0.9) * 0.03;
+
+  // ---- Na electrons ----
+  const rNaK = rNa * lerp(0.42, 0.56, ion);
+  const rNaL = rNa * lerp(0.70, 1.00, ion);
+  const rNaM = rNa * 0.97;
+  shellCircle(xNa, cy, rNaK, 0.9, 'rgba(255,255,255,.24)');
+  shellCircle(xNa, cy, rNaL, 0.9, ion > 0.85 ? 'rgba(183,243,77,.72)' : 'rgba(255,255,255,.34)', ion > 0.85 ? 2.2 : 1.4);
+  const fM = 1 - smooth(0.20, 0.44, p);
+  if (fM > 0.01) shellCircle(xNa, cy, rNaM, fM, 'rgba(255,255,255,.34)', 1.4);
+  // K: 2
+  for (let i=0;i<2;i++){ const a = -Math.PI/2 + i*Math.PI + osc; electron(xNa + rNaK*Math.cos(a), cy + rNaK*Math.sin(a), es, C.e, false); }
+  // L: 8
+  for (let i=0;i<8;i++){ const a = osc + i * (Math.PI/4) - Math.PI/8; electron(xNa + rNaL*Math.cos(a), cy + rNaL*Math.sin(a), es, C.e, false); }
+  // M: 1 (present while not yet departed)
+  const naValenceAngle = 0 + osc;
+  const naStart = { x: xNa + rNaM*Math.cos(naValenceAngle), y: cy + rNaM*Math.sin(naValenceAngle) };
+
+  // ---- Cl electrons ----
+  const rClK = rCl * lerp(0.42, 0.40, ion);
+  const rClL = rCl * lerp(0.70, 0.66, ion);
+  const rClM = rCl * lerp(0.97, 0.95, ion);
+  shellCircle(xCl, cy, rClK, 1, 'rgba(255,255,255,.24)');
+  shellCircle(xCl, cy, rClL, 1, 'rgba(255,255,255,.30)');
+  shellCircle(xCl, cy, rClM, 1, arrived && ion > 0.85 ? 'rgba(183,243,77,.72)' : 'rgba(255,255,255,.36)', arrived && ion > 0.85 ? 2.2 : 1.4);
+  for (let i=0;i<2;i++){ const a = -Math.PI/2 + i*Math.PI - osc; electron(xCl + rClK*Math.cos(a), cy + rClK*Math.sin(a), es, C.e, false); }
+  for (let i=0;i<8;i++){ const a = -osc + i * (Math.PI/4) - Math.PI/8; electron(xCl + rClL*Math.cos(a), cy + rClL*Math.sin(a), es, C.e, false); }
+  // M shell slots (8 slots), slot 0 at 180° (facing Na) is the empty/gain slot
+  for (let k=0;k<8;k++){
+    const a = Math.PI - k * (Math.PI/4) + osc * 0.6;
+    const ex = xCl + rClM * Math.cos(a), ey = cy + rClM * Math.sin(a);
+    if (k === 0 && !arrived){
+      // empty slot marker (dashed ring)
+      ctx.beginPath(); ctx.arc(ex, ey, es * 0.95, 0, 6.283);
+      ctx.setLineDash([2.5, 2.5]); ctx.strokeStyle = 'rgba(255,215,94,.75)'; ctx.lineWidth = 1.3; ctx.stroke(); ctx.setLineDash([]);
+    } else if (k !== 0 || arrived){
+      electron(ex, ey, es, C.e, k === 0 && arrived);
+    }
+  }
+  const clTarget = { x: xCl + rClM * Math.cos(Math.PI + osc * 0.6), y: cy + rClM * Math.sin(Math.PI + osc * 0.6) };
+
+  // ---- the travelling electron ----
+  if (!moved){
+    // still on Na's M shell
+    electron(naStart.x, naStart.y, es * 1.15, C.e, true);
+    // hint path
+    ctx.setLineDash([5, 5]); ctx.strokeStyle = 'rgba(255,215,94,.45)'; ctx.lineWidth = 1.6;
+    const ctrl = { x: (naStart.x + clTarget.x)/2, y: Math.min(naStart.y, clTarget.y) - bR * 1.55 };
+    ctx.beginPath(); ctx.moveTo(naStart.x, naStart.y);
+    for (let s=1;s<=20;s++){ const q = qbez(naStart, ctrl, clTarget, s/20); ctx.lineTo(q.x, q.y); }
+    ctx.stroke(); ctx.setLineDash([]);
+  } else if (!arrived){
+    const u = smooth(0.22, 0.58, p);
+    const ctrl = { x: (naStart.x + clTarget.x)/2, y: Math.min(naStart.y, clTarget.y) - bR * 1.55 };
+    // trail
+    ctx.setLineDash([5, 5]); ctx.strokeStyle = 'rgba(255,215,94,.35)'; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(naStart.x, naStart.y);
+    for (let s=1;s<=20;s++){ const q = qbez(naStart, ctrl, clTarget, (s/20) * u); ctx.lineTo(q.x, q.y); }
+    ctx.stroke(); ctx.setLineDash([]);
+    const pos = qbez(naStart, ctrl, clTarget, u);
+    // glow + bigger electron
+    electron(pos.x, pos.y, es * 1.5, C.e, true);
+    ctx.fillStyle = '#fff6cf'; ctx.font = '900 ' + Math.max(10, es * 2.4) + 'px ' + FONT;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+    ctx.fillText('e⁻', pos.x, pos.y - es * 2.2);
+  }
+
+  // ---- nuclei ----
+  nucleus(xNa, cy, rNa * 0.30, C.Na, 'Na', ion > 0.55 ? '+' : '', rNa * 0.27);
+  nucleus(xCl, cy, rCl * 0.30, C.Cl, 'Cl', arrived ? '−' : '', rCl * 0.27);
+
+  // ---- labels ----
+  const labY = cy - Math.max(rNa, rCl) - (mobileLayout ? 20 : 24);
+  if (!arrived){
+    pill('Na 원자 · (2, 8, 1)', xNa, labY, { anchor:'center', color:C.Na, border:hexA(C.Na, .6) });
+    pill('Cl 원자 · (2, 8, 7)', xCl, labY, { anchor:'center', color:C.Cl, border:hexA(C.Cl, .6) });
+  } else {
+    pill('Na⁺ (2, 8) ✓ 옥텟', xNa, labY, { anchor:'center', color:C.Na, border:hexA(C.Na, .65), bg:'rgba(7,26,19,0.86)' });
+    pill('Cl⁻ (2, 8, 8) ✓ 옥텟', xCl, labY, { anchor:'center', color:C.Cl, border:hexA(C.Cl, .65), bg:'rgba(7,26,19,0.86)' });
+  }
+
+  // ---- ionic bond: electrostatic attraction ----
+  const bondA = smooth(0.64, 0.78, p);
+  if (bondA > 0.01){
+    const gapL = xNa + rNa + 4, gapR = xCl - rCl - 4;
+    const midX = (xNa + xCl) / 2;
+    const g = bondA;
+    ctx.globalAlpha = g;
+    const len = Math.min(15, Math.max(5, (gapR - gapL) * 0.42));
+    drawArrow(midX - 3 - len, cy, midX - 3, cy, C.yellow, 2.2);
+    drawArrow(midX + 3 + len, cy, midX + 3, cy, C.yellow, 2.2);
+    // plus / minus attraction symbol
+    ctx.globalAlpha = 1;
+    const by = cy + Math.max(rNa, rCl) + (mobileLayout ? 24 : 28);
+    pill('정전기적 인력 → 이온 결합 (Na⁺ : Cl⁻ = 1 : 1)', midX, by, { anchor:'center', color:C.lime, border:'rgba(183,243,77,.6)', bg:'rgba(7,26,19,0.88)', size: mobileLayout ? 10 : 13 });
+  }
+}
+
+/* ===================== mode 1: H2O ===================== */
+function drawH2O(p, tm){
+  const R = clamp(Math.min(W * 0.165, H * 0.235), 34, 90);
+  const cx = W * 0.46, cy = H * 0.54;
+  const rH = R * 0.36;
+  const u = smooth(0.18, 0.76, p);
+  const ang = 52 * DEG;
+  const D0 = R * 2.7, D1 = R + rH * 0.40;
+  const wob = u * Math.sin(tm * 1.1) * R * 0.012;
+  const D = lerp(D0, D1, u);
+  const H1 = { x: cx + D * Math.cos(-ang) + wob, y: cy + D * Math.sin(-ang) };
+  const H2 = { x: cx + D * Math.cos(ang) + wob * 0.7, y: cy + D * Math.sin(ang) };
+  const es = Math.max(2.4, R * 0.050);
+  const osc = Math.sin(tm * 0.8) * 0.025;
+  const bonded = u > 0.86;
+
+  // ---- O shells ----
+  shellCircle(cx, cy, R * 0.46, 1, 'rgba(255,255,255,.24)');
+  shellCircle(cx, cy, R, 1, bonded ? 'rgba(183,243,77,.72)' : 'rgba(255,255,255,.36)', bonded ? 2.2 : 1.5);
+  for (let i=0;i<2;i++){ const a = -Math.PI/2 + i*Math.PI + osc; electron(cx + R*0.46*Math.cos(a), cy + R*0.46*Math.sin(a), es, C.e, false); }
+  // lone pairs on O (fixed angles on left side)
+  const loneAngles = [118, 146, 214, 242].map(d => d * DEG + osc);
+  loneAngles.forEach(a => electron(cx + R*Math.cos(a), cy + R*Math.sin(a), es, C.e, false));
+  if (u > 0.4){
+    ctx.globalAlpha = (u - 0.4) / 0.6;
+    for (let g=0; g<2; g++){
+      const a1 = loneAngles[g*2], a2 = loneAngles[g*2+1];
+      const m = (a1 + a2) / 2, half = Math.abs(a2 - a1) / 2 + 0.10;
+      ctx.beginPath(); ctx.ellipse(cx + R*Math.cos(m)*Math.cos(half), cy + R*Math.sin(m)*Math.cos(half), 0.10*R, R*Math.sin(half), m + Math.PI/2, 0, 6.283);
+      ctx.strokeStyle = 'rgba(255,255,255,.34)'; ctx.lineWidth = 1.2; ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  // ---- H atoms ----
+  [H1, H2].forEach((hp, i) => {
+    const s = i === 0 ? -1 : 1;
+    shellCircle(hp.x, hp.y, rH, 1, bonded ? 'rgba(183,243,77,.62)' : 'rgba(255,255,255,.34)', 1.5);
+    nucleus(hp.x, hp.y, rH * 0.52, C.H, 'H', '', rH * 0.50);
+  });
+
+  // ---- shared electron pairs ----
+  const pairs = [ {H: H1, th: -ang}, {H: H2, th: ang} ];
+  pairs.forEach((pr, i) => {
+    const dir = { x: Math.cos(pr.th), y: Math.sin(pr.th) };
+    const oShellPos = { x: cx + dir.x * R, y: cy + dir.y * R };
+    const pA = { x: cx + dir.x * R * 0.92, y: cy + dir.y * R * 0.92 };
+    const pB = { x: cx + dir.x * R * 1.24, y: cy + dir.y * R * 1.24 };
+    const towardO = Math.atan2(cy - pr.H.y, cx - pr.H.x);
+    const hShellPos = { x: pr.H.x + Math.cos(towardO) * rH, y: pr.H.y + Math.sin(towardO) * rH };
+    const eO = { x: lerp(oShellPos.x, pA.x, u), y: lerp(oShellPos.y, pA.y, u) };
+    const eH = { x: lerp(hShellPos.x, pB.x, u), y: lerp(hShellPos.y, pB.y, u) };
+    electron(eO.x, eO.y, es, C.e, u > 0.55 && u < 0.98);
+    electron(eH.x, eH.y, es, C.e, u > 0.55 && u < 0.98);
+    if (u > 0.55){
+      ctx.globalAlpha = smooth(0.55, 0.85, u);
+      const mx = (pA.x + pB.x)/2, my = (pA.y + pB.y)/2;
+      ctx.beginPath(); ctx.ellipse(mx, my, R*0.25, R*0.135, pr.th, 0, 6.283);
+      ctx.fillStyle = 'rgba(255,215,94,.10)'; ctx.fill();
+      ctx.strokeStyle = 'rgba(255,215,94,.80)'; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+  });
+
+  nucleus(cx, cy, R * 0.25, C.O, 'O', '', R * 0.24);
+
+  // ---- labels ----
+  const topY = cy - R - (mobileLayout ? 20 : 24);
+  if (!bonded){
+    pill('O 원자 · (2, 6)', cx, topY, { anchor:'center', color:C.O, border:hexA(C.O, .6) });
+    if (p < 0.24){
+      pill('H (1)', H1.x, H1.y - rH - 14, { anchor:'center', size: mobileLayout ? 9.5 : 11.5, color:C.H, border:'rgba(230,241,250,.5)' });
+      pill('H (1)', H2.x, H2.y + rH + 14, { anchor:'center', size: mobileLayout ? 9.5 : 11.5, color:C.H, border:'rgba(230,241,250,.5)' });
+    }
+  } else {
+    pill('O · 옥텟 8 ✓', cx, topY, { anchor:'center', color:C.lime, border:'rgba(183,243,77,.6)', bg:'rgba(7,26,19,0.86)' });
+  }
+  if (!mobileLayout && u > 0.86){
+    const pr = pairs[0];
+    const bx = cx + Math.cos(-ang) * R * 1.08 + R * 0.55, by = cy + Math.sin(-ang) * R * 1.08 - R * 0.55;
+    ctx.setLineDash([4, 4]); ctx.strokeStyle = 'rgba(255,215,94,.75)'; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(cx + Math.cos(-ang) * R * 1.08, cy + Math.sin(-ang) * R * 1.08); ctx.lineTo(bx, by); ctx.stroke(); ctx.setLineDash([]);
+    pill('공유 전자쌍', bx, by, { color:C.yellow, border:'rgba(255,215,94,.65)' });
+  }
+  if (bonded){
+    pill('H₂O 분자 완성 — 공유 결합 2쌍', cx + R * 0.35, cy + R + (mobileLayout ? 26 : 30), { anchor:'center', color:C.lime, border:'rgba(183,243,77,.55)', size: mobileLayout ? 10 : 13 });
+  }
+}
+
+/* ===================== mode 1: O2 ===================== */
+function drawO2(p, tm){
+  const R = clamp(Math.min(W * 0.150, H * 0.230), 32, 88);
+  const cx = W * 0.5, cy = H * 0.53;
+  const u = smooth(0.18, 0.76, p);
+  const D = lerp(R * 3.15, R * 1.62, u);
+  const wob = u * Math.sin(tm * 1.1) * R * 0.012;
+  const xL = cx - D/2, xR = cx + D/2;
+  const cyL = cy - wob, cyR = cy + wob;
+  const es = Math.max(2.4, R * 0.052);
+  const osc = Math.sin(tm * 0.8) * 0.025;
+  const bonded = u > 0.86;
+
+  // shells
+  [ {x:xL, y:cyL}, {x:xR, y:cyR} ].forEach((o, oi) => {
+    shellCircle(o.x, o.y, R * 0.46, 1, 'rgba(255,255,255,.24)');
+    shellCircle(o.x, o.y, R, 1, bonded ? 'rgba(183,243,77,.72)' : 'rgba(255,255,255,.36)', bonded ? 2.2 : 1.5);
+    for (let i=0;i<2;i++){ const a = -Math.PI/2 + i*Math.PI + (oi ? -osc : osc); electron(o.x + R*0.46*Math.cos(a), o.y + R*0.46*Math.sin(a), es, C.e, false); }
+  });
+
+  // lone pairs (outer sides) + unpaired electrons (inner sides)
+  const loneL = [112, 140, 220, 248].map(d => d * DEG + osc);
+  const loneR = [40, 68, 292, 320].map(d => d * DEG - osc);
+  loneL.forEach(a => electron(xL + R*Math.cos(a), cyL + R*Math.sin(a), es, C.e, false));
+  loneR.forEach(a => electron(xR + R*Math.cos(a), cyR + R*Math.sin(a), es, C.e, false));
+  if (u > 0.4){
+    ctx.globalAlpha = (u - 0.4) / 0.6;
+    const drawPair = (ox, oy, a1, a2) => {
+      const m = (a1 + a2)/2, half = Math.abs(a2 - a1)/2 + 0.10;
+      ctx.beginPath(); ctx.ellipse(ox + R*Math.cos(m)*Math.cos(half), oy + R*Math.sin(m)*Math.cos(half), 0.10*R, R*Math.sin(half), m + Math.PI/2, 0, 6.283);
+      ctx.strokeStyle = 'rgba(255,255,255,.34)'; ctx.lineWidth = 1.2; ctx.stroke();
+    };
+    drawPair(xL, cyL, loneL[0], loneL[1]); drawPair(xL, cyL, loneL[2], loneL[3]);
+    drawPair(xR, cyR, loneR[0], loneR[1]); drawPair(xR, cyR, loneR[2], loneR[3]);
+    ctx.globalAlpha = 1;
+  }
+
+  // shared electrons: 2 pairs
+  const pairDefs = [
+    { yOff: -0.22, targetL: { x: cx - 0.14 * R, y: cy - 0.22 * R }, targetR: { x: cx + 0.14 * R, y: cy - 0.22 * R }, aL: -21, aR: 201 },
+    { yOff: 0.22,  targetL: { x: cx - 0.14 * R, y: cy + 0.22 * R }, targetR: { x: cx + 0.14 * R, y: cy + 0.22 * R }, aL: 21,  aR: 159 }
+  ];
+  pairDefs.forEach(pd => {
+    const sL = { x: xL + R * Math.cos(pd.aL * DEG + osc), y: cyL + R * Math.sin(pd.aL * DEG + osc) };
+    const sR = { x: xR + R * Math.cos(pd.aR * DEG - osc), y: cyR + R * Math.sin(pd.aR * DEG - osc) };
+    const eL = { x: lerp(sL.x, pd.targetL.x, u), y: lerp(sL.y, pd.targetL.y, u) };
+    const eR = { x: lerp(sR.x, pd.targetR.x, u), y: lerp(sR.y, pd.targetR.y, u) };
+    electron(eL.x, eL.y, es, C.e, u > 0.55 && u < 0.98);
+    electron(eR.x, eR.y, es, C.e, u > 0.55 && u < 0.98);
+    if (u > 0.55){
+      ctx.globalAlpha = smooth(0.55, 0.85, u);
+      ctx.beginPath(); ctx.ellipse(cx, cy + pd.yOff * R, R * 0.30, R * 0.14, 0, 0, 6.283);
+      ctx.fillStyle = 'rgba(255,215,94,.10)'; ctx.fill();
+      ctx.strokeStyle = 'rgba(255,215,94,.80)'; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+  });
+
+  nucleus(xL, cyL, R * 0.25, C.O, 'O', '', R * 0.24);
+  nucleus(xR, cyR, R * 0.25, C.O, 'O', '', R * 0.24);
+
+  const topY = cy - R - (mobileLayout ? 20 : 24);
+  if (!bonded){
+    pill('O 원자 · (2, 6)', xL, topY, { anchor:'center', color:C.O, border:hexA(C.O, .6) });
+    pill('O 원자 · (2, 6)', xR, topY, { anchor:'center', color:C.O, border:hexA(C.O, .6) });
+  } else {
+    pill('O · 옥텟 8 ✓', xL, topY, { anchor:'center', color:C.lime, border:'rgba(183,243,77,.6)', bg:'rgba(7,26,19,0.86)' });
+    pill('O · 옥텟 8 ✓', xR, topY, { anchor:'center', color:C.lime, border:'rgba(183,243,77,.6)', bg:'rgba(7,26,19,0.86)' });
+    if (!mobileLayout){
+      pill('공유 전자쌍 2쌍 = 이중 결합 (O=O)', cx, cy + R + 30, { anchor:'center', color:C.lime, border:'rgba(183,243,77,.55)' });
+    } else {
+      pill('O₂ 분자 · 이중 결합 (전자쌍 2쌍)', cx, cy + R + 26, { anchor:'center', color:C.lime, border:'rgba(183,243,77,.55)', size:10 });
+    }
+  }
+}
+
+/* ===================== mode 2: conductivity ===================== */
+const partCache = {};
+function getParts(sub, cs){
+  const key = sub + '|' + cs;
+  if (partCache[key]) return partCache[key];
+  const rnd = mulberry32(key.length * 97 + sub.length * 31 + cs.charCodeAt(0) * 7 + 11);
+  const arr = [];
+  if (sub === 'nacl'){
+    if (cs === 'solid'){
+      for (let r=0;r<3;r++) for (let c=0;c<4;c++){
+        arr.push({ type: (r+c)%2 === 0 ? 'na' : 'cl', u:(c+0.5)/4, v:(r+0.5)/3, ph:rnd()*6.283, sp:0.5+rnd()*0.8, drift:0.6+rnd()*0.5 });
+      }
+    } else {
+      for (let i=0;i<8;i++){
+        arr.push({ type:'na', u:rnd(), v:rnd(), ph:rnd()*6.283, sp:0.5+rnd()*0.8, drift:0.65+rnd()*0.5 });
+        arr.push({ type:'cl', u:rnd(), v:rnd(), ph:rnd()*6.283, sp:0.5+rnd()*0.8, drift:0.65+rnd()*0.5 });
+      }
+    }
+  } else {
+    if (cs === 'solid'){
+      for (let r=0;r<3;r++) for (let c=0;c<3;c++){
+        arr.push({ type:'glu', u:(c+0.5)/3 + (r%2 ? 0.015 : 0), v:(r+0.5)/3, ph:rnd()*6.283, sp:0.4+rnd()*0.5, drift:0.4 });
+      }
+    } else {
+      for (let i=0;i<7;i++) arr.push({ type:'glu', u:rnd(), v:rnd(), ph:rnd()*6.283, sp:0.5+rnd()*0.7, drift:0.4+rnd()*0.4 });
+    }
+  }
+  partCache[key] = arr;
+  return arr;
+}
+
+function drawCond(tm){
+  const sub = state.sub, cs = state.condState;
+  const V = state.tCond / 1000 * 9;
+  const liquid = cs !== 'solid';
+  const conducting = sub === 'nacl' && liquid && V > 0.02;
+  const current = (sub === 'nacl' && liquid) ? V * (MAX_I / 9) : 0;
+  const bright = clamp(current / 60, 0, 1);
+
+  const cxB = W * 0.30;
+  const bw = clamp(W * 0.36, 150, 336);
+  const x0 = cxB - bw/2, x1 = cxB + bw/2;
+  const topY = H * 0.38, botY = H * 0.925;
+  const bH = botY - topY;
+  const surY = topY + bH * 0.26;
+  const xL = cxB - bw * 0.27, xR = cxB + bw * 0.27;
+  const yEtop = H * 0.34, yEbot = H * 0.70;
+  const railY = H * 0.20, retY = H * 0.34;
+  const rc = clamp(Math.min(W,H) * 0.072, 19, 35);
+  const xBulb = W * 0.55, xAmm = W * 0.71, xBat = W * 0.88, xEnd = W * 0.965;
+  const batW = rc * 1.7, batH = rc * 0.95;
+  const fsSmall = mobileLayout ? 10 : 12.5;
+
+  // ---------- wires (behind) ----------
+  const segs = [
+    { x1:xL, y1:yEtop, x2:xL, y2:railY },
+    { x1:xL, y1:railY, x2:xBulb - rc, y2:railY },
+    { x1:xBulb + rc, y1:railY, x2:xAmm - rc, y2:railY },
+    { x1:xAmm + rc, y1:railY, x2:xBat - batW/2, y2:railY },
+    { x1:xBat + batW/2, y1:railY, x2:xEnd, y2:railY },
+    { x1:xEnd, y1:railY, x2:xEnd, y2:retY },
+    { x1:xEnd, y1:retY, x2:xR, y2:retY }
+  ];
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.strokeStyle = 'rgba(210,228,214,.78)'; ctx.lineWidth = Math.max(2.2, rc * 0.09);
+  segs.forEach(s => { ctx.beginPath(); ctx.moveTo(s.x1, s.y1); ctx.lineTo(s.x2, s.y2); ctx.stroke(); });
+
+  // current dots on wire
+  if (conducting){
+    const flow = [
+      { x1:xBat + batW/2, y1:railY, x2:xEnd, y2:railY },
+      { x1:xEnd, y1:railY, x2:xEnd, y2:retY },
+      { x1:xEnd, y1:retY, x2:xR, y2:retY },
+      { x1:xL, y1:retY, x2:xL, y2:railY },
+      { x1:xL, y1:railY, x2:xBulb - rc, y2:railY },
+      { x1:xBulb + rc, y1:railY, x2:xAmm - rc, y2:railY },
+      { x1:xAmm + rc, y1:railY, x2:xBat - batW/2, y2:railY }
+    ];
+    let total = 0; const lens = flow.map(s => { const L = Math.hypot(s.x2 - s.x1, s.y2 - s.y1); total += L; return L; });
+    const spacing = mobileLayout ? 20 : 26;
+    const dotSpeed = 16 + V * 7.5;
+    const off = (tm * dotSpeed) % spacing;
+    const nDots = Math.floor(total / spacing) + 1;
+    for (let i=0; i<nDots; i++){
+      let d = i * spacing + off;
+      if (d > total) continue;
+      for (let sIdx=0; sIdx<flow.length; sIdx++){
+        if (d <= lens[sIdx]){
+          const s = flow[sIdx];
+          const q = lens[sIdx] === 0 ? 0 : d / lens[sIdx];
+          const px = lerp(s.x1, s.x2, q), py = lerp(s.y1, s.y2, q);
+          ctx.globalAlpha = 0.9 * clamp(V / 2.5, 0.25, 1);
+          ctx.fillStyle = '#ffe27a';
+          ctx.beginPath(); ctx.arc(px, py, Math.max(2, rc * 0.085), 0, 6.283); ctx.fill();
+          ctx.globalAlpha = 1;
+          break;
+        }
+        d -= lens[sIdx];
+      }
+    }
+  }
+
+  // ---------- beaker ----------
+  const bR = Math.min(18, bw * 0.08);
+  // glass body
+  ctx.beginPath();
+  ctx.moveTo(x0, topY); ctx.lineTo(x0, botY - bR);
+  ctx.quadraticCurveTo(x0, botY, x0 + bR, botY);
+  ctx.lineTo(x1 - bR, botY);
+  ctx.quadraticCurveTo(x1, botY, x1, botY - bR);
+  ctx.lineTo(x1, topY);
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(220,240,255,.045)'; ctx.fill();
+  ctx.strokeStyle = 'rgba(220,240,250,.62)'; ctx.lineWidth = 2.4; ctx.stroke();
+  // lip
+  ctx.beginPath(); ctx.moveTo(x0, topY); ctx.quadraticCurveTo(x0 - 10, topY + 1, x0 - 12, topY - 5); ctx.stroke();
+  // highlight & tick marks
+  ctx.strokeStyle = 'rgba(255,255,255,.16)'; ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.moveTo(x0 + 9, topY + 16); ctx.lineTo(x0 + 9, botY - 20); ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,255,255,.3)'; ctx.lineWidth = 1.4;
+  for (let m=1;m<=3;m++){
+    const yy = topY + bH * (0.25 + m * 0.17);
+    ctx.beginPath(); ctx.moveTo(x1 - 14, yy); ctx.lineTo(x1 - 4, yy); ctx.stroke();
+  }
+
+  // liquid
+  if (liquid){
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(x0 + 1.5, surY); ctx.lineTo(x0 + 1.5, botY - bR + 1);
+    ctx.quadraticCurveTo(x0 + 1.5, botY - 1.5, x0 + bR, botY - 1.5);
+    ctx.lineTo(x1 - bR, botY - 1.5);
+    ctx.quadraticCurveTo(x1 - 1.5, botY - 1.5, x1 - 1.5, botY - bR + 1);
+    ctx.lineTo(x1 - 1.5, surY); ctx.closePath();
+    ctx.clip();
+    ctx.fillStyle = cs === 'aq' ? 'rgba(124,214,255,.14)' : 'rgba(255,159,107,.16)';
+    ctx.fillRect(x0, surY, bw, botY - surY);
+    // gentle light band
+    const lg = ctx.createLinearGradient(0, surY, 0, botY);
+    lg.addColorStop(0, cs === 'aq' ? 'rgba(124,214,255,.10)' : 'rgba(255,215,94,.12)');
+    lg.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = lg; ctx.fillRect(x0, surY, bw, botY - surY);
+    ctx.restore();
+    // surface wave
+    ctx.beginPath();
+    for (let x = x0 + 2; x <= x1 - 2; x += 4){
+      const y = surY + Math.sin(x * 0.045 + tm * 1.5) * 2.2;
+      if (x === x0 + 2) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.strokeStyle = cs === 'aq' ? 'rgba(124,214,255,.8)' : 'rgba(255,179,120,.85)';
+    ctx.lineWidth = 2; ctx.stroke();
+  }
+
+  // state label inside beaker top
+  ctx.font = '800 ' + fsSmall + 'px ' + FONT;
+  ctx.fillStyle = 'rgba(234,244,255,.92)';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(STATE_SHORT[cs] || STATE_SHORT[cs], cxB, topY + (mobileLayout ? 13 : 16));
+  if (cs === 'melt'){
+    ctx.font = '800 ' + (mobileLayout ? 9 : 11) + 'px ' + FONT;
+    ctx.fillStyle = 'rgba(255,190,130,.95)';
+    ctx.fillText('가열', cxB, topY + (mobileLayout ? 26 : 32));
+    // heat waves below beaker
+    ctx.strokeStyle = 'rgba(255,159,107,.75)'; ctx.lineWidth = 1.8;
+    for (let i=-1;i<=1;i++){
+      ctx.beginPath();
+      for (let s=0; s<=12; s++){
+        const px = cxB + i * bw * 0.22 + (s - 6) * 2;
+        const py = botY + 7 + Math.sin(s * 0.8 + tm * 3 + i) * 2.4;
+        if (s === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+    }
+  }
+
+  // ---------- electrodes ----------
+  const rodW = Math.max(5, rc * 0.24);
+  [xL, xR].forEach((ex, i) => {
+    const grad = ctx.createLinearGradient(ex - rodW/2, 0, ex + rodW/2, 0);
+    grad.addColorStop(0, '#8fa3ad'); grad.addColorStop(0.5, '#e6f0f4'); grad.addColorStop(1, '#7d919c');
+    ctx.fillStyle = grad;
+    roundRect(ex - rodW/2, yEtop, rodW, yEbot - yEtop, rodW/2); ctx.fill();
+    ctx.strokeStyle = 'rgba(10,30,20,.55)'; ctx.lineWidth = 1; ctx.stroke();
+    // polarity badge
+    const bx = i === 0 ? ex - rodW/2 - 11 : ex + rodW/2 + 11;
+    const by = topY + (mobileLayout ? 14 : 17);
+    ctx.beginPath(); ctx.arc(bx, by, Math.max(8, rc*0.32), 0, 6.283);
+    ctx.fillStyle = 'rgba(7,26,19,.85)'; ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 1.2; ctx.stroke();
+    ctx.fillStyle = i === 0 ? C.sky : C.orange;
+    ctx.font = '900 ' + Math.max(11, rc * 0.42) + 'px ' + FONT;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(i === 0 ? '−' : '+', bx, by + 1);
+  });
+
+  // ---------- particles in beaker ----------
+  const parts = getParts(sub, cs);
+  const px0 = x0 + (mobileLayout ? 14 : 20), px1 = x1 - (mobileLayout ? 14 : 20);
+  const areaTop = liquid ? surY + 26 : topY + bH * 0.30;
+  const areaBot = botY - 14;
+  const ri = clamp(bw * 0.056, 11.5, 19);
+  const mapX = u => px0 + ((u % 1) + 1) % 1 * (px1 - px0);
+  const mapY = v => areaTop + clamp(v, 0, 1) * (areaBot - areaTop);
+
+  if (cs === 'solid' && sub === 'nacl'){
+    // lattice grid lines
+    ctx.strokeStyle = 'rgba(255,255,255,.13)'; ctx.lineWidth = 1.2;
+    for (let r=0;r<3;r++){
+      ctx.beginPath();
+      for (let c=0;c<4;c++){
+        const x = mapX((c+0.5)/4), y = mapY((r+0.5)/3);
+        if (c === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+    for (let c=0;c<4;c++){
+      ctx.beginPath();
+      for (let r=0;r<3;r++){
+        const x = mapX((c+0.5)/4), y = mapY((r+0.5)/3);
+        if (r === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+  }
+
+  parts.forEach(part => {
+    let x, y;
+    if (cs === 'solid'){
+      const amp = Math.min(2.2, ri * 0.14);
+      x = mapX(part.u) + Math.sin(tm * 5 * part.sp + part.ph) * amp;
+      y = mapY(part.v) + Math.cos(tm * 4.4 * part.sp + part.ph) * amp;
+    } else {
+      const ampY = (areaBot - areaTop) * 0.055;
+      let uu = part.u, driftPx = 0;
+      if (conducting){
+        const sgn = part.type === 'na' ? -1 : (part.type === 'cl' ? 1 : 0);
+        // wrap in pixel space so the whole liquid length is used seamlessly
+        const span = px1 - px0;
+        const speedPx = (bw * 0.42) * (V / 9) * part.drift;
+        driftPx = sgn * (tm * speedPx);
+        const base = px0 + part.u * span;
+        let xx = base + driftPx;
+        const rel = ((xx - px0) % span + span) % span;
+        x = px0 + rel;
+      } else {
+        x = mapX(part.u + Math.sin(tm * 0.9 * part.sp + part.ph) * 0.018);
+      }
+      y = mapY(part.v) + Math.sin(tm * 1.6 * part.sp + part.ph) * ampY;
+      // motion trail for conducting ions
+      if (conducting && (part.type === 'na' || part.type === 'cl')){
+        const col = part.type === 'na' ? C.Na : C.Cl;
+        const trailLen = clamp((V / 9) * ri * 1.8 * part.drift, 0, ri * 1.8);
+        const trailDir = part.type === 'na' ? 1 : -1; // trail behind: na moves left → trail to right
+        ctx.strokeStyle = hexA(col, 0.35); ctx.lineWidth = Math.max(2, ri * 0.22); ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(x + trailDir * ri * 0.7, y); ctx.lineTo(x + trailDir * (ri * 0.7 + trailLen), y); ctx.stroke();
+      }
+    }
+    if (part.type === 'na' || part.type === 'cl'){
+      const col = part.type === 'na' ? C.Na : C.Cl;
+      const g = ctx.createRadialGradient(x - ri*0.3, y - ri*0.3, ri*0.15, x, y, ri);
+      g.addColorStop(0, '#ffffff'); g.addColorStop(0.3, col); g.addColorStop(1, col);
+      ctx.beginPath(); ctx.arc(x, y, ri, 0, 6.283);
+      ctx.fillStyle = g; ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 1.2; ctx.stroke();
+      ctx.fillStyle = '#0d2317';
+      ctx.font = '900 ' + Math.round(ri * (mobileLayout ? 0.78 : 0.72)) + 'px ' + FONT;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(part.type === 'na' ? 'Na⁺' : 'Cl⁻', x, y + 1);
+    } else {
+      // glucose hexagon molecule
+      const r = ri * 0.92;
+      ctx.beginPath();
+      for (let k=0;k<6;k++){
+        const a = k * Math.PI/3 + part.ph * 0.2;
+        const px = x + r * Math.cos(a), py = y + r * Math.sin(a);
+        if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(255,215,94,.22)'; ctx.fill();
+      ctx.strokeStyle = '#ffd75e'; ctx.lineWidth = 2; ctx.stroke();
+      for (let k=0;k<6;k++){
+        const a = k * Math.PI/3 + part.ph * 0.2;
+        ctx.beginPath(); ctx.arc(x + r * Math.cos(a), y + r * Math.sin(a), Math.max(1.6, r * 0.16), 0, 6.283);
+        ctx.fillStyle = '#fff1b5'; ctx.fill();
+      }
+    }
+  });
+
+  // ---------- bulb, ammeter, battery ----------
+  drawBulb(xBulb, railY, rc, bright, fsSmall);
+  drawAmmeter(xAmm, railY, rc, current, fsSmall);
+  drawBattery(xBat, railY, batW, batH, V, fsSmall);
+
+  // ---------- in-beaker helper caption ----------
+  if (liquid && sub === 'glucose'){
+    pill('중성 분자 — 이온 없음', cxB, illCaptionY(topY, botY), { anchor:'center', size: mobileLayout ? 9.5 : 11.5, color:'rgba(255,231,160,.95)', border:'rgba(255,215,94,.5)' });
+  } else if (cs === 'solid' && sub === 'nacl'){
+    pill('이온이 격자에 고정', cxB, illCaptionY(topY, botY), { anchor:'center', size: mobileLayout ? 9.5 : 11.5, color:'rgba(234,244,255,.92)', border:'rgba(255,255,255,.25)' });
+  }
+}
+function illCaptionY(topY, botY){ return topY + (botY - topY) * 0.20; }
+
+function canvasLabel(text, x, y, color, fs){
+  ctx.font = '800 ' + fs + 'px ' + FONT;
+  const tw = ctx.measureText(text).width;
+  const padX = 5, h = fs + 6;
+  roundRect(x - tw/2 - padX, y - h/2, tw + padX * 2, h, 6);
+  ctx.fillStyle = 'rgba(7,26,19,.74)'; ctx.fill();
+  ctx.fillStyle = color; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, x, y + 1);
+}
+
+function drawBulb(x, y, r, bright, fsSmall){
+  if (bright > 0.02){
+    const halo = ctx.createRadialGradient(x, y, r * 0.5, x, y, r * 3.1);
+    halo.addColorStop(0, 'rgba(255,231,120,' + (0.55 * bright) + ')');
+    halo.addColorStop(0.45, 'rgba(255,215,94,' + (0.18 * bright) + ')');
+    halo.addColorStop(1, 'rgba(255,215,94,0)');
+    ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(x, y, r * 3.1, 0, 6.283); ctx.fill();
+  }
+  ctx.beginPath(); ctx.arc(x, y, r, 0, 6.283);
+  ctx.fillStyle = bright > 0.02 ? 'rgba(255,231,140,' + (0.25 + 0.55 * bright) + ')' : 'rgba(230,240,250,.08)';
+  ctx.fill();
+  ctx.lineWidth = 2.4;
+  ctx.strokeStyle = bright > 0.02 ? 'rgba(255,240,170,' + (0.7 + 0.3 * bright) + ')' : 'rgba(220,235,245,.55)';
+  ctx.stroke();
+  // filament
+  ctx.strokeStyle = bright > 0.02 ? '#fff8cf' : 'rgba(220,235,245,.45)';
+  ctx.lineWidth = Math.max(1.6, r * 0.07);
+  ctx.beginPath();
+  ctx.moveTo(x - r*0.42, y + r*0.30); ctx.lineTo(x - r*0.20, y - r*0.06);
+  ctx.lineTo(x, y + r*0.22); ctx.lineTo(x + r*0.20, y - r*0.06); ctx.lineTo(x + r*0.42, y + r*0.30);
+  ctx.stroke();
+  // rays
+  if (bright > 0.05){
+    for (let i=0;i<8;i++){
+      const a = i * Math.PI/4 + Math.PI/8;
+      ctx.beginPath();
+      ctx.moveTo(x + Math.cos(a) * r * 1.28, y + Math.sin(a) * r * 1.28);
+      ctx.lineTo(x + Math.cos(a) * r * (1.28 + 0.42 * bright), y + Math.sin(a) * r * (1.28 + 0.42 * bright));
+      ctx.strokeStyle = 'rgba(255,231,120,' + (0.6 * bright) + ')'; ctx.lineWidth = 2.2; ctx.stroke();
+    }
+  }
+  canvasLabel('전구', x, y + r + (mobileLayout ? 11 : 13), bright > 0.05 ? '#ffe27a' : 'rgba(214,232,220,.9)', fsSmall);
+}
+
+function drawAmmeter(x, y, r, current, fsSmall){
+  ctx.beginPath(); ctx.arc(x, y, r, 0, 6.283);
+  ctx.fillStyle = 'rgba(8,26,19,.82)'; ctx.fill();
+  ctx.strokeStyle = 'rgba(220,235,245,.55)'; ctx.lineWidth = 2.2; ctx.stroke();
+  const pv = { x: x, y: y + r * 0.42 };
+  const arcR = r * 0.74;
+  const a0 = 200 * DEG, a1 = 340 * DEG;
+  // scale arc
+  ctx.beginPath(); ctx.arc(pv.x, pv.y, arcR, a0, a1);
+  ctx.strokeStyle = 'rgba(183,243,77,.65)'; ctx.lineWidth = 2; ctx.stroke();
+  // ticks
+  for (let i=0;i<=4;i++){
+    const a = lerp(a0, a1, i/4);
+    const c = Math.cos(a), s = Math.sin(a);
+    ctx.beginPath(); ctx.moveTo(pv.x + c * arcR * 0.84, pv.y + s * arcR * 0.84);
+    ctx.lineTo(pv.x + c * arcR * 1.0, pv.y + s * arcR * 1.0);
+    ctx.strokeStyle = 'rgba(230,244,232,.75)'; ctx.lineWidth = 1.4; ctx.stroke();
+  }
+  // needle
+  const frac = clamp(current / MAX_I, 0, 1);
+  const na = lerp(a0, a1, frac);
+  ctx.beginPath(); ctx.moveTo(pv.x, pv.y);
+  ctx.lineTo(pv.x + Math.cos(na) * arcR * 0.92, pv.y + Math.sin(na) * arcR * 0.92);
+  ctx.strokeStyle = '#ff6b5e'; ctx.lineWidth = 2.4; ctx.lineCap = 'round'; ctx.stroke();
+  ctx.beginPath(); ctx.arc(pv.x, pv.y, Math.max(2.4, r * 0.10), 0, 6.283); ctx.fillStyle = '#ff6b5e'; ctx.fill();
+  // unit inside
+  ctx.font = '800 ' + Math.max(8, Math.round(r * 0.32)) + 'px ' + FONT;
+  ctx.fillStyle = 'rgba(214,232,220,.8)'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('mA', x, y + r * 0.34);
+  // label below
+  canvasLabel('전류계 ' + Math.round(current) + 'mA', x, y + r + (mobileLayout ? 11 : 13), current > 0.5 ? '#b7f34d' : 'rgba(214,232,220,.9)', fsSmall);
+}
+
+function drawBattery(x, y, w, h, V, fsSmall){
+  // terminals
+  ctx.strokeStyle = 'rgba(210,228,214,.85)'; ctx.lineWidth = Math.max(2, h * 0.14);
+  ctx.beginPath(); ctx.moveTo(x - w/2, y); ctx.lineTo(x - w/2 - 3, y); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x + w/2, y); ctx.lineTo(x + w/2 + 3, y); ctx.stroke();
+  roundRect(x - w/2, y - h/2, w, h, 6);
+  const g = ctx.createLinearGradient(0, y - h/2, 0, y + h/2);
+  g.addColorStop(0, '#2e5c45'); g.addColorStop(1, '#1d3f2f');
+  ctx.fillStyle = g; ctx.fill();
+  ctx.strokeStyle = 'rgba(210,228,214,.75)'; ctx.lineWidth = 2; ctx.stroke();
+  // polarity signs
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.font = '900 ' + Math.round(h * 0.62) + 'px ' + FONT;
+  ctx.fillStyle = C.yellow; ctx.fillText('+', x + w * 0.26, y + 1);
+  ctx.fillStyle = '#eaf4ff'; ctx.fillText('−', x - w * 0.26, y + 1);
+  // labels
+  canvasLabel('전지', x, y + h/2 + (mobileLayout ? 11 : 13), 'rgba(214,232,220,.9)', fsSmall);
+  ctx.font = '800 ' + (mobileLayout ? 9.5 : 11.5) + 'px ' + FONT;
+  ctx.fillStyle = 'rgba(255,231,120,.95)'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('V = ' + V.toFixed(1) + ' V', x, y - h/2 - (mobileLayout ? 10 : 12));
+}
+
+/* ===================== render loop ===================== */
+function renderScene(tm){
+  if (!W || !H) return;
+  ctx.clearRect(0, 0, W, H);
+  drawBg(tm);
+  mobileLayout = W < 520;
+  if (state.mode === 'bond'){
+    const p = state.t / 1000;
+    if (state.model === 'nacl') drawNaCl(p, tm);
+    else if (state.model === 'h2o') drawH2O(p, tm);
+    else drawO2(p, tm);
+  } else {
+    drawCond(tm);
+  }
+}
+
+let lastNow = 0, animT = 0;
+function frame(now){
+  if (!lastNow) lastNow = now;
+  let dt = (now - lastNow) / 1000; lastNow = now;
+  dt = Math.min(dt, 0.05);
+  if (state.playing){
+    animT += dt * state.speed;
+    if (state.mode === 'bond'){
+      state.t += dt * RATE * state.speed;
+      if (state.t >= 1000){ state.t = 1000; state.playing = false; }
+      tickUI(false);
+    } else {
+      tickUI(false);
+    }
+  }
+  renderScene(animT);
+  requestAnimationFrame(frame);
+}
+
+/* ===================== events ===================== */
+function setMode(mode){
+  if (state.mode === mode) return;
+  if (state.mode === 'bond') state.tBond = state.t; else state.tCond = state.t;
+  state.mode = mode;
+  if (mode === 'bond'){
+    state.t = state.tBond >= 999 ? 0 : state.tBond;
+    state.tBond = state.t;
+  } else {
+    state.t = state.tCond;
+  }
+  state.playing = true;
+  modeBtns.forEach(b => {
+    const on = b.dataset.mode === mode;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+  sliderLabel.textContent = mode === 'bond' ? '반응 진행' : '가한 전압 (0 ~ 9 V)';
+  timeSlider.setAttribute('aria-label', mode === 'bond' ? '반응 진행 슬라이더' : '가한 전압 슬라이더');
+  buildTicks();
+  tickUI(true);
+}
+function setModel(model){
+  if (state.model === model) return;
+  state.model = model;
+  state.tBond = 0; state.t = 0; state.playing = true;
+  modelBtns.forEach(b => {
+    const on = b.dataset.model === model;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+  buildTicks();
+  tickUI(true);
+}
+function setSub(sub){
+  if (state.sub === sub) return;
+  state.sub = sub;
+  subBtns.forEach(b => {
+    const on = b.dataset.sub === sub;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+  tickUI(true);
+}
+function setCondState(cs){
+  if (state.condState === cs) return;
+  state.condState = cs;
+  stateBtns.forEach(b => {
+    const on = b.dataset.state === cs;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+  tickUI(true);
+}
+function togglePlay(){
+  if (state.mode === 'bond' && !state.playing && state.t >= 999.5) state.t = 0;
+  state.playing = !state.playing;
+  tickUI(false);
+}
+function seek(t){
+  t = clamp(t, 0, 1000);
+  if (state.mode === 'bond'){ state.tBond = t; state.t = t; }
+  else { state.tCond = t; state.t = t; }
+  tickUI(true);
+}
+
+playBtn.addEventListener('click', togglePlay);
+speedBtns.forEach(b => b.addEventListener('click', () => {
+  state.speed = +b.dataset.speed;
+  tickUI(false);
+}));
+timeSlider.addEventListener('input', () => {
+  seek(+timeSlider.value);
+});
+resetBtn.addEventListener('click', () => {
+  if (state.mode === 'bond'){ state.tBond = 0; state.t = 0; }
+  else { state.tCond = 600; state.t = 600; }
+  state.playing = true;
+  tickUI(true);
+});
+modeBtns.forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+modelBtns.forEach(b => b.addEventListener('click', () => setModel(b.dataset.model)));
+subBtns.forEach(b => b.addEventListener('click', () => setSub(b.dataset.sub)));
+stateBtns.forEach(b => b.addEventListener('click', () => setCondState(b.dataset.state)));
+stageTicks.addEventListener('click', e => {
+  const b = e.target.closest('.tick');
+  if (!b) return;
+  if (state.mode === 'bond'){
+    state.playing = false;
+    seek(Math.min(999, +b.dataset.from + 1));
+  } else {
+    seek((+b.dataset.volt) / 9 * 1000);
+  }
+});
+window.addEventListener('keydown', e => {
+  const tag = (e.target && e.target.tagName) || '';
+  if (tag === 'INPUT' || tag === 'BUTTON' || tag === 'TEXTAREA') return;
+  if (e.code === 'Space'){ e.preventDefault(); togglePlay(); }
+  else if (e.code === 'ArrowRight'){ e.preventDefault(); state.playing = false; seek(state.t + 15); }
+  else if (e.code === 'ArrowLeft'){ e.preventDefault(); state.playing = false; seek(state.t - 15); }
+});
+window.addEventListener('resize', resize);
+if (window.ResizeObserver){
+  try { new ResizeObserver(resize).observe(stageWrap); } catch (err) {}
+}
+
+/* ===================== init ===================== */
+buildTicks();
+resize();
+tickUI(true);
+requestAnimationFrame(frame);
+
+// optional debug/test handle (harmless)
+window.__chemSim = { state, setMode, setModel, setSub, setCondState, seek, tickUI };
+
+})();
+</script>
+</body>
+</html>

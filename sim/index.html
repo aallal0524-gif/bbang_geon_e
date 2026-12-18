@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#143828">
+<title>빵쌤의 통합과학1 움직이는 과학실</title>
+<style>
+:root{
+  --chalk1:#143828; --chalk2:#1b4733; --chalk3:#0f2e21;
+  --ink:#f0f7ea; --ink-dim:#c2d6c6;
+  --lime:#b7f34d; --yellow:#ffd75e; --sky:#7cd6ff; --orange:#ff9f6b; --pink:#ff86b0; --violet:#c8a2ff;
+  --line:rgba(255,255,255,.16);
+  --card:rgba(6,24,17,.42);
+  --font:"Jua","Pretendard","Noto Sans CJK KR","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+}
+*{box-sizing:border-box;}
+[hidden]{display:none !important;}
+html,body{margin:0;padding:0;}
+html{-webkit-text-size-adjust:100%;}
+body{
+  position:relative; min-height:100vh; color:var(--ink); font-family:var(--font);
+  -webkit-font-smoothing:antialiased; overflow-x:hidden;
+  background:
+    radial-gradient(1100px 700px at 15% -10%, #22593f 0%, rgba(34,89,63,0) 60%),
+    radial-gradient(900px 600px at 100% 100%, #1d5239 0%, rgba(29,82,57,0) 55%),
+    linear-gradient(160deg,#143828 0%, #1b4733 48%, #143828 100%);
+  background-color:#143828;
+}
+body::before{
+  content:""; position:absolute; inset:0; pointer-events:none; opacity:.05; mix-blend-mode:overlay; z-index:0;
+  background-image:radial-gradient(rgba(255,255,255,.9) .6px, transparent .7px), radial-gradient(rgba(255,255,255,.6) .5px, transparent .6px);
+  background-size:7px 7px, 11px 11px; background-position:0 0, 3px 4px;
+}
+#app{position:relative; z-index:1; max-width:1180px; margin:0 auto; padding:22px 20px 34px;}
+
+/* ---------- hero ---------- */
+.hero{display:flex; flex-direction:column; gap:6px; padding:2px 2px 0;}
+.kicker{font-size:12.5px; color:var(--lime); font-weight:700; letter-spacing:.02em;}
+h1{margin:0; font-size:clamp(25px,3.2vw,38px); line-height:1.14; font-weight:800; letter-spacing:-.01em; text-shadow:0 1px 0 rgba(0,0,0,.3);}
+h1 .hl{color:var(--lime);}
+.hero-sub{margin:2px 0 0; font-size:clamp(12.5px,1.1vw,14px); line-height:1.45; color:var(--ink-dim); word-break:keep-all; max-width:780px;}
+.chalk-underline{
+  height:7px; width:min(340px,70%); border-radius:50%;
+  background:radial-gradient(ellipse at center, rgba(183,243,77,.5) 0%, rgba(183,243,77,.16) 45%, rgba(183,243,77,0) 72%);
+  margin-top:-2px; transform:rotate(-.6deg);
+}
+.hero-stats{display:flex; flex-wrap:wrap; gap:6px; margin-top:4px;}
+.stat-chip{display:inline-flex; align-items:center; gap:5px; padding:3px 10px; border-radius:99px; background:rgba(6,24,17,.42); border:1px solid var(--line); font-size:11.5px; font-weight:800; color:var(--ink-dim); white-space:nowrap;}
+.stat-chip b{color:var(--lime);}
+.stat-chip.soon b{color:var(--yellow);}
+
+/* ---------- filter ---------- */
+.filter-bar{
+  position:sticky; top:0; z-index:5; margin:6px 0 2px; padding:6px 0 8px;
+  background:linear-gradient(180deg, rgba(20,56,40,.96) 0%, rgba(20,56,40,.86) 72%, rgba(20,56,40,0) 100%);
+}
+.seg{display:flex; flex-wrap:wrap; gap:5px; padding:4px; border-radius:15px; background:rgba(6,24,17,.46); border:1.5px solid var(--line); width:max-content; max-width:100%;}
+.filter-btn{
+  font-family:inherit; color:var(--ink-dim); cursor:pointer; -webkit-tap-highlight-color:transparent;
+  background:transparent; border:1.5px solid transparent; border-radius:10px;
+  min-height:38px; padding:0 14px; font-size:13.5px; font-weight:800; white-space:nowrap;
+  display:inline-flex; align-items:center; gap:6px;
+  transition:background .15s, color .15s, border-color .15s, transform .05s;
+}
+.filter-btn .cnt{font-size:11px; font-weight:800; padding:1px 7px; border-radius:99px; background:rgba(255,255,255,.09); color:var(--ink-dim);}
+.f-short{display:none;}
+.filter-btn:hover{background:rgba(255,255,255,.07); color:var(--ink);}
+.filter-btn:active{transform:translateY(1px);}
+.filter-btn:focus-visible{outline:2px solid var(--lime); outline-offset:2px;}
+.filter-btn.active{background:var(--lime); color:#13351f; border-color:var(--lime); box-shadow:0 0 0 3px rgba(183,243,77,.16);}
+.filter-btn.active .cnt{background:rgba(19,53,31,.16); color:#13351f;}
+
+/* ---------- units ---------- */
+main{display:flex; flex-direction:column; gap:18px; margin-top:4px;}
+.unit-section{display:flex; flex-direction:column; gap:12px;}
+.unit-head{display:flex; flex-wrap:wrap; align-items:baseline; gap:6px 10px; padding:0 2px;}
+.unit-num{display:inline-flex; align-items:center; padding:3px 11px; border-radius:99px; font-size:12.5px; font-weight:900; color:#13351f; white-space:nowrap;}
+.unit-section[data-unit="u1"] .unit-num{background:var(--sky);}
+.unit-section[data-unit="u2"] .unit-num{background:var(--lime);}
+.unit-section[data-unit="u3"] .unit-num{background:var(--yellow);}
+.unit-title{margin:0; font-size:clamp(19px,1.9vw,24px); font-weight:800; letter-spacing:-.01em;}
+.unit-count{font-size:12px; font-weight:800; color:var(--ink-dim); white-space:nowrap;}
+.unit-count b{color:var(--lime);}
+.unit-count em{font-style:normal; color:var(--yellow);}
+.unit-desc{flex:1 0 100%; margin:0; font-size:12.5px; color:var(--ink-dim); font-weight:700; word-break:keep-all;}
+
+.grid{display:grid; grid-template-columns:repeat(auto-fill, minmax(258px, 1fr)); gap:12px;}
+.card{
+  position:relative; display:flex; flex-direction:column; gap:5px; min-width:0; min-height:136px;
+  padding:11px 13px 11px; border-radius:18px; color:inherit; text-decoration:none;
+  background:var(--card); border:1.5px solid var(--line);
+  box-shadow:0 4px 16px rgba(0,0,0,.14);
+  transition:transform .16s ease, border-color .16s, background .16s, box-shadow .16s;
+  -webkit-tap-highlight-color:transparent;
+}
+a.card{cursor:pointer;}
+a.card:hover{transform:translateY(-3px); border-color:rgba(183,243,77,.62); background:rgba(183,243,77,.09); box-shadow:0 12px 26px rgba(0,0,0,.30), 0 0 0 3px rgba(183,243,77,.10);}
+a.card:focus-visible{outline:2px solid var(--lime); outline-offset:2px;}
+.card.soon{opacity:.78; border-style:dashed; background:rgba(6,24,17,.28);}
+.card-top{display:flex; align-items:center; gap:6px;}
+.card-no{font-size:11px; font-weight:900; letter-spacing:.06em; color:var(--ink-dim); padding:2px 7px; border-radius:7px; background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.10);}
+.status-badge{margin-left:auto; display:inline-flex; align-items:center; gap:3px; padding:3px 10px; border-radius:99px; font-size:11.5px; font-weight:800; white-space:nowrap;}
+.status-badge.open{background:var(--lime); color:#13351f;}
+.status-badge.soon{background:rgba(255,215,94,.14); color:var(--yellow); border:1px solid rgba(255,215,94,.45);}
+.card-icon{font-size:23px; line-height:1; margin-top:0; filter:drop-shadow(0 2px 4px rgba(0,0,0,.35));}
+.card h3{margin:0; font-size:16.5px; line-height:1.3; font-weight:800; letter-spacing:-.01em; word-break:keep-all; color:#fff;}
+a.card:hover h3{color:var(--lime);}
+.card p{margin:0; font-size:12.5px; line-height:1.45; color:var(--ink-dim); word-break:keep-all; flex:1 1 auto;}
+.tags{display:flex; flex-wrap:wrap; gap:4px; margin-top:2px;}
+.tag{display:inline-flex; align-items:center; padding:2px 8px; border-radius:99px; font-size:10.5px; font-weight:800; background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.14); color:#dcebdb; white-space:nowrap;}
+a.card:hover .tag{border-color:rgba(183,243,77,.35); color:#eaf6d6;}
+
+.footer{
+  margin-top:28px; padding-top:14px; border-top:1px dashed rgba(255,255,255,.15);
+  display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px 14px;
+  font-size:11.5px; color:var(--ink-dim); font-weight:700;
+}
+.footer b{color:var(--lime); font-weight:800;}
+
+@media (max-width:640px){
+  #app{padding:14px 12px 26px;}
+  .filter-bar{margin:10px 0 2px; padding:6px 0 8px;}
+  .seg{width:100%; flex-wrap:nowrap;}
+  .filter-btn{flex:1 1 0; min-width:0; justify-content:center; padding:0 4px; font-size:12.5px; min-height:40px; gap:4px;}
+  .f-long{display:none;}
+  .f-short{display:inline;}
+  .grid{grid-template-columns:1fr; gap:10px;}
+  .card{min-height:0; padding:12px 13px;}
+  .card h3{font-size:15.5px;}
+  main{gap:22px;}
+}
+@media (pointer:coarse){
+  .filter-btn{min-height:44px;}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="hero">
+    <span class="kicker">22개정 통합과학1 · 칠판 위 움직이는 과학실</span>
+    <h1>빵쌤의 통합과학1 <span class="hl">움직이는 과학실</span></h1>
+    <div class="chalk-underline" aria-hidden="true"></div>
+    <p class="hero-sub">칠판에 그린 그림이 살아 움직이는 시뮬레이터예요. 슬라이더를 밀고 조건을 바꾸며 개념을 눈으로 확인해 보세요.</p>
+    <div class="hero-stats" id="heroStats"></div>
+  </header>
+
+  <nav class="filter-bar" aria-label="단원 필터">
+    <div class="seg" id="unitFilter" role="group" aria-label="단원 선택"></div>
+  </nav>
+
+  <main id="units"></main>
+
+  <footer class="footer">
+    <span><b>빵쌤의 통합과학1 움직이는 과학실</b> · 22개정 통합과학1</span>
+    <span>모든 시뮬레이터는 외부 연결 없이 이 안에서 바로 열려요 · 준비 중인 카드는 곧 열려요!</span>
+  </footer>
+</div>
+
+<script>
+(function(){
+'use strict';
+
+/* ============================================================
+   시뮬레이터 목록
+   - 새 시뮬레이터가 완성되면 해당 항목의 href에 파일명을 넣고
+     done: true 로 바꾸기만 하면 카드가 바로 '열림' 상태가 됩니다.
+   ============================================================ */
+/* 표시 순서: 완성된 시뮬레이터가 있는 2단원을 먼저 보여 주고, 이어서 1·3단원을 배치 */
+const UNITS = [
+  { id:'u2', num:'2단원', title:'물질과 규칙성', desc:'우주와 원소의 생성부터 주기율표, 화학 결합, 지각과 생명체 구성 물질까지 — 물질 세계의 규칙을 따라가요.' },
+  { id:'u1', num:'1단원', title:'과학의 기초', desc:'과학의 기본량과 단위, 측정 표준과 디지털 정보 — 과학을 읽는 첫 번째 언어를 익혀요.' },
+  { id:'u3', num:'3단원', title:'시스템과 상호작용', desc:'지구 시스템, 중력과 역학 시스템, 생명 시스템 — 서로 얽혀 움직이는 세계를 살펴봐요.' }
+];
+
+const SIMS = [
+  /* ---------- 1단원 과학의 기초 (준비 중) ---------- */
+  { unit:'u1', icon:'⏱', title:'시간과 공간', desc:'자연 세계의 시간과 공간을 나타내는 기본량과 단위의 필요성을 알아봐요.', tags:['기본량','단위'], href:'', done:false },
+  { unit:'u1', icon:'📏', title:'기본량과 단위', desc:'7가지 기본량과 SI 단위, 측정 표준의 의미를 정리해요.', tags:['SI 단위','기본량'], href:'', done:false },
+  { unit:'u1', icon:'📐', title:'측정과 측정 표준', desc:'표준이 있을 때와 없을 때의 측정을 비교하고 정확도·정밀도를 확인해요.', tags:['측정 표준','정밀도'], href:'', done:false },
+  { unit:'u1', icon:'📡', title:'신호와 정보', desc:'아날로그 신호가 디지털 정보로 변환되는 원리와 현대 문명 속 활용을 살펴봐요.', tags:['신호','디지털 변환'], href:'', done:false },
+
+  /* ---------- 2단원 물질과 규칙성 (완성) ---------- */
+  { unit:'u2', icon:'🌌', title:'빅뱅 우주 초기 원소 생성과 스펙트럼 실험', desc:'빅뱅 직후 원소가 만들어지는 과정과 연속·방출·흡수 스펙트럼을 비교해요.', tags:['빅뱅 · 원소 생성','스펙트럼'], href:'bigbang-elements.html', done:true },
+  { unit:'u2', icon:'⭐', title:'별의 진화와 무거운 원소의 생성', desc:'질량에 따라 달라지는 별의 진화와 별이 우주에 남기는 원소를 관찰해요.', tags:['별의 진화','무거운 원소'], href:'star-evolution.html', done:true },
+  { unit:'u2', icon:'🧪', title:'주기율표와 알칼리 금속 · 할로젠 반응 실험', desc:'주기율표의 규칙성과 알칼리 금속·할로젠의 반응성을 실험으로 비교해요.', tags:['주기율표','알칼리 금속','할로젠'], href:'periodic-alkali.html', done:true },
+  { unit:'u2', icon:'🔗', title:'이온 결합·공유 결합과 전기 전도성', desc:'전자를 주고받는 이온 결합, 전자쌍을 공유하는 공유 결합, 그리고 전기 전도성 가상 실험.', tags:['화학 결합','전기 전도성'], href:'chemical-bonds.html', done:true },
+  { unit:'u2', icon:'🪨', title:'규산염 광물 결합 구조와 생명체 구성 물질', desc:'SiO₄ 사면체 5종 구조와 아미노산·뉴클레오타이드가 조립되는 방식을 비교해요.', tags:['규산염 광물','단백질','DNA·RNA'], href:'silicate-bio.html', done:true },
+
+  /* ---------- 3단원 시스템과 상호작용 (준비 중) ---------- */
+  { unit:'u3', icon:'🌍', title:'지구 시스템의 구성과 상호작용', desc:'기권·수권·지권·생물권 사이의 물질 순환과 에너지 흐름을 따라가요.', tags:['지구 시스템','물질 순환'], href:'', done:false },
+  { unit:'u3', icon:'🏔', title:'지권의 변화와 판 구조론', desc:'판의 경계에서 일어나는 지각 변동과 화산·지진을 살펴봐요.', tags:['판 구조론','지권의 변화'], href:'', done:false },
+  { unit:'u3', icon:'🍎', title:'중력과 역학 시스템', desc:'중력을 받는 물체의 운동을 자유 낙하와 원운동으로 분석해요.', tags:['중력','운동'], href:'', done:false },
+  { unit:'u3', icon:'🚗', title:'운동량과 충격량 · 충돌 안전', desc:'운동량과 충격량의 관계로 충돌 안전장치의 원리를 이해해요.', tags:['운동량','충격량'], href:'', done:false },
+  { unit:'u3', icon:'🧫', title:'생명 시스템의 기본 단위와 세포막', desc:'세포의 구조와 세포막을 통한 물질 출입을 알아봐요.', tags:['세포','세포막'], href:'', done:false },
+  { unit:'u3', icon:'⚡', title:'물질대사와 효소', desc:'생명 시스템의 화학 반응과 효소의 작용을 확인해요.', tags:['물질대사','효소'], href:'', done:false },
+  { unit:'u3', icon:'🧬', title:'세포 내 정보의 흐름', desc:'유전정보가 전사·번역되어 단백질이 만들어지는 과정을 따라가요.', tags:['유전정보','단백질 합성'], href:'', done:false }
+];
+
+const $ = s => document.querySelector(s);
+const unitsEl = $('#units');
+const filterEl = $('#unitFilter');
+const statsEl = $('#heroStats');
+
+/* 카드 번호는 단원별로 01부터 */
+const noByUnit = {};
+const cardsByUnit = {};
+SIMS.forEach(sim => {
+  noByUnit[sim.unit] = (noByUnit[sim.unit] || 0) + 1;
+  sim.no = String(noByUnit[sim.unit]).padStart(2, '0');
+  (cardsByUnit[sim.unit] = cardsByUnit[sim.unit] || []).push(sim);
+});
+
+function cardHTML(sim){
+  const top =
+    '<div class="card-top">' +
+      '<span class="card-no">NO.' + sim.no + '</span>' +
+      (sim.done
+        ? '<span class="status-badge open">바로 보기 →</span>'
+        : '<span class="status-badge soon">준비 중</span>') +
+    '</div>';
+  const body =
+    '<div class="card-icon" aria-hidden="true">' + sim.icon + '</div>' +
+    '<h3>' + sim.title + '</h3>' +
+    '<p>' + sim.desc + '</p>' +
+    '<div class="tags">' + sim.tags.map(t => '<span class="tag">' + t + '</span>').join('') + '</div>';
+  if (sim.done && sim.href){
+    return '<a class="card done" href="' + sim.href + '" aria-label="' + sim.title + ' 시뮬레이터 열기">' + top + body + '</a>';
+  }
+  return '<div class="card soon" aria-disabled="true" data-soon="1">' + top + body + '</div>';
+}
+
+function renderUnits(){
+  unitsEl.innerHTML = UNITS.map(u => {
+    const list = cardsByUnit[u.id] || [];
+    const done = list.filter(s => s.done && s.href).length;
+    const soon = list.length - done;
+    const countHTML = done
+      ? (soon ? '완성 <b>' + done + '</b> · 준비 중 <em>' + soon + '</em>' : '완성 <b>' + done + '</b>편')
+      : '준비 중 <em>' + soon + '</em>편';
+    return (
+      '<section class="unit-section" data-unit="' + u.id + '" aria-label="' + u.num + ' ' + u.title + '">' +
+        '<div class="unit-head">' +
+          '<span class="unit-num">' + u.num + '</span>' +
+          '<h2 class="unit-title">' + u.title + '</h2>' +
+          '<span class="unit-count">' + countHTML + '</span>' +
+          '<p class="unit-desc">' + u.desc + '</p>' +
+        '</div>' +
+        '<div class="grid">' + list.map(cardHTML).join('') + '</div>' +
+      '</section>'
+    );
+  }).join('');
+}
+
+function renderFilter(){
+  const counts = { all: SIMS.length };
+  UNITS.forEach(u => { counts[u.id] = (cardsByUnit[u.id] || []).length; });
+  const filterUnits = UNITS.slice().sort((a, b) => a.id.localeCompare(b.id));
+  const items = [{ id:'all', long:'전체', short:'전체' }].concat(filterUnits.map(u => ({ id:u.id, long:u.num + ' ' + u.title, short:u.num })));
+  filterEl.innerHTML = items.map(it =>
+    '<button class="filter-btn' + (it.id === 'all' ? ' active' : '') + '" type="button" data-unit="' + it.id + '" aria-label="' + it.long + '" aria-pressed="' + (it.id === 'all' ? 'true' : 'false') + '">' +
+      '<span class="f-long">' + it.long + '</span><span class="f-short">' + it.short + '</span> <span class="cnt">' + counts[it.id] + '</span>' +
+    '</button>'
+  ).join('');
+}
+
+function renderStats(){
+  const done = SIMS.filter(s => s.done && s.href).length;
+  const soon = SIMS.length - done;
+  statsEl.innerHTML =
+    '<span class="stat-chip">시뮬레이터 <b>' + done + '</b>편 완성</span>' +
+    '<span class="stat-chip soon">곧 열릴 주제 <b>' + soon + '</b>편</span>' +
+    '<span class="stat-chip">22개정 통합과학1</span>';
+}
+
+function applyFilter(unit){
+  filterEl.querySelectorAll('.filter-btn').forEach(b => {
+    const on = b.dataset.unit === unit;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+  unitsEl.querySelectorAll('.unit-section').forEach(sec => {
+    sec.hidden = !(unit === 'all' || sec.dataset.unit === unit);
+  });
+}
+
+filterEl.addEventListener('click', e => {
+  const b = e.target.closest('.filter-btn');
+  if (!b) return;
+  applyFilter(b.dataset.unit);
+});
+
+renderFilter();
+renderUnits();
+renderStats();
+applyFilter('all');
+
+// optional debug/test handle (harmless)
+window.__simHub = { SIMS, UNITS, applyFilter };
+
+})();
+</script>
+</body>
+</html>
