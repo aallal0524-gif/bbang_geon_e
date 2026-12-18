@@ -1,0 +1,1067 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#f8fafc">
+<title>함수의 극대·극소와 그래프 개형 — 도함수의 부호와 실근 개수</title>
+<style>
+:root{
+  --paper:#f8fafc; --card:#ffffff; --ink:#0f172a; --ink-dim:#475569; --muted:#64748b;
+  --line:#e2e8f0; --line2:#cbd5e1; --blue:#2563eb; --blue-d:#1d4ed8; --blue-s:#eff6ff;
+  --emerald:#059669; --em-s:#ecfdf5; --amber:#b45309; --am-s:#fffbeb;
+  --orange:#ea580c; --or-s:#fff7ed; --violet:#7c3aed; --vi-s:#f5f3ff; --pink:#db2777; --sky:#0284c7; --red:#dc2626;
+  --grid:rgba(15,23,42,.05);
+  --font:"Jua","Pretendard","Noto Sans CJK KR","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+}
+*{box-sizing:border-box;}
+[hidden]{display:none !important;}
+html,body{margin:0;padding:0;}
+html{-webkit-text-size-adjust:100%;}
+body{
+  min-height:100vh; min-height:100dvh;
+  color:var(--ink); font-family:var(--font);
+  -webkit-font-smoothing:antialiased; overflow-x:hidden;
+  background-color:var(--paper);
+  background-image:
+    radial-gradient(1100px 520px at 8% -12%, rgba(219,234,254,.85) 0%, rgba(219,234,254,0) 62%),
+    radial-gradient(900px 520px at 102% 108%, rgba(209,250,229,.55) 0%, rgba(209,250,229,0) 60%),
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size:auto, auto, 24px 24px, 24px 24px;
+}
+#app{
+  position:relative; z-index:1; max-width:1680px; margin:0 auto;
+  padding:10px 16px calc(12px + env(safe-area-inset-bottom));
+  display:flex; flex-direction:column; gap:8px;
+}
+@media (min-width:1024px) and (min-height:600px){ #app{height:100vh; height:100dvh;} }
+
+/* ---------- top bar ---------- */
+.topbar{display:flex; flex-direction:column; gap:7px; flex:0 0 auto;}
+.title-row{display:flex; flex-direction:column; gap:1px; position:relative;}
+.crumb-row{display:flex; align-items:center; gap:7px; flex-wrap:wrap; min-width:0;}
+.back-link{
+  display:inline-flex; align-items:center; gap:3px; width:max-content;
+  font-size:11px; font-weight:700; color:var(--ink-dim); text-decoration:none;
+  padding:1px 8px 1px 6px; border-radius:99px; border:1px solid var(--line);
+  background:#fff; line-height:1.3; box-shadow:0 1px 2px rgba(15,23,42,.05);
+  -webkit-tap-highlight-color:transparent; transition:color .15s, border-color .15s, background .15s;
+}
+.back-link:hover{color:var(--blue); border-color:rgba(37,99,235,.45); background:var(--blue-s);}
+.back-link:focus-visible{outline:2px solid var(--blue); outline-offset:2px;}
+.kicker{font-size:12px; color:var(--blue); font-weight:700; letter-spacing:.02em;}
+h1{margin:0; font-size:clamp(19px,2vw,26px); line-height:1.15; font-weight:800; letter-spacing:-.01em; color:var(--ink);}
+.controls{display:flex; flex-wrap:wrap; align-items:center; gap:8px;}
+.btn,.speed,.mode-btn,.opt-btn,.tick{
+  font-family:inherit; color:var(--ink); cursor:pointer; -webkit-tap-highlight-color:transparent;
+  background:#fff; border:1.5px solid var(--line2);
+  border-radius:11px; font-weight:800;
+  transition:background .15s, transform .05s, border-color .15s, color .15s, box-shadow .15s;
+}
+.btn:active,.speed:active,.mode-btn:active,.opt-btn:active,.tick:active{transform:translateY(1px) scale(.985);}
+.btn:focus-visible,.speed:focus-visible,.mode-btn:focus-visible,.opt-btn:focus-visible,.tick:focus-visible,#timeSlider:focus-visible{outline:2px solid var(--blue); outline-offset:2px;}
+.btn{min-height:40px; padding:0 14px; font-size:14.5px; white-space:nowrap; box-shadow:0 1px 2px rgba(15,23,42,.05);}
+.btn:hover{border-color:#94a3b8;}
+#playBtn{min-width:98px; background:var(--blue); border-color:var(--blue); color:#fff; font-size:15px;}
+#playBtn:hover{background:var(--blue-d); border-color:var(--blue-d);}
+#playBtn.playing{background:var(--blue-d); border-color:var(--blue-d);}
+.speed-group{display:inline-flex; gap:4px;}
+.speed{min-height:40px; min-width:46px; padding:0 8px; font-size:13.5px; color:var(--ink-dim);}
+.speed.active{background:var(--blue); color:#fff; border-color:var(--blue); box-shadow:0 0 0 3px rgba(37,99,235,.15);}
+.time-box{
+  flex:1 1 320px; min-width:0; display:flex; flex-direction:column; gap:1px;
+  padding:4px 12px 4px; border-radius:13px; background:#fff; border:1.5px solid var(--line);
+  box-shadow:0 1px 2px rgba(15,23,42,.05);
+}
+.time-head{display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:0 10px; min-width:0;}
+.time-head label{font-size:11.5px; color:var(--ink-dim); white-space:nowrap; font-weight:700;}
+#stageInfo{font-size:13px; font-weight:800; color:var(--blue); min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1 1 auto; text-align:right;}
+input[type=range]#timeSlider{-webkit-appearance:none; appearance:none; width:100%; height:24px; background:transparent; margin:0; cursor:pointer; --pct:0%;}
+#timeSlider::-webkit-slider-runnable-track{height:6px; border-radius:99px; background:linear-gradient(90deg, var(--blue) 0 var(--pct), #e2e8f0 var(--pct) 100%);}
+#timeSlider::-webkit-slider-thumb{-webkit-appearance:none; width:20px; height:20px; margin-top:-7px; border-radius:50%; background:var(--blue); border:3px solid #fff; box-shadow:0 0 0 1.5px var(--blue), 0 2px 5px rgba(15,23,42,.28);}
+#timeSlider::-moz-range-track{height:6px; border-radius:99px; background:#e2e8f0;}
+#timeSlider::-moz-range-progress{height:6px; border-radius:99px; background:var(--blue);}
+#timeSlider::-moz-range-thumb{width:16px; height:16px; border-radius:50%; background:var(--blue); border:3px solid #fff;}
+.stage-ticks{display:flex; gap:3px; width:100%;}
+.tick{flex:1 1 0; min-width:0; height:22px; padding:0 3px; border-radius:7px; border:1px solid transparent; background:transparent; font-size:11px; font-weight:700; color:var(--ink-dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; box-shadow:none;}
+.tick:hover{background:#f1f5f9;}
+.tick.active{background:var(--blue-s); color:var(--blue); border-color:rgba(37,99,235,.4);}
+.filter-row{display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px;}
+.seg{display:flex; gap:4px; padding:3px; border-radius:13px; background:#f1f5f9; border:1.5px solid var(--line); min-width:0;}
+.mode-btn{min-height:36px; padding:0 14px; font-size:13.5px; border-radius:9px; border:1.5px solid transparent; background:transparent; white-space:nowrap; color:var(--ink-dim);}
+.mode-btn.active{background:var(--blue); color:#fff; border-color:var(--blue); box-shadow:0 2px 4px rgba(37,99,235,.25);}
+.opt-btn{min-height:34px; padding:0 11px; font-size:12.5px; border-radius:9px; border:1.5px solid transparent; background:transparent; color:var(--ink-dim); white-space:nowrap; display:inline-flex; align-items:center; gap:4px; justify-content:center;}
+.opt-btn .sub{font-size:.84em; font-weight:700; opacity:.82;}
+.opt-btn.active{background:var(--blue-s); border-color:rgba(37,99,235,.55); color:var(--blue);}
+.opt-btn.active .sub{opacity:.95;}
+.opt-seg{display:inline-flex; gap:2px; padding:3px; border-radius:13px; background:#f1f5f9; border:1.5px solid var(--line); min-width:0;}
+
+/* ---------- main ---------- */
+.main{flex:1 1 auto; min-height:300px; display:grid; grid-template-columns:minmax(0,1fr) 310px; gap:10px; align-items:stretch;}
+.stage-wrap{
+  position:relative; min-width:0; border-radius:18px; overflow:hidden;
+  border:1.5px solid var(--line); background:#ffffff;
+  box-shadow:0 2px 8px rgba(15,23,42,.06);
+}
+.stage-wrap canvas{position:absolute; inset:0; width:100%; height:100%; display:block;}
+.stage-overlay{position:absolute; top:9px; left:9px; display:flex; flex-wrap:wrap; gap:5px; pointer-events:none; max-width:calc(100% - 18px); z-index:2;}
+.cond-badge,.stage-badge{padding:4px 10px; border-radius:99px; font-size:12.5px; font-weight:800; white-space:nowrap; border:1px solid; backdrop-filter:blur(2px);}
+.cond-badge{background:rgba(255,255,255,.92); color:var(--ink); border-color:var(--line2);}
+.stage-badge{background:var(--blue-s); color:var(--blue); border-color:rgba(37,99,235,.4);}
+.stage-badge.off{background:var(--or-s); color:var(--orange); border-color:rgba(234,88,12,.45);}
+.stage-badge.warn{background:var(--am-s); color:var(--amber); border-color:rgba(217,119,6,.45);}
+.stage-badge.ok{background:var(--em-s); color:var(--emerald); border-color:rgba(5,150,105,.4);}
+
+.panel{display:flex; flex-direction:column; gap:4px; min-width:0; overflow-y:auto; padding-right:2px; scrollbar-width:thin; scrollbar-color:rgba(37,99,235,.4) transparent;}
+.panel::-webkit-scrollbar{width:5px;}
+.panel::-webkit-scrollbar-thumb{background:rgba(37,99,235,.35); border-radius:99px;}
+.panel::-webkit-scrollbar-track{background:transparent;}
+.card{background:var(--card); border:1.5px solid var(--line); border-radius:14px; padding:6px 10px; flex:0 0 auto; min-width:0; box-shadow:0 1px 2px rgba(15,23,42,.04);}
+.card-title{font-size:12px; font-weight:800; color:var(--blue); letter-spacing:.02em; margin-bottom:4px; display:flex; align-items:center; gap:6px;}
+.card-title .legend-inline{margin-left:auto; font-size:10.5px; font-weight:700; color:var(--ink-dim); letter-spacing:0; white-space:nowrap;}
+.card-title::before{content:""; width:7px; height:7px; border-radius:50%; background:var(--blue); flex:0 0 auto;}
+.big-row{display:flex; align-items:baseline; justify-content:space-between; gap:8px;}
+.big-value{font-size:22px; font-weight:800; color:var(--ink); letter-spacing:-.01em; line-height:1.12; font-variant-numeric:tabular-nums;}
+.big-value .acc{color:var(--blue);}
+.big-sub{font-size:11px; color:var(--ink-dim); font-weight:700; white-space:nowrap; text-align:right;}
+.gauge{position:relative; height:11px; border-radius:99px; background:#e2e8f0; margin:6px 0 2px;}
+.gauge-fill{height:100%; border-radius:99px; background:linear-gradient(90deg,#60a5fa,#2563eb 60%,#059669); width:0%; transition:width .12s linear;}
+.gauge-marker{position:absolute; top:50%; left:0%; width:16px; height:16px; margin:-8px 0 0 -8px; border-radius:50%; background:#fff; border:3px solid var(--blue); box-shadow:0 2px 5px rgba(15,23,42,.25); transition:left .12s linear;}
+.scale-row{display:flex; justify-content:space-between; align-items:baseline; font-size:10.5px; color:var(--ink-dim); font-weight:700;}
+.scale-row .mid{color:var(--blue); font-size:11.5px;}
+.note{font-size:11.5px; color:var(--ink-dim); margin-top:4px; line-height:1.32; min-height:1.32em; word-break:keep-all;}
+.note b{color:var(--ink);}
+
+.kv{display:flex; align-items:baseline; justify-content:space-between; gap:8px; font-size:12px; padding:1.5px 0; border-bottom:1px dashed rgba(15,23,42,.1);}
+.kv:last-of-type{border-bottom:0;}
+.kv span{color:var(--ink-dim); font-weight:700; white-space:nowrap;}
+.kv b{color:var(--ink); font-weight:800; text-align:right; word-break:keep-all;}
+.kv b.acc{color:var(--blue);}
+.kv b.num{font-variant-numeric:tabular-nums;}
+
+/* ---------- board ---------- */
+.board{flex:0 0 auto; background:#fff; border:1.5px solid var(--line); border-radius:16px; padding:6px 12px 7px; word-break:keep-all; box-shadow:0 1px 2px rgba(15,23,42,.04);}
+.board-head{display:flex; flex-wrap:wrap; align-items:center; gap:5px 10px; margin-bottom:4px;}
+.board-label{font-size:12px; font-weight:800; color:var(--blue); letter-spacing:.02em;}
+.board-tag{font-size:12px; font-weight:800; color:#fff; background:var(--blue); padding:2px 10px; border-radius:99px;}
+#conceptList{margin:0; padding-left:20px; display:flex; flex-direction:column; gap:2px;}
+#conceptList li{font-size:clamp(12px,1.02vw,14.2px); line-height:1.36; color:var(--ink);}
+#conceptList li::marker{color:var(--blue); font-weight:800;}
+.mis-row{display:flex; flex-wrap:wrap; align-items:center; gap:3px 8px; margin-top:4px; padding-top:4px; border-top:1px dashed var(--line2); font-size:clamp(11.5px,0.94vw,13.2px); line-height:1.36;}
+.ox{flex:0 0 auto; width:24px; height:24px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-weight:900; font-size:15px; border:2px solid; color:#fff;}
+.ox.o{background:var(--emerald); border-color:var(--emerald);}
+.ox.x{background:var(--orange); border-color:var(--orange);}
+.mis-q{font-weight:800; color:var(--ink);}
+.mis-ex{color:var(--ink-dim);}
+
+/* ---------- responsive ---------- */
+@media (max-width:980px){
+  .main{grid-template-columns:minmax(0,1fr); min-height:0;}
+  .stage-wrap{height:clamp(300px,46vh,420px);}
+  .panel{overflow:visible; display:grid; grid-template-columns:minmax(0,1fr); gap:8px;}
+}
+@media (max-width:980px) and (min-width:640px){
+  .panel{grid-template-columns:minmax(0,1fr) minmax(0,1fr);}
+}
+@media (pointer:coarse){
+  .btn{min-height:44px;} .speed{min-height:44px; min-width:50px;}
+  .mode-btn{min-height:44px;} .opt-btn{min-height:44px;}
+  .tick{height:44px; font-size:11.5px;}
+  input[type=range]#timeSlider{height:44px;}
+  #timeSlider::-webkit-slider-thumb{width:26px; height:26px; margin-top:-10px;}
+  .rng{height:44px;} .rng::-webkit-slider-thumb{width:24px; height:24px; margin-top:-9px;}
+  .back-link{min-height:44px; padding:0 12px; font-size:12px;}
+}
+@media (max-width:600px){
+  #app{padding:8px 10px calc(14px + env(safe-area-inset-bottom)); gap:7px;}
+  .controls{gap:6px;}
+  .time-box{flex-basis:100%; order:5; padding:4px 10px 5px;}
+  #playBtn{flex:1 1 auto; min-width:88px; padding:0 8px; font-size:14px;}
+  .speed{min-width:44px; padding:0 4px; font-size:13px;}
+  #resetBtn{padding:0 10px; font-size:13.5px;}
+  #stageInfo{flex:1 1 auto; text-align:right; white-space:normal; font-size:12.5px;}
+  .filter-row{gap:6px;}
+  .seg{width:100%;}
+  .mode-seg .mode-btn{flex:1 1 0; padding:0 6px; font-size:12px; white-space:normal; line-height:1.15;}
+  .opt-seg{display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:4px;}
+  .opt-seg.n3{grid-template-columns:repeat(3, minmax(0,1fr));}
+  .opt-seg.n2{grid-template-columns:repeat(2, minmax(0,1fr));}
+  .opt-seg .opt-btn{width:100%; padding:0 4px; font-size:12px; flex-direction:column; gap:0; line-height:1.12;}
+  .cond-badge,.stage-badge{font-size:11px; padding:3px 8px;}
+  .tick{font-size:10px; padding:0 1px;}
+  .card{padding:9px 10px;}
+  .board{padding:9px 11px 10px;}
+  .big-value{font-size:21px;}
+}
+
+/* ---------- math additions ---------- */
+.rng-row{display:flex; align-items:center; gap:7px; min-width:0; padding:1.5px 0;}
+.rng-row label{font-size:11px; color:var(--ink-dim); font-weight:700; white-space:nowrap; min-width:50px;}
+.rng-row label b{color:var(--blue); font-weight:800;}
+.rng-row .rval{font-size:12px; font-weight:800; color:var(--ink); white-space:nowrap; min-width:60px; text-align:right; font-variant-numeric:tabular-nums;}
+.rng{flex:1 1 auto; min-width:0; -webkit-appearance:none; appearance:none; height:22px; background:transparent; margin:0; cursor:pointer; --pct:50%;}
+.rng::-webkit-slider-runnable-track{height:6px; border-radius:99px; background:linear-gradient(90deg, var(--blue) 0 var(--pct), #e2e8f0 var(--pct) 100%);}
+.rng::-webkit-slider-thumb{-webkit-appearance:none; width:18px; height:18px; margin-top:-6px; border-radius:50%; background:var(--blue); border:3px solid #fff; box-shadow:0 0 0 1.5px var(--blue), 0 2px 5px rgba(15,23,42,.25);}
+.rng::-moz-range-track{height:6px; border-radius:99px; background:#e2e8f0;}
+.rng::-moz-range-progress{height:6px; border-radius:99px; background:var(--blue);}
+.rng::-moz-range-thumb{width:13px; height:13px; border-radius:50%; background:var(--blue); border:3px solid #fff;}
+.rng:focus-visible{outline:2px solid var(--blue); outline-offset:2px;}
+.var-note{font-size:10.5px; color:var(--ink-dim); font-weight:700; line-height:1.3; margin-top:2px; word-break:keep-all;}
+
+.inc-table{width:100%; border-collapse:separate; border-spacing:2px 2px; table-layout:fixed; text-align:center; font-size:11px; line-height:1.28;}
+.inc-table th{width:32px; font-size:10px; font-weight:800; color:var(--ink-dim); text-align:left; padding:0; white-space:nowrap;}
+.inc-table td{padding:2px 1px; border:1px solid var(--line); border-radius:6px; font-weight:800; color:var(--ink); word-break:keep-all; background:#fff;}
+.inc-table td.crit{font-size:10px; background:#f8fafc;}
+.inc-table td.crit.max{color:#c2410c; background:var(--or-s); border-color:rgba(234,88,12,.3);}
+.inc-table td.crit.min{color:#047857; background:var(--em-s); border-color:rgba(5,150,105,.3);}
+.inc-table td.crit.none{color:#6d28d9; background:var(--vi-s); border-color:rgba(124,58,237,.3);}
+.inc-table td.pos{color:var(--emerald);}
+.inc-table td.neg{color:var(--orange);}
+.inc-table td.zero{color:var(--violet); font-size:10px;}
+.inc-table td.cur{background:var(--blue-s); box-shadow:inset 0 0 0 1.5px rgba(37,99,235,.55);}
+@media (pointer:coarse){ .rng{height:44px;} .rng::-webkit-slider-thumb{width:24px; height:24px; margin-top:-9px;} }
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <div class="title-row">
+      <div class="crumb-row">
+        <a class="back-link" href="index.html">← 목록으로</a>
+        <span class="kicker">움직이는 그림 · 미적분Ⅰ · Ⅱ~Ⅲ단원</span>
+      </div>
+      <h1>함수의 극대·극소와 그래프 개형 — 도함수의 부호와 실근 개수</h1>
+    </div>
+    <div class="controls">
+      <button id="playBtn" class="btn" type="button" aria-label="재생 또는 멈춤">⏸ 멈춤</button>
+      <div class="speed-group" role="group" aria-label="배속">
+        <button class="speed" type="button" data-speed="0.5" aria-pressed="false">0.5×</button>
+        <button class="speed active" type="button" data-speed="1" aria-pressed="true">1×</button>
+        <button class="speed" type="button" data-speed="2" aria-pressed="false">2×</button>
+      </div>
+      <div class="time-box">
+        <div class="time-head">
+          <label id="sliderLabel" for="timeSlider">x 훑기</label>
+          <span id="stageInfo">…</span>
+        </div>
+        <input type="range" id="timeSlider" min="0" max="1000" step="1" value="0" aria-label="x 위치 진행 슬라이더">
+        <div id="stageTicks" class="stage-ticks"></div>
+      </div>
+      <button id="resetBtn" class="btn" type="button">↺ 처음부터</button>
+    </div>
+    <div class="filter-row">
+      <div class="seg mode-seg" role="group" aria-label="탐구 모드">
+        <button class="mode-btn active" type="button" data-mode="sign" aria-pressed="true">① 도함수의 부호와 극대·극소</button>
+        <button class="mode-btn" type="button" data-mode="eq" aria-pressed="false">② 방정식·부등식의 활용</button>
+      </div>
+      <div class="seg opt-seg n4" id="presetSeg" role="group" aria-label="함수 프리셋">
+        <button class="opt-btn active" type="button" data-preset="0" aria-pressed="true">x³−3x</button>
+        <button class="opt-btn" type="button" data-preset="1" aria-pressed="false">−x³+3x</button>
+        <button class="opt-btn" type="button" data-preset="2" aria-pressed="false">x⁴−2x²</button>
+        <button class="opt-btn" type="button" data-preset="3" aria-pressed="false">x³</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main">
+    <section class="stage-wrap" id="stageWrap" aria-label="함수의 극대·극소와 그래프 개형 시뮬레이션">
+      <canvas id="stage"></canvas>
+      <div class="stage-overlay">
+        <span class="cond-badge" id="condBadge">① 도함수의 부호와 극대·극소</span>
+        <span class="stage-badge" id="stageBadge">증가 중</span>
+      </div>
+    </section>
+
+    <aside class="panel" aria-label="실시간 관찰 지표">
+      <div class="card state-card">
+        <div class="card-title" id="stateTitle">현재 위치의 도함수 부호</div>
+        <div class="big-row">
+          <div class="big-value" id="stateValue">…</div>
+          <span class="big-sub" id="stateSub">…</span>
+        </div>
+        <div class="gauge"><div class="gauge-fill" id="progFill"></div><div class="gauge-marker" id="progMarker"></div></div>
+        <div class="scale-row"><span id="scaleL">…</span><span class="mid" id="scaleMid">…</span><span id="scaleR">…</span></div>
+        <div class="note" id="stateNote"></div>
+      </div>
+
+      <div class="card mid-card">
+        <div class="card-title" id="varTitle">증감표</div>
+        <div id="signWrap"><table class="inc-table" id="signTable"></table></div>
+        <div id="eqVars" hidden>
+          <div class="rng-row"><label for="rK">수평선 <b>y = k</b></label><input class="rng" id="rK" type="range" min="-2.5" max="2.5" step="0.05" value="1" aria-label="수평선 y=k 조절"><span class="rval" id="vK">1.00</span></div>
+          <div class="var-note" id="kNote">…</div>
+        </div>
+      </div>
+
+      <div class="card sum-card">
+        <div class="card-title" id="sumTitle">극대·극소 판정</div>
+        <div id="sumBody"></div>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="board" aria-live="polite">
+    <div class="board-head">
+      <span class="board-label">오늘의 판서</span>
+      <span class="board-tag" id="summaryTag">…</span>
+    </div>
+    <ul id="conceptList"></ul>
+    <div class="mis-row" id="misconception"></div>
+  </footer>
+</div>
+
+<script>
+(function(){
+'use strict';
+
+/* ===================== shared utils ===================== */
+const $ = s => document.querySelector(s);
+const clamp = (v,a,b) => Math.min(b, Math.max(a, v));
+const FONT = '"Jua","Pretendard","Noto Sans CJK KR","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif';
+const fmt = (v, d) => (Math.abs(v) < 0.0005 ? 0 : v).toFixed(d == null ? 2 : d).replace('-', '−');
+const sg = v => String(v).replace('-', '−');
+
+function roundRect(x, y, w, h, r){
+  r = Math.min(r, w/2, h/2);
+  ctx.beginPath();
+  ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+function pill(text, x, y, opt){
+  opt = opt || {};
+  const size = opt.size || (mobileLayout ? 10.5 : 12.5);
+  ctx.font = '800 ' + size + 'px ' + FONT;
+  const tw = ctx.measureText(text).width;
+  const padX = opt.padX == null ? 7 : opt.padX, h = size + 9;
+  const w = tw + padX * 2;
+  let x0;
+  if (opt.anchor === 'right') x0 = x - w;
+  else if (opt.anchor === 'center') x0 = x - w / 2;
+  else x0 = x;
+  if (opt.clamp !== false) x0 = clamp(x0, 4, Math.max(4, W - w - 4));
+  const y0 = clamp(y - h / 2, 2, Math.max(2, H - h - 2));
+  roundRect(x0, y0, w, h, 7);
+  ctx.fillStyle = opt.bg || 'rgba(255,255,255,0.92)'; ctx.fill();
+  if (opt.border){ ctx.strokeStyle = opt.border; ctx.lineWidth = 1.2; ctx.stroke(); }
+  ctx.fillStyle = opt.color || '#0f172a';
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, x0 + padX, y0 + h / 2 + 0.5);
+  return { x:x0, y:y0, w:w, h:h };
+}
+function canvasText(text, x, y, color, size, align, weight){
+  ctx.font = (weight || 800) + ' ' + (size || (mobileLayout ? 11 : 13)) + 'px ' + FONT;
+  ctx.fillStyle = color || '#0f172a';
+  ctx.textAlign = align || 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, x, y);
+}
+function drawGrid(){
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = 'rgba(15,23,42,0.05)'; ctx.lineWidth = 1;
+  const step = 28;
+  for (let x = step; x < W; x += step){ ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+  for (let y = step; y < H; y += step){ ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+}
+function arrowAt(x, y, dx, dy, color, size){
+  const L = Math.hypot(dx, dy) || 1; dx /= L; dy /= L;
+  const px = -dy, py = dx;
+  ctx.beginPath();
+  ctx.moveTo(x + dx * 2, y + dy * 2);
+  ctx.lineTo(x - dx * size + px * size * 0.52, y - dy * size + py * size * 0.52);
+  ctx.lineTo(x - dx * size - px * size * 0.52, y - dy * size - py * size * 0.52);
+  ctx.closePath(); ctx.fillStyle = color; ctx.fill();
+}
+function line(x1, y1, x2, y2, color, lw, dash){
+  ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.setLineDash(dash || []);
+  ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+  ctx.setLineDash([]);
+}
+function dot(x, y, r, fill, stroke, lw){
+  ctx.beginPath(); ctx.arc(x, y, r, 0, 2 * Math.PI);
+  ctx.fillStyle = fill; ctx.fill();
+  if (stroke){ ctx.strokeStyle = stroke; ctx.lineWidth = lw || 2.4; ctx.stroke(); }
+}
+
+/* ===================== presets ===================== */
+const PRESETS = [
+  {
+    id:'cubic-a', label:'x³−3x', tex:'f(x) = x³ − 3x', dtex:"f'(x) = 3x² − 3",
+    maxTxt:'x = −1, f(−1) = 2', minTxt:'x = 1, f(1) = −2',
+    eqNote:'k를 극솟값 −2와 극댓값 2 사이에서 움직여 보세요. 경계에서 수평선이 곡선에 접해요!',
+    kmin:-2.5, kmax:2.5,
+    f:x => x*x*x - 3*x, d:x => 3*x*x - 3,
+    xmin:-2.4, xmax:2.4, yF:[-7, 7], yD:[-5, 15],
+    crits:[{x:-1, type:'max', y:2}, {x:1, type:'min', y:-2}]
+  },
+  {
+    id:'cubic-b', label:'−x³+3x', tex:'f(x) = −x³ + 3x', dtex:"f'(x) = −3x² + 3",
+    maxTxt:'x = 1, f(1) = 2', minTxt:'x = −1, f(−1) = −2',
+    eqNote:'부호가 뒤집힌 3차 함수! 극솟값 −2와 극댓값 2 사이에서 수평선이 세 번 만나요.',
+    kmin:-2.5, kmax:2.5,
+    f:x => -x*x*x + 3*x, d:x => -3*x*x + 3,
+    xmin:-2.4, xmax:2.4, yF:[-7, 7], yD:[-15, 5],
+    crits:[{x:-1, type:'min', y:-2}, {x:1, type:'max', y:2}]
+  },
+  {
+    id:'quartic', label:'x⁴−2x²', tex:'f(x) = x⁴ − 2x²', dtex:"f'(x) = 4x³ − 4x",
+    maxTxt:'x = 0, f(0) = 0', minTxt:'x = ±1, f(±1) = −1',
+    eqNote:'극댓값 0, 극솟값 −1을 경계로 실근이 0·2·3·4개로 바뀐다.',
+    kmin:-2, kmax:2.5,
+    f:x => x*x*x*x - 2*x*x, d:x => 4*x*x*x - 4*x,
+    xmin:-1.8, xmax:1.8, yF:[-2.6, 4.4], yD:[-6, 14],
+    crits:[{x:-1, type:'min', y:-1}, {x:0, type:'max', y:0}, {x:1, type:'min', y:-1}]
+  },
+  {
+    id:'cube', label:'x³', tex:'f(x) = x³', dtex:"f'(x) = 3x²",
+    maxTxt:'없음', minTxt:'없음 (x = 0에서 부호 변화 없음)',
+    eqNote:'x³은 극대·극소가 없어 k가 무엇이든 수평선과 한 번만 만난다(실근 1개).',
+    kmin:-2.5, kmax:2.5,
+    f:x => x*x*x, d:x => 3*x*x,
+    xmin:-1.9, xmax:1.9, yF:[-7.5, 7.5], yD:[-2, 12],
+    crits:[{x:0, type:'none', y:0}]
+  }
+];
+
+/* ===================== state ===================== */
+const state = {
+  mode:'sign',                 // sign | eq
+  t:0, tByMode:{ sign:0, eq:0 },
+  playing:true, speed:1,
+  preset:0, k:1
+};
+const RATE = 1000 / 6.4;       // 6.4s at 1x
+
+/* ===================== DOM ===================== */
+const canvas = $('#stage');
+const ctx = canvas.getContext('2d');
+const stageWrap = $('#stageWrap');
+const stageOverlay = $('.stage-overlay');
+const playBtn = $('#playBtn');
+const speedBtns = Array.from(document.querySelectorAll('.speed'));
+const timeSlider = $('#timeSlider');
+const sliderLabel = $('#sliderLabel');
+const stageInfo = $('#stageInfo');
+const stageTicks = $('#stageTicks');
+const resetBtn = $('#resetBtn');
+const modeBtns = Array.from(document.querySelectorAll('.mode-btn'));
+const presetBtns = Array.from(document.querySelectorAll('.opt-btn'));
+const condBadge = $('#condBadge');
+const stageBadge = $('#stageBadge');
+const stateTitle = $('#stateTitle');
+const stateValue = $('#stateValue');
+const stateSub = $('#stateSub');
+const progFill = $('#progFill');
+const progMarker = $('#progMarker');
+const scaleL = $('#scaleL');
+const scaleMid = $('#scaleMid');
+const scaleR = $('#scaleR');
+const stateNote = $('#stateNote');
+const varTitle = $('#varTitle');
+const signWrap = $('#signWrap');
+const signTable = $('#signTable');
+const eqVars = $('#eqVars');
+const rK = $('#rK');
+const vK = $('#vK');
+const kNote = $('#kNote');
+const sumTitle = $('#sumTitle');
+const sumBody = $('#sumBody');
+const summaryTag = $('#summaryTag');
+const conceptList = $('#conceptList');
+const misconception = $('#misconception');
+
+let W = 0, H = 0, DPR = 1, mobileLayout = false;
+
+/* ===================== helpers ===================== */
+const P = () => PRESETS[state.preset];
+function curX(){ const p = P(); return p.xmin + (p.xmax - p.xmin) * state.t / 1000; }
+function xToT(p, xv){ return clamp((xv - p.xmin) / (p.xmax - p.xmin) * 1000, 0, 1000); }
+function critTypeName(c){ return c.type === 'max' ? '극대' : c.type === 'min' ? '극소' : '부호 그대로'; }
+
+function buildTicksHTML(){
+  const p = P();
+  const items = [];
+  items.push({ x:p.xmin, label:sg(+p.xmin.toFixed(1)) });
+  for (const c of p.crits){
+    items.push({ x:c.x, label: c.type === 'max' ? ('극대 ' + sg(c.x)) : c.type === 'min' ? ('극소 ' + sg(c.x)) : 'x = 0' });
+  }
+  items.push({ x:p.xmax, label:sg(+p.xmax.toFixed(1)) });
+  stageTicks.innerHTML = items.map(it =>
+    '<button class="tick" type="button" data-t="' + xToT(p, it.x).toFixed(1) + '" data-x="' + it.x + '">' + it.label + '</button>'
+  ).join('');
+}
+function buildSignTable(){
+  const p = P();
+  const n = p.crits.length;
+  const B = [p.xmin, ...p.crits.map(c => c.x), p.xmax];
+  let h1 = '<tr><th> x </th>';
+  let h2 = '<tr><th> f\' </th>';
+  let h3 = '<tr><th> f </th>';
+  for (let j = 0; j < B.length - 1; j++){
+    h1 += '<td class="int" data-int="' + j + '">…</td>';
+    const mid = (B[j] + B[j+1]) / 2;
+    const pos = p.d(mid) >= 0;
+    h2 += '<td class="' + (pos ? 'pos' : 'neg') + '" data-int="' + j + '">' + (pos ? '＋' : '−') + '</td>';
+    h3 += '<td class="' + (pos ? 'pos' : 'neg') + '" data-int="' + j + '">' + (pos ? '↗' : '↘') + '</td>';
+    if (j < n){
+      const c = p.crits[j];
+      const cls = c.type === 'max' ? 'max' : c.type === 'min' ? 'min' : 'none';
+      const nm = c.type === 'max' ? '극대' : c.type === 'min' ? '극소' : '변곡';
+      h1 += '<td class="crit ' + cls + '" data-crit="' + j + '">' + sg(c.x) + '</td>';
+      h2 += '<td class="zero" data-crit="' + j + '">0</td>';
+      h3 += '<td class="crit ' + cls + '" data-crit="' + j + '">' + nm + '</td>';
+    }
+  }
+  signTable.innerHTML = h1 + '</tr>' + h2 + '</tr>' + h3 + '</tr>';
+}
+
+/* ===================== roots of f(x) = k ===================== */
+function rootsOf(p, k){
+  const out = [];
+  const N = 1600;
+  let prevX = p.xmin, prev = p.f(p.xmin) - k;
+  for (let i = 1; i <= N; i++){
+    const xv = p.xmin + (p.xmax - p.xmin) * i / N;
+    const val = p.f(xv) - k;
+    if ((prev < 0 && val > 0) || (prev > 0 && val < 0)){
+      let lo = prevX, hi = xv, vlo = prev;
+      for (let it = 0; it < 44; it++){
+        const mid = (lo + hi) / 2, vm = p.f(mid) - k;
+        if ((vlo < 0) === (vm < 0)){ lo = mid; vlo = vm; } else hi = mid;
+      }
+      out.push((lo + hi) / 2);
+    }
+    prev = val; prevX = xv;
+  }
+  for (const c of p.crits){
+    if (Math.abs(p.f(c.x) - k) < 0.024) out.push(c.x);
+  }
+  out.sort((a, b) => a - b);
+  const ded = [];
+  for (const r of out){ if (!ded.length || Math.abs(r - ded[ded.length - 1]) > 0.07) ded.push(r); }
+  return ded;
+}
+
+function eqNoteText(p, k, n){
+  if (p.id === 'cube') return 'x³은 극값이 없어 k가 무엇이든 수평선과 한 번만 만난다 → 실근은 항상 1개.';
+  if (p.id === 'quartic'){
+    if (Math.abs(k) < 0.026) return 'k = 극댓값 0 → x = 0에서 접하고 x = ±√2에서 만난다 → 실근 3개.';
+    if (k > 0) return 'k > 극댓값 0 → 수평선이 곡선의 두 팔과 두 번 만난다 → 실근 2개.';
+    if (Math.abs(k + 1) < 0.026) return 'k = 극솟값 −1 → x = ±1에서 접한다 → 실근 2개.';
+    if (k > -1) return '극솟값 −1 < k < 극댓값 0 → 네 번 만난다 → 실근 4개.';
+    return 'k < 극솟값 −1 → 곡선이 수평선 위에 있어 만나지 않는다 → 실근 0개.';
+  }
+  if (Math.abs(k - 2) < 0.026) return 'k = 극댓값 2 → 극대점에서 접하고 한 번 더 만난다 → 실근 2개.';
+  if (Math.abs(k + 2) < 0.026) return 'k = 극솟값 −2 → 극소점에서 접하고 한 번 더 만난다 → 실근 2개.';
+  if (k > 2) return 'k > 극댓값 2 → 수평선이 위쪽에서 한 번만 만난다 → 실근 1개.';
+  if (k < -2) return 'k < 극솟값 −2 → 수평선이 아래쪽에서 한 번만 만난다 → 실근 1개.';
+  return '극솟값 −2 < k < 극댓값 2 → 오르내리는 곡선과 세 번 만난다 → 실근 3개.';
+}
+
+/* ===================== board ===================== */
+function getBoard(){
+  const p = P();
+  if (state.mode === 'sign'){
+    return {
+      tag:'① 도함수의 부호와 극대·극소 · ' + p.tex,
+      concept:[
+        "f'(x) > 0인 구간에서 f(x)는 증가하고, f'(x) < 0인 구간에서 f(x)는 감소한다.",
+        "f'(x)의 부호가 ＋ → −로 바뀌면 극대, − → ＋로 바뀌면 극소이다. 부호가 그대로면 극값이 아니다.",
+        "극값을 구하려면 f'(x) = 0인 x를 찾아 증감표를 만들고, 부호 변화로 극대·극소를 판정한다."
+      ],
+      mis:{ ox:false, text:'“f\'(x) = 0이면 그 x에서 항상 극값을 갖는다”', explain:"f(x) = x³은 f'(0) = 0이지만 부호가 ＋에서 ＋로 그대로라 극값이 아니다." }
+    };
+  }
+  return {
+    tag:'② 방정식·부등식의 활용 · ' + p.tex + ' = k',
+    concept:[
+      '방정식 f(x) = k의 실근은 곡선 y = f(x)와 수평선 y = k의 교점의 x좌표이다.',
+      'k를 위아래로 움직이면 극댓값·극솟값을 경계로 수평선과 만나는 횟수(실근의 개수)가 바뀐다.',
+      'k가 극댓값보다 크거나 극솟값보다 작으면 1개, 극값일 때 접하면 2개, 그 사이면 3개(개형에 따라 4개·0개)이다.'
+    ],
+    mis:{ ox:false, text:'“k가 극댓값과 극솟값 사이이면 실근은 항상 3개다”', explain:'x⁴ − 2x²처럼 극대 1개·극소 2개인 4차 함수에서는 4개·2개·0개로도 바뀐다.' }
+  };
+}
+function renderBoard(){
+  const b = getBoard();
+  summaryTag.textContent = b.tag;
+  conceptList.innerHTML = b.concept.map(c => '<li>' + c + '</li>').join('');
+  const m = b.mis;
+  misconception.innerHTML = '<span class="ox ' + (m.ox ? 'o' : 'x') + '">' + (m.ox ? 'O' : 'X') + '</span>' +
+    '<span class="mis-q">' + m.text + '</span><span class="mis-ex">— ' + m.explain + '</span>';
+}
+function setText(el, val){ if (el.__v !== val){ el.__v = val; el.textContent = val; } }
+function setHTML(el, val){ if (el.__h !== val){ el.__h = val; el.innerHTML = val; } }
+function setRangePct(inp){
+  const min = +inp.min, max = +inp.max;
+  inp.style.setProperty('--pct', ((+inp.value - min) / (max - min) * 100).toFixed(1) + '%');
+}
+function syncK(){
+  const p = P();
+  rK.min = p.kmin; rK.max = p.kmax;
+  state.k = clamp(state.k, p.kmin, p.kmax);
+  rK.value = state.k;
+  setRangePct(rK);
+  vK.textContent = fmt(state.k, 2);
+  kNote.textContent = p.eqNote;
+}
+
+function updateStatic(){
+  const p = P();
+  if (state.mode === 'sign'){
+    stateTitle.textContent = '현재 위치의 도함수 부호';
+    varTitle.textContent = '증감표';
+    sumTitle.textContent = '극대·극소 판정';
+    signWrap.hidden = false; eqVars.hidden = true;
+    buildSignTable();
+    setHTML(sumBody,
+      '<div class="kv"><span>함수</span><b>' + p.tex + '</b></div>' +
+      '<div class="kv"><span>도함수</span><b>' + p.dtex + '</b></div>' +
+      '<div class="kv"><span>극대</span><b class="acc">' + p.maxTxt + '</b></div>' +
+      '<div class="kv"><span>극소</span><b class="acc">' + p.minTxt + '</b></div>'
+    );
+  } else {
+    stateTitle.textContent = 'f(x) = k 의 실근의 개수';
+    varTitle.textContent = '수평선 y = k 조절';
+    sumTitle.textContent = '극값과 실근의 개수';
+    signWrap.hidden = true; eqVars.hidden = false;
+    syncK();
+  }
+  renderBoard();
+  syncPresetBtns();
+}
+function syncPresetBtns(){
+  presetBtns.forEach(b => {
+    const on = +b.dataset.preset === state.preset;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+}
+
+/* ===================== panel tick ===================== */
+let lastKey = '';
+function tickUI(force){
+  const p = P();
+  const key = state.mode + '|' + state.preset;
+  if (force || key !== lastKey){ lastKey = key; updateStatic(); }
+  if (state.mode === 'sign') tickSign(p); else tickEq(p);
+  timeSlider.style.setProperty('--pct', (state.t / 10).toFixed(1) + '%');
+  if (+timeSlider.value !== Math.round(state.t)) timeSlider.value = Math.round(state.t);
+  playBtn.textContent = state.playing ? '⏸ 멈춤' : '▶ 재생';
+  playBtn.classList.toggle('playing', state.playing);
+  speedBtns.forEach(b => {
+    const on = +b.dataset.speed === state.speed;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+  stageTicks.querySelectorAll('.tick').forEach(b => {
+    b.classList.toggle('active', Math.abs(+b.dataset.t - state.t) < 9);
+  });
+}
+
+function tickSign(p){
+  const x = curX();
+  const d = p.d(x), fx = p.f(x);
+  // nearest crit
+  let nc = null, nd = Infinity;
+  for (const c of p.crits){ const dd = Math.abs(x - c.x); if (dd < nd){ nd = dd; nc = c; } }
+  const near = nc && nd < 0.085;
+  const col = near ? (nc.type === 'max' ? '#c2410c' : nc.type === 'min' ? '#047857' : '#6d28d9') : (d > 0 ? '#059669' : d < 0 ? '#ea580c' : '#2563eb');
+
+  setText(stateValue, "f'(x) = " + (d >= -0.004 ? '+' : '−') + fmt(Math.abs(d), 2));
+  stateValue.style.color = col;
+
+  let sub, note, badge, bcls;
+  if (near){
+    if (nc.type === 'max'){
+      sub = '극대!  ＋ → −';
+      note = 'x = ' + sg(nc.x) + '에서 f\'의 부호가 ＋에서 −로 바뀐다 → 극대, f(' + sg(nc.x) + ') = ' + sg(nc.y) + '.';
+      badge = '극대! f′: ＋ → −'; bcls = 'stage-badge warn';
+    } else if (nc.type === 'min'){
+      sub = '극소!  − → ＋';
+      note = 'x = ' + sg(nc.x) + '에서 f\'의 부호가 −에서 ＋로 바뀐다 → 극소, f(' + sg(nc.x) + ') = ' + sg(nc.y) + '.';
+      badge = '극소! f′: − → ＋'; bcls = 'stage-badge ok';
+    } else {
+      sub = '부호 변화 없음';
+      note = "x = 0에서 f'(0) = 0이지만 f'의 부호가 ＋에서 ＋로 그대로 → 극값이 아니다.";
+      badge = '극값 아님 (부호 그대로)'; bcls = 'stage-badge';
+    }
+  } else if (d > 0){
+    sub = '증가 중 ↗';
+    note = '이 구간에서 f\'(x) > 0 → 접선의 기울기가 양수라 f(x)는 증가한다.';
+    badge = '증가 중 ↗'; bcls = 'stage-badge ok';
+  } else if (d < 0){
+    sub = '감소 중 ↘';
+    note = '이 구간에서 f\'(x) < 0 → 접선의 기울기가 음수라 f(x)는 감소한다.';
+    badge = '감소 중 ↘'; bcls = 'stage-badge off';
+  } else {
+    sub = '순간 기울기 0'; note = '접선의 기울기가 0인 순간.'; badge = 'f′(x) = 0'; bcls = 'stage-badge';
+  }
+  setText(stateSub, sub);
+  setText(stateNote, note);
+  if (stageBadge.textContent !== badge || stageBadge.className !== bcls){
+    stageBadge.textContent = badge; stageBadge.className = bcls;
+  }
+
+  const pct = clamp(state.t / 10, 0, 100);
+  progFill.style.width = pct.toFixed(1) + '%';
+  progMarker.style.left = pct.toFixed(1) + '%';
+  setText(scaleL, sg(p.xmin)); setText(scaleR, sg(p.xmax));
+  setText(scaleMid, 'x = ' + fmt(x, 2));
+  setText(condBadge, '① 도함수의 부호와 극대·극소 · ' + p.tex);
+  setText(sliderLabel, 'x 훑기 (' + sg(p.xmin) + ' → ' + sg(p.xmax) + ')');
+  setText(stageInfo, 'x = ' + fmt(x, 2) + " · f'(x) = " + fmt(d, 2) + ' · f(x) = ' + fmt(fx, 2));
+  timeSlider.setAttribute('aria-label', '곡선 위 x 위치를 훑는 슬라이더');
+  syncTableHighlight(p, x, nc, nd);
+}
+
+function syncTableHighlight(p, x, nc, nd){
+  const cells = signTable.querySelectorAll('td');
+  if (!cells.length) return;
+  const near = nc && nd < 0.085;
+  let curInt = -1, curCrit = -1;
+  if (near){ curCrit = p.crits.indexOf(nc); }
+  else {
+    const B = [p.xmin, ...p.crits.map(c => c.x), p.xmax];
+    for (let j = 0; j < B.length - 1; j++){ if (x >= B[j] - 1e-9 && x <= B[j+1] + 1e-9){ curInt = j; break; } }
+  }
+  cells.forEach(td => {
+    let on = false;
+    if (td.dataset.int != null) on = +td.dataset.int === curInt;
+    if (td.dataset.crit != null) on = +td.dataset.crit === curCrit;
+    if (on !== td.classList.contains('cur')) td.classList.toggle('cur', on);
+  });
+}
+
+function tickEq(p){
+  const x = curX();
+  const k = state.k;
+  const roots = rootsOf(p, k);
+  const n = roots.length;
+
+  setText(stateValue, '실근 ' + n + '개');
+  stateValue.style.color = n === 3 ? '#2563eb' : n === 2 ? '#7c3aed' : n === 1 ? '#0f172a' : '#ea580c';
+  setText(stateSub, 'k = ' + fmt(k, 2));
+
+  const note = eqNoteText(p, k, n);
+  setText(stateNote, note);
+  const badge = '실근 ' + n + '개';
+  const bcls = n === 3 ? 'stage-badge' : n === 2 ? 'stage-badge warn' : n === 1 ? 'stage-badge ok' : 'stage-badge off';
+  if (stageBadge.textContent !== badge || stageBadge.className !== bcls){
+    stageBadge.textContent = badge; stageBadge.className = bcls;
+  }
+
+  const pct = clamp((k - p.kmin) / (p.kmax - p.kmin) * 100, 0, 100);
+  progFill.style.width = pct.toFixed(1) + '%';
+  progMarker.style.left = pct.toFixed(1) + '%';
+  setText(scaleL, 'k = ' + sg(p.kmin)); setText(scaleR, 'k = ' + sg(p.kmax));
+  setText(scaleMid, 'k = ' + fmt(k, 2));
+  setText(condBadge, '② 방정식·부등식의 활용 · ' + p.tex + ' = k');
+  setText(sliderLabel, 'x 훑기 (' + sg(p.xmin) + ' → ' + sg(p.xmax) + ')');
+  setText(stageInfo, 'x = ' + fmt(x, 2) + ' · k = ' + fmt(k, 2) + ' · 실근 ' + n + '개');
+  timeSlider.setAttribute('aria-label', '곡선 위 x 위치를 훑는 슬라이더');
+
+  setHTML(sumBody,
+    '<div class="kv"><span>극댓값</span><b class="num">' + (p.id === 'cube' ? '없음' : (p.id === 'quartic' ? '0 (x = 0)' : '2 (x = ' + (p.id === 'cubic-a' ? '−1' : '1') + ')')) + '</b></div>' +
+    '<div class="kv"><span>극솟값</span><b class="num">' + (p.id === 'cube' ? '없음' : (p.id === 'quartic' ? '−1 (x = ±1)' : '−2 (x = ' + (p.id === 'cubic-a' ? '1' : '−1') + ')')) + '</b></div>' +
+    '<div class="kv"><span>현재 k</span><b class="num">' + fmt(k, 2) + '</b></div>' +
+    '<div class="kv"><span>f(x) = k 의 실근</span><b class="num acc">' + n + '개' + (roots.length ? ' (' + roots.map(r => fmt(r, 2)).join(', ') + ')' : '') + '</b></div>'
+  );
+}
+
+/* ===================== drawing ===================== */
+function strokeCurve(X, Y, ffn, x0, x1, color, lw, yTop, yBot){
+  ctx.save();
+  ctx.beginPath(); ctx.rect(X(x0) - 1, yTop, X(x1) - X(x0) + 2, yBot - yTop); ctx.clip();
+  ctx.beginPath();
+  const steps = Math.max(60, Math.round((X(x1) - X(x0)) / 2));
+  for (let i = 0; i <= steps; i++){
+    const xv = x0 + (x1 - x0) * i / steps;
+    const px = X(xv), py = Y(ffn(xv));
+    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  }
+  ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.stroke();
+  ctx.restore();
+}
+function niceStep(range, px){
+  const cand = [0.5, 1, 2, 5, 10, 20];
+  for (const s of cand){ if (s / range * px >= 22) return s; }
+  return 50;
+}
+function drawAxes(X, Y, xmin, xmax, ymin, ymax, yTop, yBot, xLabelY, withXLabels){
+  const pxPerX = X(xmax) - X(xmin), pxPerY = yBot - yTop;
+  const y0 = Y(0), x0 = X(0);
+  // x axis (y = 0)
+  if (y0 >= yTop - 1 && y0 <= yBot + 1){
+    line(X(xmin), y0, X(xmax), y0, '#94a3b8', 1.4);
+    arrowAt(X(xmax), y0, 1, 0, '#94a3b8', 7);
+  }
+  if (xmin < 0 && xmax > 0){
+    line(x0, yTop, x0, yBot, '#94a3b8', 1.4);
+    arrowAt(x0, yTop, 0, -1, '#94a3b8', 7);
+  }
+  // x ticks + labels
+  const sx = pxPerX / (xmax - xmin) >= 26 ? 1 : pxPerX / (xmax - xmin) >= 13 ? 2 : 5;
+  for (let v = Math.ceil(xmin / sx) * sx; v <= xmax + 1e-9; v += sx){
+    if (Math.abs(v) < 1e-9) continue;
+    const px = X(v);
+    line(px, y0 - 3, px, y0 + 3, '#94a3b8', 1.2);
+    if (withXLabels) canvasText(sg(+v.toFixed(1)), px, xLabelY, '#64748b', mobileLayout ? 9 : 10.5, 'center', 700);
+  }
+  // y ticks + labels
+  const sy = niceStep(ymax - ymin, pxPerY);
+  for (let v = Math.ceil(ymin / sy) * sy; v <= ymax + 1e-9; v += sy){
+    if (Math.abs(v) < 1e-9) continue;
+    const py = Y(v);
+    if (py < yTop + 4 || py > yBot - 4) continue;
+    line(x0 - 3, py, x0 + 3, py, '#94a3b8', 1.2);
+    canvasText(sg(+v.toFixed(1)), X(xmin) - 4, py, '#64748b', mobileLayout ? 8.5 : 10, 'right', 700);
+  }
+  // origin label
+  if (xmin < 0 && xmax > 0 && y0 >= yTop - 1 && y0 <= yBot + 1){
+    canvasText('O', x0 - (mobileLayout ? 7 : 9), y0 + (mobileLayout ? 8 : 10), '#64748b', mobileLayout ? 9 : 10.5, 'center', 700);
+  }
+}
+
+function topInset(){
+  const cr = canvas.getBoundingClientRect();
+  const or = stageOverlay.getBoundingClientRect();
+  return Math.max(34, Math.round(or.bottom - cr.top) + 7);
+}
+
+function draw(){
+  if (!W || !H) return;
+  ctx.clearRect(0, 0, W, H);
+  drawGrid();
+  mobileLayout = W < 520;
+  const p = P();
+  const xCur = curX();
+  const padL = mobileLayout ? 30 : 46, padR = mobileLayout ? 10 : 16;
+  const gx0 = padL, gx1 = W - padR;
+  const X = v => gx0 + (v - p.xmin) / (p.xmax - p.xmin) * (gx1 - gx0);
+  const fTop = topInset();
+  const split = Math.round(Math.max(H * 0.55, fTop + 122));
+  const fBot = split - 12;
+  const dTop = split + 8, dBot = H - (mobileLayout ? 18 : 20);
+  const YF = v => fBot - (v - p.yF[0]) / (p.yF[1] - p.yF[0]) * (fBot - fTop);
+  const YD = v => dBot - (v - p.yD[0]) / (p.yD[1] - p.yD[0]) * (dBot - dTop);
+
+  // sign bands (emerald: f' > 0, orange: f' < 0)
+  const B = [p.xmin, ...p.crits.map(c => c.x), p.xmax];
+  for (let j = 0; j < B.length - 1; j++){
+    const mid = (B[j] + B[j+1]) / 2, pos = p.d(mid) >= 0;
+    ctx.fillStyle = pos ? 'rgba(5,150,105,0.055)' : 'rgba(234,88,12,0.06)';
+    ctx.fillRect(X(B[j]), fTop - 3, X(B[j+1]) - X(B[j]), dBot - fTop + 6);
+  }
+  // crit vertical guides
+  for (const c of p.crits){
+    line(X(c.x), fTop, X(c.x), fBot, 'rgba(100,116,139,0.45)', 1.2, [4, 4]);
+    line(X(c.x), dTop, X(c.x), dBot, 'rgba(100,116,139,0.45)', 1.2, [4, 4]);
+  }
+
+  // axes
+  drawAxes(X, YF, p.xmin, p.xmax, p.yF[0], p.yF[1], fTop, fBot, fBot + 10, true);
+  drawAxes(X, YD, p.xmin, p.xmax, p.yD[0], p.yD[1], dTop, dBot, dBot + 10, true);
+
+  // graph labels
+  pill('f(x)', gx0 + 2, fTop + 9, { size: mobileLayout ? 10 : 12.5, color:'#1d4ed8', bg:'rgba(239,246,255,.94)', border:'rgba(37,99,235,.35)' });
+  pill("f'(x)", gx0 + 2, dTop + 9, { size: mobileLayout ? 10 : 12.5, color:'#6d28d9', bg:'rgba(245,243,255,.94)', border:'rgba(124,58,237,.35)' });
+
+  // interval sign labels at top of f graph
+  for (let j = 0; j < B.length - 1; j++){
+    const midv = (B[j] + B[j+1]) / 2, pos = p.d(midv) >= 0;
+    const px = X(midv), wpx = X(B[j+1]) - X(B[j]);
+    if (wpx > (mobileLayout ? 44 : 62)){
+      canvasText(pos ? '증가 ↗' : '감소 ↘', px, fTop + (mobileLayout ? 12 : 14), pos ? '#059669' : '#c2410c', mobileLayout ? 9.5 : 11.5, 'center', 800);
+    }
+  }
+
+  // mode 2: horizontal line y = k
+  if (state.mode === 'eq'){
+    const yk = YF(state.k);
+    if (yk >= fTop - 1 && yk <= fBot + 1){
+      line(gx0, yk, gx1, yk, '#ea580c', 2, [8, 5]);
+    }
+  }
+
+  // f curve (blue)
+  strokeCurve(X, YF, p.f, p.xmin, p.xmax, '#2563eb', mobileLayout ? 2.4 : 3, fTop, fBot);
+  // f' curve colored per sign interval
+  for (let j = 0; j < B.length - 1; j++){
+    const midv = (B[j] + B[j+1]) / 2, pos = p.d(midv) >= 0;
+    strokeCurve(X, YD, p.d, B[j], B[j+1], pos ? '#059669' : '#ea580c', mobileLayout ? 2.4 : 3, dTop, dBot);
+  }
+
+  // crit markers on f
+  for (const c of p.crits){
+    const px = X(c.x), py = YF(c.y);
+    const col = c.type === 'max' ? '#ea580c' : c.type === 'min' ? '#059669' : '#7c3aed';
+    const bg = c.type === 'max' ? 'rgba(255,247,237,.95)' : c.type === 'min' ? 'rgba(236,253,245,.95)' : 'rgba(245,243,255,.95)';
+    const txt = c.type === 'none' ? (mobileLayout ? 'x=0 극값✗' : "x = 0 · 부호 그대로 (극값 ✗)")
+      : critTypeName(c) + ' (' + sg(c.x) + ', ' + sg(c.y) + ')';
+    const dy = c.type === 'max' ? (mobileLayout ? -15 : -17) : (mobileLayout ? 16 : 18);
+    pill(txt, px, py + dy, { anchor:'center', size: mobileLayout ? 9 : 11.5, color: col, bg, border: col + '66', padX: mobileLayout ? 5 : 7 });
+    dot(px, py, mobileLayout ? 4.5 : 5.5, '#ffffff', col, 2.8);
+    // crit marker on derivative graph at axis
+    dot(px, YD(0), mobileLayout ? 3 : 3.6, '#ffffff', col, 2.2);
+  }
+
+  // mode 2: k pill + roots
+  if (state.mode === 'eq'){
+    const yk = YF(state.k);
+    if (yk >= fTop - 1 && yk <= fBot + 1){
+      pill('y = k = ' + fmt(state.k, 2), gx1 - 4, yk - (mobileLayout ? 11 : 13), { anchor:'right', size: mobileLayout ? 10 : 12, color:'#c2410c', bg:'rgba(255,247,237,.97)', border:'rgba(234,88,12,.45)' });
+    }
+    const roots = rootsOf(p, state.k);
+    for (const r of roots){
+      const px = X(r), py = YF(state.k);
+      dot(px, py, mobileLayout ? 4.5 : 5.8, '#ffffff', '#2563eb', 3);
+    }
+  }
+
+  // cursor
+  const px = X(xCur);
+  line(px, fTop, px, fBot, 'rgba(37,99,235,0.55)', 1.6, [5, 4]);
+  line(px, dTop, px, dBot, 'rgba(37,99,235,0.55)', 1.6, [5, 4]);
+  const fx = p.f(xCur), dx = p.d(xCur);
+  const pfy = YF(fx), pdy = YD(dx);
+  const anchorRight = px > gx1 - (mobileLayout ? 96 : 120);
+
+  if (state.mode === 'eq'){
+    // vertical f(x) - k segment
+    const yk = YF(state.k);
+    if (yk >= fTop - 1 && yk <= fBot + 1){
+      line(px, yk, px, pfy, fx >= state.k ? '#059669' : '#ea580c', 4);
+    }
+  }
+  dot(px, pfy, mobileLayout ? 5 : 6, '#ffffff', '#2563eb', 3);
+  pill('f(x) = ' + fmt(fx, 2), px + (anchorRight ? -10 : 10), pfy,
+    { anchor: anchorRight ? 'right' : 'left', size: mobileLayout ? 9.8 : 11.5, color:'#1d4ed8', bg:'rgba(239,246,255,.95)', border:'rgba(37,99,235,.4)' });
+
+  dot(px, pdy, mobileLayout ? 4.5 : 5.2, '#ffffff', '#7c3aed', 2.8);
+  const yTxt = "f'(x) = " + (dx >= -0.004 ? '+' : '−') + fmt(Math.abs(dx), 2);
+  pill(yTxt, px + (anchorRight ? -9 : 9), pdy + (mobileLayout ? 14 : 16),
+    { anchor: anchorRight ? 'right' : 'left', size: mobileLayout ? 9.8 : 11.5, color: dx >= 0 ? '#047857' : '#c2410c', bg:'rgba(255,255,255,.95)', border: dx >= 0 ? 'rgba(5,150,105,.45)' : 'rgba(234,88,12,.45)' });
+
+  // x value pill at top center
+  pill('x = ' + fmt(xCur, 2), clamp(px, mobileLayout ? 52 : 60, W - (mobileLayout ? 52 : 60)), fTop + (mobileLayout ? 4 : 3),
+    { anchor:'center', size: mobileLayout ? 10 : 12.5, color:'#1d4ed8', bg:'rgba(239,246,255,.97)', border:'rgba(37,99,235,.4)' });
+}
+
+/* ===================== loop ===================== */
+function renderScene(){
+  if (!W || !H) return;
+  draw();
+}
+let lastNow = 0;
+function frame(now){
+  if (!lastNow) lastNow = now;
+  let dt = (now - lastNow) / 1000; lastNow = now;
+  dt = Math.min(dt, 0.05);
+  if (state.playing){
+    if (state.t < 1000){
+      state.t = Math.min(1000, state.t + dt * RATE * state.speed);
+      state.tByMode[state.mode] = state.t;
+      if (state.t >= 1000) state.playing = false;
+      tickUI(false);
+    } else state.playing = false;
+  }
+  renderScene();
+  requestAnimationFrame(frame);
+}
+
+/* ===================== events ===================== */
+function restart(){
+  state.t = 0; state.tByMode[state.mode] = 0;
+  state.playing = true;
+}
+function setMode(mode){
+  if (state.mode === mode) return;
+  state.tByMode[state.mode] = state.t;
+  state.mode = mode;
+  state.t = state.tByMode[mode] || 0;
+  if (state.t >= 999) state.t = 0;
+  state.playing = true;
+  modeBtns.forEach(b => {
+    const on = b.dataset.mode === mode;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+  lastKey = '';
+  tickUI(true);
+}
+function setPreset(i){
+  if (state.preset === i) return;
+  state.preset = i;
+  buildTicksHTML();
+  restart();
+  lastKey = '';
+  tickUI(true);
+}
+function togglePlay(){
+  if (!state.playing && state.t >= 999.5) state.t = 0;
+  state.playing = !state.playing;
+  tickUI(false);
+}
+function seek(t){
+  t = clamp(t, 0, 1000);
+  state.t = t; state.tByMode[state.mode] = t;
+  tickUI(true);
+}
+function onKInput(){
+  state.k = +rK.value;
+  setRangePct(rK);
+  vK.textContent = fmt(state.k, 2);
+  tickUI(false);
+}
+
+playBtn.addEventListener('click', togglePlay);
+speedBtns.forEach(b => b.addEventListener('click', () => { state.speed = +b.dataset.speed; tickUI(false); }));
+timeSlider.addEventListener('input', () => { state.playing = false; seek(+timeSlider.value); });
+resetBtn.addEventListener('click', () => { restart(); tickUI(true); });
+modeBtns.forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+presetBtns.forEach(b => b.addEventListener('click', () => setPreset(+b.dataset.preset)));
+rK.addEventListener('input', onKInput);
+stageTicks.addEventListener('click', e => {
+  const b = e.target.closest('.tick');
+  if (!b) return;
+  state.playing = false;
+  seek(+b.dataset.t);
+});
+window.addEventListener('keydown', e => {
+  const tag = (e.target && e.target.tagName) || '';
+  if (tag === 'INPUT' || tag === 'BUTTON' || tag === 'TEXTAREA') return;
+  if (e.code === 'Space'){ e.preventDefault(); togglePlay(); }
+  else if (e.code === 'ArrowRight'){ e.preventDefault(); state.playing = false; seek(state.t + 20); }
+  else if (e.code === 'ArrowLeft'){ e.preventDefault(); state.playing = false; seek(state.t - 20); }
+});
+window.addEventListener('resize', () => { resize(); });
+if (window.ResizeObserver){
+  try { new ResizeObserver(() => { resize(); }).observe(stageWrap); } catch (err) {}
+}
+
+/* ===================== canvas ===================== */
+function resize(){
+  const r = stageWrap.getBoundingClientRect();
+  const w = Math.floor(r.width), h = Math.floor(r.height);
+  if (w < 10 || h < 10) return;
+  W = w; H = h;
+  DPR = Math.min(window.devicePixelRatio || 1, 2.5);
+  canvas.width = Math.floor(W * DPR);
+  canvas.height = Math.floor(H * DPR);
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+}
+
+/* ===================== init ===================== */
+buildTicksHTML();
+resize();
+tickUI(true);
+requestAnimationFrame(frame);
+
+window.__calcExtrema = { state, setMode, setPreset, seek, tickUI, restart, curX, rootsOf, PRESETS, draw };
+})();
+</script>
+</body>
+</html>
