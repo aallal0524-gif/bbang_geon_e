@@ -1,0 +1,1719 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#143828">
+<title>생명 시스템의 기본 단위와 세포막 — 세포 구조·물질 이동 시뮬레이터</title>
+<style>
+:root{
+  --chalk1:#143828; --chalk2:#1b4733; --chalk3:#0f2e21;
+  --ink:#f0f7ea; --ink-dim:#c2d6c6;
+  --lime:#b7f34d; --yellow:#ffd75e; --sky:#7cd6ff; --orange:#ff9f6b; --pink:#ff86b0; --violet:#c8a2ff;
+  --line:rgba(255,255,255,.16);
+  --card:rgba(6,24,17,.42);
+  --font:"Jua","Pretendard","Noto Sans CJK KR","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+}
+*{box-sizing:border-box;}
+[hidden]{display:none !important;}
+html,body{margin:0;padding:0;}
+html{-webkit-text-size-adjust:100%;}
+body{
+  min-height:100vh; min-height:100dvh;
+  color:var(--ink); font-family:var(--font);
+  -webkit-font-smoothing:antialiased; overflow-x:hidden;
+  background:
+    radial-gradient(1100px 700px at 15% -10%, #22593f 0%, rgba(34,89,63,0) 60%),
+    radial-gradient(900px 600px at 100% 100%, #1d5239 0%, rgba(29,82,57,0) 55%),
+    linear-gradient(160deg,#143828 0%, #1b4733 48%, #143828 100%);
+}
+body::before{
+  content:""; position:fixed; inset:0; pointer-events:none; opacity:.05; mix-blend-mode:overlay; z-index:0;
+  background-image:radial-gradient(rgba(255,255,255,.9) .6px, transparent .7px), radial-gradient(rgba(255,255,255,.6) .5px, transparent .6px);
+  background-size:7px 7px, 11px 11px; background-position:0 0, 3px 4px;
+}
+#app{
+  position:relative; z-index:1; max-width:1680px; margin:0 auto;
+  padding:10px 16px calc(12px + env(safe-area-inset-bottom));
+  display:flex; flex-direction:column; gap:8px;
+}
+@media (min-width:1024px) and (min-height:600px){ #app{height:100vh; height:100dvh;} }
+
+/* ---------- top bar ---------- */
+.topbar{display:flex; flex-direction:column; gap:7px; flex:0 0 auto;}
+.title-row{display:flex; flex-direction:column; gap:1px; position:relative;}
+.crumb-row{display:flex; align-items:center; gap:7px; flex-wrap:wrap; min-width:0;}
+.back-link{
+  display:inline-flex; align-items:center; gap:3px; width:max-content;
+  font-size:11px; font-weight:700; color:var(--ink-dim); text-decoration:none;
+  padding:1px 7px 1px 5px; border-radius:99px; border:1px solid var(--line);
+  background:rgba(6,24,17,.32); line-height:1.3;
+  -webkit-tap-highlight-color:transparent; transition:color .15s, border-color .15s, background .15s;
+}
+.back-link:hover{color:var(--lime); border-color:rgba(183,243,77,.5); background:rgba(183,243,77,.10);}
+.back-link:focus-visible{outline:2px solid var(--lime); outline-offset:2px;}
+.kicker{font-size:12px; color:var(--lime); font-weight:700; letter-spacing:.02em;}
+h1{margin:0; font-size:clamp(19px,2vw,26px); line-height:1.15; font-weight:800; letter-spacing:-.01em; text-shadow:0 1px 0 rgba(0,0,0,.28);}
+.controls{display:flex; flex-wrap:wrap; align-items:center; gap:8px;}
+.btn,.speed,.mode-btn,.opt-btn,.tick{
+  font-family:inherit; color:var(--ink); cursor:pointer; -webkit-tap-highlight-color:transparent;
+  background:rgba(255,255,255,.07); border:1.5px solid rgba(255,255,255,.20);
+  border-radius:11px; font-weight:800;
+  transition:background .15s, transform .05s, border-color .15s, color .15s;
+}
+.btn:active,.speed:active,.mode-btn:active,.opt-btn:active,.tick:active{transform:translateY(1px) scale(.985);}
+.btn:focus-visible,.speed:focus-visible,.mode-btn:focus-visible,.opt-btn:focus-visible,.tick:focus-visible,#timeSlider:focus-visible,.org-chip:focus-visible{outline:2px solid var(--lime); outline-offset:2px;}
+.btn{min-height:40px; padding:0 14px; font-size:14.5px; white-space:nowrap;}
+#playBtn{min-width:98px; background:rgba(183,243,77,.16); border-color:rgba(183,243,77,.65); color:var(--lime); font-size:15px;}
+#playBtn.playing{background:rgba(183,243,77,.26);}
+.speed-group{display:inline-flex; gap:4px;}
+.speed{min-height:40px; min-width:46px; padding:0 8px; font-size:13.5px;}
+.speed.active{background:var(--lime); color:#13351f; border-color:var(--lime); box-shadow:0 0 0 3px rgba(183,243,77,.16);}
+.time-box{
+  flex:1 1 320px; min-width:0; display:flex; flex-direction:column; gap:1px;
+  padding:4px 12px 4px; border-radius:13px; background:rgba(6,24,17,.36); border:1.5px solid var(--line);
+}
+.time-head{display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:0 10px; min-width:0;}
+.time-head label{font-size:11.5px; color:var(--ink-dim); white-space:nowrap; font-weight:700;}
+#stageInfo{font-size:13px; font-weight:800; color:var(--lime); min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1 1 auto; text-align:right;}
+input[type=range]#timeSlider{-webkit-appearance:none; appearance:none; width:100%; height:24px; background:transparent; margin:0; cursor:pointer; --pct:0%;}
+#timeSlider::-webkit-slider-runnable-track{height:6px; border-radius:99px; background:linear-gradient(90deg, var(--lime) 0 var(--pct), rgba(255,255,255,.20) var(--pct) 100%);}
+#timeSlider::-webkit-slider-thumb{-webkit-appearance:none; width:20px; height:20px; margin-top:-7px; border-radius:50%; background:var(--lime); border:3px solid #123623; box-shadow:0 0 0 2px rgba(183,243,77,.55), 0 2px 6px rgba(0,0,0,.4);}
+#timeSlider::-moz-range-track{height:6px; border-radius:99px; background:rgba(255,255,255,.20);}
+#timeSlider::-moz-range-progress{height:6px; border-radius:99px; background:var(--lime);}
+#timeSlider::-moz-range-thumb{width:16px; height:16px; border-radius:50%; background:var(--lime); border:3px solid #123623;}
+.stage-ticks{display:flex; gap:3px; width:100%;}
+.tick{flex:1 1 0; min-width:0; height:22px; padding:0 3px; border-radius:7px; border:1px solid transparent; background:transparent; font-size:11px; font-weight:700; color:var(--ink-dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.tick:hover{background:rgba(255,255,255,.07);}
+.tick.active{background:rgba(183,243,77,.18); color:var(--lime); border-color:rgba(183,243,77,.45);}
+.filter-row{display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px;}
+.seg{display:flex; gap:4px; padding:3px; border-radius:13px; background:rgba(6,24,17,.38); border:1.5px solid var(--line); min-width:0;}
+.mode-btn{min-height:36px; padding:0 14px; font-size:13.5px; border-radius:9px; border:1.5px solid transparent; background:transparent; white-space:nowrap;}
+.mode-btn.active{background:var(--lime); color:#13351f; border-color:var(--lime); box-shadow:0 0 0 3px rgba(183,243,77,.16);}
+.opt-btn{min-height:34px; padding:0 11px; font-size:12.5px; border-radius:9px; border:1.5px solid transparent; background:transparent; color:var(--ink-dim); white-space:nowrap; display:inline-flex; align-items:center; gap:4px; justify-content:center;}
+.opt-btn .sub{font-size:.84em; font-weight:700; opacity:.82;}
+.opt-btn.active{background:rgba(183,243,77,.16); border-color:rgba(183,243,77,.55); color:var(--lime);}
+.opt-btn.active .sub{opacity:.95;}
+#tonOpts .opt-btn.active{background:var(--yellow); color:#3a2a00; border-color:var(--yellow);}
+
+/* ---------- main ---------- */
+.main{flex:1 1 auto; min-height:300px; display:grid; grid-template-columns:minmax(0,1fr) 310px; gap:10px; align-items:stretch;}
+.stage-wrap{
+  position:relative; min-width:0; border-radius:18px; overflow:hidden;
+  border:1.5px solid rgba(255,255,255,.13); background:#153b2b;
+  box-shadow:inset 0 0 44px rgba(0,0,0,.35), 0 6px 20px rgba(0,0,0,.18);
+}
+.stage-wrap canvas{position:absolute; inset:0; width:100%; height:100%; display:block;}
+.stage-overlay{position:absolute; top:9px; left:9px; display:flex; flex-wrap:wrap; gap:5px; pointer-events:none; max-width:calc(100% - 18px); z-index:2;}
+.cond-badge,.stage-badge{padding:4px 10px; border-radius:99px; font-size:12.5px; font-weight:800; white-space:nowrap; border:1px solid; backdrop-filter:blur(3px);}
+.cond-badge{background:rgba(6,24,17,.68); color:#eaf6ff; border-color:rgba(255,255,255,.22);}
+.stage-badge{background:rgba(183,243,77,.20); color:var(--lime); border-color:rgba(183,243,77,.55);}
+.stage-badge.off{background:rgba(255,159,107,.18); color:var(--orange); border-color:rgba(255,159,107,.55);}
+.stage-badge.warn{background:rgba(255,215,94,.18); color:var(--yellow); border-color:rgba(255,215,94,.55);}
+
+.panel{display:flex; flex-direction:column; gap:4px; min-width:0; overflow-y:auto; padding-right:2px; scrollbar-width:thin; scrollbar-color:rgba(183,243,77,.45) transparent;}
+.panel::-webkit-scrollbar{width:5px;}
+.panel::-webkit-scrollbar-thumb{background:rgba(183,243,77,.42); border-radius:99px;}
+.panel::-webkit-scrollbar-track{background:transparent;}
+.card{background:var(--card); border:1.5px solid var(--line); border-radius:14px; padding:6px 10px; flex:0 0 auto; min-width:0;}
+.card-title{font-size:12px; font-weight:800; color:var(--lime); letter-spacing:.02em; margin-bottom:4px; display:flex; align-items:center; gap:6px;}
+.card-title .legend-inline{margin-left:auto; font-size:10.5px; font-weight:700; color:var(--ink-dim); letter-spacing:0; white-space:nowrap;}
+.card-title::before{content:""; width:7px; height:7px; border-radius:50%; background:var(--lime); box-shadow:0 0 8px rgba(183,243,77,.8); flex:0 0 auto;}
+.big-row{display:flex; align-items:baseline; justify-content:space-between; gap:8px;}
+.big-value{font-size:21px; font-weight:800; color:#fff; letter-spacing:-.01em; line-height:1.12; white-space:nowrap;}
+.big-sub{font-size:11px; color:var(--ink-dim); font-weight:700; white-space:nowrap; text-align:right;}
+.gauge{position:relative; height:11px; border-radius:99px; background:rgba(255,255,255,.12); margin:6px 0 2px;}
+.gauge-fill{height:100%; border-radius:99px; background:linear-gradient(90deg,#7cd6ff,#b7f34d 60%,#ffd75e); width:0%; transition:width .12s linear;}
+.gauge-marker{position:absolute; top:50%; left:0%; width:16px; height:16px; margin:-8px 0 0 -8px; border-radius:50%; background:#fff; border:3px solid #123623; box-shadow:0 0 0 2px rgba(255,255,255,.75), 0 0 10px rgba(255,255,255,.55); transition:left .12s linear;}
+.scale-row{display:flex; justify-content:space-between; align-items:baseline; font-size:10.5px; color:var(--ink-dim); font-weight:700;}
+.scale-row .mid{color:var(--lime); font-size:11.5px;}
+.note{font-size:11.5px; color:#e6f1e4; margin-top:4px; line-height:1.32; min-height:1.32em; word-break:keep-all;}
+
+/* organelle chips */
+.org-grid{display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:4px;}
+.org-chip{
+  font-family:inherit; cursor:pointer; -webkit-tap-highlight-color:transparent;
+  min-height:27px; padding:0 4px; border-radius:8px; font-size:11.5px; font-weight:800;
+  color:var(--ink-dim); background:rgba(255,255,255,.05); border:1.5px solid rgba(255,255,255,.14);
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  transition:background .15s, color .15s, border-color .15s;
+}
+.org-chip:hover{color:#fff; background:rgba(255,255,255,.10);}
+.org-chip.active{background:rgba(183,243,77,.16); border-color:rgba(183,243,77,.6); color:var(--lime);}
+
+/* summary kv */
+.kv{display:flex; align-items:baseline; justify-content:space-between; gap:8px; font-size:12px; padding:1.5px 0; border-bottom:1px dashed rgba(255,255,255,.10);}
+.kv:last-of-type{border-bottom:0;}
+.kv span{color:var(--ink-dim); font-weight:700; white-space:nowrap;}
+.kv b{color:#fff; font-weight:800; text-align:right; word-break:keep-all;}
+.kv b.lime{color:var(--lime);}
+.kv b.path-kv{font-size:10.4px; letter-spacing:-.01em; white-space:nowrap;}
+
+/* carrier rows */
+.carrier{display:flex; align-items:center; gap:7px; padding:4px 8px; border-radius:9px; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.10); margin-bottom:4px; font-size:12px; line-height:1.22;}
+.carrier:last-child{margin-bottom:0;}
+.carrier.on{background:rgba(183,243,77,.10); border-color:rgba(183,243,77,.30);}
+.carrier .dot{flex:0 0 auto; width:24px; height:24px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-size:10px; font-weight:900; color:#0e2418; background:var(--c);}
+.carrier .ctxt{min-width:0; flex:1 1 auto;}
+.carrier .cname{font-weight:800; color:#f4faf0; display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.carrier .cstat{font-size:11px; color:var(--ink-dim); font-weight:700; display:block;}
+.carrier .cbadge{flex:0 0 auto; font-size:10.5px; font-weight:800; padding:2px 7px; border-radius:99px; white-space:nowrap;}
+.carrier .cbadge.yes{background:var(--lime); color:#13351f;}
+.carrier .cbadge.no{background:rgba(255,159,107,.20); color:var(--orange); border:1px solid rgba(255,159,107,.55);}
+.carrier .cbadge.neu{background:rgba(255,215,94,.16); color:var(--yellow); border:1px solid rgba(255,215,94,.5);}
+
+/* ---------- board ---------- */
+.board{flex:0 0 auto; background:rgba(6,24,17,.42); border:1.5px solid var(--line); border-radius:16px; padding:6px 12px 7px; word-break:keep-all;}
+.board-head{display:flex; flex-wrap:wrap; align-items:center; gap:5px 10px; margin-bottom:4px;}
+.board-label{font-size:12px; font-weight:800; color:var(--lime); letter-spacing:.02em;}
+.board-tag{font-size:12px; font-weight:800; color:#13351f; background:var(--lime); padding:2px 10px; border-radius:99px;}
+#conceptList{margin:0; padding-left:20px; display:flex; flex-direction:column; gap:2px;}
+#conceptList li{font-size:clamp(12px,1.02vw,14.2px); line-height:1.36; color:#edf5e9;}
+#conceptList li::marker{color:var(--lime);}
+.mis-row{display:flex; flex-wrap:wrap; align-items:center; gap:3px 8px; margin-top:4px; padding-top:4px; border-top:1px dashed rgba(255,255,255,.16); font-size:clamp(11.5px,0.94vw,13.2px); line-height:1.36;}
+.ox{flex:0 0 auto; width:24px; height:24px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-weight:900; font-size:15px; border:2px solid;}
+.ox.o{color:#13351f; background:var(--lime); border-color:var(--lime);}
+.ox.x{color:#3a1206; background:#ff8a5c; border-color:#ff8a5c;}
+.mis-q{font-weight:800; color:#fff;}
+.mis-ex{color:var(--ink-dim);}
+
+/* ---------- responsive ---------- */
+@media (max-width:980px){
+  .main{grid-template-columns:minmax(0,1fr); min-height:0;}
+  .stage-wrap{height:clamp(300px,46vh,420px);}
+  .panel{overflow:visible; display:grid; grid-template-columns:minmax(0,1fr); gap:8px;}
+}
+@media (max-width:980px) and (min-width:640px){
+  .panel{grid-template-columns:minmax(0,1fr) minmax(0,1fr);}
+}
+@media (pointer:coarse){
+  .btn{min-height:44px;} .speed{min-height:44px; min-width:50px;}
+  .mode-btn{min-height:44px;} .opt-btn{min-height:44px;}
+  .tick{height:44px; font-size:11.5px;}
+  .org-chip{min-height:44px; font-size:12px;}
+  input[type=range]#timeSlider{height:44px;}
+  #timeSlider::-webkit-slider-thumb{width:26px; height:26px; margin-top:-10px;}
+}
+@media (max-width:600px){
+  #app{padding:8px 10px calc(14px + env(safe-area-inset-bottom)); gap:7px;}
+  .controls{gap:6px;}
+  .time-box{flex-basis:100%; order:5; padding:4px 10px 5px;}
+  #playBtn{flex:1 1 auto; min-width:88px; padding:0 8px; font-size:14px;}
+  .speed{min-width:42px; padding:0 4px; font-size:13px;}
+  #resetBtn{padding:0 10px; font-size:13.5px;}
+  #stageInfo{flex:1 1 auto; text-align:right; white-space:normal; font-size:12.5px;}
+  .filter-row{gap:6px;}
+  .seg{width:100%;}
+  .mode-seg .mode-btn{flex:1 1 0; padding:0 4px; font-size:12px;}
+  .opt-seg{display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:4px;}
+  .opt-seg .opt-btn{width:100%; padding:0 4px; font-size:12px; flex-direction:column; gap:0; line-height:1.12;}
+  #cellOpts.opt-seg{grid-template-columns:1fr 1fr;}
+  #tonOpts.opt-seg{grid-template-columns:repeat(3, minmax(0,1fr));}
+  .cond-badge,.stage-badge{font-size:11px; padding:3px 8px;}
+  .tick{font-size:10px; padding:0 1px;}
+  .card{padding:9px 10px;}
+  .board{padding:9px 11px 10px;}
+  .big-value{font-size:20px;}
+  .back-link{font-size:11px;}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <div class="title-row">
+      <div class="crumb-row">
+        <a class="back-link" href="index.html">← 목록으로</a>
+        <span class="kicker">움직이는 그림 · 통합과학1 · 3단원 시스템과 상호작용</span>
+      </div>
+      <h1>생명 시스템의 기본 단위와 세포막</h1>
+    </div>
+    <div class="controls">
+      <button id="playBtn" class="btn" type="button" aria-label="재생 또는 멈춤">⏸ 멈춤</button>
+      <div class="speed-group" role="group" aria-label="배속">
+        <button class="speed" type="button" data-speed="0.5" aria-pressed="false">0.5×</button>
+        <button class="speed active" type="button" data-speed="1" aria-pressed="true">1×</button>
+        <button class="speed" type="button" data-speed="2" aria-pressed="false">2×</button>
+      </div>
+      <div class="time-box">
+        <div class="time-head">
+          <label id="sliderLabel" for="timeSlider">단백질 이동 경로 진행</label>
+          <span id="stageInfo">…</span>
+        </div>
+        <input type="range" id="timeSlider" min="0" max="1000" step="1" value="0" aria-label="진행 슬라이더">
+        <div id="stageTicks" class="stage-ticks"></div>
+      </div>
+      <button id="resetBtn" class="btn" type="button">↺ 처음부터</button>
+    </div>
+    <div class="filter-row">
+      <div class="seg mode-seg" role="group" aria-label="실험 모드">
+        <button class="mode-btn active" type="button" data-mode="cell" aria-pressed="true">① 세포 구조와 소기관</button>
+        <button class="mode-btn" type="button" data-mode="membrane" aria-pressed="false">② 세포막과 물질 이동</button>
+      </div>
+      <div class="seg opt-seg" id="cellOpts" role="group" aria-label="세포 종류">
+        <button class="opt-btn active" type="button" data-cell="animal" aria-pressed="true">동물 세포</button>
+        <button class="opt-btn" type="button" data-cell="plant" aria-pressed="false">식물 세포</button>
+      </div>
+      <div class="seg opt-seg" id="transOpts" role="group" aria-label="물질 이동 종류" hidden>
+        <button class="opt-btn active" type="button" data-trans="simple" aria-pressed="true">단순 확산 <span class="sub">O₂·CO₂</span></button>
+        <button class="opt-btn" type="button" data-trans="facil" aria-pressed="false">촉진 확산 <span class="sub">포도당·이온</span></button>
+        <button class="opt-btn" type="button" data-trans="osmosis" aria-pressed="false">삼투 <span class="sub">적혈구·식물세포</span></button>
+      </div>
+      <div class="seg opt-seg" id="tonOpts" role="group" aria-label="용액 종류" hidden>
+        <button class="opt-btn active" type="button" data-ton="hypo" aria-pressed="true">저장액</button>
+        <button class="opt-btn" type="button" data-ton="iso" aria-pressed="false">등장액</button>
+        <button class="opt-btn" type="button" data-ton="hyper" aria-pressed="false">고장액</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main">
+    <section class="stage-wrap" id="stageWrap" aria-label="세포 구조와 세포막 물질 이동 시뮬레이션">
+      <canvas id="stage"></canvas>
+      <div class="stage-overlay">
+        <span class="cond-badge" id="condBadge">동물 세포</span>
+        <span class="stage-badge" id="stageBadge">① 핵 · 전사</span>
+      </div>
+    </section>
+
+    <aside class="panel" aria-label="실시간 관찰 지표">
+      <div class="card state-card">
+        <div class="card-title" id="stateTitle">선택한 세포 소기관</div>
+        <div class="big-row">
+          <div class="big-value" id="stateValue">핵</div>
+          <span class="big-sub" id="stateSub">유전 정보 저장 · 조절</span>
+        </div>
+        <div class="gauge"><div class="gauge-fill" id="progFill"></div><div class="gauge-marker" id="progMarker"></div></div>
+        <div class="scale-row"><span id="scaleL">① 핵</span><span class="mid" id="scaleMid">0%</span><span id="scaleR">⑤ 세포막</span></div>
+        <div class="note" id="stateNote"></div>
+      </div>
+
+      <div class="card mid-card">
+        <div class="card-title" id="midTitle">소기관 선택</div>
+        <div id="midBody"></div>
+      </div>
+
+      <div class="card sum-card">
+        <div class="card-title" id="sumTitle">단백질 합성·이동 경로</div>
+        <div id="sumBody"></div>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="board" aria-live="polite">
+    <div class="board-head">
+      <span class="board-label">오늘의 판서</span>
+      <span class="board-tag" id="summaryTag">① 세포 구조 · 동물 세포</span>
+    </div>
+    <ul id="conceptList"></ul>
+    <div class="mis-row" id="misconception"></div>
+  </footer>
+</div>
+
+<script>
+(function(){
+'use strict';
+
+/* ===================== utils ===================== */
+const $ = s => document.querySelector(s);
+const clamp = (v,a,b) => Math.min(b, Math.max(a, v));
+const lerp = (a,b,t) => a + (b-a)*t;
+const smooth = (a,b,x) => { const t = clamp((x-a)/(b-a),0,1); return t*t*(3-2*t); };
+function mulberry32(a){ return function(){ a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a>>>15, 1|a); t = t + Math.imul(t ^ t>>>7, 61|t) ^ t; return ((t ^ t>>>14) >>> 0) / 4294967296; }; }
+
+const C = { lime:'#b7f34d', yellow:'#ffd75e', sky:'#7cd6ff', orange:'#ff9f6b', pink:'#ff86b0', violet:'#c8a2ff', green:'#7ef08a' };
+
+/* ===================== data ===================== */
+const ORG = {
+  nucleus: { name:'핵', sub:'유전 정보 저장 · 조절', color:C.violet,
+    desc:'유전 정보(DNA)가 들어 있어 세포의 생명 활동을 조절해요. mRNA가 핵공을 통해 세포질로 나가요.' },
+  ribosome: { name:'리보솜', sub:'단백질 합성', color:C.yellow,
+    desc:'mRNA의 정보를 읽어 아미노산을 연결하는 단백질 합성 장소예요. 막이 없는 작은 알갱이예요.' },
+  er: { name:'소포체', sub:'단백질·지질 합성과 가공', color:C.orange,
+    desc:'리보솜이 붙은 조면 소포체에서 단백질을 합성·가공하고, 소포에 담아 골지체로 보내요.' },
+  golgi: { name:'골지체', sub:'물질 가공 · 소포로 분비', color:C.pink,
+    desc:'소포체에서 온 물질을 최종 가공해 소포에 담아 세포 안팎으로 운반·분비해요.' },
+  mito: { name:'미토콘드리아', sub:'세포 호흡 · 에너지(ATP) 생산', color:C.sky,
+    desc:'포도당을 분해하는 세포 호흡이 일어나 생명 활동에 필요한 에너지(ATP)를 만들어요.' },
+  membrane: { name:'세포막', sub:'물질 출입 조절 · 세포 보호', color:C.lime,
+    desc:'인지질 이중층으로 세포를 둘러싸 물질의 출입을 조절하고 세포를 보호해요.' },
+  wall: { name:'세포벽', sub:'세포 모양 유지 · 보호 (식물)', color:'#9be07a',
+    desc:'셀룰로스로 이루어져 세포의 모양을 유지하고 보호해요. 물질이 자유롭게 통과해요.' },
+  chloro: { name:'엽록체', sub:'광합성 (식물)', color:C.green,
+    desc:'엽록소가 있어 빛 에너지를 흡수하고, CO₂와 H₂O로 포도당을 합성(광합성)해요.' },
+  vacuole: { name:'액포', sub:'세포액 저장 · 삼투압 유지 (식물)', color:C.sky,
+    desc:'큰 중심 액포에 세포액을 저장해 세포의 삼투압을 유지하고 세포를 팽팽하게 해요.' }
+};
+const ORG_LIST = {
+  animal: ['nucleus','ribosome','er','golgi','mito','membrane'],
+  plant: ['nucleus','ribosome','er','golgi','mito','membrane','wall','chloro','vacuole']
+};
+
+const PATH_STAGES = [
+  { from:0,   to:150,  short:'① 핵',     value:'① 핵 · 전사',      sub:'DNA → mRNA',               note:'핵 속 DNA의 정보를 mRNA로 전사해요.' },
+  { from:150, to:330,  short:'② 리보솜', value:'② 리보솜 · 번역',  sub:'아미노산을 연결',          note:'리보솜이 mRNA의 정보로 아미노산을 연결해 단백질을 합성해요.' },
+  { from:330, to:560,  short:'③ 소포체', value:'③ 소포체 · 가공',  sub:'소포에 담아 운반',         note:'소포체가 단백질을 가공해 소포에 담아 골지체로 보내요.' },
+  { from:560, to:760,  short:'④ 골지체', value:'④ 골지체 · 분비',  sub:'가공 후 소포로 배출',      note:'골지체가 물질을 최종 가공해 소포로 세포막에 보내요.' },
+  { from:760, to:1001, short:'⑤ 세포막', value:'⑤ 세포막 · 분비',  sub:'소포 융합 → 세포 밖으로',  note:'소포가 세포막과 융합해 단백질을 세포 밖으로 분비해요.' }
+];
+const STAGE_BOUNDS = [0, 150, 330, 560, 760, 1001];
+
+const BOARD_CELL = {
+  animal: {
+    tag:'① 세포 구조 · 동물 세포',
+    concept:[
+      '세포는 생명 활동의 기본 단위이며, 세포막이 세포를 둘러싸 물질의 출입을 조절한다.',
+      '핵에는 유전 정보가 있고, 리보솜에서 합성된 단백질은 소포체 → 골지체 → 소포를 거쳐 세포 밖으로 분비된다.',
+      '미토콘드리아는 세포 호흡을 통해 생명 활동에 필요한 에너지(ATP)를 생산한다.'
+    ],
+    mis:{ ox:false, text:'"동물 세포에는 세포벽과 엽록체가 있어 스스로 양분을 만든다"', explain:'동물 세포에는 세포벽·엽록체·큰 액포가 없다.' }
+  },
+  plant: {
+    tag:'① 세포 구조 · 식물 세포',
+    concept:[
+      '식물 세포에는 세포벽·엽록체·큰 액포가 있으며, 세포벽이 세포를 보호하고 모양을 유지한다.',
+      '엽록체에서 광합성으로 포도당을 합성하고, 미토콘드리아에서 세포 호흡으로 에너지를 얻는다.',
+      '중심 액포가 물을 저장해 삼투압을 유지하고 세포를 팽팽하게 한다.'
+    ],
+    mis:{ ox:false, text:'"식물 세포는 엽록체가 있으므로 미토콘드리아는 없다"', explain:'식물 세포에도 미토콘드리아가 있어 세포 호흡을 한다.' }
+  }
+};
+
+const TRANS = {
+  simple: {
+    id:'simple', name:'단순 확산', badge:'세포막 · 단순 확산 (O₂·CO₂)',
+    valueStart:'농도 차 큼', valueMid:'막 통과 이동 중', valueEnd:'동적 평형',
+    note:'O₂·CO₂ 같은 작은 비극성 분자는 인지질 이중층을 직접 통과해요. ATP를 쓰지 않아요.',
+    particles:[
+      // O2: 6 left (2 cross) + 2 right
+      {label:'O₂', color:'#7cd6ff', kind:'o2', side:'L', cross:0.12},
+      {label:'O₂', color:'#7cd6ff', kind:'o2', side:'L', cross:0.50},
+      {label:'O₂', color:'#7cd6ff', kind:'o2', side:'L', cross:-1},
+      {label:'O₂', color:'#7cd6ff', kind:'o2', side:'L', cross:-1},
+      {label:'O₂', color:'#7cd6ff', kind:'o2', side:'L', cross:-1},
+      {label:'O₂', color:'#7cd6ff', kind:'o2', side:'L', cross:-1},
+      {label:'O₂', color:'#7cd6ff', kind:'o2', side:'R', cross:-1},
+      {label:'O₂', color:'#7cd6ff', kind:'o2', side:'R', cross:-1},
+      // CO2: 5 left (2 cross) + 1 right
+      {label:'CO₂', color:'#ffd75e', kind:'co2', side:'L', cross:0.28},
+      {label:'CO₂', color:'#ffd75e', kind:'co2', side:'L', cross:0.66},
+      {label:'CO₂', color:'#ffd75e', kind:'co2', side:'L', cross:-1},
+      {label:'CO₂', color:'#ffd75e', kind:'co2', side:'L', cross:-1},
+      {label:'CO₂', color:'#ffd75e', kind:'co2', side:'L', cross:-1},
+      {label:'CO₂', color:'#ffd75e', kind:'co2', side:'R', cross:-1}
+    ],
+    board:{
+      tag:'② 세포막 · 단순 확산',
+      concept:[
+        '단순 확산: O₂·CO₂ 같은 작은 비극성 분자가 농도가 높은 곳에서 낮은 곳으로 인지질 이중층을 직접 통과한다.',
+        '막단백질이나 세포가 쓰는 에너지(ATP)를 필요로 하지 않는다.',
+        '이동할수록 농도 차가 줄어들어 결국 세포 안팎의 농도가 같아지는 동적 평형에 이른다.'
+      ],
+      mis:{ ox:false, text:'"단순 확산에는 ATP가 필요하다"', explain:'확산은 농도 차에 의한 자연스러운 이동이라 ATP를 쓰지 않는다.' }
+    }
+  },
+  facil: {
+    id:'facil', name:'촉진 확산', badge:'세포막 · 촉진 확산 (포도당·이온)',
+    valueStart:'농도 차 큼', valueMid:'막단백질로 이동 중', valueEnd:'동적 평형',
+    note:'포도당·이온은 통로 단백질을 통해 농도가 높은 곳에서 낮은 곳으로 이동해요. ATP를 쓰지 않아요.',
+    particles:[
+      // 포도당 6: 3 cross (channel 0) + 3 stay
+      {label:'포도당', color:'#ff86b0', kind:'glucose', hex:true, side:'L', cross:0.14, ch:0},
+      {label:'포도당', color:'#ff86b0', kind:'glucose', hex:true, side:'L', cross:0.40, ch:0},
+      {label:'포도당', color:'#ff86b0', kind:'glucose', hex:true, side:'L', cross:0.66, ch:0},
+      {label:'포도당', color:'#ff86b0', kind:'glucose', hex:true, side:'L', cross:-1},
+      {label:'포도당', color:'#ff86b0', kind:'glucose', hex:true, side:'L', cross:-1},
+      {label:'포도당', color:'#ff86b0', kind:'glucose', hex:true, side:'L', cross:-1},
+      // 이온 6: 3 cross (channel 1,2,1) + 3 stay
+      {label:'+', color:'#c8a2ff', kind:'ion', side:'L', cross:0.22, ch:1},
+      {label:'+', color:'#c8a2ff', kind:'ion', side:'L', cross:0.46, ch:2},
+      {label:'+', color:'#c8a2ff', kind:'ion', side:'L', cross:0.66, ch:1},
+      {label:'+', color:'#c8a2ff', kind:'ion', side:'L', cross:-1},
+      {label:'+', color:'#c8a2ff', kind:'ion', side:'L', cross:-1},
+      {label:'+', color:'#c8a2ff', kind:'ion', side:'L', cross:-1}
+    ],
+    board:{
+      tag:'② 세포막 · 촉진 확산',
+      concept:[
+        '촉진 확산: 포도당·이온처럼 인지질 이중층을 직접 통과하기 어려운 물질이 막단백질(통로·운반 단백질)을 통해 이동한다.',
+        '농도가 높은 곳에서 낮은 곳으로 이동하며, ATP를 사용하지 않는다.',
+        '물질마다 결합하는 막단백질의 종류가 달라 특이성이 있다.'
+      ],
+      mis:{ ox:true, text:'"촉진 확산은 막단백질을 통해 농도가 높은 곳에서 낮은 곳으로 ATP 없이 이동한다"', explain:'막단백질이 필요하지만 ATP는 사용하지 않는 수동 수송이다.' }
+    }
+  }
+};
+
+const BOARD_OSM = {
+  hypo: {
+    tag:'② 세포막 · 삼투 (저장액)',
+    concept:[
+      '저장액은 세포 안보다 용질 농도가 낮고 물의 농도가 높은 용액이다.',
+      '물이 삼투로 세포 안에 순유입되어 적혈구는 팽창하다가 터지고(용혈), 식물세포는 세포벽 때문에 터지지 않고 팽윤한다.',
+      '식물세포는 팽윤 상태에서 팽압이 커져 세포가 팽팽해진다.'
+    ],
+    mis:{ ox:false, text:'"저장액에 넣은 식물세포도 적혈구처럼 터진다"', explain:'세포벽이 세포를 보호해 식물세포는 터지지 않고 팽윤에서 멈춘다.' }
+  },
+  iso: {
+    tag:'② 세포막 · 삼투 (등장액)',
+    concept:[
+      '등장액은 세포 안과 용질 농도(삼투압)가 같은 용액이다.',
+      '들어오는 물과 나가는 물의 양이 같아 세포의 모양이 변하지 않는다.',
+      '세포 안팎의 물의 순이동이 0이다.'
+    ],
+    mis:{ ox:false, text:'"등장액에서는 물이 세포 안으로 전혀 들어오지 않는다"', explain:'물이 계속 드나들지만 들어오는 양과 나가는 양이 같아 모양이 변하지 않는다.' }
+  },
+  hyper: {
+    tag:'② 세포막 · 삼투 (고장액)',
+    concept:[
+      '고장액은 세포 안보다 용질 농도가 높고 물의 농도가 낮은 용액이다.',
+      '물이 세포 밖으로 빠져나가 적혈구는 쪼그라들고, 식물세포는 세포막이 세포벽에서 떨어지는 원형질 분리가 일어난다.',
+      '원형질 분리는 세포막과 세포벽 사이에 공간이 생기는 현상이다.'
+    ],
+    mis:{ ox:true, text:'"고장액에서 식물세포는 세포막이 세포벽에서 분리되는 원형질 분리가 일어난다"', explain:'물이 빠져나가 세포막이 수축하며 세포벽에서 떨어진다.' }
+  }
+};
+
+const TON = {
+  hypo: { name:'저장액', sub:'용질 농도: 밖 < 안 (물 농도 밖 > 안)', flow:'in' },
+  iso:  { name:'등장액', sub:'용질 농도: 밖 = 안', flow:'eq' },
+  hyper:{ name:'고장액', sub:'용질 농도: 밖 > 안 (물 농도 밖 < 안)', flow:'out' }
+};
+
+/* ===================== state ===================== */
+const state = {
+  mode:'cell',        // cell | membrane
+  cellType:'animal',  // animal | plant
+  org:'nucleus',
+  trans:'simple',     // simple | facil | osmosis
+  ton:'hypo',         // hypo | iso | hyper
+  t:0, tCell:0, tMem:0,
+  playing:true, speed:1,
+  hoverOrg:null
+};
+const RATE = 112;
+
+/* ===================== DOM ===================== */
+const canvas = $('#stage');
+const ctx = canvas.getContext('2d');
+const stageWrap = $('#stageWrap');
+const playBtn = $('#playBtn');
+const speedBtns = Array.from(document.querySelectorAll('.speed'));
+const timeSlider = $('#timeSlider');
+const sliderLabel = $('#sliderLabel');
+const stageInfo = $('#stageInfo');
+const stageTicks = $('#stageTicks');
+const resetBtn = $('#resetBtn');
+const modeBtns = Array.from(document.querySelectorAll('.mode-btn'));
+const cellBtns = Array.from(document.querySelectorAll('#cellOpts .opt-btn'));
+const transBtns = Array.from(document.querySelectorAll('#transOpts .opt-btn'));
+const tonBtns = Array.from(document.querySelectorAll('#tonOpts .opt-btn'));
+const cellOpts = $('#cellOpts'), transOpts = $('#transOpts'), tonOpts = $('#tonOpts');
+const condBadge = $('#condBadge');
+const stageBadge = $('#stageBadge');
+const stateTitle = $('#stateTitle');
+const stateValue = $('#stateValue');
+const stateSub = $('#stateSub');
+const progFill = $('#progFill');
+const progMarker = $('#progMarker');
+const scaleL = $('#scaleL');
+const scaleMid = $('#scaleMid');
+const scaleR = $('#scaleR');
+const stateNote = $('#stateNote');
+const midTitle = $('#midTitle');
+const midBody = $('#midBody');
+const sumTitle = $('#sumTitle');
+const sumBody = $('#sumBody');
+const summaryTag = $('#summaryTag');
+const conceptList = $('#conceptList');
+const misconception = $('#misconception');
+
+const FONT = '"Jua","Pretendard","Noto Sans CJK KR","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif';
+let W = 0, H = 0, DPR = 1, mobileLayout = false;
+
+/* ===================== canvas helpers ===================== */
+function resize(){
+  const r = stageWrap.getBoundingClientRect();
+  const w = Math.floor(r.width), h = Math.floor(r.height);
+  if (w < 10 || h < 10) return;
+  W = w; H = h;
+  DPR = Math.min(window.devicePixelRatio || 1, 2.5);
+  canvas.width = Math.floor(W * DPR);
+  canvas.height = Math.floor(H * DPR);
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  mobileLayout = W < 560;
+}
+function roundRect(x, y, w, h, r){
+  r = Math.min(r, w/2, h/2);
+  ctx.beginPath();
+  ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+function drawArrow(x1, y1, x2, y2, color, lw){
+  const ang = Math.atan2(y2 - y1, x2 - x1);
+  ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = lw; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+  const hl = 6 + lw * 2;
+  ctx.beginPath(); ctx.moveTo(x2, y2);
+  ctx.lineTo(x2 - Math.cos(ang - 0.45) * hl, y2 - Math.sin(ang - 0.45) * hl);
+  ctx.lineTo(x2 - Math.cos(ang + 0.45) * hl, y2 - Math.sin(ang + 0.45) * hl);
+  ctx.closePath(); ctx.fill();
+}
+function pill(text, x, y, opt){
+  opt = opt || {};
+  const size = opt.size || (mobileLayout ? 10.5 : 12.5);
+  ctx.font = '800 ' + size + 'px ' + FONT;
+  const tw = ctx.measureText(text).width;
+  const padX = 8, h = size + 10;
+  const w = tw + padX * 2;
+  let x0;
+  if (opt.anchor === 'right') x0 = x - w;
+  else if (opt.anchor === 'center') x0 = x - w / 2;
+  else x0 = x;
+  x0 = clamp(x0, 4, Math.max(4, W - w - 4));
+  const y0 = clamp(y - h / 2, 2, Math.max(2, H - h - 2));
+  roundRect(x0, y0, w, h, 8);
+  ctx.fillStyle = opt.bg || 'rgba(7,26,19,0.84)'; ctx.fill();
+  if (opt.border){ ctx.strokeStyle = opt.border; ctx.lineWidth = 1.3; ctx.stroke(); }
+  ctx.fillStyle = opt.color || '#eef6ea';
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, x0 + padX, y0 + h / 2 + 1);
+  return { x:x0, y:y0, w:w, h:h };
+}
+function drawBg(tm){
+  const g = ctx.createRadialGradient(W*0.5, H*0.46, 10, W*0.5, H*0.5, Math.max(W,H)*0.78);
+  g.addColorStop(0, '#1e523b'); g.addColorStop(0.6, '#173f2e'); g.addColorStop(1, '#113122');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = 'rgba(255,255,255,.05)';
+  for (let i=0;i<70;i++){
+    const x = (i * 97.13) % 1 * W, y = (i * 53.77) % 1 * H;
+    ctx.beginPath(); ctx.arc(x, y, 0.8 + (i%3)*0.45, 0, 6.283); ctx.fill();
+  }
+}
+function qbez(p0, c, p1, t){
+  const u = 1 - t;
+  return { x: u*u*p0.x + 2*u*t*c.x + t*t*p1.x, y: u*u*p0.y + 2*u*t*c.y + t*t*p1.y };
+}
+
+/* ===================== stage helpers ===================== */
+function pathStageIndex(t){
+  for (let i=0;i<STAGE_BOUNDS.length-1;i++){ if (t < STAGE_BOUNDS[i+1]) return i; }
+  return 4;
+}
+function memStageIndex(t){
+  if (state.trans === 'osmosis') return t < 120 ? 0 : (t < 760 ? 1 : 2);
+  return t < 110 ? 0 : (t < 800 ? 1 : 2);
+}
+function memStageShort(t){
+  if (state.trans === 'osmosis') return ['① 시작', '② 물 이동 중', '③ 결과'][memStageIndex(t)];
+  return ['① 초기 (농도 차 큼)', '② 막 통과 이동 중', '③ 동적 평형'][memStageIndex(t)];
+}
+function hlOf(id){ return state.org === id ? 2 : (state.hoverOrg === id ? 1 : 0); }
+
+/* ===================== layout (mode 1) ===================== */
+function inRoundRect(x, y, cx, cy, hw, hh, r){
+  const dx = Math.abs(x - cx) - (hw - r), dy = Math.abs(y - cy) - (hh - r);
+  if (dx <= 0 && dy <= 0) return Math.abs(x - cx) <= hw && Math.abs(y - cy) <= hh;
+  const ox = Math.max(dx, 0), oy = Math.max(dy, 0);
+  return Math.sqrt(ox*ox + oy*oy) <= r;
+}
+function erRibosFor(E){
+  const out = [];
+  for (const k of [1,2]){
+    const rr = E.r0 + (E.r1 - E.r0) * k / 3;
+    const n = 9;
+    for (let i=1;i<n;i++){
+      const a = E.a0 + (E.a1 - E.a0) * i / n;
+      const wav = Math.sin(a*10 + k*1.3) * 2.2;
+      out.push({ x: E.cx + Math.cos(a)*(rr+wav), y: E.cy + Math.sin(a)*(rr+wav) });
+    }
+  }
+  return out;
+}
+function ptOnEr(nuc, a, f){
+  const r = nuc.r * f;
+  return { x: nuc.x + Math.cos(a)*r, y: nuc.y + Math.sin(a)*r };
+}
+function buildCellLayout(){
+  const type = state.cellType;
+  const top = 46, bot = H - 8;
+  const ah = Math.max(120, bot - top), aw = W;
+  const cx = W/2, cy = top + ah/2;
+  const L = { type, cx, cy, labels:{}, top, bot };
+
+  if (type === 'animal'){
+    const rx = Math.min(aw*0.30, ah*0.72), ry = Math.min(ah*0.45, aw*0.30);
+    const m = Math.min(rx, ry);
+    L.rx = rx; L.ry = ry; L.m = m;
+    L.nuc = { x: cx - rx*0.30, y: cy - ry*0.04, r: m*0.33 };
+    L.nucleo = { x: L.nuc.x + L.nuc.r*0.12, y: L.nuc.y, r: L.nuc.r*0.34 };
+    L.er = { cx: L.nuc.x, cy: L.nuc.y, r0: L.nuc.r*1.30, r1: L.nuc.r*1.78, a0: -1.12, a1: 1.12 };
+    L.golgi = { x: cx + rx*0.38, y: cy - ry*0.36, gw: m*0.46, gh: m*0.30, rot: -0.16 };
+    L.mitos = [
+      { x: cx + rx*0.26, y: cy + ry*0.40, rx: m*0.23, ry: m*0.10, rot: -0.38 },
+      { x: cx - rx*0.62, y: cy + ry*0.42, rx: m*0.20, ry: m*0.088, rot: 0.46 }
+    ];
+    const rng = mulberry32(20261219);
+    const ribos = [];
+    let guard = 0;
+    while (ribos.length < 16 && guard < 700){
+      guard++;
+      const a = rng()*Math.PI*2, rr = Math.sqrt(rng())*0.84;
+      const x = cx + Math.cos(a)*rr*rx, y = cy + Math.sin(a)*rr*ry;
+      if (Math.hypot(x - L.nuc.x, y - L.nuc.y) < L.nuc.r*1.95) continue;
+      if (Math.hypot(x - L.golgi.x, y - L.golgi.y) < L.golgi.gw*0.95) continue;
+      let bad = false;
+      for (const mt of L.mitos){
+        const dx = x - mt.x, dy = y - mt.y;
+        const co = Math.cos(-mt.rot), si = Math.sin(-mt.rot);
+        const lx = dx*co - dy*si, ly = dx*si + dy*co;
+        if (Math.abs(lx) < mt.rx + 5 && Math.abs(ly) < mt.ry + 5) bad = true;
+      }
+      if (bad) continue;
+      ribos.push({ x, y });
+    }
+    L.ribos = ribos;
+    L.erRibos = erRibosFor(L.er);
+
+    // path
+    const nucIn = { x: L.nucleo.x, y: L.nucleo.y };
+    const pore = { x: L.nuc.x + L.nuc.r*0.97, y: L.nuc.y - L.nuc.r*0.16 };
+    const riboA = -0.62, exitA = 0.98;
+    const riboP = ptOnEr(L.nuc, riboA, 1.52);
+    const seg2 = [];
+    for (let i=0;i<=10;i++){ const a = lerp(riboA, exitA, i/10); seg2.push(ptOnEr(L.nuc, a, 1.52 + 0.10*i/10)); }
+    const gIn = { x: L.golgi.x - L.golgi.gw*0.55, y: L.golgi.y + L.golgi.gh*0.10 };
+    const gOut = { x: L.golgi.x + L.golgi.gw*0.35, y: L.golgi.y - L.golgi.gh*0.25 };
+    const th = Math.atan2(-0.36, 0.38);
+    const memP = { x: cx + rx*Math.cos(th), y: cy + ry*Math.sin(th) };
+    const outP = { x: cx + rx*Math.cos(th)*1.15, y: cy + ry*Math.sin(th)*1.15 };
+    L.path = [
+      [nucIn, pore],
+      [pore, riboP],
+      seg2,
+      [seg2[seg2.length-1], gIn, gOut],
+      [gOut, memP, outP]
+    ];
+    L.riboP = riboP;
+
+    // labels
+    L.labels.nucleus = { x: L.nuc.x, y: L.nuc.y - L.nuc.r - 15, anchor:'center' };
+    const rr0 = ribos[0] || { x: cx - rx*0.1, y: cy + ry*0.72 };
+    L.labels.ribosome = { x: rr0.x, y: rr0.y - 15, anchor:'center' };
+    L.labels.er = { x: L.er.cx + L.er.r1 + 8, y: L.er.cy - L.er.r1*0.45, anchor:'left' };
+    L.labels.golgi = { x: L.golgi.x, y: L.golgi.y - L.golgi.gw*0.60 - 4, anchor:'center' };
+    L.labels.mito = { x: L.mitos[0].x, y: L.mitos[0].y - L.mitos[0].rx*0.45 - 17, anchor:'center' };
+    L.labels.membrane = { x: cx + rx*0.72, y: cy + ry*0.70, anchor:'left' };
+  } else {
+    const rw = Math.min(aw*0.40, ah*0.95), rh = Math.min(ah*0.44, aw*0.34);
+    const m = Math.min(rw, rh);
+    const wt = Math.max(5, Math.min(10, m*0.075));
+    L.rw = rw; L.rh = rh; L.wt = wt; L.m = m;
+    L.rad = Math.min(22, m*0.18);
+    L.hw = rw - wt; L.hh = rh - wt;
+    const nr = m*0.26;
+    L.nuc = { x: cx - L.hw + nr + 6, y: cy - L.hh*0.40, r: nr };
+    L.nucleo = { x: L.nuc.x + nr*0.10, y: L.nuc.y, r: nr*0.34 };
+    L.er = { cx: L.nuc.x, cy: L.nuc.y, r0: nr*1.30, r1: nr*1.76, a0: -1.0, a1: 1.05 };
+    L.golgi = { x: cx - L.hw*0.62, y: cy + L.hh*0.34, gw: m*0.46, gh: m*0.30, rot: 0.08 };
+    L.vac = { x: cx + rw*0.07, y: cy + rh*0.02, hw: rw*0.50, hh: rh*0.60 };
+    const chPos = [[-0.58,-0.70],[0.10,-0.78],[0.80,-0.62],[0.83,0.48],[0.18,0.77],[-0.67,0.66]];
+    const rots = [-0.30, 0.25, 0.50, -0.40, 0.15, 0.35];
+    const crx = Math.max(12, rw*0.085), cry = crx*0.55;
+    L.chloro = chPos.map((p, i) => ({ x: cx + p[0]*rw, y: cy + p[1]*rh, rx: crx, ry: cry, rot: rots[i] }));
+    L.mitos = [
+      { x: cx - 0.26*rw, y: cy + 0.72*rh, rx: rw*0.11, ry: rw*0.052, rot: 0.15 },
+      { x: cx + 0.50*rw, y: cy - 0.72*rh, rx: rw*0.10, ry: rw*0.048, rot: -0.25 }
+    ];
+    const rng = mulberry32(9911);
+    const ribos = [];
+    let guard = 0;
+    while (ribos.length < 13 && guard < 800){
+      guard++;
+      const x = cx + (rng()*2-1)*(L.hw - 10), y = cy + (rng()*2-1)*(L.hh - 10);
+      const vdx = (x - L.vac.x)/L.vac.hw, vdy = (y - L.vac.y)/L.vac.hh;
+      if (vdx*vdx + vdy*vdy < 1.15) continue;
+      if (Math.hypot(x - L.nuc.x, y - L.nuc.y) < L.nuc.r*1.95) continue;
+      if (Math.hypot(x - L.golgi.x, y - L.golgi.y) < L.golgi.gw*0.9) continue;
+      let bad = false;
+      for (const c of L.chloro){
+        const dx = x - c.x, dy = y - c.y;
+        const co = Math.cos(-c.rot), si = Math.sin(-c.rot);
+        const lx = dx*co - dy*si, ly = dx*si + dy*co;
+        if ((lx/c.rx)*(lx/c.rx) + (ly/c.ry)*(ly/c.ry) < 2.4) bad = true;
+      }
+      for (const mt of L.mitos){
+        if (Math.abs(x - mt.x) < mt.rx*1.25 && Math.abs(y - mt.y) < mt.ry*1.8) bad = true;
+      }
+      if (bad) continue;
+      ribos.push({ x, y });
+    }
+    L.ribos = ribos;
+    L.erRibos = erRibosFor(L.er);
+
+    // path
+    const nucIn = { x: L.nucleo.x, y: L.nucleo.y };
+    const pore = { x: L.nuc.x + nr*0.97, y: L.nuc.y - nr*0.12 };
+    const riboA = -0.60, exitA = 0.85;
+    const riboP = ptOnEr(L.nuc, riboA, 1.52);
+    const seg2 = [];
+    for (let i=0;i<=10;i++){ const a = lerp(riboA, exitA, i/10); seg2.push(ptOnEr(L.nuc, a, 1.52 + 0.10*i/10)); }
+    const gIn = { x: L.golgi.x - L.golgi.gw*0.55, y: L.golgi.y + L.golgi.gh*0.05 };
+    const gOut = { x: L.golgi.x + L.golgi.gw*0.30, y: L.golgi.y - L.golgi.gh*0.40 };
+    const memP = { x: cx - L.hw, y: cy + L.hh*0.10 };
+    const outP = { x: cx - rw - 18, y: cy + L.hh*0.10 };
+    L.path = [
+      [nucIn, pore],
+      [pore, riboP],
+      seg2,
+      [seg2[seg2.length-1], gIn, gOut],
+      [gOut, memP, outP]
+    ];
+    L.riboP = riboP;
+
+    // labels
+    L.labels.nucleus = { x: L.nuc.x, y: L.nuc.y - nr - 15, anchor:'center' };
+    const rr0 = ribos[0] || { x: cx, y: cy + L.hh*0.6 };
+    L.labels.ribosome = { x: rr0.x, y: rr0.y - 15, anchor:'center' };
+    L.labels.er = { x: L.er.cx + L.er.r1 + 8, y: L.er.cy - L.er.r1*0.45, anchor:'left' };
+    L.labels.golgi = { x: L.golgi.x, y: L.golgi.y - L.golgi.gw*0.60 - 4, anchor:'center' };
+    L.labels.mito = { x: L.mitos[0].x, y: L.mitos[0].y - L.mitos[0].rx*0.5 - 16, anchor:'center' };
+    L.labels.membrane = { x: cx - L.hw + 8, y: cy + L.hh*0.62, anchor:'left' };
+    L.labels.wall = { x: cx + rw*0.68, y: cy - rh + wt/2, anchor:'center' };
+    const c0 = L.chloro[0];
+    L.labels.chloro = { x: c0.x, y: c0.y - c0.ry - 14, anchor:'center' };
+    L.labels.vacuole = { x: L.vac.x, y: L.vac.y, anchor:'center' };
+  }
+  return L;
+}
+
+function hitOrganelle(x, y, L){
+  if (L.type === 'animal'){
+    const e = ((x - L.cx)/L.rx)**2 + ((y - L.cy)/L.ry)**2;
+    if (e > 1.16) return null;
+    if (Math.hypot(x - L.nuc.x, y - L.nuc.y) < L.nuc.r*1.12) return 'nucleus';
+    { const dx = x - L.golgi.x, dy = y - L.golgi.y; const co = Math.cos(-L.golgi.rot), si = Math.sin(-L.golgi.rot); const lx = dx*co - dy*si, ly = dx*si + dy*co; if (Math.abs(lx) < L.golgi.gw*0.62 && Math.abs(ly) < L.golgi.gw*0.62) return 'golgi'; }
+    for (const mt of L.mitos){ const dx = x - mt.x, dy = y - mt.y; const co = Math.cos(-mt.rot), si = Math.sin(-mt.rot); const lx = dx*co - dy*si, ly = dx*si + dy*co; if ((lx/mt.rx)**2 + (ly/mt.ry)**2 < 1.35) return 'mito'; }
+    { const dx = x - L.er.cx, dy = y - L.er.cy, d = Math.hypot(dx, dy), ang = Math.atan2(dy, dx); if (ang >= L.er.a0 - 0.05 && ang <= L.er.a1 + 0.05 && d >= L.er.r0*0.85 && d <= L.er.r1*1.12) return 'er'; }
+    for (const r of L.ribos){ if (Math.hypot(x - r.x, y - r.y) < 11) return 'ribosome'; }
+    if (e > 0.84) return 'membrane';
+    return null;
+  }
+  // plant
+  if (!inRoundRect(x, y, L.cx, L.cy, L.rw, L.rh, L.rad)) return null;
+  if (!inRoundRect(x, y, L.cx, L.cy, L.hw, L.hh, Math.max(3, L.rad - L.wt))) return 'wall';
+  if (!inRoundRect(x, y, L.cx, L.cy, L.hw - 6, L.hh - 6, Math.max(2, L.rad - L.wt - 5))) return 'membrane';
+  if (Math.hypot(x - L.nuc.x, y - L.nuc.y) < L.nuc.r*1.12) return 'nucleus';
+  for (const c of L.chloro){ const dx = x - c.x, dy = y - c.y; const co = Math.cos(-c.rot), si = Math.sin(-c.rot); const lx = dx*co - dy*si, ly = dx*si + dy*co; if ((lx/c.rx)**2 + (ly/c.ry)**2 < 1.5) return 'chloro'; }
+  for (const mt of L.mitos){ const dx = x - mt.x, dy = y - mt.y; const co = Math.cos(-mt.rot), si = Math.sin(-mt.rot); const lx = dx*co - dy*si, ly = dx*si + dy*co; if ((lx/mt.rx)**2 + (ly/mt.ry)**2 < 1.5) return 'mito'; }
+  { const dx = x - L.golgi.x, dy = y - L.golgi.y; const co = Math.cos(-L.golgi.rot), si = Math.sin(-L.golgi.rot); const lx = dx*co - dy*si, ly = dx*si + dy*co; if (Math.abs(lx) < L.golgi.gw*0.62 && Math.abs(ly) < L.golgi.gw*0.62) return 'golgi'; }
+  { const dx = x - L.er.cx, dy = y - L.er.cy, d = Math.hypot(dx, dy), ang = Math.atan2(dy, dx); if (ang >= L.er.a0 - 0.05 && ang <= L.er.a1 + 0.05 && d >= L.er.r0*0.85 && d <= L.er.r1*1.12) return 'er'; }
+  for (const r of L.ribos){ if (Math.hypot(x - r.x, y - r.y) < 11) return 'ribosome'; }
+  { const dx = (x - L.vac.x)/L.vac.hw, dy = (y - L.vac.y)/L.vac.hh; if (dx*dx + dy*dy < 1.02) return 'vacuole'; }
+  return null;
+}
+
+/* ===================== drawing (mode 1) ===================== */
+function drawNucleus(N, nuc, hl){
+  if (hl){
+    ctx.save(); ctx.globalAlpha = hl === 2 ? 0.30 : 0.16; ctx.fillStyle = C.violet;
+    ctx.beginPath(); ctx.arc(N.x, N.y, N.r + 10, 0, 6.283); ctx.fill(); ctx.restore();
+  }
+  const g = ctx.createRadialGradient(N.x - N.r*0.3, N.y - N.r*0.35, N.r*0.1, N.x, N.y, N.r);
+  g.addColorStop(0, 'rgba(222,196,255,.88)'); g.addColorStop(1, 'rgba(150,112,225,.82)');
+  ctx.beginPath(); ctx.arc(N.x, N.y, N.r, 0, 6.283); ctx.fillStyle = g; ctx.fill();
+  ctx.strokeStyle = hl ? '#f1e4ff' : '#dcc6ff'; ctx.lineWidth = hl ? 3.2 : 2.4; ctx.stroke();
+  ctx.beginPath(); ctx.arc(N.x, N.y, N.r - 4, 0, 6.283); ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 1.1; ctx.stroke();
+  // nucleolus
+  ctx.beginPath(); ctx.arc(nuc.x, nuc.y, nuc.r, 0, 6.283); ctx.fillStyle = 'rgba(84,48,150,.85)'; ctx.fill();
+  ctx.strokeStyle = 'rgba(230,212,255,.7)'; ctx.lineWidth = 1.4; ctx.stroke();
+  // chromatin hint
+  ctx.strokeStyle = 'rgba(255,255,255,.30)'; ctx.lineWidth = 1.2; ctx.lineCap = 'round';
+  ctx.beginPath();
+  for (let i=0;i<=18;i++){ const a = i/18*Math.PI*2; const rr = N.r*0.68 + Math.sin(a*3)*N.r*0.10; const px = N.x + Math.cos(a)*rr, py = N.y + Math.sin(a)*rr; if (i===0) ctx.moveTo(px,py); else ctx.lineTo(px,py); }
+  ctx.stroke();
+}
+function drawMito(m, hl){
+  ctx.save(); ctx.translate(m.x, m.y); ctx.rotate(m.rot);
+  if (hl){ ctx.globalAlpha = hl === 2 ? 0.32 : 0.18; ctx.fillStyle = C.sky; roundRect(-m.rx-7, -m.ry-7, 2*m.rx+14, 2*m.ry+14, m.ry+7); ctx.fill(); ctx.globalAlpha = 1; }
+  ctx.beginPath(); ctx.ellipse(0, 0, m.rx, m.ry, 0, 0, 6.283);
+  ctx.fillStyle = 'rgba(124,214,255,.22)'; ctx.fill();
+  ctx.strokeStyle = hl ? '#cdefff' : 'rgba(124,214,255,.92)'; ctx.lineWidth = hl ? 3.2 : 2.2; ctx.stroke();
+  ctx.beginPath();
+  const n = 6;
+  for (let i=0;i<=n;i++){ const x = -m.rx*0.8 + (m.rx*1.6)*i/n; const y = (i%2 ? -1 : 1)*m.ry*0.52; if (i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y); }
+  ctx.strokeStyle = 'rgba(124,214,255,.55)'; ctx.lineWidth = 1.4; ctx.lineJoin = 'round'; ctx.stroke();
+  ctx.restore();
+}
+function drawChloro(c, hl){
+  ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(c.rot);
+  if (hl){ ctx.globalAlpha = hl === 2 ? 0.32 : 0.18; ctx.fillStyle = C.green; roundRect(-c.rx-6, -c.ry-6, 2*c.rx+12, 2*c.ry+12, c.ry+6); ctx.fill(); ctx.globalAlpha = 1; }
+  ctx.beginPath(); ctx.ellipse(0, 0, c.rx, c.ry, 0, 0, 6.283);
+  ctx.fillStyle = 'rgba(126,240,138,.28)'; ctx.fill();
+  ctx.strokeStyle = hl ? '#d3ffd9' : 'rgba(126,240,138,.95)'; ctx.lineWidth = hl ? 3 : 2; ctx.stroke();
+  for (let k=-1;k<=1;k++){
+    ctx.fillStyle = 'rgba(46,150,84,.92)';
+    ctx.beginPath(); ctx.ellipse(k*c.rx*0.44, 0, c.rx*0.15, c.ry*0.55, 0, 0, 6.283); ctx.fill();
+  }
+  ctx.restore();
+}
+function drawGolgi(G, hl){
+  ctx.save(); ctx.translate(G.x, G.y); ctx.rotate(G.rot);
+  if (hl){ ctx.globalAlpha = hl === 2 ? 0.28 : 0.16; ctx.fillStyle = C.pink; roundRect(-G.gw*0.65, -G.gw*0.62, G.gw*1.35, G.gw*1.24, 14); ctx.fill(); ctx.globalAlpha = 1; }
+  for (let k=0;k<4;k++){
+    const R = G.gw*(0.95 - k*0.15);
+    ctx.beginPath(); ctx.arc(G.gw*0.5, 0, R, Math.PI*0.74, Math.PI*1.26);
+    ctx.strokeStyle = hl ? '#ffc2d6' : 'rgba(255,134,176,.88)'; ctx.lineWidth = Math.max(4, G.gh*0.16); ctx.lineCap = 'round'; ctx.stroke();
+  }
+  // vesicles
+  for (const v of [[G.gw*0.52, -G.gw*0.5], [G.gw*0.60, G.gw*0.46], [G.gw*0.18, -G.gw*0.66]]){
+    ctx.beginPath(); ctx.arc(v[0], v[1], Math.max(3.2, G.gw*0.07), 0, 6.283);
+    ctx.fillStyle = 'rgba(255,134,176,.35)'; ctx.fill(); ctx.strokeStyle = 'rgba(255,134,176,.9)'; ctx.lineWidth = 1.4; ctx.stroke();
+  }
+  ctx.restore();
+}
+function drawER(E, hl){
+  const alpha = hl === 2 ? 1 : (hl === 1 ? 1 : 0.88);
+  for (let k=0;k<4;k++){
+    const rr = E.r0 + (E.r1 - E.r0) * k / 3;
+    ctx.beginPath();
+    const steps = 30;
+    for (let i=0;i<=steps;i++){
+      const a = E.a0 + (E.a1 - E.a0)*i/steps;
+      const wav = Math.sin(a*10 + k*1.3) * 2.2;
+      const x = E.cx + Math.cos(a)*(rr + wav), y = E.cy + Math.sin(a)*(rr + wav);
+      if (i===0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.globalAlpha = alpha;
+    ctx.strokeStyle = hl === 2 ? '#ffd3b3' : 'rgba(255,159,107,.82)';
+    ctx.lineWidth = hl ? 6 : 4.4; ctx.lineCap = 'round'; ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+  if (hl){
+    ctx.save(); ctx.globalAlpha = hl === 2 ? 0.18 : 0.10; ctx.strokeStyle = C.orange; ctx.lineWidth = 20;
+    ctx.beginPath(); ctx.arc(E.cx, E.cy, E.r1, E.a0, E.a1); ctx.stroke(); ctx.restore();
+  }
+}
+function drawRibosDots(rList, hl){
+  const r = mobileLayout ? 2.2 : 2.8;
+  for (const p of rList){
+    if (hl){ ctx.save(); ctx.globalAlpha = hl === 2 ? 0.32 : 0.18; ctx.fillStyle = C.yellow; ctx.beginPath(); ctx.arc(p.x, p.y, r + 5, 0, 6.283); ctx.fill(); ctx.restore(); }
+    ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, 6.283);
+    ctx.fillStyle = hl ? '#fff0b8' : C.yellow; ctx.fill();
+  }
+}
+
+/* polyline helpers */
+function polyLen(pts){ let L = 0; for (let i=1;i<pts.length;i++) L += Math.hypot(pts[i].x - pts[i-1].x, pts[i].y - pts[i-1].y); return L; }
+function polyAt(pts, u){
+  u = clamp(u, 0, 1);
+  const tot = polyLen(pts);
+  if (tot <= 0) return { x: pts[0].x, y: pts[0].y };
+  let d = u * tot;
+  for (let i=1;i<pts.length;i++){
+    const l = Math.hypot(pts[i].x - pts[i-1].x, pts[i].y - pts[i-1].y);
+    if (d <= l || i === pts.length - 1){
+      const k = l > 0 ? clamp(d / l, 0, 1) : 0;
+      return { x: lerp(pts[i-1].x, pts[i].x, k), y: lerp(pts[i-1].y, pts[i].y, k) };
+    }
+    d -= l;
+  }
+  return pts[pts.length-1];
+}
+function strokePoly(pts, color, lw, dash, upto){
+  ctx.save();
+  ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  if (dash) ctx.setLineDash(dash);
+  ctx.beginPath();
+  ctx.moveTo(pts[0].x, pts[0].y);
+  const n = pts.length;
+  if (upto == null){
+    for (let i=1;i<n;i++) ctx.lineTo(pts[i].x, pts[i].y);
+  } else {
+    const tot = polyLen(pts); let d = clamp(upto, 0, 1) * tot;
+    for (let i=1;i<n;i++){
+      const l = Math.hypot(pts[i].x - pts[i-1].x, pts[i].y - pts[i-1].y);
+      if (d <= l){ const k = l > 0 ? d/l : 0; ctx.lineTo(lerp(pts[i-1].x, pts[i].x, k), lerp(pts[i-1].y, pts[i].y, k)); break; }
+      ctx.lineTo(pts[i].x, pts[i].y); d -= l;
+    }
+  }
+  ctx.stroke(); ctx.restore();
+}
+
+function drawProteinPath(L, tm){
+  // faint full route
+  for (const seg of L.path) strokePoly(seg, 'rgba(255,255,255,.16)', 1.6, [5,5], null);
+  const idx = pathStageIndex(state.t);
+  for (let i=0;i<idx;i++) strokePoly(L.path[i], 'rgba(183,243,77,.42)', 3, null, null);
+  const stg = PATH_STAGES[idx];
+  const u = clamp((state.t - stg.from) / (stg.to - stg.from), 0, 1);
+  const seg = L.path[idx];
+  strokePoly(seg, 'rgba(183,243,77,.85)', 3.2, null, u);
+  const pos = polyAt(seg, u);
+  // translation pulse at ribosome
+  if (idx === 1){
+    const pulse = 1 + 0.18*Math.sin(tm*6);
+    ctx.beginPath(); ctx.arc(L.riboP.x, L.riboP.y, (mobileLayout ? 10 : 14)*pulse, 0, 6.283);
+    ctx.strokeStyle = 'rgba(255,215,94,.85)'; ctx.lineWidth = 2.4; ctx.stroke();
+  }
+  const isRna = idx <= 1;
+  const col = isRna ? C.sky : C.yellow;
+  const r = mobileLayout ? 7 : 9.5;
+  ctx.save();
+  ctx.globalAlpha = 0.28; ctx.fillStyle = col; ctx.beginPath(); ctx.arc(pos.x, pos.y, r*2.2, 0, 6.283); ctx.fill(); ctx.globalAlpha = 1;
+  ctx.beginPath(); ctx.arc(pos.x, pos.y, r, 0, 6.283); ctx.fillStyle = col; ctx.fill();
+  ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.stroke();
+  ctx.restore();
+  pill(isRna ? 'mRNA' : '단백질', pos.x + r + 6, pos.y - r - 2, { anchor:'left', size: mobileLayout ? 9.5 : 11.5, color: isRna ? '#bfeaff' : '#ffe9a8', border: isRna ? 'rgba(124,214,255,.5)' : 'rgba(255,215,94,.5)' });
+  // released protein at end
+  if (idx === 4 && u > 0.82){
+    const q = smooth(0.82, 1, u);
+    const end = seg[seg.length-1];
+    for (let k=0;k<3;k++){
+      const a = -0.5 + k*0.5;
+      ctx.beginPath(); ctx.arc(end.x + Math.cos(a)*20*q*(k+1)*0.6, end.y + Math.sin(a)*20*q*(k+1)*0.6, 4.5, 0, 6.283);
+      ctx.fillStyle = 'rgba(255,215,94,' + (0.9*q) + ')'; ctx.fill();
+    }
+  }
+}
+
+function drawCellScene(tm){
+  const L = buildCellLayout();
+  if (L.type === 'animal') drawAnimalCell(L, tm); else drawPlantCell(L, tm);
+  drawProteinPath(L, tm);
+  const showId = state.hoverOrg || state.org;
+  const lb = L.labels[showId];
+  if (lb && ORG[showId]){
+    pill(ORG[showId].name, lb.x, lb.y, { anchor: lb.anchor, color:'#f4ffe6', border:'rgba(183,243,77,.55)' });
+  }
+}
+
+function drawAnimalCell(L, tm){
+  const { cx, cy, rx, ry } = L;
+  // cytoplasm
+  ctx.save();
+  ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, 6.283);
+  const cg = ctx.createRadialGradient(cx - rx*0.3, cy - ry*0.3, 8, cx, cy, rx);
+  cg.addColorStop(0, 'rgba(150,220,180,.17)'); cg.addColorStop(1, 'rgba(120,190,150,.07)');
+  ctx.fillStyle = cg; ctx.fill();
+  const mh = hlOf('membrane');
+  if (mh){ ctx.save(); ctx.globalAlpha = mh === 2 ? 0.42 : 0.24; ctx.strokeStyle = C.lime; ctx.lineWidth = 14; ctx.stroke(); ctx.restore(); }
+  ctx.strokeStyle = mh === 2 ? '#e0ffa8' : (mh === 1 ? '#cffa86' : 'rgba(183,243,77,.9)');
+  ctx.lineWidth = mh ? 3.8 : 2.6; ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(cx, cy, rx - 6, ry - 6, 0, 0, 6.283); ctx.strokeStyle = 'rgba(183,243,77,.35)'; ctx.lineWidth = 1.2; ctx.stroke();
+  ctx.restore();
+
+  drawER(L.er, hlOf('er'));
+  drawRibosDots(L.erRibos, hlOf('er'));
+  drawNucleus(L.nuc, L.nucleo, hlOf('nucleus'));
+  for (const mt of L.mitos) drawMito(mt, hlOf('mito'));
+  drawGolgi(L.golgi, hlOf('golgi'));
+  drawRibosDots(L.ribos, hlOf('ribosome'));
+}
+
+function drawPlantCell(L, tm){
+  const { cx, cy, rw, rh, wt } = L;
+  // cell wall
+  const wh = hlOf('wall');
+  ctx.save();
+  roundRect(cx - rw, cy - rh, rw*2, rh*2, L.rad);
+  ctx.fillStyle = wh ? 'rgba(155,224,122,.42)' : 'rgba(155,224,122,.24)'; ctx.fill();
+  ctx.strokeStyle = wh ? '#d2f8b2' : 'rgba(155,224,122,.92)'; ctx.lineWidth = wh ? 4 : 2.4; ctx.stroke();
+  // inner cytoplasm
+  roundRect(cx - L.hw, cy - L.hh, L.hw*2, L.hh*2, Math.max(4, L.rad - wt));
+  const cg = ctx.createRadialGradient(cx - rw*0.3, cy - rh*0.3, 8, cx, cy, rw);
+  cg.addColorStop(0, 'rgba(150,220,180,.16)'); cg.addColorStop(1, 'rgba(120,190,150,.06)');
+  ctx.fillStyle = cg; ctx.fill();
+  // membrane
+  const mh = hlOf('membrane');
+  if (mh){ ctx.strokeStyle = 'rgba(183,243,77,.35)'; ctx.lineWidth = 11; ctx.stroke(); }
+  ctx.strokeStyle = mh === 2 ? '#e0ffa8' : 'rgba(183,243,77,.92)'; ctx.lineWidth = mh ? 3.4 : 2.2; ctx.stroke();
+  ctx.restore();
+
+  // vacuole
+  const V = L.vac, vh = hlOf('vacuole');
+  ctx.save();
+  if (vh){ ctx.globalAlpha = vh === 2 ? 0.30 : 0.16; ctx.fillStyle = C.sky; ctx.beginPath(); ctx.ellipse(V.x, V.y, V.hw + 8, V.hh + 8, 0, 0, 6.283); ctx.fill(); ctx.globalAlpha = 1; }
+  ctx.beginPath(); ctx.ellipse(V.x, V.y, V.hw, V.hh, 0, 0, 6.283);
+  ctx.fillStyle = 'rgba(124,214,255,.16)'; ctx.fill();
+  ctx.strokeStyle = vh === 2 ? '#c8efff' : 'rgba(124,214,255,.82)'; ctx.lineWidth = vh ? 3.2 : 2.2; ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(V.x, V.y, V.hw - 5, V.hh - 5, 0, 0, 6.283); ctx.strokeStyle = 'rgba(124,214,255,.3)'; ctx.lineWidth = 1.2; ctx.stroke();
+  ctx.restore();
+
+  drawER(L.er, hlOf('er'));
+  drawRibosDots(L.erRibos, hlOf('er'));
+  drawNucleus(L.nuc, L.nucleo, hlOf('nucleus'));
+  for (const c of L.chloro) drawChloro(c, hlOf('chloro'));
+  for (const mt of L.mitos) drawMito(mt, hlOf('mito'));
+  drawGolgi(L.golgi, hlOf('golgi'));
+  drawRibosDots(L.ribos, hlOf('ribosome'));
+}
+
+/* ===================== mode 2: membrane transport ===================== */
+function transportGeom(){
+  const yTop = mobileLayout ? 58 : 62, yBot = H - 12;
+  const mx = W * 0.5;
+  const bw = mobileLayout ? 34 : 50;
+  const ys = [0.26, 0.52, 0.78].map(k => yTop + (yBot - yTop)*k);
+  return { yTop, yBot, mx, bw, ys };
+}
+function drawBilayer(mx, yTop, yBot, bw, dim){
+  const rows = Math.max(5, Math.round((yBot - yTop) / (mobileLayout ? 14 : 16)));
+  const gap = (yBot - yTop) / rows;
+  const hr = mobileLayout ? 4.4 : 5.4;
+  const tailL = bw/2 - hr;
+  for (let i=0;i<rows;i++){
+    const y = yTop + (i + 0.5)*gap;
+    for (const side of [-1, 1]){
+      const hx = mx + side*(bw/2 - hr*0.2);
+      ctx.strokeStyle = dim ? 'rgba(255,215,94,.30)' : 'rgba(255,215,94,.55)';
+      ctx.lineWidth = 1.6; ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(hx - side*0.1, y - 2.4); ctx.quadraticCurveTo(hx - side*tailL*0.5, y - 3.6, hx - side*tailL, y - 1.4);
+      ctx.moveTo(hx - side*0.1, y + 2.4); ctx.quadraticCurveTo(hx - side*tailL*0.5, y + 3.6, hx - side*tailL, y + 1.4);
+      ctx.stroke();
+      ctx.beginPath(); ctx.arc(hx, y, hr, 0, 6.283);
+      ctx.fillStyle = dim ? 'rgba(124,214,255,.45)' : 'rgba(124,214,255,.9)'; ctx.fill();
+      ctx.strokeStyle = 'rgba(10,40,30,.5)'; ctx.lineWidth = 1; ctx.stroke();
+    }
+  }
+}
+function drawChannel(mx, bw, yc, wide, dim, label){
+  const hw = bw/2 + 6, hh = mobileLayout ? 17 : 22;
+  const x0 = mx - hw;
+  ctx.save();
+  roundRect(x0, yc - hh, hw*2, hh*2, 10);
+  ctx.fillStyle = dim ? 'rgba(200,162,255,.10)' : 'rgba(200,162,255,.30)'; ctx.fill();
+  ctx.strokeStyle = dim ? 'rgba(200,162,255,.40)' : '#d9c2ff'; ctx.lineWidth = dim ? 1.6 : 2.4; ctx.stroke();
+  // pore
+  const pw = wide ? (mobileLayout ? 10 : 15) : (mobileLayout ? 5 : 7);
+  roundRect(mx - pw/2, yc - hh + 3, pw, hh*2 - 6, pw/2);
+  ctx.fillStyle = '#143828'; ctx.fill();
+  ctx.strokeStyle = dim ? 'rgba(200,162,255,.35)' : 'rgba(217,194,255,.7)'; ctx.lineWidth = 1.2; ctx.stroke();
+  ctx.restore();
+}
+function drawParticle(x, y, r, color, label, hex, fs){
+  ctx.save();
+  if (hex){
+    ctx.beginPath();
+    for (let k=0;k<6;k++){ const a = k*Math.PI/3; const px = x + Math.cos(a)*r, py = y + Math.sin(a)*r; if (k===0) ctx.moveTo(px, py); else ctx.lineTo(px, py); }
+    ctx.closePath();
+  } else {
+    ctx.beginPath(); ctx.arc(x, y, r, 0, 6.283);
+  }
+  ctx.fillStyle = color; ctx.fill();
+  ctx.strokeStyle = 'rgba(10,30,20,.65)'; ctx.lineWidth = 1.3; ctx.stroke();
+  ctx.fillStyle = '#10241a';
+  ctx.font = '900 ' + (fs || r*0.8) + 'px ' + FONT;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(label, x, y + 0.5);
+  ctx.restore();
+}
+
+function drawTransport(tm){
+  const { yTop, yBot, mx, bw, ys } = transportGeom();
+  const facil = state.trans === 'facil';
+  const p = state.t / 1000;
+  // region tint
+  ctx.fillStyle = 'rgba(124,214,255,.05)'; ctx.fillRect(0, yTop - 12, mx - bw/2, yBot - yTop + 12);
+  ctx.fillStyle = 'rgba(183,243,77,.05)'; ctx.fillRect(mx + bw/2, yTop - 12, W - mx - bw/2, yBot - yTop + 12);
+  // region labels
+  ctx.font = '800 ' + (mobileLayout ? 11 : 13) + 'px ' + FONT;
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'left'; ctx.fillStyle = 'rgba(190,235,255,.95)';
+  ctx.fillText('세포 밖', 12, yTop - 22);
+  ctx.textAlign = 'right'; ctx.fillStyle = 'rgba(220,255,180,.95)';
+  ctx.fillText('세포 안', W - 12, yTop - 22);
+
+  drawBilayer(mx, yTop, yBot, bw, !facil);
+  // channels
+  drawChannel(mx, bw, ys[0], true, !facil);
+  drawChannel(mx, bw, ys[1], false, !facil);
+  drawChannel(mx, bw, ys[2], false, !facil);
+  // labels
+  pill(facil ? '막단백질 (통로)' : '막단백질 (이용 안 함)', mx, yTop - 22, { anchor:'center', size: mobileLayout ? 9.5 : 11.2, color: facil ? '#e3d2ff' : 'rgba(220,210,240,.7)', border: facil ? 'rgba(200,162,255,.55)' : 'rgba(200,162,255,.25)' });
+  pill('인지질 이중층', mx, yBot + 2, { anchor:'center', size: mobileLayout ? 9 : 10.5, color:'rgba(255,231,160,.9)', border:'rgba(255,215,94,.35)' });
+
+  const rng = mulberry32(7);
+  const list = TRANS[state.trans].particles;
+  const isMobile = mobileLayout;
+  for (let i=0;i<list.length;i++){
+    const pt = list[i];
+    const r = pt.kind === 'glucose' ? (isMobile ? 10 : 13.5) : (pt.kind === 'ion' ? (isMobile ? 7 : 9) : (pt.kind === 'o2' ? (isMobile ? 7.4 : 9.4) : (isMobile ? 8 : 10)));
+    const yBase = lerp(yTop + r + 4, yBot - r - 4, rng());
+    const xL0 = lerp(14 + r, mx - bw/2 - 16 - r, rng());
+    const xR0 = lerp(mx + bw/2 + 16 + r, W - 14 - r, rng());
+    const wob = (k) => Math.sin(tm*2.0 + i*1.9 + k) * 3;
+    let x, y, glow = 0;
+    if (pt.cross >= 0){
+      // crosser
+      if (facil){
+        const lane = ys[pt.ch] + ((i % 2) ? 1 : -1) * 0; // straight through the pore
+        const s = pt.cross, d = 0.12;
+        const cp = clamp((p - s) / d, 0, 1);
+        const e = cp*cp*(3 - 2*cp);
+        x = lerp(xL0, xR0, e);
+        y = lane + Math.sin(tm*3 + i)*1.2;
+        glow = (cp > 0 && cp < 1) ? 1 : 0;
+      } else {
+        const s = pt.cross, d = 0.12;
+        const cp = clamp((p - s) / d, 0, 1);
+        const e = cp*cp*(3 - 2*cp);
+        const y1 = lerp(yTop + r + 6, yBot - r - 6, rng());
+        const po = { x: xL0, y: yBase }, pi = { x: xR0, y: y1 };
+        const c = { x: mx, y: (yBase + y1)/2 + (rng()-0.5)*18 };
+        const pos = qbez(po, c, pi, e);
+        x = pos.x; y = pos.y;
+        if (cp <= 0) { y += wob(0); }
+        glow = (cp > 0.30 && cp < 0.70) ? 1 : 0;
+      }
+    } else {
+      const xs = pt.side === 'L' ? xL0 : xR0;
+      x = xs + wob(1); y = yBase + Math.cos(tm*1.7 + i*2.3) * 3;
+    }
+    if (state.t >= 1000 && pt.cross >= 0){ /* settled */ }
+    if (glow){
+      ctx.save(); ctx.globalAlpha = 0.30; ctx.fillStyle = pt.color; ctx.beginPath(); ctx.arc(x, y, r + 6, 0, 6.283); ctx.fill(); ctx.restore();
+    }
+    const fs = pt.kind === 'glucose' ? (isMobile ? 6 : 7.8) : (pt.kind === 'ion' ? (isMobile ? 11 : 13) : (pt.kind === 'o2' ? (isMobile ? 7.4 : 8.8) : (isMobile ? 6.6 : 7.6)));
+    drawParticle(x, y, r, pt.color, pt.label, !!pt.hex, fs);
+  }
+}
+
+/* ===================== mode 2: osmosis ===================== */
+function drawWaterArrow(x1, y1, x2, y2, tm, phase, alpha){
+  ctx.save(); ctx.globalAlpha = alpha == null ? 0.8 : alpha;
+  drawArrow(x1, y1, x2, y2, 'rgba(124,214,255,.85)', mobileLayout ? 2.4 : 3);
+  // moving droplet
+  const q = (tm*0.55 + phase) % 1;
+  const dx = lerp(x1, x2, q), dy = lerp(y1, y2, q);
+  ctx.beginPath(); ctx.arc(dx, dy, mobileLayout ? 4.2 : 5.4, 0, 6.283);
+  ctx.fillStyle = '#bfeaff'; ctx.fill();
+  ctx.strokeStyle = 'rgba(10,50,60,.7)'; ctx.lineWidth = 1.2; ctx.stroke();
+  ctx.restore();
+}
+function drawRBC(x, y, R, ton, p, tm){
+  let scale = 1, burst = 0, cren = 0;
+  if (ton === 'hypo'){ scale = 1 + 0.42*smooth(0, 0.82, p); burst = smooth(0.82, 1, p); }
+  else if (ton === 'hyper'){ scale = 1 - 0.36*smooth(0, 1, p); cren = smooth(0, 1, p); }
+  const r = R * scale;
+  ctx.save(); ctx.translate(x, y);
+  if (burst > 0.01){
+    const gapN = 5, spread = 1 + burst*0.18;
+    // faint interior
+    ctx.beginPath(); ctx.arc(0, 0, r*spread*0.90, 0, 6.283);
+    ctx.fillStyle = 'rgba(255,134,176,' + (0.16*(1 - burst*0.7)) + ')'; ctx.fill();
+    for (let k=0;k<gapN;k++){
+      const a0 = k*(6.283/gapN) + 0.10 + burst*0.16*k;
+      const a1 = a0 + (6.283/gapN) - 0.36 - burst*0.16;
+      ctx.beginPath(); ctx.arc(0, 0, r*spread, a0, a1);
+      ctx.strokeStyle = 'rgba(255,163,193,' + (1 - 0.20*burst) + ')';
+      ctx.lineWidth = Math.max(2.4, r*0.055); ctx.lineCap = 'round'; ctx.stroke();
+    }
+    for (let k=0;k<6;k++){
+      const a = k*1.05 + 0.5; const d = r*spread + 6 + burst*(k+1)*4;
+      ctx.beginPath(); ctx.arc(Math.cos(a)*d, Math.sin(a)*d, 2.4 + burst*2, 0, 6.283);
+      ctx.fillStyle = 'rgba(255,163,193,' + (0.85*burst) + ')'; ctx.fill();
+    }
+  } else {
+    ctx.beginPath();
+    if (cren > 0.02){
+      const n = 12, steps = n*2;
+      for (let i=0;i<=steps;i++){
+        const a = i/steps*Math.PI*2;
+        const wob = 1 + Math.sin(a*n)*0.06*cren;
+        const px = Math.cos(a)*r*wob, py = Math.sin(a)*r*wob;
+        if (i===0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+    } else {
+      ctx.arc(0, 0, r, 0, 6.283);
+    }
+    ctx.fillStyle = 'rgba(255,134,176,.30)'; ctx.fill();
+    ctx.strokeStyle = '#ffa3c1'; ctx.lineWidth = Math.max(2.4, r*0.052); ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, 0, r*0.48, 0, 6.283);
+    ctx.fillStyle = 'rgba(255,134,176,.14)'; ctx.fill();
+  }
+  ctx.restore();
+}
+function drawPlantOsm(x, y, pw, ph, ton, p, tm){
+  let s = 1;
+  if (ton === 'hyper') s = 1 - 0.45*smooth(0, 1, p);
+  else if (ton === 'hypo') s = 1; // wall keeps cell shape; turgor rises
+  const rad = Math.min(pw, ph)*0.24;
+  // cell wall (fixed)
+  ctx.save();
+  roundRect(x - pw, y - ph, pw*2, ph*2, rad);
+  ctx.fillStyle = 'rgba(155,224,122,.20)'; ctx.fill();
+  ctx.strokeStyle = 'rgba(155,224,122,.95)'; ctx.lineWidth = Math.max(4, Math.min(7, pw*0.07)); ctx.stroke();
+  if (ton === 'hypo'){
+    const gl = 0.25 + 0.35*smooth(0, 1, p);
+    ctx.save(); ctx.globalAlpha = gl; ctx.strokeStyle = C.lime; ctx.lineWidth = 10; ctx.stroke(); ctx.restore();
+  }
+  // protoplast
+  const iw = pw - Math.min(7, pw*0.12), ih = ph - Math.min(7, pw*0.12);
+  const cw = iw * s, ch = ih * s;
+  roundRect(x - cw, y - ch, cw*2, ch*2, Math.max(3, rad - 4 - (1 - s)*rad*0.5));
+  ctx.fillStyle = 'rgba(150,220,180,.16)'; ctx.fill();
+  ctx.strokeStyle = '#b7f34d'; ctx.lineWidth = Math.max(2, Math.min(2.8, pw*0.032)); ctx.stroke();
+  // vacuole
+  const vw = cw*0.60, vh = ch*0.58;
+  ctx.beginPath(); ctx.ellipse(x + cw*0.02, y, vw, vh, 0, 0, 6.283);
+  ctx.fillStyle = 'rgba(124,214,255,.18)'; ctx.fill();
+  ctx.strokeStyle = 'rgba(124,214,255,.85)'; ctx.lineWidth = 1.8; ctx.stroke();
+  // nucleus + chloroplast hints
+  ctx.beginPath(); ctx.arc(x - cw*0.78, y - ch*0.50, Math.max(4, cw*0.14), 0, 6.283);
+  ctx.fillStyle = 'rgba(160,120,230,.85)'; ctx.fill(); ctx.strokeStyle = 'rgba(227,208,255,.85)'; ctx.lineWidth = 1.4; ctx.stroke();
+  for (const c of [[-0.35, -0.74, 0.2], [0.62, 0.62, -0.3], [0.55, -0.62, 0.3]]){
+    ctx.save(); ctx.translate(x + cw*c[0], y + ch*c[1]); ctx.rotate(c[2]);
+    ctx.beginPath(); ctx.ellipse(0, 0, cw*0.18, ch*0.085, 0, 0, 6.283);
+    ctx.fillStyle = 'rgba(126,240,138,.35)'; ctx.fill(); ctx.strokeStyle = 'rgba(126,240,138,.9)'; ctx.lineWidth = 1.4; ctx.stroke();
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+function drawOsmosis(tm){
+  const top = 46, ah = H - top - 8, cy = top + ah/2;
+  const ton = state.ton;
+  const p = state.t / 1000;
+  const tint = ton === 'hypo' ? 'rgba(124,214,255,.09)' : (ton === 'hyper' ? 'rgba(255,159,107,.11)' : 'rgba(200,220,255,.035)');
+  ctx.fillStyle = tint; ctx.fillRect(0, top - 6, W, H - top + 6);
+
+  // solute dots (density depends on tonicity)
+  const area = W * ah;
+  const maxN = Math.round(area / 6000 * 2.2);
+  const sf = ton === 'hypo' ? 0.32 : (ton === 'hyper' ? 2.2 : 1);
+  const n = Math.max(4, Math.min(maxN, Math.round(area / 6000 * sf)));
+  const rng = mulberry32(31);
+  for (let i=0;i<maxN;i++){
+    const x = 8 + rng()*(W - 16), y = top + rng()*ah;
+    const r = (i%4===0) ? 3.4 : 2.4;
+    if (i < n){
+      ctx.beginPath(); ctx.arc(x, y, r, 0, 6.283);
+      ctx.fillStyle = ton === 'hyper' ? 'rgba(255,159,107,.75)' : 'rgba(255,215,94,.62)'; ctx.fill();
+    }
+  }
+
+  const x1 = W*0.265, x2 = W*0.725;
+  const R = Math.min(W*0.105, ah*0.24);
+  const pw = Math.min(W*0.17, ah*0.30), ph = Math.min(W*0.13, ah*0.23);
+  const isMobile = mobileLayout;
+
+  // cell labels
+  pill('적혈구 (동물세포)', x1, top + 10, { anchor:'center', size: isMobile ? 9.5 : 11.5, color:'#ffd0e0', border:'rgba(255,134,176,.45)' });
+  pill('식물세포 (세포벽 있음)', x2, top + 10, { anchor:'center', size: isMobile ? 9.5 : 11.5, color:'#d6ffc0', border:'rgba(155,224,122,.45)' });
+
+  // water arrows (behind cells)
+  const len = isMobile ? 26 : 40;
+  if (ton === 'hypo'){
+    // into RBC
+    for (const a of [-0.8, 0.65, 2.5]){
+      const r0 = R*1.42 + len + 8, r1 = R*1.42 + 10;
+      drawWaterArrow(x1 + Math.cos(a)*r0, cy + Math.sin(a)*r0, x1 + Math.cos(a)*r1, cy + Math.sin(a)*r1, tm, a, 0.9);
+    }
+    // into plant cell
+    drawWaterArrow(x2 - pw - len - 8, cy - ph*0.35, x2 - pw - 8, cy - ph*0.35, tm, 0.2, 0.9);
+    drawWaterArrow(x2 + pw + len + 8, cy + ph*0.30, x2 + pw + 8, cy + ph*0.30, tm, 0.6, 0.9);
+  } else if (ton === 'hyper'){
+    for (const a of [-0.8, 0.65, 2.5]){
+      const r0 = R*0.95 + 8, r1 = R*0.95 + len + 12;
+      drawWaterArrow(x1 + Math.cos(a)*r0, cy + Math.sin(a)*r0, x1 + Math.cos(a)*r1, cy + Math.sin(a)*r1, tm, a, 0.9);
+    }
+    drawWaterArrow(x2 - pw - 10, cy - ph*0.35, x2 - pw - len - 10, cy - ph*0.35, tm, 0.2, 0.9);
+    drawWaterArrow(x2 + pw + 10, cy + ph*0.30, x2 + pw + len + 10, cy + ph*0.30, tm, 0.6, 0.9);
+  } else {
+    // equal in/out
+    drawWaterArrow(x1 - R - len - 10, cy - 14, x1 - R - 10, cy - 14, tm, 0.1, 0.75);
+    drawWaterArrow(x1 + R + 10, cy + 14, x1 + R + len + 10, cy + 14, tm, 0.5, 0.75);
+    drawWaterArrow(x2 - pw - len - 8, cy - ph*0.35, x2 - pw - 8, cy - ph*0.35, tm, 0.2, 0.75);
+    drawWaterArrow(x2 + pw + 8, cy + ph*0.30, x2 + pw + len + 8, cy + ph*0.30, tm, 0.6, 0.75);
+  }
+
+  drawRBC(x1, cy, R, ton, p, tm);
+  drawPlantOsm(x2, cy, pw, ph, ton, p, tm);
+
+  // result labels
+  const showRes = p >= 0.76;
+  if (showRes){
+    const a = smooth(0.76, 0.9, p);
+    ctx.save(); ctx.globalAlpha = a;
+    const rLab = { hypo:'용혈', iso:'변화 없음', hyper:'쪼그라듦 (수축)' }[ton];
+    const pLab = { hypo:'팽윤', iso:'변화 없음', hyper:'원형질 분리' }[ton];
+    const yR = Math.min(H - 16, cy + R*1.55 + (isMobile ? 16 : 20));
+    const yP = Math.min(H - 16, cy + ph + (isMobile ? 16 : 20));
+    pill(rLab, x1, yR, { anchor:'center', size: isMobile ? 10 : 12, color:'#fff', bg: ton === 'iso' ? 'rgba(7,26,19,.85)' : (ton === 'hyper' ? 'rgba(255,159,107,.30)' : 'rgba(183,243,77,.26)'), border: ton === 'iso' ? 'rgba(255,255,255,.25)' : (ton === 'hyper' ? 'rgba(255,159,107,.7)' : 'rgba(183,243,77,.7)') });
+    pill(pLab, x2, yP, { anchor:'center', size: isMobile ? 10 : 12, color:'#fff', bg: ton === 'iso' ? 'rgba(7,26,19,.85)' : (ton === 'hyper' ? 'rgba(255,159,47,.30)' : 'rgba(183,243,77,.26)'), border: ton === 'iso' ? 'rgba(255,255,255,.25)' : (ton === 'hyper' ? 'rgba(255,159,107,.7)' : 'rgba(183,243,77,.7)') });
+    ctx.restore();
+  }
+  // water legend (desktop)
+  if (!isMobile){
+    ctx.font = '700 10.5px ' + FONT; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = 'rgba(190,235,255,.85)'; ctx.fillText('물 분자(H₂O)의 순이동 ', W - 22, H - 11);
+    const tw = ctx.measureText('물 분자(H₂O)의 순이동 ').width;
+    ctx.beginPath(); ctx.arc(W - 16 - tw, H - 12, 4.4, 0, 6.283); ctx.fillStyle = '#bfeaff'; ctx.fill();
+  }
+}
+
+function renderScene(tm){
+  drawBg(tm);
+  mobileLayout = W < 560;
+  if (state.mode === 'cell') drawCellScene(tm);
+  else if (state.trans === 'osmosis') drawOsmosis(tm);
+  else drawTransport(tm);
+}
+
+/* ===================== panel & board ===================== */
+let lastKey = '';
+function buildTicks(){
+  if (state.mode === 'cell'){
+    stageTicks.innerHTML = PATH_STAGES.map(tk =>
+      '<button class="tick" type="button" data-from="' + tk.from + '" style="flex:' + (tk.to - tk.from) + ' 1 0">' + tk.short + '</button>'
+    ).join('');
+  } else if (state.trans === 'osmosis'){
+    const items = [['0','① 시작'],['120','② 물 이동 중'],['760','③ 결과']];
+    stageTicks.innerHTML = items.map(it => '<button class="tick" type="button" data-from="' + it[0] + '" style="flex:1 1 0">' + it[1] + '</button>').join('');
+  } else {
+    const items = [['0','① 초기'],['110','② 막 통과 이동'],['800','③ 동적 평형']];
+    stageTicks.innerHTML = items.map(it => '<button class="tick" type="button" data-from="' + it[0] + '" style="flex:1 1 0">' + it[1] + '</button>').join('');
+  }
+}
+function renderBoard(){
+  let b;
+  if (state.mode === 'cell') b = BOARD_CELL[state.cellType];
+  else if (state.trans === 'osmosis') b = BOARD_OSM[state.ton];
+  else b = TRANS[state.trans].board;
+  summaryTag.textContent = b.tag;
+  conceptList.innerHTML = b.concept.map(c => '<li>' + c + '</li>').join('');
+  const m = b.mis;
+  misconception.innerHTML = '<span class="ox ' + (m.ox ? 'o' : 'x') + '">' + (m.ox ? 'O' : 'X') + '</span>' +
+    '<span class="mis-q">' + m.text + '</span><span class="mis-ex">— ' + m.explain + '</span>';
+}
+
+function renderStatic(){
+  if (state.mode === 'cell'){
+    condBadge.textContent = (state.cellType === 'animal' ? '동물 세포' : '식물 세포') + ' · 세포 구조';
+    cellOpts.hidden = false; transOpts.hidden = true; tonOpts.hidden = true;
+    const o = ORG[state.org];
+    stateTitle.textContent = state.org === 'nucleus' && false ? '' : '선택한 세포 소기관';
+    stateValue.textContent = o.name;
+    stateSub.textContent = o.sub;
+    stateNote.textContent = o.desc;
+    scaleL.textContent = '① 핵'; scaleR.textContent = '⑤ 세포막';
+    midTitle.textContent = '소기관 선택 (누르거나 그림을 클릭)';
+    const list = ORG_LIST[state.cellType];
+    midBody.innerHTML = '<div class="org-grid">' + list.map(id => {
+      const on = id === state.org;
+      return '<button class="org-chip' + (on ? ' active' : '') + '" type="button" data-org="' + id + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + ORG[id].name + '</button>';
+    }).join('') + '</div>';
+    sumTitle.textContent = '단백질 합성·이동 경로';
+    const idx = pathStageIndex(state.t);
+    sumBody.innerHTML =
+      '<div class="kv"><span>세포 종류</span><b class="lime">' + (state.cellType === 'animal' ? '동물 세포' : '식물 세포') + '</b></div>' +
+      '<div class="kv"><span>현재 단계</span><b>' + PATH_STAGES[idx].value + '</b></div>' +
+      '<div class="kv"><span>이동 경로</span><b class="path-kv">핵→리보솜→소포체→골지체→세포막</b></div>' +
+      '<div class="note">' + (state.cellType === 'animal'
+        ? '동물 세포에는 세포벽·엽록체·큰 액포가 없어요. 소포가 세포막과 융합해 물질을 세포 밖으로 내보내요.'
+        : '식물 세포에는 세포벽·엽록체·큰 액포가 있어요. 소포가 세포막과 융합해 물질을 세포 밖으로 내보내요.') + '</div>';
+  } else {
+    cellOpts.hidden = true; transOpts.hidden = false;
+    tonOpts.hidden = state.trans !== 'osmosis';
+    if (state.trans === 'osmosis'){
+      const t = TON[state.ton];
+      condBadge.textContent = '세포막 · 삼투 (' + t.name + ')';
+      stateTitle.textContent = '삼투 현상 관찰';
+      scaleL.textContent = '① 시작'; scaleR.textContent = '③ 결과';
+      midTitle.textContent = '세포별 변화';
+      let rbcStat, rbcBadge, rbcCls, plStat, plBadge, plCls;
+      if (state.ton === 'hypo'){
+        rbcStat = '물 유입 → 팽창, 결국 터짐'; rbcBadge = '용혈'; rbcCls = 'no';
+        plStat = '팽윤 · 세포벽 덕분에 터지지 않음'; plBadge = '팽윤'; plCls = 'yes';
+      } else if (state.ton === 'iso'){
+        rbcStat = '들어오는 물 = 나가는 물'; rbcBadge = '변화 없음'; rbcCls = 'neu';
+        plStat = '들어오는 물 = 나가는 물'; plBadge = '변화 없음'; plCls = 'neu';
+      } else {
+        rbcStat = '물 유출 → 쪼그라듦'; rbcBadge = '수축'; rbcCls = 'no';
+        plStat = '세포막이 세포벽에서 떨어짐'; plBadge = '원형질 분리'; plCls = 'no';
+      }
+      midBody.innerHTML =
+        '<div class="carrier on"><span class="dot" style="--c:#ff86b0">적</span>' +
+        '<span class="ctxt"><span class="cname">적혈구 (동물세포)</span><span class="cstat">' + rbcStat + '</span></span>' +
+        '<span class="cbadge ' + rbcCls + '">' + rbcBadge + '</span></div>' +
+        '<div class="carrier on"><span class="dot" style="--c:#9be07a">식</span>' +
+        '<span class="ctxt"><span class="cname">식물세포 (세포벽 있음)</span><span class="cstat">' + plStat + '</span></span>' +
+        '<span class="cbadge ' + plCls + '">' + plBadge + '</span></div>';
+      const flowTxt = state.ton === 'hypo' ? '세포 안으로 (유입)' : (state.ton === 'hyper' ? '세포 밖으로 (유출)' : '평형 (순이동 0)');
+      sumTitle.textContent = '삼투 요약';
+      sumBody.innerHTML =
+        '<div class="kv"><span>용액</span><b class="lime">' + t.name + '</b></div>' +
+        '<div class="kv"><span>물의 순이동</span><b>' + flowTxt + '</b></div>' +
+        '<div class="kv"><span>적혈구</span><b>' + rbcBadge + '</b></div>' +
+        '<div class="kv"><span>식물세포</span><b>' + plBadge + '</b></div>' +
+        '<div class="note">' + t.sub + '</div>';
+    } else {
+      const tr = TRANS[state.trans];
+      condBadge.textContent = tr.badge;
+      stateTitle.textContent = '실시간 이동 상태';
+      scaleL.textContent = '① 초기'; scaleR.textContent = '③ 동적 평형';
+      midTitle.textContent = '이동하는 입자';
+      if (state.trans === 'simple'){
+        midBody.innerHTML =
+          '<div class="carrier on"><span class="dot" style="--c:#7cd6ff">O₂</span>' +
+          '<span class="ctxt"><span class="cname">산소 O₂ · 작은 비극성 분자</span><span class="cstat">인지질 이중층을 직접 통과</span></span>' +
+          '<span class="cbadge yes">단순 확산</span></div>' +
+          '<div class="carrier on"><span class="dot" style="--c:#ffd75e">CO₂</span>' +
+          '<span class="ctxt"><span class="cname">이산화 탄소 CO₂ · 작은 비극성 분자</span><span class="cstat">인지질 이중층을 직접 통과</span></span>' +
+          '<span class="cbadge yes">단순 확산</span></div>';
+        sumTitle.textContent = '확산 요약';
+        sumBody.innerHTML =
+          '<div class="kv"><span>이동 방향</span><b class="lime">높은 농도 → 낮은 농도</b></div>' +
+          '<div class="kv"><span>막단백질</span><b>불필요 (직접 통과)</b></div>' +
+          '<div class="kv"><span>ATP(에너지)</span><b>사용하지 않음</b></div>' +
+          '<div class="note">' + tr.note + '</div>';
+      } else {
+        midBody.innerHTML =
+          '<div class="carrier on"><span class="dot" style="--c:#ff86b0">당</span>' +
+          '<span class="ctxt"><span class="cname">포도당 · 큰 극성 분자</span><span class="cstat">포도당 통로 단백질로 이동</span></span>' +
+          '<span class="cbadge yes">촉진 확산</span></div>' +
+          '<div class="carrier on"><span class="dot" style="--c:#c8a2ff">+</span>' +
+          '<span class="ctxt"><span class="cname">이온 (Na⁺ 등) · 전하를 띤 입자</span><span class="cstat">이온 통로 단백질로 이동</span></span>' +
+          '<span class="cbadge yes">촉진 확산</span></div>';
+        sumTitle.textContent = '확산 요약';
+        sumBody.innerHTML =
+          '<div class="kv"><span>이동 방향</span><b class="lime">높은 농도 → 낮은 농도</b></div>' +
+          '<div class="kv"><span>막단백질</span><b>필요 (통로 단백질)</b></div>' +
+          '<div class="kv"><span>ATP(에너지)</span><b>사용하지 않음</b></div>' +
+          '<div class="note">' + tr.note + '</div>';
+      }
+    }
+  }
+  renderBoard();
+}
+
+function transportCounts(){
+  const list = TRANS[state.trans].particles;
+  const p = state.t / 1000;
+  let inside = 0, total = list.length;
+  for (const pt of list){
+    if (pt.cross >= 0){
+      if (p >= pt.cross + 0.12) inside++;
+    } else if (pt.side === 'R') inside++;
+  }
+  return { inside, outside: total - inside, total };
+}
+
+function syncDynamic(){
+  const pct = Math.round(state.t / 10);
+  progFill.style.width = pct + '%';
+  progMarker.style.left = pct + '%';
+  if (scaleMid.textContent !== pct + '%') scaleMid.textContent = pct + '%';
+
+  let badge, badgeCls, info;
+  if (state.mode === 'cell'){
+    const idx = pathStageIndex(state.t);
+    const stg = PATH_STAGES[idx];
+    badge = stg.value + ' · ' + stg.sub;
+    badgeCls = 'stage-badge' + (idx === 4 ? '' : ' warn');
+    info = stg.value + ' · ' + stg.sub;
+  } else if (state.trans === 'osmosis'){
+    const idx = memStageIndex(state.t);
+    const t = TON[state.ton];
+    badge = t.name + ' · ' + memStageShort(state.t);
+    badgeCls = 'stage-badge' + (idx === 2 ? '' : ' warn');
+    stateValue.textContent = t.name;
+    stateSub.textContent = state.t < 760 && idx === 1 ? '물 이동 중…' : (state.ton === 'hypo' ? '물 유입 ↑ (용질 농도 밖 < 안)' : (state.ton === 'hyper' ? '물 유출 ↑ (용질 농도 밖 > 안)' : '물의 이동 평형'));
+    const note = state.ton === 'hypo'
+      ? '물이 세포 안으로 유입! 적혈구는 팽창하다 터지고(용혈), 식물세포는 팽윤해요.'
+      : (state.ton === 'hyper' ? '물이 세포 밖으로 유출! 적혈구는 쪼그라들고, 식물세포는 원형질 분리!' : '들어오는 물 = 나가는 물. 세포 안팎 농도가 같아 모양이 변하지 않아요.');
+    if (stateNote.textContent !== note) stateNote.textContent = note;
+    info = t.name + ' · ' + memStageShort(state.t);
+  } else {
+    const tr = TRANS[state.trans];
+    const idx = memStageIndex(state.t);
+    const c = transportCounts();
+    stateValue.textContent = idx === 0 ? tr.valueStart : (idx === 1 ? tr.valueMid : tr.valueEnd);
+    stateSub.textContent = '밖 ' + c.outside + '개 · 안 ' + c.inside + '개';
+    if (stateNote.textContent !== tr.note) stateNote.textContent = tr.note;
+    badge = tr.name + ' · ' + memStageShort(state.t);
+    badgeCls = 'stage-badge' + (idx === 2 ? '' : ' warn');
+    info = tr.name + ' · 밖 ' + c.outside + ' · 안 ' + c.inside + '개';
+  }
+  if (stageBadge.textContent !== badge) stageBadge.textContent = badge;
+  if (stageBadge.className !== badgeCls) stageBadge.className = badgeCls;
+  if (stageInfo.textContent !== info) stageInfo.textContent = info;
+
+  const ticks = stageTicks.querySelectorAll('.tick');
+  if (state.mode === 'cell'){
+    const idx = pathStageIndex(state.t);
+    ticks.forEach((b, i) => b.classList.toggle('active', i === idx));
+  } else {
+    const idx = memStageIndex(state.t);
+    ticks.forEach((b, i) => b.classList.toggle('active', i === idx));
+  }
+  timeSlider.style.setProperty('--pct', (state.t / 10).toFixed(1) + '%');
+  if (document.activeElement !== timeSlider || true) timeSlider.value = Math.round(state.t);
+
+  playBtn.textContent = state.playing ? '⏸ 멈춤' : '▶ 재생';
+  playBtn.classList.toggle('playing', state.playing);
+  speedBtns.forEach(b => {
+    const on = +b.dataset.speed === state.speed;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+}
+
+function tickUI(force){
+  const key = state.mode + '|' + state.cellType + '|' + state.trans + '|' + state.ton + '|' + state.org;
+  if (force || key !== lastKey){
+    lastKey = key;
+    buildTicks();
+    renderStatic();
+  }
+  syncDynamic();
+}
+
+/* ===================== frame loop ===================== */
+let lastNow = 0, animT = 0;
+function frame(now){
+  if (!lastNow) lastNow = now;
+  let dt = (now - lastNow) / 1000; lastNow = now;
+  dt = Math.min(dt, 0.05);
+  if (state.playing){
+    animT += dt * state.speed;
+    state.t += dt * RATE * state.speed;
+    if (state.t >= 1000){ state.t = 1000; state.playing = false; }
+    if (state.mode === 'cell') state.tCell = state.t; else state.tMem = state.t;
+    tickUI(false);
+  }
+  renderScene(animT);
+  requestAnimationFrame(frame);
+}
+
+/* ===================== events ===================== */
+function setMode(mode){
+  if (state.mode === mode) return;
+  state.mode = mode;
+  state.t = mode === 'cell' ? state.tCell : state.tMem;
+  if (mode === 'cell' && state.t >= 999) state.t = 0;
+  state.playing = true; state.hoverOrg = null;
+  modeBtns.forEach(b => {
+    const on = b.dataset.mode === mode;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+  sliderLabel.textContent = mode === 'cell' ? '단백질 이동 경로 진행' : '시간 경과 (실험 진행)';
+  timeSlider.setAttribute('aria-label', mode === 'cell' ? '단백질 이동 경로 진행 슬라이더' : '시간 경과 슬라이더');
+  tickUI(true);
+}
+function setCellType(ct){
+  if (state.cellType === ct) return;
+  state.cellType = ct;
+  if (ct === 'animal' && ['wall','chloro','vacuole'].indexOf(state.org) >= 0) state.org = 'nucleus';
+  state.t = 0; state.tCell = 0; state.playing = true;
+  cellBtns.forEach(b => { const on = b.dataset.cell === ct; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+  tickUI(true);
+}
+function setTrans(tr){
+  if (state.trans === tr) return;
+  state.trans = tr;
+  state.t = 0; state.tMem = 0; state.playing = true;
+  transBtns.forEach(b => { const on = b.dataset.trans === tr; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+  tickUI(true);
+}
+function setTon(tn){
+  if (state.ton === tn) return;
+  state.ton = tn;
+  state.t = 0; state.tMem = 0; state.playing = true;
+  tonBtns.forEach(b => { const on = b.dataset.ton === tn; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+  tickUI(true);
+}
+function setOrg(id){
+  if (!id || state.org === id) return;
+  state.org = id;
+  tickUI(true);
+}
+function togglePlay(){
+  if (!state.playing && state.t >= 999.5) state.t = 0;
+  state.playing = !state.playing;
+  tickUI(false);
+}
+function seek(t){
+  t = clamp(t, 0, 1000);
+  state.t = t;
+  if (state.mode === 'cell') state.tCell = t; else state.tMem = t;
+  tickUI(true);
+}
+
+playBtn.addEventListener('click', togglePlay);
+speedBtns.forEach(b => b.addEventListener('click', () => { state.speed = +b.dataset.speed; tickUI(false); }));
+timeSlider.addEventListener('input', () => { seek(+timeSlider.value); });
+resetBtn.addEventListener('click', () => {
+  state.t = 0;
+  if (state.mode === 'cell') state.tCell = 0; else state.tMem = 0;
+  state.playing = true;
+  tickUI(true);
+});
+modeBtns.forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+cellBtns.forEach(b => b.addEventListener('click', () => setCellType(b.dataset.cell)));
+transBtns.forEach(b => b.addEventListener('click', () => setTrans(b.dataset.trans)));
+tonBtns.forEach(b => b.addEventListener('click', () => setTon(b.dataset.ton)));
+midBody.addEventListener('click', e => {
+  const b = e.target.closest('.org-chip');
+  if (b) setOrg(b.dataset.org);
+});
+stageTicks.addEventListener('click', e => {
+  const b = e.target.closest('.tick');
+  if (!b) return;
+  state.playing = false;
+  seek(Math.min(999, +b.dataset.from + 1));
+});
+
+/* canvas pointer interactions (mode 1) */
+function canvasPos(e){
+  const r = canvas.getBoundingClientRect();
+  return { x: (e.clientX - r.left) * (W / r.width), y: (e.clientY - r.top) * (H / r.height) };
+}
+canvas.addEventListener('click', e => {
+  if (state.mode !== 'cell') return;
+  const p = canvasPos(e);
+  const L = buildCellLayout();
+  const id = hitOrganelle(p.x, p.y, L);
+  if (id) setOrg(id);
+});
+canvas.addEventListener('pointermove', e => {
+  if (state.mode !== 'cell') { canvas.style.cursor = 'default'; return; }
+  if (e.pointerType === 'touch') return;
+  const p = canvasPos(e);
+  const L = buildCellLayout();
+  const id = hitOrganelle(p.x, p.y, L);
+  state.hoverOrg = id;
+  canvas.style.cursor = id ? 'pointer' : 'default';
+});
+canvas.addEventListener('pointerleave', () => { state.hoverOrg = null; });
+
+window.addEventListener('keydown', e => {
+  const tag = (e.target && e.target.tagName) || '';
+  if (tag === 'INPUT' || tag === 'BUTTON' || tag === 'TEXTAREA') return;
+  if (e.code === 'Space'){ e.preventDefault(); togglePlay(); }
+  else if (e.code === 'ArrowRight'){ e.preventDefault(); state.playing = false; seek(state.t + 15); }
+  else if (e.code === 'ArrowLeft'){ e.preventDefault(); state.playing = false; seek(state.t - 15); }
+});
+window.addEventListener('resize', resize);
+if (window.ResizeObserver){
+  try { new ResizeObserver(resize).observe(stageWrap); } catch (err) {}
+}
+
+/* ===================== init ===================== */
+sliderLabel.textContent = '단백질 이동 경로 진행';
+buildTicks();
+resize();
+tickUI(true);
+requestAnimationFrame(frame);
+
+window.__cellSim = { state, setMode, setCellType, setTrans, setTon, setOrg, seek, tickUI, buildCellLayout, hitOrganelle };
+
+})();
+</script>
+</body>
+</html>

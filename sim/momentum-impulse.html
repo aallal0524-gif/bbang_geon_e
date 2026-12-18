@@ -1,0 +1,1408 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#143828">
+<title>운동량과 충격량 · 충돌 안전</title>
+<style>
+:root{
+  --chalk1:#143828; --chalk2:#1b4733; --chalk3:#0f2e21;
+  --ink:#f0f7ea; --ink-dim:#c2d6c6;
+  --lime:#b7f34d; --yellow:#ffd75e; --sky:#7cd6ff; --orange:#ff9f6b; --pink:#ff86b0; --violet:#c8a2ff;
+  --line:rgba(255,255,255,.16);
+  --card:rgba(6,24,17,.42);
+  --font:"Jua","Pretendard","Noto Sans CJK KR","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+}
+*{box-sizing:border-box;}
+[hidden]{display:none !important;}
+html,body{margin:0;padding:0;}
+html{-webkit-text-size-adjust:100%;}
+body{
+  min-height:100vh; min-height:100dvh;
+  color:var(--ink); font-family:var(--font);
+  -webkit-font-smoothing:antialiased; overflow-x:hidden;
+  background:
+    radial-gradient(1100px 700px at 15% -10%, #22593f 0%, rgba(34,89,63,0) 60%),
+    radial-gradient(900px 600px at 100% 100%, #1d5239 0%, rgba(29,82,57,0) 55%),
+    linear-gradient(160deg,#143828 0%, #1b4733 48%, #143828 100%);
+}
+body::before{
+  content:""; position:fixed; inset:0; pointer-events:none; opacity:.05; mix-blend-mode:overlay; z-index:0;
+  background-image:radial-gradient(rgba(255,255,255,.9) .6px, transparent .7px), radial-gradient(rgba(255,255,255,.6) .5px, transparent .6px);
+  background-size:7px 7px, 11px 11px; background-position:0 0, 3px 4px;
+}
+#app{
+  position:relative; z-index:1; max-width:1680px; margin:0 auto;
+  padding:10px 16px calc(12px + env(safe-area-inset-bottom));
+  display:flex; flex-direction:column; gap:8px;
+}
+@media (min-width:1024px) and (min-height:600px){ #app{height:100vh; height:100dvh;} }
+
+/* ---------- top bar ---------- */
+.topbar{display:flex; flex-direction:column; gap:7px; flex:0 0 auto;}
+.title-row{display:flex; flex-direction:column; gap:1px; position:relative;}
+.crumb-row{display:flex; align-items:center; gap:7px; flex-wrap:wrap; min-width:0;}
+.back-link{
+  display:inline-flex; align-items:center; gap:3px; width:max-content;
+  font-size:11px; font-weight:700; color:var(--ink-dim); text-decoration:none;
+  padding:1px 7px 1px 5px; border-radius:99px; border:1px solid var(--line);
+  background:rgba(6,24,17,.32); line-height:1.3;
+  -webkit-tap-highlight-color:transparent; transition:color .15s, border-color .15s, background .15s;
+}
+.back-link:hover{color:var(--lime); border-color:rgba(183,243,77,.5); background:rgba(183,243,77,.10);}
+.back-link:focus-visible{outline:2px solid var(--lime); outline-offset:2px;}
+.kicker{font-size:12px; color:var(--lime); font-weight:700; letter-spacing:.02em;}
+h1{margin:0; font-size:clamp(19px,2vw,26px); line-height:1.15; font-weight:800; letter-spacing:-.01em; text-shadow:0 1px 0 rgba(0,0,0,.28);}
+.controls{display:flex; flex-wrap:wrap; align-items:center; gap:8px;}
+.btn,.speed,.mode-btn,.opt-btn,.tick{
+  font-family:inherit; color:var(--ink); cursor:pointer; -webkit-tap-highlight-color:transparent;
+  background:rgba(255,255,255,.07); border:1.5px solid rgba(255,255,255,.20);
+  border-radius:11px; font-weight:800;
+  transition:background .15s, transform .05s, border-color .15s, color .15s;
+}
+.btn:active,.speed:active,.mode-btn:active,.opt-btn:active,.tick:active{transform:translateY(1px) scale(.985);}
+.btn:focus-visible,.speed:focus-visible,.mode-btn:focus-visible,.opt-btn:focus-visible,.tick:focus-visible,#timeSlider:focus-visible{outline:2px solid var(--lime); outline-offset:2px;}
+.btn{min-height:40px; padding:0 14px; font-size:14.5px; white-space:nowrap;}
+#playBtn{min-width:98px; background:rgba(183,243,77,.16); border-color:rgba(183,243,77,.65); color:var(--lime); font-size:15px;}
+#playBtn.playing{background:rgba(183,243,77,.26);}
+.speed-group{display:inline-flex; gap:4px;}
+.speed{min-height:40px; min-width:46px; padding:0 8px; font-size:13.5px;}
+.speed.active{background:var(--lime); color:#13351f; border-color:var(--lime); box-shadow:0 0 0 3px rgba(183,243,77,.16);}
+.time-box{
+  flex:1 1 320px; min-width:0; display:flex; flex-direction:column; gap:1px;
+  padding:4px 12px 4px; border-radius:13px; background:rgba(6,24,17,.36); border:1.5px solid var(--line);
+}
+.time-head{display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:0 10px; min-width:0;}
+.time-head label{font-size:11.5px; color:var(--ink-dim); white-space:nowrap; font-weight:700;}
+#stageInfo{font-size:13px; font-weight:800; color:var(--lime); min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1 1 auto; text-align:right;}
+input[type=range]#timeSlider{-webkit-appearance:none; appearance:none; width:100%; height:24px; background:transparent; margin:0; cursor:pointer; --pct:0%;}
+#timeSlider::-webkit-slider-runnable-track{height:6px; border-radius:99px; background:linear-gradient(90deg, var(--lime) 0 var(--pct), rgba(255,255,255,.20) var(--pct) 100%);}
+#timeSlider::-webkit-slider-thumb{-webkit-appearance:none; width:20px; height:20px; margin-top:-7px; border-radius:50%; background:var(--lime); border:3px solid #123623; box-shadow:0 0 0 2px rgba(183,243,77,.55), 0 2px 6px rgba(0,0,0,.4);}
+#timeSlider::-moz-range-track{height:6px; border-radius:99px; background:rgba(255,255,255,.20);}
+#timeSlider::-moz-range-progress{height:6px; border-radius:99px; background:var(--lime);}
+#timeSlider::-moz-range-thumb{width:16px; height:16px; border-radius:50%; background:var(--lime); border:3px solid #123623;}
+.stage-ticks{display:flex; gap:3px; width:100%;}
+.tick{flex:1 1 0; min-width:0; height:22px; padding:0 3px; border-radius:7px; border:1px solid transparent; background:transparent; font-size:11px; font-weight:700; color:var(--ink-dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.tick:hover{background:rgba(255,255,255,.07);}
+.tick.active{background:rgba(183,243,77,.18); color:var(--lime); border-color:rgba(183,243,77,.45);}
+.filter-row{display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px;}
+.seg{display:flex; gap:4px; padding:3px; border-radius:13px; background:rgba(6,24,17,.38); border:1.5px solid var(--line); min-width:0;}
+.mode-btn{min-height:36px; padding:0 14px; font-size:13.5px; border-radius:9px; border:1.5px solid transparent; background:transparent; white-space:nowrap;}
+.mode-btn.active{background:var(--lime); color:#13351f; border-color:var(--lime); box-shadow:0 0 0 3px rgba(183,243,77,.16);}
+.opt-btn{min-height:34px; padding:0 11px; font-size:12.5px; border-radius:9px; border:1.5px solid transparent; background:transparent; color:var(--ink-dim); white-space:nowrap; display:inline-flex; align-items:center; gap:4px; justify-content:center;}
+.opt-btn .sub{font-size:.84em; font-weight:700; opacity:.82;}
+.opt-btn.active{background:rgba(183,243,77,.16); border-color:rgba(183,243,77,.55); color:var(--lime);}
+.opt-btn.active .sub{opacity:.95;}
+#stateOpts .opt-btn.active{background:var(--yellow); color:#3a2a00; border-color:var(--yellow);}
+
+/* ---------- main ---------- */
+.main{flex:1 1 auto; min-height:300px; display:grid; grid-template-columns:minmax(0,1fr) 310px; gap:10px; align-items:stretch;}
+.stage-wrap{
+  position:relative; min-width:0; border-radius:18px; overflow:hidden;
+  border:1.5px solid rgba(255,255,255,.13); background:#153b2b;
+  box-shadow:inset 0 0 44px rgba(0,0,0,.35), 0 6px 20px rgba(0,0,0,.18);
+}
+.stage-wrap canvas{position:absolute; inset:0; width:100%; height:100%; display:block;}
+.stage-overlay{position:absolute; top:9px; left:9px; display:flex; flex-wrap:wrap; gap:5px; pointer-events:none; max-width:calc(100% - 18px); z-index:2;}
+.cond-badge,.stage-badge{padding:4px 10px; border-radius:99px; font-size:12.5px; font-weight:800; white-space:nowrap; border:1px solid; backdrop-filter:blur(3px);}
+.cond-badge{background:rgba(6,24,17,.68); color:#eaf6ff; border-color:rgba(255,255,255,.22);}
+.stage-badge{background:rgba(183,243,77,.20); color:var(--lime); border-color:rgba(183,243,77,.55);}
+.stage-badge.off{background:rgba(255,159,107,.18); color:var(--orange); border-color:rgba(255,159,107,.55);}
+.stage-badge.warn{background:rgba(255,215,94,.18); color:var(--yellow); border-color:rgba(255,215,94,.55);}
+
+.panel{display:flex; flex-direction:column; gap:4px; min-width:0; overflow-y:auto; padding-right:2px; scrollbar-width:thin; scrollbar-color:rgba(183,243,77,.45) transparent;}
+.panel::-webkit-scrollbar{width:5px;}
+.panel::-webkit-scrollbar-thumb{background:rgba(183,243,77,.42); border-radius:99px;}
+.panel::-webkit-scrollbar-track{background:transparent;}
+.card{background:var(--card); border:1.5px solid var(--line); border-radius:14px; padding:6px 10px; flex:0 0 auto; min-width:0;}
+.card-title{font-size:12px; font-weight:800; color:var(--lime); letter-spacing:.02em; margin-bottom:4px; display:flex; align-items:center; gap:6px;}
+.card-title .legend-inline{margin-left:auto; font-size:10.5px; font-weight:700; color:var(--ink-dim); letter-spacing:0; white-space:nowrap;}
+.card-title::before{content:""; width:7px; height:7px; border-radius:50%; background:var(--lime); box-shadow:0 0 8px rgba(183,243,77,.8); flex:0 0 auto;}
+.big-row{display:flex; align-items:baseline; justify-content:space-between; gap:8px;}
+.big-value{font-size:22px; font-weight:800; color:#fff; letter-spacing:-.01em; line-height:1.12;}
+.big-sub{font-size:11px; color:var(--ink-dim); font-weight:700; white-space:nowrap; text-align:right;}
+.gauge{position:relative; height:11px; border-radius:99px; background:rgba(255,255,255,.12); margin:6px 0 2px;}
+.gauge-fill{height:100%; border-radius:99px; background:linear-gradient(90deg,#7cd6ff,#b7f34d 60%,#ffd75e); width:0%; transition:width .12s linear;}
+.gauge-marker{position:absolute; top:50%; left:0%; width:16px; height:16px; margin:-8px 0 0 -8px; border-radius:50%; background:#fff; border:3px solid #123623; box-shadow:0 0 0 2px rgba(255,255,255,.75), 0 0 10px rgba(255,255,255,.55); transition:left .12s linear;}
+.scale-row{display:flex; justify-content:space-between; align-items:baseline; font-size:10.5px; color:var(--ink-dim); font-weight:700;}
+.scale-row .mid{color:var(--lime); font-size:11.5px;}
+.note{font-size:11.5px; color:#e6f1e4; margin-top:4px; line-height:1.32; min-height:1.32em; word-break:keep-all;}
+
+/* octet rows */
+.octet-row{display:flex; align-items:center; gap:7px; padding:2px 6px; border-radius:9px; background:rgba(255,255,255,.045); border:1px solid transparent; margin-bottom:3px;}
+.octet-row:last-child{margin-bottom:0;}
+.octet-row.done{background:rgba(183,243,77,.10); border-color:rgba(183,243,77,.28);}
+.octet-row.working{background:rgba(255,215,94,.10); border-color:rgba(255,215,94,.30);}
+.atom-chip{flex:0 0 auto; min-width:34px; height:24px; padding:0 6px; border-radius:8px; display:inline-flex; align-items:center; justify-content:center; font-size:13px; font-weight:900; color:#0e2418; background:var(--c,#b7f34d);}
+.octet-main{display:flex; flex-direction:column; min-width:0; flex:1 1 auto; line-height:1.2;}
+.octet-cfg{font-size:12.5px; font-weight:800; color:#fff; white-space:nowrap;}
+.octet-cfg .arr{color:var(--ink-dim); margin:0 2px; font-weight:700;}
+.octet-lbl{font-size:10.5px; color:var(--ink-dim); font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.octet-badge{flex:0 0 auto; font-size:10.5px; font-weight:800; padding:2px 7px; border-radius:99px; white-space:nowrap; border:1px solid;}
+.octet-badge.ok{color:#13351f; background:var(--lime); border-color:var(--lime);}
+.octet-badge.wait{color:var(--ink-dim); background:rgba(255,255,255,.07); border-color:rgba(255,255,255,.2);}
+.octet-badge.mid{color:#3a2a00; background:var(--yellow); border-color:var(--yellow);}
+
+/* summary kv */
+.kv{display:flex; align-items:baseline; justify-content:space-between; gap:8px; font-size:12px; padding:1.5px 0; border-bottom:1px dashed rgba(255,255,255,.10);}
+.kv:last-of-type{border-bottom:0;}
+.kv span{color:var(--ink-dim); font-weight:700; white-space:nowrap;}
+.kv b{color:#fff; font-weight:800; text-align:right; word-break:keep-all;}
+.kv b.lime{color:var(--lime);}
+
+/* carrier rows (mode 2) */
+.carrier{display:flex; align-items:center; gap:7px; padding:4px 8px; border-radius:9px; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.10); margin-bottom:4px; font-size:12px; line-height:1.22;}
+.carrier:last-child{margin-bottom:0;}
+.carrier.on{background:rgba(183,243,77,.10); border-color:rgba(183,243,77,.30);}
+.carrier .dot{flex:0 0 auto; width:22px; height:22px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-size:10.5px; font-weight:900; color:#0e2418; background:var(--c);}
+.carrier .ctxt{min-width:0; flex:1 1 auto;}
+.carrier .cname{font-weight:800; color:#f4faf0; display:block;}
+.carrier .cstat{font-size:11px; color:var(--ink-dim); font-weight:700; display:block;}
+.carrier .cbadge{flex:0 0 auto; font-size:10.5px; font-weight:800; padding:2px 7px; border-radius:99px; white-space:nowrap;}
+.carrier .cbadge.yes{background:var(--lime); color:#13351f;}
+.carrier .cbadge.no{background:rgba(255,159,107,.20); color:var(--orange); border:1px solid rgba(255,159,107,.55);}
+.carrier .cbadge.neu{background:rgba(255,215,94,.16); color:var(--yellow); border:1px solid rgba(255,215,94,.5);}
+
+/* conductivity table */
+.cond-table{width:100%; border-collapse:separate; border-spacing:3px; font-size:12px; text-align:center;}
+.cond-table th{font-weight:800; color:var(--ink-dim); font-size:11px; padding:1px 2px; white-space:nowrap;}
+.cond-table tbody th{text-align:left; color:#eaf4ff;}
+.cond-table td{padding:2px 2px; border-radius:8px; background:rgba(255,255,255,.05); font-weight:900; font-size:13px; color:rgba(240,247,234,.55); border:1px solid transparent;}
+.cond-table td.yes{color:var(--lime);}
+.cond-table td.no{color:rgba(255,159,107,.78);}
+.cond-table td.cur{background:rgba(183,243,77,.18); border-color:rgba(183,243,77,.62); color:#fff; box-shadow:0 0 0 2px rgba(183,243,77,.12);}
+.cond-legend{display:flex; justify-content:flex-end; gap:8px; font-size:10.5px; color:var(--ink-dim); margin-top:2px; font-weight:700;}
+
+/* ---------- board ---------- */
+.board{flex:0 0 auto; background:rgba(6,24,17,.42); border:1.5px solid var(--line); border-radius:16px; padding:6px 12px 7px; word-break:keep-all;}
+.board-head{display:flex; flex-wrap:wrap; align-items:center; gap:5px 10px; margin-bottom:4px;}
+.board-label{font-size:12px; font-weight:800; color:var(--lime); letter-spacing:.02em;}
+.board-tag{font-size:12px; font-weight:800; color:#13351f; background:var(--lime); padding:2px 10px; border-radius:99px;}
+#conceptList{margin:0; padding-left:20px; display:flex; flex-direction:column; gap:2px;}
+#conceptList li{font-size:clamp(12px,1.02vw,14.2px); line-height:1.36; color:#edf5e9;}
+#conceptList li::marker{color:var(--lime);}
+.mis-row{display:flex; flex-wrap:wrap; align-items:center; gap:3px 8px; margin-top:4px; padding-top:4px; border-top:1px dashed rgba(255,255,255,.16); font-size:clamp(11.5px,0.94vw,13.2px); line-height:1.36;}
+.ox{flex:0 0 auto; width:24px; height:24px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-weight:900; font-size:15px; border:2px solid;}
+.ox.o{color:#13351f; background:var(--lime); border-color:var(--lime);}
+.ox.x{color:#3a1206; background:#ff8a5c; border-color:#ff8a5c;}
+.mis-q{font-weight:800; color:#fff;}
+.mis-ex{color:var(--ink-dim);}
+
+/* ---------- responsive ---------- */
+@media (max-width:980px){
+  .main{grid-template-columns:minmax(0,1fr); min-height:0;}
+  .stage-wrap{height:clamp(300px,46vh,420px);}
+  .panel{overflow:visible; display:grid; grid-template-columns:minmax(0,1fr); gap:8px;}
+}
+@media (max-width:980px) and (min-width:640px){
+  .panel{grid-template-columns:minmax(0,1fr) minmax(0,1fr);}
+}
+@media (pointer:coarse){
+  .btn{min-height:44px;} .speed{min-height:44px; min-width:50px;}
+  .mode-btn{min-height:44px;} .opt-btn{min-height:44px;}
+  .tick{height:44px; font-size:11.5px;}
+  input[type=range]#timeSlider{height:44px;}
+  #timeSlider::-webkit-slider-thumb{width:26px; height:26px; margin-top:-10px;}
+}
+@media (max-width:600px){
+  #app{padding:8px 10px calc(14px + env(safe-area-inset-bottom)); gap:7px;}
+  .controls{gap:6px;}
+  .time-box{flex-basis:100%; order:5; padding:4px 10px 5px;}
+  #playBtn{flex:1 1 auto; min-width:88px; padding:0 8px; font-size:14px;}
+  .speed{min-width:42px; padding:0 4px; font-size:13px;}
+  #resetBtn{padding:0 10px; font-size:13.5px;}
+  #stageInfo{flex:1 1 auto; text-align:right; white-space:normal; font-size:12.5px;}
+  .filter-row{gap:6px;}
+  .seg{width:100%;}
+  .mode-seg .mode-btn{flex:1 1 0; padding:0 6px; font-size:12.5px;}
+  .opt-seg{display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:4px;}
+  .opt-seg .opt-btn{width:100%; padding:0 4px; font-size:12px; flex-direction:column; gap:0; line-height:1.12;}
+  #bondOpts.opt-seg{grid-template-columns:repeat(3, minmax(0,1fr));}
+  #condOpts.opt-seg{grid-template-columns:1fr 1fr;}
+  #stateOpts.opt-seg{grid-template-columns:repeat(3, minmax(0,1fr));}
+  .cond-badge,.stage-badge{font-size:11px; padding:3px 8px;}
+  .tick{font-size:10px; padding:0 1px;}
+  .card{padding:9px 10px;}
+  .board{padding:9px 11px 10px;}
+  .big-value{font-size:21px;}
+  .back-link{font-size:11px;}
+}
+/* ---------- shared extras ---------- */
+.opt-seg{flex-wrap:wrap;}
+.srow{display:flex; align-items:center; gap:6px; padding:2px 6px; border-radius:9px; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.10); margin-bottom:2.5px; font-size:11px; line-height:1.25;}
+.srow:last-child{margin-bottom:0;}
+.srow.on{background:rgba(183,243,77,.11); border-color:rgba(183,243,77,.34);}
+.srow .sdot{flex:0 0 auto; width:19px; height:19px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-size:9px; font-weight:900; color:#0e2418; background:var(--c,#b7f34d);}
+.srow .stxt{min-width:0; flex:1 1 auto; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.srow .sname{font-weight:800; color:#f4faf0;}
+.srow .sstat{font-size:10px; color:var(--ink-dim); font-weight:700; margin-left:4px;}
+.srow .sbadge{flex:0 0 auto; font-size:10px; font-weight:800; padding:1px 6px; border-radius:99px; white-space:nowrap; background:rgba(255,255,255,.08); color:var(--ink-dim); border:1px solid rgba(255,255,255,.16);}
+.srow .sbadge.yes{background:var(--lime); color:#13351f; border-color:var(--lime);}
+.srow .sbadge.no{background:rgba(255,159,107,.18); color:var(--orange); border-color:rgba(255,159,107,.5);}
+.srow .sbadge.mid{background:rgba(255,215,94,.16); color:var(--yellow); border-color:rgba(255,215,94,.5);}
+.kv{display:flex; align-items:baseline; justify-content:space-between; gap:8px; font-size:11px; padding:1px 0; border-bottom:1px dashed rgba(255,255,255,.10); line-height:1.3;}
+.kv:last-of-type{border-bottom:0;}
+.kv span{color:var(--ink-dim); font-weight:700; white-space:nowrap;}
+.kv b{color:#fff; font-weight:800; text-align:right; word-break:keep-all;}
+.kv b.lime{color:var(--lime);}
+.kv b.yellow{color:var(--yellow);}
+.kv b.sky{color:var(--sky);}
+.kv b.orange{color:var(--orange);}
+.note{font-size:11px; color:#e6f1e4; margin-top:3px; line-height:1.32; min-height:1.3em; word-break:keep-all;}
+.mtable{width:100%; border-collapse:separate; border-spacing:3px; font-size:11px; text-align:center;}
+.mtable th{font-weight:800; color:var(--ink-dim); font-size:10.5px; padding:0 2px; white-space:nowrap;}
+.mtable tbody th{text-align:left; color:#eaf4ff; white-space:nowrap;}
+.mtable td{padding:2px 2px; border-radius:7px; background:rgba(255,255,255,.05); font-weight:900; font-size:11.5px; color:rgba(240,247,234,.62); border:1px solid transparent; white-space:nowrap;}
+.mtable td.yes{color:var(--lime);}
+.mtable td.no{color:rgba(255,159,107,.8);}
+.mtable td.cur{background:rgba(183,243,77,.18); border-color:rgba(183,243,77,.6); color:#fff;}
+.bar-row{display:flex; align-items:center; gap:6px; margin-bottom:4px;}
+.bar-row:last-child{margin-bottom:0;}
+.bar-row .blabel{flex:0 0 auto; width:60px; font-size:10.5px; font-weight:800; color:var(--ink-dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.bar-track{flex:1 1 auto; height:7px; border-radius:99px; background:rgba(255,255,255,.1); overflow:hidden;}
+.bar-fill{height:100%; border-radius:99px; background:var(--c,#b7f34d); width:0%; transition:width .15s linear;}
+.bar-row .bval{flex:0 0 auto; font-size:10.5px; font-weight:800; color:#fff; white-space:nowrap; min-width:58px; text-align:right;}
+.bar-row.on .blabel{color:#fff;}
+.chip{font-size:10px; font-weight:800; padding:1.5px 6px; border-radius:99px; border:1px solid rgba(255,255,255,.2); background:rgba(255,255,255,.06); color:var(--ink-dim); white-space:nowrap;}
+.chip.on{background:rgba(183,243,77,.16); color:var(--lime); border-color:rgba(183,243,77,.5);}
+@media (max-width:600px){
+  #caseOpts.opt-seg{grid-template-columns:repeat(3, minmax(0,1fr));}
+  #cycleOpts.opt-seg{grid-template-columns:repeat(3, minmax(0,1fr));}
+}
+
+/* ---------- panel compaction (fit 1280x720 without scroll) ---------- */
+.panel{gap:3px;}
+.card{padding:5px 9px;}
+.card-title{margin-bottom:2px; font-size:11.5px;}
+.big-value{font-size:20px;}
+.big-sub{font-size:10.5px;}
+.gauge{height:9px; margin:4px 0 1px;}
+.gauge-marker{width:13px; height:13px; margin:-6.5px 0 0 -6.5px;}
+.scale-row{font-size:10px;}
+.scale-row .mid{font-size:10.5px;}
+.note{font-size:10.5px; line-height:1.28; margin-top:2px; min-height:1.28em;}
+.srow{padding:1px 6px; margin-bottom:1.5px; font-size:10.5px; line-height:1.18;}
+.srow .sdot{width:17px; height:17px; font-size:8.5px;}
+.srow .sstat{font-size:9.5px; margin-left:4px;}
+.srow .sbadge{font-size:9.5px; padding:0.5px 5px;}
+.kv{font-size:10.5px; padding:0.5px 0; line-height:1.25;}
+.bar-row{margin-bottom:3px;}
+.bar-row .blabel{width:54px; font-size:10px;}
+.bar-row .bval{font-size:10px; min-width:52px;}
+.mtable{font-size:10px;}
+.mtable td{font-size:10.5px; padding:1.5px 2px;}
+.mtable th{font-size:9.5px;}
+@media (pointer:coarse){
+  .back-link{min-height:44px; padding:8px 12px; font-size:12px;}
+}
+
+@media (max-width:600px){
+  #devOpts.opt-seg{grid-template-columns:repeat(2, minmax(0,1fr));}
+}
+
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <div class="title-row">
+      <div class="crumb-row">
+        <a class="back-link" href="index.html">← 목록으로</a>
+        <span class="kicker">움직이는 그림 · 통합과학1 · 3단원 시스템과 상호작용</span>
+      </div>
+      <h1>운동량과 충격량 · 충돌 안전</h1>
+    </div>
+    <div class="controls">
+      <button id="playBtn" class="btn" type="button" aria-label="재생 또는 멈춤">⏸ 멈춤</button>
+      <div class="speed-group" role="group" aria-label="배속">
+        <button class="speed" type="button" data-speed="0.5" aria-pressed="false">0.5×</button>
+        <button class="speed active" type="button" data-speed="1" aria-pressed="true">1×</button>
+        <button class="speed" type="button" data-speed="2" aria-pressed="false">2×</button>
+      </div>
+      <div class="time-box">
+        <div class="time-head">
+          <label id="sliderLabel" for="timeSlider">달걀 낙하 진행</label>
+          <span id="stageInfo">…</span>
+        </div>
+        <input type="range" id="timeSlider" min="0" max="1000" step="1" value="0" aria-label="달걀 낙하 진행 슬라이더">
+        <div id="stageTicks" class="stage-ticks"></div>
+      </div>
+      <button id="resetBtn" class="btn" type="button">↺ 처음부터</button>
+    </div>
+    <div class="filter-row">
+      <div class="seg mode-seg" role="group" aria-label="탐구 모드">
+        <button class="mode-btn active" type="button" data-mode="egg" aria-pressed="true">① 충격력-시간 그래프와 달걀 낙하</button>
+        <button class="mode-btn" type="button" data-mode="safety" aria-pressed="false">② 충돌 안전장치 비교</button>
+      </div>
+      <div class="seg opt-seg" id="devOpts" role="group" aria-label="충돌 안전장치 선택" hidden>
+        <button class="opt-btn active" type="button" data-dev="airbag" aria-pressed="true">🚗 에어백</button>
+        <button class="opt-btn" type="button" data-dev="belt" aria-pressed="false">🎽 안전벨트</button>
+        <button class="opt-btn" type="button" data-dev="bumper" aria-pressed="false">🧱 범퍼(크럼플 존)</button>
+        <button class="opt-btn" type="button" data-dev="glove" aria-pressed="false">⚾ 포수 글러브</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main">
+    <section class="stage-wrap" id="stageWrap" aria-label="운동량과 충격량 시뮬레이션">
+      <canvas id="stage"></canvas>
+      <div class="stage-overlay">
+        <span class="cond-badge" id="condBadge">달걀 낙하 · 시멘트 vs 방석</span>
+        <span class="stage-badge" id="stageBadge">① 낙하</span>
+      </div>
+    </section>
+
+    <aside class="panel" aria-label="실시간 관찰 지표">
+      <div class="card">
+        <div class="card-title" id="c1Title">운동량 → 충격량</div>
+        <div class="big-row">
+          <div class="big-value" id="c1Value">I = 0.29 N·s</div>
+          <span class="big-sub" id="c1Sub">p = 0.29 kg·m/s</span>
+        </div>
+        <div class="gauge"><div class="gauge-fill" id="progFill"></div><div class="gauge-marker" id="progMarker"></div></div>
+        <div class="scale-row"><span id="scaleL">낙하</span><span class="mid" id="scaleMid">0%</span><span id="scaleR">충돌</span></div>
+        <div class="note" id="c1Note"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title" id="c2Title">두 바닥 비교 (F-t 그래프)</div>
+        <div id="c2Body"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title" id="c3Title">파손 판정 (기준 40 N)</div>
+        <div id="c3Body"></div>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="board" aria-live="polite">
+    <div class="board-head">
+      <span class="board-label">오늘의 판서</span>
+      <span class="board-tag" id="summaryTag">① 달걀 낙하 · 충격력-시간 그래프</span>
+    </div>
+    <ul id="conceptList"></ul>
+    <div class="mis-row" id="misconception"></div>
+  </footer>
+</div>
+
+
+<script>
+(function(){
+'use strict';
+/* ===================== utils ===================== */
+const $ = s => document.querySelector(s);
+const clamp = (v,a,b) => Math.min(b, Math.max(a, v));
+const lerp = (a,b,t) => a + (b-a)*t;
+const smooth = (a,b,x) => { const t = clamp((x-a)/(b-a),0,1); return t*t*(3-2*t); };
+function mulberry32(a){ return function(){ a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a>>>15, 1|a); t = t + Math.imul(t ^ t>>>7, 61|t) ^ t; return ((t ^ t>>>14) >>> 0) / 4294967296; }; }
+function hexA(hex, a){ const n = parseInt(hex.slice(1),16); return 'rgba(' + (n>>16&255) + ',' + (n>>8&255) + ',' + (n&255) + ',' + a + ')'; }
+const ta = s => String(s).replace(/<sup>/g,'').replace(/<\/sup>/g,'').replace(/<[^>]+>/g,'');
+const FONT = '"Jua","Pretendard","Noto Sans CJK KR","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif';
+const DEG = Math.PI / 180;
+let W = 0, H = 0, DPR = 1, mobileLayout = false;
+
+function roundRect(x, y, w, h, r){
+  r = Math.min(r, w/2, h/2);
+  ctx.beginPath();
+  ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+function drawArrow(x1, y1, x2, y2, color, lw, head){
+  const ang = Math.atan2(y2 - y1, x2 - x1);
+  ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = lw; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+  const hl = head || (6 + lw * 2);
+  ctx.beginPath(); ctx.moveTo(x2, y2);
+  ctx.lineTo(x2 - Math.cos(ang - 0.45) * hl, y2 - Math.sin(ang - 0.45) * hl);
+  ctx.lineTo(x2 - Math.cos(ang + 0.45) * hl, y2 - Math.sin(ang + 0.45) * hl);
+  ctx.closePath(); ctx.fill();
+}
+function pill(text, x, y, opt){
+  opt = opt || {};
+  const size = opt.size || (mobileLayout ? 10.5 : 13);
+  ctx.font = '800 ' + size + 'px ' + FONT;
+  const tw = ctx.measureText(text).width;
+  const padX = opt.padX != null ? opt.padX : 8, h = size + 9;
+  const w = tw + padX * 2;
+  let x0;
+  if (opt.anchor === 'right') x0 = x - w;
+  else if (opt.anchor === 'center') x0 = x - w / 2;
+  else x0 = x;
+  x0 = clamp(x0, 4, Math.max(4, W - w - 4));
+  const y0 = clamp(y - h / 2, 2, Math.max(2, H - h - 2));
+  roundRect(x0, y0, w, h, 8);
+  ctx.fillStyle = opt.bg || 'rgba(7,26,19,0.80)'; ctx.fill();
+  if (opt.border){ ctx.strokeStyle = opt.border; ctx.lineWidth = 1.3; ctx.stroke(); }
+  ctx.fillStyle = opt.color || '#eef6ea';
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, x0 + padX, y0 + h / 2 + 1);
+  return { x:x0, y:y0, w:w, h:h };
+}
+function canvasLabel(text, x, y, color, fs, align, weight){
+  ctx.font = (weight || 800) + ' ' + fs + 'px ' + FONT;
+  ctx.fillStyle = color || '#eef6ea';
+  ctx.textAlign = align || 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, x, y);
+}
+function drawBg(tm){
+  const g = ctx.createRadialGradient(W*0.5, H*0.46, 10, W*0.5, H*0.5, Math.max(W,H)*0.78);
+  g.addColorStop(0, '#1e523b'); g.addColorStop(0.6, '#173f2e'); g.addColorStop(1, '#113122');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = 'rgba(255,255,255,.05)';
+  for (let i=0;i<70;i++){
+    const x = (i * 97.13) % 1 * W, y = (i * 53.77) % 1 * H;
+    ctx.beginPath(); ctx.arc(x, y, 0.8 + (i%3)*0.45, 0, 6.283); ctx.fill();
+  }
+}
+function qbez(p0, c, p1, t){
+  const u = 1 - t;
+  return { x: u*u*p0.x + 2*u*t*c.x + t*t*p1.x, y: u*u*p0.y + 2*u*t*c.y + t*t*p1.y };
+}
+function qbezTan(p0, c, p1, t){
+  const u = 1 - t;
+  return { x: 2*u*(c.x-p0.x) + 2*t*(p1.x-c.x), y: 2*u*(c.y-p0.y) + 2*t*(p1.y-c.y) };
+}
+/* draw a curved arrow from p0 to p1 with control point c, progress 0..1 (grow) */
+function curveArrow(p0, c, p1, color, lw, grow, opt){
+  opt = opt || {};
+  grow = grow == null ? 1 : clamp(grow, 0, 1);
+  if (grow <= 0.001) return null;
+  const N = 26, end = Math.max(2, Math.round(N * grow));
+  ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.beginPath();
+  for (let i=0;i<=end;i++){
+    const tt = (i / N) * grow;
+    const q = qbez(p0, c, p1, tt);
+    if (i === 0) ctx.moveTo(q.x, q.y); else ctx.lineTo(q.x, q.y);
+  }
+  if (opt.dash) ctx.setLineDash(opt.dash); else ctx.setLineDash([]);
+  ctx.stroke(); ctx.setLineDash([]);
+  const tip = qbez(p0, c, p1, grow);
+  const tn = qbezTan(p0, c, p1, grow);
+  const ang = Math.atan2(tn.y, tn.x);
+  const hl = opt.head || (7 + lw * 2);
+  ctx.fillStyle = color;
+  ctx.beginPath(); ctx.moveTo(tip.x, tip.y);
+  ctx.lineTo(tip.x - Math.cos(ang - 0.45) * hl, tip.y - Math.sin(ang - 0.45) * hl);
+  ctx.lineTo(tip.x - Math.cos(ang + 0.45) * hl, tip.y - Math.sin(ang + 0.45) * hl);
+  ctx.closePath(); ctx.fill();
+  return tip;
+}
+function glowDot(x, y, r, color, alpha){
+  ctx.save();
+  ctx.globalAlpha = (alpha == null ? 1 : alpha);
+  const g = ctx.createRadialGradient(x, y, 0, x, y, r * 2.6);
+  g.addColorStop(0, hexA(color, 0.9)); g.addColorStop(0.4, hexA(color, 0.35)); g.addColorStop(1, hexA(color, 0));
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r * 2.6, 0, 6.283); ctx.fill();
+  ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.283); ctx.fill();
+  ctx.restore();
+}
+function softGlow(x, y, r, color, alpha, ry){
+  ctx.save();
+  ctx.translate(x, y); ctx.scale(1, ry == null ? 1 : ry);
+  const g = ctx.createRadialGradient(0, 0, 0, 0, 0, r);
+  g.addColorStop(0, hexA(color, alpha)); g.addColorStop(0.45, hexA(color, alpha*0.42)); g.addColorStop(1, hexA(color, 0));
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, r, 0, 6.283); ctx.fill();
+  ctx.restore();
+}
+
+/* ===================== data ===================== */
+const COL = { yellow:'#ffd75e', orange:'#ff9f6b', pink:'#ff86b0', sky:'#7cd6ff', lime:'#b7f34d', violet:'#c8a2ff', red:'#ff6b6b' };
+
+/* ---- mode 1: egg drop constants ---- */
+const G = 9.8, M_EGG = 0.06, H_DROP = 1.2;
+const V_IMP = Math.sqrt(2*G*H_DROP);           // 4.85 m/s
+const P_IMP = M_EGG*V_IMP;                     // 0.291 N·s
+const T_FALL = V_IMP / G;                      // 0.495 s
+const DT_CEMENT = 0.004, DT_CUSHION = 0.080;
+const FP_CEMENT = Math.PI*P_IMP/(2*DT_CEMENT);   // ≈ 114 N
+const FP_CUSHION = Math.PI*P_IMP/(2*DT_CUSHION); // ≈ 5.7 N
+const FAVG_CEMENT = P_IMP/DT_CEMENT;             // ≈ 73 N
+const FAVG_CUSHION = P_IMP/DT_CUSHION;           // ≈ 3.6 N
+const LIMIT_N = 40;                              // 달걀 파손 기준 힘
+const T_WINDOW = 0.10;                           // F-t 그래프 시간 범위 (s)
+
+const EGG_BOARD = {
+  tag:'① 달걀 낙하 · 충격력-시간 그래프',
+  concept:[
+    '운동량 p = mv이고, 물체가 멈출 때 받는 충격량 I = Δp = F_avg·Δt이다.',
+    '같은 높이에서 떨어진 두 달걀은 충돌 직전 운동량과 충격량 I가 서로 같다(0.29 N·s).',
+    'F-t 그래프의 면적(충격량)은 같지만, 충돌 시간 Δt가 길수록 최대 충격력 F_max는 작아진다.'
+  ],
+  mis:{ox:false, text:'"충격량이 같으면 최대 충격력도 같다"', explain:'충격량(면적)이 같아도 충돌 시간이 길면 힘의 최댓값은 작고, 짧으면 매우 커진다.'}
+};
+
+/* ---- mode 2: safety devices ---- */
+const DEVICES = {
+  airbag: {
+    name:'에어백', badge:'충돌 안전 · 에어백', obj:'사람 (운전자)', m:60, v:50/3.6,
+    limit:25000, defaultDt:0.10, scene:'cabin',
+    safeMsg:'부상 위험 낮음', dangerMsg:'부상 위험 큼',
+    note:'에어백이 순간에 부풀어 사람과 부딪히며 멈추는 시간을 길게 늘려요.'
+  },
+  belt: {
+    name:'안전벨트', badge:'충돌 안전 · 안전벨트', obj:'사람 (운전자)', m:60, v:50/3.6,
+    limit:25000, defaultDt:0.06, scene:'cabin',
+    safeMsg:'부상 위험 낮음', dangerMsg:'부상 위험 큼',
+    note:'안전벨트가 몸을 붙잡아 늘어나며(신축) 충돌 시간을 길게 늘려요.'
+  },
+  bumper: {
+    name:'범퍼(크럼플 존)', badge:'충돌 안전 · 범퍼(크럼플 존)', obj:'자동차', m:1200, v:50/3.6,
+    limit:300000, defaultDt:0.15, scene:'bumper',
+    safeMsg:'차체 손상 적음', dangerMsg:'차체 크게 파손',
+    note:'크럼플 존이 일부러 찌그러지며 충돌 시간을 늘려 차체로 전달되는 힘을 줄여요.'
+  },
+  glove: {
+    name:'포수 글러브', badge:'충돌 안전 · 포수 글러브', obj:'야구공', m:0.145, v:40,
+    limit:500, defaultDt:0.05, scene:'glove',
+    safeMsg:'손 부상 없음', dangerMsg:'손 부상 위험',
+    note:'두꺼운 글러브 주머니가 공을 감싸며 멈추는 시간을 길게 늘려요.'
+  }
+};
+const SAFETY_BOARD = {
+  tag:'② 충돌 안전장치 비교',
+  concept:[
+    '충격량 I = F·Δt = Δp로, 운동량의 변화량은 힘과 충돌 시간의 곱이다.',
+    '에어백·안전벨트·범퍼(크럼플 존)·포수 글러브는 모두 충돌 시간 Δt를 길게 하여 최대 충격력을 줄인다.',
+    '같은 충격량을 받더라도 Δt가 2배 길어지면 평균 힘은 1/2로 줄어든다.'
+  ],
+  mis:{ox:false, text:'"에어백은 충격량 자체를 줄여 주는 장치다"', explain:'에어백은 충격량(운동량 변화)은 그대로이지만, 충돌 시간을 늘려 최대 힘을 줄인다.'}
+};
+const DT_MIN = 0.005, DT_MAX = 0.20;
+const dtToT = dt => Math.round((dt - DT_MIN)/(DT_MAX - DT_MIN)*1000);
+const tToDt = t => DT_MIN + t/1000*(DT_MAX - DT_MIN);
+
+/* ===================== state ===================== */
+const state = {
+  mode:'egg',            // egg | safety
+  dev:'airbag',
+  t:0,                   // egg: timeline 0..1000 ; safety: Δt 0..1000 (0.005..0.20 s)
+  tEgg:0,
+  tSafety:dtToT(0.10),
+  flight:0,              // safety: collision animation phase 0..1
+  playing:true,
+  speed:1
+};
+const RATE_EGG = 180;
+const RATE_SAFE = 0.34;
+
+/* ===================== DOM ===================== */
+const canvas = $('#stage');
+const ctx = canvas.getContext('2d');
+const stageWrap = $('#stageWrap');
+const stageOverlay = document.querySelector('.stage-overlay');
+let overlayH = 26;
+const playBtn = $('#playBtn');
+const speedBtns = Array.from(document.querySelectorAll('.speed'));
+const timeSlider = $('#timeSlider');
+const sliderLabel = $('#sliderLabel');
+const stageInfo = $('#stageInfo');
+const stageTicks = $('#stageTicks');
+const resetBtn = $('#resetBtn');
+const modeBtns = Array.from(document.querySelectorAll('.mode-btn'));
+const devBtns = Array.from(document.querySelectorAll('#devOpts .opt-btn'));
+const devOpts = $('#devOpts');
+const condBadge = $('#condBadge');
+const stageBadge = $('#stageBadge');
+const c1Title = $('#c1Title');
+const c1Value = $('#c1Value');
+const c1Sub = $('#c1Sub');
+const progFill = $('#progFill');
+const progMarker = $('#progMarker');
+const scaleL = $('#scaleL');
+const scaleMid = $('#scaleMid');
+const scaleR = $('#scaleR');
+const c1Note = $('#c1Note');
+const c2Title = $('#c2Title');
+const c2Body = $('#c2Body');
+const c3Title = $('#c3Title');
+const c3Body = $('#c3Body');
+const summaryTag = $('#summaryTag');
+const conceptList = $('#conceptList');
+const misconception = $('#misconception');
+
+/* ===================== helpers ===================== */
+function fmtF(n){
+  if (n >= 1000) return (n/1000).toFixed(n >= 100000 ? 0 : 1) + ' kN';
+  return Math.round(n) + ' N';
+}
+function fmtF1(n){
+  if (n >= 1000) return (n/1000).toFixed(1) + ' kN';
+  return n.toFixed(1) + ' N';
+}
+function niceMax(v){
+  if (v <= 0) return 1;
+  const p = Math.pow(10, Math.floor(Math.log10(v)));
+  const f = v / p;
+  return (f <= 1 ? 1 : f <= 1.5 ? 1.5 : f <= 2 ? 2 : f <= 3 ? 3 : f <= 5 ? 5 : f <= 8 ? 8 : 10) * p;
+}
+function eggPhase(){
+  const t = state.t;
+  if (t < 350){
+    const tt = t/350*T_FALL;
+    return {stage:0, tt, h: Math.max(0, H_DROP - 0.5*G*tt*tt), v: G*tt, tc: -1};
+  }
+  if (t < 870){
+    const tc = (t - 350)/520*DT_CUSHION;   // 0 → 0.08 s over the contact phase
+    return {stage:1, tt: T_FALL, h: 0, v: V_IMP, tc};
+  }
+  return {stage:2, tt: T_FALL, h: 0, v: V_IMP, tc: T_WINDOW};
+}
+function pulse(tc, dt, fp){
+  if (tc < 0 || tc > dt) return 0;
+  return fp*Math.sin(Math.PI*Math.min(1, tc/dt));
+}
+function devInfo(key){
+  const d = DEVICES[key];
+  return {d, I: d.m*d.v};
+}
+
+/* ===================== UI sync ===================== */
+let lastKey = '', lastDyn = '';
+
+function buildTicks(){
+  if (state.mode === 'egg'){
+    const ticks = [
+      {from:0, to:350, short:'① 낙하'},
+      {from:350, to:870, short:'② 충돌·F-t'},
+      {from:870, to:1000, short:'③ 결과'}
+    ];
+    stageTicks.innerHTML = ticks.map(tk =>
+      '<button class="tick" type="button" data-from="' + tk.from + '" style="flex:' + (tk.to - tk.from) + ' 1 0">' + tk.short + '</button>'
+    ).join('');
+  } else {
+    const presets = [0.01, 0.05, 0.10, 0.15];
+    stageTicks.innerHTML = presets.map(dt =>
+      '<button class="tick" type="button" data-from="' + dtToT(dt) + '" data-dt="' + dt + '" style="flex:1 1 0">Δt ' + dt.toFixed(2) + ' s</button>'
+    ).join('');
+  }
+}
+function renderBoard(board){
+  summaryTag.textContent = board.tag;
+  conceptList.innerHTML = board.concept.map(c => '<li>' + c + '</li>').join('');
+  const m = board.mis;
+  misconception.innerHTML = '<span class="ox ' + (m.ox ? 'o' : 'x') + '">' + (m.ox ? 'O' : 'X') + '</span>' +
+    '<span class="mis-q">' + m.text + '</span><span class="mis-ex">— ' + m.explain + '</span>';
+}
+
+function updateStatic(){
+  if (state.mode === 'egg'){
+    condBadge.textContent = '달걀 낙하 · 시멘트 vs 방석';
+    c1Title.textContent = '운동량 → 충격량';
+    c1Value.textContent = 'I = ' + P_IMP.toFixed(2) + ' N·s';
+    c2Title.textContent = '두 바닥 비교 (F-t 그래프)';
+    c3Title.textContent = '파손 판정 (기준 40 N)';
+    scaleL.textContent = '낙하'; scaleR.textContent = '충돌';
+    c2Body.innerHTML =
+      '<div class="srow on"><span class="sdot" style="--c:' + COL.orange + '">시</span><span class="stxt"><span class="sname">시멘트 바닥</span><span class="sstat">Δt 0.004 s · 평균 73 N</span></span><span class="sbadge no">F_max 114 N</span></div>' +
+      '<div class="srow on"><span class="sdot" style="--c:' + COL.lime + '">방</span><span class="stxt"><span class="sname">푹신한 방석</span><span class="sstat">Δt 0.080 s · 평균 3.6 N</span></span><span class="sbadge yes">F_max 5.7 N</span></div>' +
+      '<div class="kv"><span>달걀 질량 m</span><b>' + M_EGG + ' kg</b></div>' +
+      '<div class="kv"><span>낙하 높이 h</span><b>' + H_DROP + ' m</b></div>' +
+      '<div class="kv"><span>충돌 직전 속도 v</span><b class="sky">' + V_IMP.toFixed(2) + ' m/s</b></div>' +
+      '<div class="kv"><span>운동량 · 충격량 I = mv</span><b class="lime">' + P_IMP.toFixed(2) + ' kg·m/s</b></div>';
+    c3Body.innerHTML =
+      '<div class="srow"><span class="sdot" style="--c:' + COL.orange + '">시</span><span class="stxt"><span class="sname">시멘트 바닥</span><span class="sstat">F_max 114 N &gt; 40 N</span></span><span class="sbadge no">깨짐 ✗</span></div>' +
+      '<div class="srow on"><span class="sdot" style="--c:' + COL.lime + '">방</span><span class="stxt"><span class="sname">푹신한 방석</span><span class="sstat">F_max 5.7 N ≤ 40 N</span></span><span class="sbadge yes">안전 ○</span></div>' +
+      '<div class="note">같은 충격량이라도 충돌 시간 Δt가 20배 길면 최대 힘은 약 1/20로 줄어요. (F = I / Δt)</div>';
+    renderBoard(EGG_BOARD);
+    scaleL.textContent = '낙하'; scaleR.textContent = '충돌';
+    lastDyn = '';
+  } else {
+    const {d, I} = devInfo(state.dev);
+    condBadge.textContent = d.badge;
+    c1Title.textContent = '충돌 시간과 최대 힘';
+    c2Title.textContent = '충돌 시나리오';
+    c3Title.textContent = '원리: I = F·Δt = Δp';
+    scaleL.textContent = '0.005 s'; scaleR.textContent = '0.20 s';
+    const vKmh = d.v*3.6;
+    const vTxt = d.v >= 20 ? (vKmh >= 10 ? vKmh.toFixed(0) + ' km/h (' + d.v.toFixed(1) + ' m/s)' : d.v.toFixed(1) + ' m/s') : d.v.toFixed(1) + ' m/s';
+    c2Body.innerHTML =
+      '<div class="kv"><span>충돌 물체</span><b>' + d.obj + '</b></div>' +
+      '<div class="kv"><span>질량 m</span><b>' + (d.m >= 1 ? d.m.toLocaleString() : d.m) + ' kg</b></div>' +
+      '<div class="kv"><span>충돌 전 속도 v</span><b class="sky">' + vTxt + '</b></div>' +
+      '<div class="kv"><span>운동량 · 충격량 I = mv</span><b class="lime">' + fmtF(I) + '·s</b></div>' +
+      '<div class="kv"><span>안전 기준 (최대 힘)</span><b class="yellow">F_max ≤ ' + fmtF(d.limit) + '</b></div>';
+    c3Body.innerHTML =
+      '<div class="note" id="c3Note">' + d.note + '</div>' +
+      '<div class="note">평균 힘 = I / Δt : 충돌 시간 Δt를 길게 할수록 힘이 작은 값으로 나뉘어요.</div>';
+    renderBoard(SAFETY_BOARD);
+    lastDyn = '';
+  }
+}
+
+function tickUI(force){
+  const key = state.mode + '|' + (state.mode === 'egg' ? 'egg' : state.dev);
+  if (force || key !== lastKey){ lastKey = key; updateStatic(); }
+
+  if (state.mode === 'egg'){
+    const ph = eggPhase();
+    const dynKey = 'e|' + state.t.toFixed(1);
+    if (dynKey !== lastDyn){
+      lastDyn = dynKey;
+      const pct = Math.round(state.t/10);
+      progFill.style.width = pct + '%'; progMarker.style.left = pct + '%'; scaleMid.textContent = pct + '%';
+      timeSlider.style.setProperty('--pct', (state.t/10).toFixed(1) + '%');
+      timeSlider.value = Math.round(state.t);
+      if (ph.stage === 0){
+        c1Sub.textContent = 'v = ' + ph.v.toFixed(2) + ' m/s · h = ' + ph.h.toFixed(2) + ' m';
+        c1Note.textContent = '두 달걀 모두 같은 높이·같은 질량 → 충돌 직전 운동량 p = mv = 0.29 kg·m/s로 같아요.';
+        stageInfo.textContent = '① 낙하 중 · v = ' + ph.v.toFixed(2) + ' m/s';
+        stageBadge.textContent = '① 낙하'; stageBadge.className = 'stage-badge warn';
+      } else if (ph.stage === 1){
+        const fC = pulse(ph.tc, DT_CEMENT, FP_CEMENT), fS = pulse(ph.tc, DT_CUSHION, FP_CUSHION);
+        c1Sub.textContent = 'I = Δp = ' + P_IMP.toFixed(2) + ' N·s (둘 다 같음)';
+        c1Note.textContent = '충돌 중: 같은 충격량이 시멘트에는 0.004 s, 방석에는 0.080 s 동안 나뉘어 작용해요.';
+        stageInfo.textContent = '② 충돌 중 · t = ' + ph.tc.toFixed(3) + ' s · F(시멘트) ' + Math.round(fC) + ' N · F(방석) ' + fS.toFixed(1) + ' N';
+        stageBadge.textContent = '② 충돌 · F-t 기록'; stageBadge.className = 'stage-badge warn';
+      } else {
+        c1Sub.textContent = 'I = Δp = ' + P_IMP.toFixed(2) + ' N·s (둘 다 같음)';
+        c1Note.textContent = 'F-t 그래프의 면적(충격량)은 둘 다 0.29 N·s로 같지만, 최대 힘은 114 N vs 5.7 N으로 20배 차이!';
+        stageInfo.textContent = '③ 결과 · 시멘트 깨짐 ✗ / 방석 안전 ○';
+        stageBadge.textContent = '③ 결과 비교'; stageBadge.className = 'stage-badge';
+      }
+      const tickIdx = ph.stage;
+      stageTicks.querySelectorAll('.tick').forEach((b, i) => b.classList.toggle('active', i === tickIdx));
+    }
+  } else {
+    const dt = tToDt(state.t);
+    const v = dt*1000;
+    const dynKey = 's|' + state.dev + '|' + state.t.toFixed(1);
+    if (dynKey !== lastDyn){
+      lastDyn = dynKey;
+      const {d, I} = devInfo(state.dev);
+      const fp = Math.PI*I/(2*dt);
+      const favg = I/dt;
+      const safe = fp <= d.limit;
+      c1Value.textContent = fmtF(fp);
+      c1Sub.textContent = 'Δt = ' + dt.toFixed(3) + ' s · ' + (safe ? '안전 ○' : '위험 ✗');
+      const pct = Math.round((dt - DT_MIN)/(DT_MAX - DT_MIN)*100);
+      progFill.style.width = pct + '%'; progMarker.style.left = pct + '%'; scaleMid.textContent = 'Δt ' + dt.toFixed(3) + ' s';
+      progFill.style.setProperty('background', safe ? 'linear-gradient(90deg,#7cd6ff,#b7f34d 60%,#ffd75e)' : 'linear-gradient(90deg,#ffd75e,#ff9f6b 60%,#ff6b6b)');
+      c1Note.textContent = safe
+        ? d.safeMsg + ' — 충돌 시간 Δt가 충분히 길어 최대 힘이 기준(' + fmtF(d.limit) + ') 아래예요.'
+        : d.dangerMsg + ' — Δt를 늘려 최대 힘을 기준(' + fmtF(d.limit) + ') 아래로 줄여야 해요.';
+      c3Body.innerHTML =
+        '<div class="note">' + d.note + '</div>' +
+        '<div class="kv" style="margin-top:3px"><span>평균 힘 F = I / Δt</span><b class="sky">' + fmtF(favg) + '</b></div>' +
+        '<div class="kv"><span>최대 힘 F_max = πI / 2Δt</span><b class="' + (safe ? 'lime' : 'orange') + '">' + fmtF(fp) + '</b></div>' +
+        '<div class="note">Δt를 길게 할수록 같은 충격량이 작은 힘으로 나뉘어요.</div>';
+      stageInfo.textContent = 'Δt = ' + dt.toFixed(3) + ' s · 최대 힘 ' + fmtF(fp) + ' · ' + (safe ? '안전 ○' : '위험 ✗');
+      stageBadge.textContent = safe ? '안전 ○ · ' + d.safeMsg : '위험 ✗ · ' + d.dangerMsg;
+      stageBadge.className = 'stage-badge' + (safe ? '' : ' off');
+      timeSlider.style.setProperty('--pct', (state.t/10).toFixed(1) + '%');
+      timeSlider.value = Math.round(state.t);
+      // tick active: nearest preset
+      const presets = [0.01, 0.05, 0.10, 0.15];
+      let ni = -1, nd = 1e9;
+      presets.forEach((p, i) => { const dd = Math.abs(p - dt); if (dd < nd){ nd = dd; ni = i; } });
+      stageTicks.querySelectorAll('.tick').forEach((b, i) => b.classList.toggle('active', nd < 0.004 && i === ni));
+    }
+  }
+
+  playBtn.textContent = state.playing ? '⏸ 멈춤' : '▶ 재생';
+  playBtn.classList.toggle('playing', state.playing);
+  speedBtns.forEach(b => {
+    const on = +b.dataset.speed === state.speed;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+}
+
+/* ===================== canvas basics ===================== */
+function resize(){
+  const r = stageWrap.getBoundingClientRect();
+  const w = Math.floor(r.width), h = Math.floor(r.height);
+  if (w < 10 || h < 10) return;
+  W = w; H = h;
+  DPR = Math.min(window.devicePixelRatio || 1, 2.5);
+  canvas.width = Math.floor(W * DPR);
+  canvas.height = Math.floor(H * DPR);
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  overlayH = (stageOverlay && stageOverlay.getBoundingClientRect().height) || 26;
+}
+function fs(v){ return mobileLayout ? v*0.84 : v; }
+
+/* ===================== mode 1: egg drop + F-t graph ===================== */
+function drawEgg(x, y, r, mood, tm){
+  const rx = r*0.80, ry = r;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.fillStyle = '#fbf5e6';
+  ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, 0, 6.283); ctx.fill();
+  ctx.strokeStyle = 'rgba(130,110,80,.6)'; ctx.lineWidth = 1.5; ctx.stroke();
+  // highlight
+  ctx.fillStyle = 'rgba(255,255,255,.75)';
+  ctx.beginPath(); ctx.ellipse(-rx*0.35, -ry*0.38, rx*0.22, ry*0.28, -0.5, 0, 6.283); ctx.fill();
+  // face
+  ctx.strokeStyle = '#3a2a1a'; ctx.fillStyle = '#3a2a1a'; ctx.lineWidth = 1.6; ctx.lineCap = 'round';
+  if (mood === 'cracked'){
+    // X eyes
+    [-1, 1].forEach(s => {
+      ctx.beginPath(); ctx.moveTo(s*rx*0.42 - 3, -ry*0.16); ctx.lineTo(s*rx*0.42 + 3, -ry*0.02);
+      ctx.moveTo(s*rx*0.42 + 3, -ry*0.16); ctx.lineTo(s*rx*0.42 - 3, -ry*0.02); ctx.stroke();
+    });
+    // jagged mouth
+    ctx.beginPath(); ctx.moveTo(-rx*0.4, ry*0.34); ctx.lineTo(-rx*0.15, ry*0.22); ctx.lineTo(rx*0.05, ry*0.36); ctx.lineTo(rx*0.25, ry*0.24); ctx.lineTo(rx*0.42, ry*0.34); ctx.stroke();
+    // crack
+    ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.moveTo(-rx*0.7, -ry*0.36); ctx.lineTo(-rx*0.28, -ry*0.08); ctx.lineTo(-rx*0.05, -ry*0.34); ctx.lineTo(rx*0.3, -ry*0.02); ctx.lineTo(rx*0.62, -ry*0.28); ctx.stroke();
+  } else {
+    ctx.beginPath(); ctx.arc(-rx*0.34, -ry*0.12, 1.7, 0, 6.283); ctx.fill();
+    ctx.beginPath(); ctx.arc(rx*0.34, -ry*0.12, 1.7, 0, 6.283); ctx.fill();
+    ctx.beginPath(); ctx.arc(0, ry*0.12, rx*0.32, 0.15*Math.PI, 0.85*Math.PI); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawEggScene(tm){
+  const narrow = W < 520;
+  const ph = eggPhase();
+  const t = state.t;
+  // layout
+  let ax1, yT, yG;
+  let gx0, gx1, gTop, gBase;
+  if (narrow){
+    ax1 = W; yT = Math.max(overlayH + 62, H*0.16); yG = Math.round(H*0.405);
+    gx0 = Math.round(W*0.10); gx1 = Math.round(W*0.965); gTop = Math.round(H*0.52); gBase = Math.round(H*0.90);
+  } else {
+    ax1 = Math.round(W*0.42); yT = Math.round(H*0.23); yG = Math.round(H*0.78);
+    gx0 = Math.round(W*0.51); gx1 = Math.round(W*0.965); gTop = Math.round(H*0.20); gBase = Math.round(H*0.84);
+  }
+  const xC = Math.round(ax1*0.27), xS = Math.round(ax1*0.70);
+  const r = narrow ? 11 : 13;
+
+  // divider
+  ctx.strokeStyle = 'rgba(255,255,255,.08)'; ctx.lineWidth = 1;
+  if (narrow){ ctx.beginPath(); ctx.moveTo(0, H*0.47); ctx.lineTo(W, H*0.47); ctx.stroke(); }
+  else { ctx.beginPath(); ctx.moveTo(W*0.455, H*0.06); ctx.lineTo(W*0.455, H*0.96); ctx.stroke(); }
+
+  // ground line
+  ctx.strokeStyle = 'rgba(255,255,255,.25)'; ctx.lineWidth = 1.4;
+  ctx.beginPath(); ctx.moveTo(6, yG); ctx.lineTo(narrow ? W - 6 : ax1 - 6, yG); ctx.stroke();
+
+  // surfaces
+  // cement slab (left)
+  const cw = ax1*0.44;
+  let g = ctx.createLinearGradient(0, yG, 0, yG + 10);
+  g.addColorStop(0, '#9aa3a8'); g.addColorStop(1, '#5d666b');
+  roundRect(6, yG, cw - 10, 11, 3); ctx.fillStyle = g; ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 1; ctx.stroke();
+  ctx.fillStyle = 'rgba(40,45,50,.35)';
+  for (let i=0;i<10;i++){ ctx.beginPath(); ctx.arc(16 + (i*31)%(cw-24), yG + 3 + (i%3)*2.4, 1.2, 0, 6.283); ctx.fill(); }
+  // cushion (right)
+  const cuX = ax1*0.50, cuW = ax1 - cuX - 6;
+  const sinkMax = narrow ? 8 : 11;
+  let sink = 0;
+  if (ph.stage >= 1){
+    const u = clamp(ph.tc / DT_CUSHION, 0, 1);
+    sink = sinkMax * (1 - Math.cos(Math.PI*u))/2;
+  }
+  g = ctx.createLinearGradient(0, yG - 14, 0, yG + 12);
+  g.addColorStop(0, '#ff9fbf'); g.addColorStop(1, '#c85a86');
+  roundRect(cuX, yG - 10 + sink*0.35, cuW, 20 - sink*0.35, 9); ctx.fillStyle = g; ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,.45)'; ctx.lineWidth = 1.2; ctx.stroke();
+  // cushion tufts
+  ctx.strokeStyle = 'rgba(255,255,255,.3)'; ctx.lineWidth = 1;
+  for (let i=1;i<4;i++){ const x = cuX + cuW*i/4; ctx.beginPath(); ctx.moveTo(x, yG - 7); ctx.lineTo(x, yG + 7); ctx.stroke(); }
+
+  // egg y positions
+  const fallFrac = ph.stage === 0 ? ph.h / H_DROP : 0;
+  const restY = yG - r - 5;
+  const eggYC = lerp(yT, restY, 1 - fallFrac);
+  const eggYS = (ph.stage === 0 ? lerp(yT, restY, 1 - fallFrac) : restY + sink);
+  const eggXC = xC, eggXS = xS;
+
+  // guide columns + strobe
+  if (ph.stage === 0){
+    ctx.strokeStyle = 'rgba(255,255,255,.13)'; ctx.lineWidth = 1; ctx.setLineDash([3, 5]);
+    ctx.beginPath(); ctx.moveTo(xC, yT - r); ctx.lineTo(xC, restY); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(xS, yT - r); ctx.lineTo(xS, restY); ctx.stroke();
+    ctx.setLineDash([]);
+    // height ruler
+    ctx.strokeStyle = 'rgba(255,255,255,.3)'; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(9, yT); ctx.lineTo(9, yG); ctx.stroke();
+    if (!narrow){ canvasLabel('1.2 m', 13, yT + 2, 'rgba(230,240,230,.75)', fs(9.5), 'left', 700); }
+  }
+
+  // impact effects
+  const cracked = ph.stage >= 1 && ph.tc > 0.0005;
+  if (cracked){
+    // splat / shell bits on cement
+    ctx.fillStyle = 'rgba(255,250,235,.85)';
+    ctx.beginPath(); ctx.ellipse(eggXC - 10, restY + r + 1, 10, 3.4, 0, 0, 6.283); ctx.fill();
+    ctx.fillStyle = '#f6c945';
+    ctx.beginPath(); ctx.ellipse(eggXC - 2, restY + r - 0.5, 5.5, 3.8, 0, 0, 6.283); ctx.fill();
+    ctx.strokeStyle = 'rgba(130,110,80,.6)'; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.arc(eggXC + 16, restY + r - 1, 4, Math.PI, Math.PI*2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(eggXC - 22, restY + r - 1, 3.4, Math.PI*1.1, Math.PI*1.95); ctx.stroke();
+  }
+  // draw eggs
+  drawEgg(eggXC, cracked ? restY + 2 : eggYC, r, cracked ? 'cracked' : 'ok', tm);
+  drawEgg(eggXS, eggYS, r, 'ok', tm);
+
+  // speed label during fall
+  if (ph.stage === 0 && !narrow){
+    canvasLabel('v = ' + ph.v.toFixed(2) + ' m/s', xS + 22, eggYS - 4, COL.sky, fs(10.5), 'left', 800);
+    canvasLabel('h = ' + ph.h.toFixed(2) + ' m', xS + 22, eggYS + 14, 'rgba(230,240,230,.8)', fs(10), 'left', 700);
+  }
+  // force readouts during/after contact
+  const fC = ph.stage >= 1 ? pulse(ph.tc, DT_CEMENT, FP_CEMENT) : 0;
+  const fS = ph.stage >= 1 ? pulse(ph.tc, DT_CUSHION, FP_CUSHION) : 0;
+  if (ph.stage === 1){
+    const cCol = fC > LIMIT_N ? COL.red : COL.orange;
+    pill('F = ' + Math.round(fC) + ' N', eggXC, yT - 6, {anchor:'center', size: fs(10.5), bg:'rgba(6,24,17,0.88)', border: hexA(cCol, 0.85), color: cCol, padX:5});
+    pill('F = ' + fS.toFixed(1) + ' N', eggXS, yT - 6, {anchor:'center', size: fs(10.5), bg:'rgba(6,24,17,0.88)', border: hexA(COL.lime, 0.8), color: COL.lime, padX:5});
+  }
+  // labels over surfaces
+  const lyTop = Math.max(overlayH + (narrow ? 42 : 12), yT - (narrow ? 40 : 34));
+  pill('시멘트 바닥 (Δt 0.004 s)', eggXC, lyTop, {anchor:'center', size: fs(10), bg:'rgba(6,24,17,0.85)', border: hexA(COL.orange, 0.7), color:'#f5fcf2', padX:5});
+  pill('방석 (Δt 0.08 s)', eggXS, lyTop, {anchor:'center', size: fs(10), bg:'rgba(6,24,17,0.85)', border: hexA(COL.lime, 0.7), color:'#f5fcf2', padX:5});
+
+  // ---- F-t graph ----
+  const gx = gx0, gx2 = gx1, gyT = gTop, gyB = gBase;
+  roundRect(gx - 30, gyT - 26, (gx2 - gx) + 34, (gyB - gyT) + 40, 12);
+  ctx.fillStyle = 'rgba(6,24,17,0.42)'; ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,.12)'; ctx.lineWidth = 1; ctx.stroke();
+  const FMAX = 120;
+  const tx = s => lerp(gx, gx2, clamp(s/T_WINDOW, 0, 1));
+  const fy = f => lerp(gyB, gyT, clamp(f/FMAX, 0, 1));
+  // grid
+  ctx.strokeStyle = 'rgba(255,255,255,.10)'; ctx.lineWidth = 1;
+  [40, 80, 120].forEach(v => { ctx.beginPath(); ctx.moveTo(gx, fy(v)); ctx.lineTo(gx2, fy(v)); ctx.stroke(); });
+  [0.05, 0.10].forEach(s => { ctx.beginPath(); ctx.moveTo(tx(s), gyB); ctx.lineTo(tx(s), gyT); ctx.stroke(); });
+  // axes
+  ctx.strokeStyle = 'rgba(255,255,255,.45)'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(gx, gyT); ctx.lineTo(gx, gyB); ctx.lineTo(gx2, gyB); ctx.stroke();
+  canvasLabel('F (N)', gx - 4, gyT - 8, 'rgba(230,240,230,.8)', fs(9.5), 'left', 700);
+  canvasLabel('0', gx - 5, gyB, 'rgba(230,240,230,.7)', fs(9), 'right', 700);
+  canvasLabel('40', gx - 5, fy(40), 'rgba(230,240,230,.7)', fs(9), 'right', 700);
+  canvasLabel('80', gx - 5, fy(80), 'rgba(230,240,230,.7)', fs(9), 'right', 700);
+  canvasLabel('120', gx - 5, fy(120), 'rgba(230,240,230,.7)', fs(9), 'right', 700);
+  canvasLabel('0', tx(0), gyB + 11, 'rgba(230,240,230,.7)', fs(9), 'center', 700);
+  canvasLabel('0.05', tx(0.05), gyB + 11, 'rgba(230,240,230,.7)', fs(9), 'center', 700);
+  canvasLabel('0.10 s', gx2, gyB + 11, 'rgba(230,240,230,.7)', fs(9), 'right', 700);
+  // graph title
+  canvasLabel('충격력-시간 (F-t) 그래프', gx - 24, gyT - 18, COL.lime, fs(10.5), 'left', 800);
+  // limit line (40 N)
+  ctx.strokeStyle = hexA(COL.red, 0.75); ctx.lineWidth = 1.4; ctx.setLineDash([5, 4]);
+  ctx.beginPath(); ctx.moveTo(gx, fy(LIMIT_N)); ctx.lineTo(gx2, fy(LIMIT_N)); ctx.stroke(); ctx.setLineDash([]);
+  canvasLabel('파손 기준 40 N', gx2, fy(LIMIT_N) - 7, hexA(COL.red, 0.95), fs(9), 'right', 800);
+
+  // pulses: filled up to current tc
+  const tcNow = ph.stage >= 1 ? ph.tc : 0;
+  function drawPulse(dt, fp, col){
+    const tMax = Math.min(tcNow, dt);
+    if (tMax <= 0) return;
+    ctx.beginPath();
+    ctx.moveTo(tx(0), fy(0));
+    const N = 60;
+    for (let i=0;i<=N;i++){
+      const tt = tMax * i / N;
+      ctx.lineTo(tx(tt), fy(fp*Math.sin(Math.PI*tt/dt)));
+    }
+    ctx.lineTo(tx(tMax), fy(0));
+    ctx.closePath();
+    ctx.fillStyle = hexA(col, 0.32); ctx.fill();
+    ctx.strokeStyle = col; ctx.lineWidth = 2.4; ctx.lineJoin = 'round';
+    ctx.beginPath();
+    for (let i=0;i<=N;i++){
+      const tt = tMax * i / N;
+      const x = tx(tt), y = fy(fp*Math.sin(Math.PI*tt/dt));
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+    // live dot
+    const fEnd = fp*Math.sin(Math.PI*tMax/dt);
+    ctx.fillStyle = col; ctx.beginPath(); ctx.arc(tx(tMax), fy(fEnd), 2.8, 0, 6.283); ctx.fill();
+  }
+  drawPulse(DT_CUSHION, FP_CUSHION, COL.lime);
+  drawPulse(DT_CEMENT, FP_CEMENT, COL.orange);
+
+  // peak annotations (once pulse finished)
+  if (tcNow >= DT_CEMENT){
+    const px = tx(DT_CEMENT/2), py = fy(FP_CEMENT);
+    const lx = tx(0.013 + 0.010), ly = fy(88);
+    ctx.strokeStyle = COL.orange; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(px, py + 2); ctx.lineTo(lx - 4, ly + 2); ctx.stroke();
+    pill('시멘트 F_max 114 N', lx, ly, {anchor:'left', size: fs(9.5), bg:'rgba(6,24,17,0.9)', border: hexA(COL.orange, 0.85), color:'#ffd0b0', padX:5});
+  }
+  if (tcNow >= DT_CUSHION){
+    const px = tx(DT_CUSHION/2), py = fy(FP_CUSHION);
+    ctx.strokeStyle = COL.lime; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + 18, py - 30); ctx.stroke();
+    pill('방석 F_max 5.7 N', px + 18, py - 38, {anchor:'left', size: fs(9.5), bg:'rgba(6,24,17,0.9)', border: hexA(COL.lime, 0.85), color:'#d8ffa0', padX:5});
+  }
+  // equal-area note
+  const noteTxt = narrow ? '면적 = 충격량 I (둘 다 0.29 N·s)' : '■ 색칠한 면적 = 충격량 I = 0.29 N·s (두 곡선이 같음)';
+  canvasLabel(noteTxt, gx + 2, gyB + (narrow ? 24 : 26), 'rgba(235,245,230,.9)', fs(9.5), 'left', 700);
+  // result pills
+  if (ph.stage === 2){
+    pill('깨짐 ✗', eggXC, restY - r - 16, {anchor:'center', size: fs(11), bg:'rgba(255,107,107,.22)', border: COL.red, color:'#ffb3b3', padX:7});
+    pill('안전 ○', eggXS, restY - r - 18, {anchor:'center', size: fs(11), bg:'rgba(183,243,77,.2)', border: COL.lime, color: COL.lime, padX:7});
+  }
+}
+
+/* ===================== mode 2: safety devices ===================== */
+function drawCarCabin(x0, y0, w, h, dev, u, appr, tm){
+  // x0..x0+w scene box, y0 top, y0+h bottom (ground)
+  const gy = y0 + h - 6;
+  const cx = x0 + w*0.52;
+  // road
+  ctx.fillStyle = 'rgba(255,255,255,.08)'; ctx.fillRect(x0 + 4, gy, w - 8, 4);
+  // seat
+  ctx.fillStyle = '#5a4a3a';
+  roundRect(cx - w*0.22, gy - h*0.52, w*0.13, h*0.52, 6); ctx.fill();      // backrest
+  roundRect(cx - w*0.22, gy - h*0.16, w*0.36, h*0.10, 5); ctx.fill();      // seat base
+  // dummy
+  const shift = dev === 'airbag' ? appr*14 + u*4 : appr*16 + u*20;
+  const dx = cx + shift;
+  const headY = gy - h*0.52;
+  ctx.fillStyle = '#ffd9b3';
+  ctx.beginPath(); ctx.arc(dx + w*0.02, headY, Math.max(8, h*0.075), 0, 6.283); ctx.fill();
+  ctx.strokeStyle = 'rgba(80,60,40,.7)'; ctx.lineWidth = 1.4; ctx.stroke();
+  ctx.fillStyle = '#3f6f9c';
+  roundRect(dx - w*0.045, headY + h*0.085, w*0.15, h*0.26, 8); ctx.fill();  // torso
+  ctx.strokeStyle = '#3f6f9c'; ctx.lineWidth = Math.max(5, h*0.045); ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(dx + w*0.085, headY + h*0.13); ctx.lineTo(dx + w*0.16, headY + h*0.17); ctx.stroke(); // arm
+  // steering wheel
+  const wx = cx + w*0.30, wy = gy - h*0.44;
+  ctx.strokeStyle = '#cfd6dc'; ctx.lineWidth = 3.5;
+  ctx.beginPath(); ctx.arc(wx, wy, Math.max(8, h*0.075), Math.PI*0.75, Math.PI*2.25); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(wx, wy); ctx.lineTo(wx, gy - h*0.20); ctx.stroke();
+  if (dev === 'airbag'){
+    // airbag grows during contact (in front of steering wheel)
+    const rBag = (w*0.035 + u*w*0.135);
+    ctx.fillStyle = hexA('#fff3d6', 0.94);
+    ctx.beginPath(); ctx.arc(wx - w*0.05, wy + h*0.02, Math.max(2, rBag), 0, 6.283); ctx.fill();
+    ctx.strokeStyle = 'rgba(180,150,90,.8)'; ctx.lineWidth = 1.5; ctx.stroke();
+  }
+  if (dev === 'belt'){
+    // belt from shoulder to hip, stretching slightly
+    const bx1 = cx - w*0.19, by1 = gy - h*0.62;
+    const bx2 = cx + w*0.06 + shift*0.6, by2 = gy - h*0.20;
+    ctx.strokeStyle = '#2b2f36'; ctx.lineWidth = Math.max(4, h*0.035); ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(bx1, by1); ctx.lineTo(bx2, by2); ctx.stroke();
+    ctx.strokeStyle = '#ffd75e'; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(bx1, by1); ctx.lineTo(bx2, by2); ctx.stroke();
+  }
+  // approach arrow
+  if (appr < 1){
+    drawArrow(cx - w*0.34, gy - h*0.30, cx - w*0.22, gy - h*0.30, COL.sky, 2.4, 8);
+  }
+}
+function drawBumper(x0, y0, w, h, u, appr, tm){
+  const gy = y0 + h - 8;
+  // wall (right)
+  const wallX = x0 + w*0.86;
+  ctx.fillStyle = '#6f7b84';
+  roundRect(wallX, y0 + h*0.22, w*0.10, h*0.78, 4); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,.3)'; ctx.lineWidth = 1.2; ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,255,255,.18)'; ctx.lineWidth = 1;
+  for (let i=0;i<6;i++){ ctx.beginPath(); ctx.moveTo(wallX + 2, y0 + h*(0.30 + i*0.11)); ctx.lineTo(wallX + w*0.10 - 2, y0 + h*(0.30 + i*0.11)); ctx.stroke(); }
+  // car
+  const crumpleBase = w*0.16;
+  const crumple = crumpleBase*(1 - 0.72*u);
+  const bodyX = x0 + w*0.08 + appr*w*0.04 + u*w*0.115;
+  const carW = w*0.58;
+  const carTop = gy - h*0.34, carBot = gy - h*0.08;
+  ctx.fillStyle = '#3f6f9c';
+  roundRect(bodyX, carTop, carW - (crumpleBase - crumple)*0.6, carBot - carTop, 8); ctx.fill();
+  // roof
+  ctx.fillStyle = '#35608a';
+  roundRect(bodyX + w*0.10, carTop - h*0.14, w*0.28, h*0.16, 8); ctx.fill();
+  // window
+  ctx.fillStyle = 'rgba(180,225,245,.75)';
+  roundRect(bodyX + w*0.13, carTop - h*0.11, w*0.11, h*0.085, 4); ctx.fill();
+  roundRect(bodyX + w*0.26, carTop - h*0.11, w*0.10, h*0.085, 4); ctx.fill();
+  // wheels
+  ctx.fillStyle = '#1e2328';
+  [0.16, 0.44].forEach(f => { ctx.beginPath(); ctx.arc(bodyX + carW*f, carBot + 2, Math.max(7, h*0.065), 0, 6.283); ctx.fill(); });
+  // crumple zone (zigzag accordion) between body and wall
+  const czX0 = bodyX + carW - (crumpleBase - crumple)*0.6;
+  const czX1 = wallX;
+  ctx.fillStyle = hexA('#ff9f6b', 0.85);
+  ctx.strokeStyle = '#ffb98a'; ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.moveTo(czX0, carTop + 4); ctx.lineTo(czX1, carTop + 4);
+  const nZ = 5;
+  for (let i=0;i<=nZ;i++){
+    const fx = czX1 - (czX1 - czX0)*(i/nZ);
+    ctx.lineTo(fx, carBot - 4);
+    if (i < nZ) ctx.lineTo(fx - (czX1 - czX0)/nZ*0.5, carTop + 4);
+  }
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+  // motion lines before contact
+  if (appr < 1){
+    drawArrow(bodyX - w*0.16, gy - h*0.24, bodyX - w*0.03, gy - h*0.24, COL.sky, 2.4, 8);
+  }
+}
+function drawGlove(x0, y0, w, h, u, appr, tm){
+  const gy = y0 + h*0.50;
+  // ball
+  const ballR = Math.max(9, h*0.085);
+  const gloveBase = x0 + w*0.72;
+  const gloveX = gloveBase + u*w*0.035;
+  const startX = x0 + w*0.14;
+  const contactX = gloveBase - ballR + 4;
+  const ballX = lerp(startX, contactX, clamp(appr, 0, 1));
+  // motion trail
+  ctx.strokeStyle = 'rgba(255,255,255,.18)'; ctx.lineWidth = 2; ctx.setLineDash([4, 4]);
+  ctx.beginPath(); ctx.moveTo(startX - 20, gy); ctx.lineTo(contactX, gy); ctx.stroke(); ctx.setLineDash([]);
+  // glove (mitt)
+  ctx.save();
+  ctx.translate(gloveX, gy);
+  ctx.fillStyle = '#8a5a2b';
+  ctx.beginPath(); ctx.ellipse(0, 0, w*0.12, h*0.17, 0, -Math.PI*0.62, Math.PI*0.62); ctx.fill();
+  ctx.fillStyle = '#6d4420';
+  ctx.beginPath(); ctx.ellipse(-w*0.02, 0, w*0.075, h*0.12, 0, -Math.PI*0.5, Math.PI*0.5); ctx.fill();
+  // thumb
+  ctx.fillStyle = '#8a5a2b';
+  ctx.beginPath(); ctx.ellipse(w*0.02, -h*0.13, w*0.035, h*0.055, 0.5, 0, 6.283); ctx.fill();
+  // stitching
+  ctx.strokeStyle = 'rgba(255,235,200,.65)'; ctx.lineWidth = 1.4;
+  ctx.beginPath(); ctx.ellipse(w*0.045, 0, w*0.055, h*0.125, 0, -Math.PI*0.45, Math.PI*0.45); ctx.stroke();
+  ctx.restore();
+  // ball
+  const bx = ballX;
+  ctx.fillStyle = '#fbfbf4'; ctx.beginPath(); ctx.arc(bx, gy, ballR, 0, 6.283); ctx.fill();
+  ctx.strokeStyle = 'rgba(80,80,80,.55)'; ctx.lineWidth = 1.4; ctx.stroke();
+  ctx.strokeStyle = '#d64545'; ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.arc(bx - ballR*0.42, gy, ballR*0.72, -0.5, 0.5); ctx.stroke();
+  ctx.beginPath(); ctx.arc(bx + ballR*0.42, gy, ballR*0.72, Math.PI - 0.5, Math.PI + 0.5); ctx.stroke();
+  // glove rim hugging the ball once it is caught
+  if (appr >= 0.98){
+    ctx.strokeStyle = '#8a5a2b'; ctx.lineWidth = Math.max(4.5, ballR*0.42); ctx.lineCap = 'butt';
+    ctx.beginPath(); ctx.arc(bx, gy, ballR + 2, Math.PI*0.62, Math.PI*1.38); ctx.stroke();
+  }
+  if (appr < 1){
+    drawArrow(startX - w*0.16, gy - h*0.15, startX - w*0.05, gy - h*0.15, COL.sky, 2.4, 8);
+  }
+}
+
+function drawSafetyScene(tm){
+  const narrow = W < 520;
+  const {d, I} = devInfo(state.dev);
+  const dt = tToDt(state.t);
+  const fp = Math.PI*I/(2*dt);
+  const safe = fp <= d.limit;
+
+  // phase
+  const fl = state.flight;
+  const u = clamp((fl - 0.42)/0.40, 0, 1);
+  const contact = fl >= 0.42 && fl <= 0.86;
+  const Fnow = contact ? fp*Math.sin(Math.PI*u) : (fl > 0.86 ? fp*Math.sin(Math.PI*0.999) * 0 : 0);
+
+  // layout
+  let sx0 = 0, sx1, sy0, sy1, gx0, gx1, gyT, gyB;
+  if (narrow){
+    sx1 = W; sy0 = Math.max(overlayH + 34, H*0.09); sy1 = Math.round(H*0.44);
+    gx0 = Math.round(W*0.11); gx1 = Math.round(W*0.965); gyT = Math.round(H*0.54); gyB = Math.round(H*0.90);
+  } else {
+    sx1 = Math.round(W*0.44); sy0 = Math.round(H*0.10); sy1 = Math.round(H*0.93);
+    gx0 = Math.round(W*0.51); gx1 = Math.round(W*0.965); gyT = Math.round(H*0.18); gyB = Math.round(H*0.84);
+  }
+  const sw = sx1 - sx0 - 16, sh = sy1 - sy0;
+
+  // scene panel
+  roundRect(sx0 + 8, sy0, sx1 - sx0 - 16, sh, 12);
+  ctx.fillStyle = 'rgba(6,24,17,0.4)'; ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,.10)'; ctx.lineWidth = 1; ctx.stroke();
+
+  const appr = clamp(fl / 0.42, 0, 1);
+  if (d.scene === 'cabin') drawCarCabin(sx0 + 8, sy0, sw, sh, state.dev === 'airbag' ? 'airbag' : 'belt', u, appr, tm);
+  else if (d.scene === 'bumper') drawBumper(sx0 + 8, sy0, sw, sh, u, appr, tm);
+  else drawGlove(sx0 + 8, sy0, sw, sh, u, appr, tm);
+
+  // scenario label on scene
+  const specTxt = d.m >= 1 ? Math.round(d.m).toLocaleString() + ' kg · ' + (d.v*3.6).toFixed(0) + ' km/h' : d.m*1000 + ' g · ' + d.v + ' m/s';
+  pill(d.name + ' · ' + specTxt, sx0 + (sx1 - sx0)/2, sy0 + 14, {anchor:'center', size: fs(10), bg:'rgba(6,24,17,0.85)', border: 'rgba(255,255,255,.28)', color:'#f5fcf2', padX:5});
+  // live force during contact
+  if (fl > 0.42){
+    const cCol = safe ? COL.lime : COL.red;
+    pill('F = ' + fmtF(Fnow), sx0 + (sx1 - sx0)/2, sy1 - 16, {anchor:'center', size: fs(10.5), bg:'rgba(6,24,17,0.9)', border: hexA(cCol, 0.85), color: cCol, padX:6});
+  }
+  // result pill after contact
+  if (fl > 0.86){
+    pill(safe ? '안전 ○  ' + d.safeMsg : '위험 ✗  ' + d.dangerMsg, sx0 + (sx1 - sx0)/2, sy0 + 36, {anchor:'center', size: fs(10.5), bg: safe ? 'rgba(183,243,77,.2)' : 'rgba(255,107,107,.22)', border: safe ? COL.lime : COL.red, color: safe ? COL.lime : '#ffb3b3', padX:6});
+  }
+
+  // ---- F-t graph ----
+  roundRect(gx0 - 34, gyT - 30, (gx1 - gx0) + 38, (gyB - gyT) + 46, 12);
+  ctx.fillStyle = 'rgba(6,24,17,0.42)'; ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,.12)'; ctx.lineWidth = 1; ctx.stroke();
+  const ymax = niceMax(Math.max(fp*1.15, d.limit*1.25));
+  const tx = s => lerp(gx0, gx1, clamp(s/0.20, 0, 1));
+  const fy = f => lerp(gyB, gyT, clamp(f/ymax, 0, 1));
+  // grid
+  ctx.strokeStyle = 'rgba(255,255,255,.10)'; ctx.lineWidth = 1;
+  for (let k=1;k<=4;k++){ const y = lerp(gyB, gyT, k/4); ctx.beginPath(); ctx.moveTo(gx0, y); ctx.lineTo(gx1, y); ctx.stroke(); }
+  [0.05, 0.10, 0.15, 0.20].forEach(s => { ctx.beginPath(); ctx.moveTo(tx(s), gyB); ctx.lineTo(tx(s), gyT); ctx.stroke(); });
+  ctx.strokeStyle = 'rgba(255,255,255,.45)'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(gx0, gyT); ctx.lineTo(gx0, gyB); ctx.lineTo(gx1, gyB); ctx.stroke();
+  // axis labels
+  canvasLabel('F', gx0 - 6, gyT - 2, 'rgba(230,240,230,.8)', fs(10), 'right', 800);
+  canvasLabel('0', gx0 - 5, gyB, 'rgba(230,240,230,.7)', fs(9), 'right', 700);
+  canvasLabel(fmtF(ymax), gx0 - 5, gyT + 2, 'rgba(230,240,230,.7)', fs(9), 'right', 700);
+  canvasLabel('0', tx(0), gyB + 11, 'rgba(230,240,230,.7)', fs(9), 'center', 700);
+  canvasLabel('0.10', tx(0.10), gyB + 11, 'rgba(230,240,230,.7)', fs(9), 'center', 700);
+  canvasLabel('0.20 s', gx1, gyB + 11, 'rgba(230,240,230,.7)', fs(9), 'right', 700);
+  canvasLabel('충격력-시간 (F-t) 그래프', gx0 - 26, gyT - 20, COL.lime, fs(10.5), 'left', 800);
+  // limit line
+  if (d.limit < ymax*0.98){
+    ctx.strokeStyle = hexA(COL.red, 0.75); ctx.lineWidth = 1.4; ctx.setLineDash([5, 4]);
+    ctx.beginPath(); ctx.moveTo(gx0, fy(d.limit)); ctx.lineTo(gx1, fy(d.limit)); ctx.stroke(); ctx.setLineDash([]);
+    canvasLabel('안전 기준 ' + fmtF(d.limit), gx1, fy(d.limit) - 7, hexA(COL.red, 0.95), fs(9), 'right', 800);
+  }
+  // full pulse outline (ghost) + filled up to u*dt
+  const col = safe ? COL.lime : COL.red;
+  ctx.strokeStyle = hexA(col, 0.35); ctx.lineWidth = 1.6; ctx.setLineDash([4, 4]);
+  ctx.beginPath();
+  for (let i=0;i<=60;i++){ const tt = dt*i/60; const x = tx(tt), y = fy(fp*Math.sin(Math.PI*tt/dt)); if (i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y); }
+  ctx.stroke(); ctx.setLineDash([]);
+  const tCut = u*dt;
+  if (tCut > 0.0002){
+    ctx.beginPath(); ctx.moveTo(tx(0), fy(0));
+    for (let i=0;i<=60;i++){ const tt = tCut*i/60; ctx.lineTo(tx(tt), fy(fp*Math.sin(Math.PI*tt/dt))); }
+    ctx.lineTo(tx(tCut), fy(0)); ctx.closePath();
+    ctx.fillStyle = hexA(col, 0.33); ctx.fill();
+    ctx.strokeStyle = col; ctx.lineWidth = 2.6; ctx.lineJoin = 'round';
+    ctx.beginPath();
+    for (let i=0;i<=60;i++){ const tt = tCut*i/60; const x = tx(tt), y = fy(fp*Math.sin(Math.PI*tt/dt)); if (i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y); }
+    ctx.stroke();
+    const fend = fp*Math.sin(Math.PI*u);
+    ctx.fillStyle = col; ctx.beginPath(); ctx.arc(tx(tCut), fy(fend), 3, 0, 6.283); ctx.fill();
+  }
+  // peak annotation
+  const px = tx(dt/2), py = fy(fp);
+  ctx.strokeStyle = col; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + 14, Math.max(gyT + 8, py - 14)); ctx.stroke();
+  pill('F_max ' + fmtF(fp), Math.min(gx1, px + 16), Math.max(gyT + 4, py - 18), {anchor: px > gx1 - 90 ? 'right' : 'left', size: fs(9.5), bg:'rgba(6,24,17,0.9)', border: hexA(col, 0.85), color: safe ? '#d8ffa0' : '#ffc0c0', padX:5});
+  // area note
+  canvasLabel('면적 = 충격량 I = ' + fmtF1(I) + '·s (같음)', gx0 + 2, gyB + (narrow ? 25 : 27), 'rgba(235,245,230,.9)', fs(9.5), 'left', 700);
+}
+
+/* ===================== render ===================== */
+function renderScene(tm){
+  if (!W || !H) return;
+  ctx.clearRect(0, 0, W, H);
+  mobileLayout = W < 520;
+  drawBg(tm);
+  if (state.mode === 'egg') drawEggScene(tm);
+  else drawSafetyScene(tm);
+}
+
+let lastNow = 0, animT = 0;
+function frame(now){
+  if (!lastNow) lastNow = now;
+  let dt = (now - lastNow)/1000; lastNow = now;
+  dt = Math.min(dt, 0.05);
+  if (state.playing){
+    animT += dt*state.speed;
+    if (state.mode === 'egg'){
+      state.t += dt*RATE_EGG*state.speed;
+      if (state.t >= 1000){ state.t = 1000; state.playing = false; }
+      tickUI();
+    } else {
+      state.flight += dt*state.speed*RATE_SAFE;
+      if (state.flight >= 1) state.flight -= 1;
+    }
+  }
+  renderScene(animT);
+  requestAnimationFrame(frame);
+}
+
+/* ===================== events ===================== */
+function setMode(mode){
+  if (state.mode === mode) return;
+  if (state.mode === 'egg') state.tEgg = state.t; else state.tSafety = state.t;
+  state.mode = mode;
+  state.t = mode === 'egg' ? state.tEgg : state.tSafety;
+  if (mode === 'egg' && state.t >= 999) state.t = 0;
+  state.flight = 0;
+  state.playing = true;
+  modeBtns.forEach(b => {
+    const on = b.dataset.mode === mode;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+  devOpts.hidden = mode !== 'safety';
+  sliderLabel.textContent = mode === 'egg' ? '달걀 낙하 진행' : '충돌 시간 Δt (0.005 ~ 0.20 s)';
+  timeSlider.setAttribute('aria-label', mode === 'egg' ? '달걀 낙하 진행 슬라이더' : '충돌 시간 슬라이더');
+  lastKey = '';
+  buildTicks();
+  tickUI(true);
+}
+function setDev(dev){
+  if (state.dev === dev) return;
+  state.dev = dev;
+  state.t = dtToT(DEVICES[dev].defaultDt);
+  state.tSafety = state.t;
+  state.flight = 0;
+  state.playing = true;
+  devBtns.forEach(b => {
+    const on = b.dataset.dev === dev;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+  tickUI(true);
+}
+function togglePlay(){
+  if (state.mode === 'egg' && !state.playing && state.t >= 999.5) state.t = 0;
+  state.playing = !state.playing;
+  tickUI(true);
+}
+function seek(t){
+  t = clamp(t, 0, 1000);
+  if (state.mode === 'egg') state.tEgg = t; else { state.tSafety = t; state.flight = 0; }
+  state.t = t;
+  tickUI(true);
+}
+
+playBtn.addEventListener('click', togglePlay);
+speedBtns.forEach(b => b.addEventListener('click', () => {
+  state.speed = +b.dataset.speed;
+  tickUI();
+}));
+timeSlider.addEventListener('input', () => { seek(+timeSlider.value); });
+resetBtn.addEventListener('click', () => {
+  if (state.mode === 'egg'){ state.t = 0; state.tEgg = 0; }
+  else { state.t = dtToT(DEVICES[state.dev].defaultDt); state.tSafety = state.t; state.flight = 0; }
+  state.playing = true;
+  tickUI(true);
+});
+modeBtns.forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+devBtns.forEach(b => b.addEventListener('click', () => setDev(b.dataset.dev)));
+stageTicks.addEventListener('click', e => {
+  const b = e.target.closest('.tick');
+  if (!b) return;
+  state.playing = false;
+  if (state.mode === 'egg') seek(Math.min(999, +b.dataset.from + 1));
+  else seek(+b.dataset.from);
+});
+window.addEventListener('keydown', e => {
+  const tag = (e.target && e.target.tagName) || '';
+  if (tag === 'INPUT' || tag === 'BUTTON' || tag === 'TEXTAREA') return;
+  if (e.code === 'Space'){ e.preventDefault(); togglePlay(); }
+  else if (e.code === 'ArrowRight'){ e.preventDefault(); state.playing = false; seek(state.t + 15); }
+  else if (e.code === 'ArrowLeft'){ e.preventDefault(); state.playing = false; seek(state.t - 15); }
+});
+window.addEventListener('resize', resize);
+if (window.ResizeObserver){
+  try { new ResizeObserver(resize).observe(stageWrap); } catch (err) {}
+}
+
+/* ===================== init ===================== */
+buildTicks();
+resize();
+tickUI(true);
+requestAnimationFrame(frame);
+
+window.__sim = { state, setMode, setDev, seek, tickUI };
+
+})();
+</script>
+</body>
+</html>

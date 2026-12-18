@@ -1,0 +1,1913 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#143828">
+<title>지구 시스템의 구성과 상호작용</title>
+<style>
+:root{
+  --chalk1:#143828; --chalk2:#1b4733; --chalk3:#0f2e21;
+  --ink:#f0f7ea; --ink-dim:#c2d6c6;
+  --lime:#b7f34d; --yellow:#ffd75e; --sky:#7cd6ff; --orange:#ff9f6b; --pink:#ff86b0; --violet:#c8a2ff;
+  --line:rgba(255,255,255,.16);
+  --card:rgba(6,24,17,.42);
+  --font:"Jua","Pretendard","Noto Sans CJK KR","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+}
+*{box-sizing:border-box;}
+[hidden]{display:none !important;}
+html,body{margin:0;padding:0;}
+html{-webkit-text-size-adjust:100%;}
+body{
+  min-height:100vh; min-height:100dvh;
+  color:var(--ink); font-family:var(--font);
+  -webkit-font-smoothing:antialiased; overflow-x:hidden;
+  background:
+    radial-gradient(1100px 700px at 15% -10%, #22593f 0%, rgba(34,89,63,0) 60%),
+    radial-gradient(900px 600px at 100% 100%, #1d5239 0%, rgba(29,82,57,0) 55%),
+    linear-gradient(160deg,#143828 0%, #1b4733 48%, #143828 100%);
+}
+body::before{
+  content:""; position:fixed; inset:0; pointer-events:none; opacity:.05; mix-blend-mode:overlay; z-index:0;
+  background-image:radial-gradient(rgba(255,255,255,.9) .6px, transparent .7px), radial-gradient(rgba(255,255,255,.6) .5px, transparent .6px);
+  background-size:7px 7px, 11px 11px; background-position:0 0, 3px 4px;
+}
+#app{
+  position:relative; z-index:1; max-width:1680px; margin:0 auto;
+  padding:10px 16px calc(12px + env(safe-area-inset-bottom));
+  display:flex; flex-direction:column; gap:8px;
+}
+@media (min-width:1024px) and (min-height:600px){ #app{height:100vh; height:100dvh;} }
+
+/* ---------- top bar ---------- */
+.topbar{display:flex; flex-direction:column; gap:7px; flex:0 0 auto;}
+.title-row{display:flex; flex-direction:column; gap:1px; position:relative;}
+.crumb-row{display:flex; align-items:center; gap:7px; flex-wrap:wrap; min-width:0;}
+.back-link{
+  display:inline-flex; align-items:center; gap:3px; width:max-content;
+  font-size:11px; font-weight:700; color:var(--ink-dim); text-decoration:none;
+  padding:1px 7px 1px 5px; border-radius:99px; border:1px solid var(--line);
+  background:rgba(6,24,17,.32); line-height:1.3;
+  -webkit-tap-highlight-color:transparent; transition:color .15s, border-color .15s, background .15s;
+}
+.back-link:hover{color:var(--lime); border-color:rgba(183,243,77,.5); background:rgba(183,243,77,.10);}
+.back-link:focus-visible{outline:2px solid var(--lime); outline-offset:2px;}
+.kicker{font-size:12px; color:var(--lime); font-weight:700; letter-spacing:.02em;}
+h1{margin:0; font-size:clamp(19px,2vw,26px); line-height:1.15; font-weight:800; letter-spacing:-.01em; text-shadow:0 1px 0 rgba(0,0,0,.28);}
+.controls{display:flex; flex-wrap:wrap; align-items:center; gap:8px;}
+.btn,.speed,.mode-btn,.opt-btn,.tick{
+  font-family:inherit; color:var(--ink); cursor:pointer; -webkit-tap-highlight-color:transparent;
+  background:rgba(255,255,255,.07); border:1.5px solid rgba(255,255,255,.20);
+  border-radius:11px; font-weight:800;
+  transition:background .15s, transform .05s, border-color .15s, color .15s;
+}
+.btn:active,.speed:active,.mode-btn:active,.opt-btn:active,.tick:active{transform:translateY(1px) scale(.985);}
+.btn:focus-visible,.speed:focus-visible,.mode-btn:focus-visible,.opt-btn:focus-visible,.tick:focus-visible,#timeSlider:focus-visible{outline:2px solid var(--lime); outline-offset:2px;}
+.btn{min-height:40px; padding:0 14px; font-size:14.5px; white-space:nowrap;}
+#playBtn{min-width:98px; background:rgba(183,243,77,.16); border-color:rgba(183,243,77,.65); color:var(--lime); font-size:15px;}
+#playBtn.playing{background:rgba(183,243,77,.26);}
+.speed-group{display:inline-flex; gap:4px;}
+.speed{min-height:40px; min-width:46px; padding:0 8px; font-size:13.5px;}
+.speed.active{background:var(--lime); color:#13351f; border-color:var(--lime); box-shadow:0 0 0 3px rgba(183,243,77,.16);}
+.time-box{
+  flex:1 1 320px; min-width:0; display:flex; flex-direction:column; gap:1px;
+  padding:4px 12px 4px; border-radius:13px; background:rgba(6,24,17,.36); border:1.5px solid var(--line);
+}
+.time-head{display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:0 10px; min-width:0;}
+.time-head label{font-size:11.5px; color:var(--ink-dim); white-space:nowrap; font-weight:700;}
+#stageInfo{font-size:13px; font-weight:800; color:var(--lime); min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1 1 auto; text-align:right;}
+input[type=range]#timeSlider{-webkit-appearance:none; appearance:none; width:100%; height:24px; background:transparent; margin:0; cursor:pointer; --pct:0%;}
+#timeSlider::-webkit-slider-runnable-track{height:6px; border-radius:99px; background:linear-gradient(90deg, var(--lime) 0 var(--pct), rgba(255,255,255,.20) var(--pct) 100%);}
+#timeSlider::-webkit-slider-thumb{-webkit-appearance:none; width:20px; height:20px; margin-top:-7px; border-radius:50%; background:var(--lime); border:3px solid #123623; box-shadow:0 0 0 2px rgba(183,243,77,.55), 0 2px 6px rgba(0,0,0,.4);}
+#timeSlider::-moz-range-track{height:6px; border-radius:99px; background:rgba(255,255,255,.20);}
+#timeSlider::-moz-range-progress{height:6px; border-radius:99px; background:var(--lime);}
+#timeSlider::-moz-range-thumb{width:16px; height:16px; border-radius:50%; background:var(--lime); border:3px solid #123623;}
+.stage-ticks{display:flex; gap:3px; width:100%;}
+.tick{flex:1 1 0; min-width:0; height:22px; padding:0 3px; border-radius:7px; border:1px solid transparent; background:transparent; font-size:11px; font-weight:700; color:var(--ink-dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.tick:hover{background:rgba(255,255,255,.07);}
+.tick.active{background:rgba(183,243,77,.18); color:var(--lime); border-color:rgba(183,243,77,.45);}
+.filter-row{display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px;}
+.seg{display:flex; gap:4px; padding:3px; border-radius:13px; background:rgba(6,24,17,.38); border:1.5px solid var(--line); min-width:0;}
+.mode-btn{min-height:36px; padding:0 14px; font-size:13.5px; border-radius:9px; border:1.5px solid transparent; background:transparent; white-space:nowrap;}
+.mode-btn.active{background:var(--lime); color:#13351f; border-color:var(--lime); box-shadow:0 0 0 3px rgba(183,243,77,.16);}
+.opt-btn{min-height:34px; padding:0 11px; font-size:12.5px; border-radius:9px; border:1.5px solid transparent; background:transparent; color:var(--ink-dim); white-space:nowrap; display:inline-flex; align-items:center; gap:4px; justify-content:center;}
+.opt-btn .sub{font-size:.84em; font-weight:700; opacity:.82;}
+.opt-btn.active{background:rgba(183,243,77,.16); border-color:rgba(183,243,77,.55); color:var(--lime);}
+.opt-btn.active .sub{opacity:.95;}
+#stateOpts .opt-btn.active{background:var(--yellow); color:#3a2a00; border-color:var(--yellow);}
+
+/* ---------- main ---------- */
+.main{flex:1 1 auto; min-height:300px; display:grid; grid-template-columns:minmax(0,1fr) 310px; gap:10px; align-items:stretch;}
+.stage-wrap{
+  position:relative; min-width:0; border-radius:18px; overflow:hidden;
+  border:1.5px solid rgba(255,255,255,.13); background:#153b2b;
+  box-shadow:inset 0 0 44px rgba(0,0,0,.35), 0 6px 20px rgba(0,0,0,.18);
+}
+.stage-wrap canvas{position:absolute; inset:0; width:100%; height:100%; display:block;}
+.stage-overlay{position:absolute; top:9px; left:9px; display:flex; flex-wrap:wrap; gap:5px; pointer-events:none; max-width:calc(100% - 18px); z-index:2;}
+.cond-badge,.stage-badge{padding:4px 10px; border-radius:99px; font-size:12.5px; font-weight:800; white-space:nowrap; border:1px solid; backdrop-filter:blur(3px);}
+.cond-badge{background:rgba(6,24,17,.68); color:#eaf6ff; border-color:rgba(255,255,255,.22);}
+.stage-badge{background:rgba(183,243,77,.20); color:var(--lime); border-color:rgba(183,243,77,.55);}
+.stage-badge.off{background:rgba(255,159,107,.18); color:var(--orange); border-color:rgba(255,159,107,.55);}
+.stage-badge.warn{background:rgba(255,215,94,.18); color:var(--yellow); border-color:rgba(255,215,94,.55);}
+
+.panel{display:flex; flex-direction:column; gap:4px; min-width:0; overflow-y:auto; padding-right:2px; scrollbar-width:thin; scrollbar-color:rgba(183,243,77,.45) transparent;}
+.panel::-webkit-scrollbar{width:5px;}
+.panel::-webkit-scrollbar-thumb{background:rgba(183,243,77,.42); border-radius:99px;}
+.panel::-webkit-scrollbar-track{background:transparent;}
+.card{background:var(--card); border:1.5px solid var(--line); border-radius:14px; padding:6px 10px; flex:0 0 auto; min-width:0;}
+.card-title{font-size:12px; font-weight:800; color:var(--lime); letter-spacing:.02em; margin-bottom:4px; display:flex; align-items:center; gap:6px;}
+.card-title .legend-inline{margin-left:auto; font-size:10.5px; font-weight:700; color:var(--ink-dim); letter-spacing:0; white-space:nowrap;}
+.card-title::before{content:""; width:7px; height:7px; border-radius:50%; background:var(--lime); box-shadow:0 0 8px rgba(183,243,77,.8); flex:0 0 auto;}
+.big-row{display:flex; align-items:baseline; justify-content:space-between; gap:8px;}
+.big-value{font-size:22px; font-weight:800; color:#fff; letter-spacing:-.01em; line-height:1.12;}
+.big-sub{font-size:11px; color:var(--ink-dim); font-weight:700; white-space:nowrap; text-align:right;}
+.gauge{position:relative; height:11px; border-radius:99px; background:rgba(255,255,255,.12); margin:6px 0 2px;}
+.gauge-fill{height:100%; border-radius:99px; background:linear-gradient(90deg,#7cd6ff,#b7f34d 60%,#ffd75e); width:0%; transition:width .12s linear;}
+.gauge-marker{position:absolute; top:50%; left:0%; width:16px; height:16px; margin:-8px 0 0 -8px; border-radius:50%; background:#fff; border:3px solid #123623; box-shadow:0 0 0 2px rgba(255,255,255,.75), 0 0 10px rgba(255,255,255,.55); transition:left .12s linear;}
+.scale-row{display:flex; justify-content:space-between; align-items:baseline; font-size:10.5px; color:var(--ink-dim); font-weight:700;}
+.scale-row .mid{color:var(--lime); font-size:11.5px;}
+.note{font-size:11.5px; color:#e6f1e4; margin-top:4px; line-height:1.32; min-height:1.32em; word-break:keep-all;}
+
+/* octet rows */
+.octet-row{display:flex; align-items:center; gap:7px; padding:2px 6px; border-radius:9px; background:rgba(255,255,255,.045); border:1px solid transparent; margin-bottom:3px;}
+.octet-row:last-child{margin-bottom:0;}
+.octet-row.done{background:rgba(183,243,77,.10); border-color:rgba(183,243,77,.28);}
+.octet-row.working{background:rgba(255,215,94,.10); border-color:rgba(255,215,94,.30);}
+.atom-chip{flex:0 0 auto; min-width:34px; height:24px; padding:0 6px; border-radius:8px; display:inline-flex; align-items:center; justify-content:center; font-size:13px; font-weight:900; color:#0e2418; background:var(--c,#b7f34d);}
+.octet-main{display:flex; flex-direction:column; min-width:0; flex:1 1 auto; line-height:1.2;}
+.octet-cfg{font-size:12.5px; font-weight:800; color:#fff; white-space:nowrap;}
+.octet-cfg .arr{color:var(--ink-dim); margin:0 2px; font-weight:700;}
+.octet-lbl{font-size:10.5px; color:var(--ink-dim); font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.octet-badge{flex:0 0 auto; font-size:10.5px; font-weight:800; padding:2px 7px; border-radius:99px; white-space:nowrap; border:1px solid;}
+.octet-badge.ok{color:#13351f; background:var(--lime); border-color:var(--lime);}
+.octet-badge.wait{color:var(--ink-dim); background:rgba(255,255,255,.07); border-color:rgba(255,255,255,.2);}
+.octet-badge.mid{color:#3a2a00; background:var(--yellow); border-color:var(--yellow);}
+
+/* summary kv */
+.kv{display:flex; align-items:baseline; justify-content:space-between; gap:8px; font-size:12px; padding:1.5px 0; border-bottom:1px dashed rgba(255,255,255,.10);}
+.kv:last-of-type{border-bottom:0;}
+.kv span{color:var(--ink-dim); font-weight:700; white-space:nowrap;}
+.kv b{color:#fff; font-weight:800; text-align:right; word-break:keep-all;}
+.kv b.lime{color:var(--lime);}
+
+/* carrier rows (mode 2) */
+.carrier{display:flex; align-items:center; gap:7px; padding:4px 8px; border-radius:9px; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.10); margin-bottom:4px; font-size:12px; line-height:1.22;}
+.carrier:last-child{margin-bottom:0;}
+.carrier.on{background:rgba(183,243,77,.10); border-color:rgba(183,243,77,.30);}
+.carrier .dot{flex:0 0 auto; width:22px; height:22px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-size:10.5px; font-weight:900; color:#0e2418; background:var(--c);}
+.carrier .ctxt{min-width:0; flex:1 1 auto;}
+.carrier .cname{font-weight:800; color:#f4faf0; display:block;}
+.carrier .cstat{font-size:11px; color:var(--ink-dim); font-weight:700; display:block;}
+.carrier .cbadge{flex:0 0 auto; font-size:10.5px; font-weight:800; padding:2px 7px; border-radius:99px; white-space:nowrap;}
+.carrier .cbadge.yes{background:var(--lime); color:#13351f;}
+.carrier .cbadge.no{background:rgba(255,159,107,.20); color:var(--orange); border:1px solid rgba(255,159,107,.55);}
+.carrier .cbadge.neu{background:rgba(255,215,94,.16); color:var(--yellow); border:1px solid rgba(255,215,94,.5);}
+
+/* conductivity table */
+.cond-table{width:100%; border-collapse:separate; border-spacing:3px; font-size:12px; text-align:center;}
+.cond-table th{font-weight:800; color:var(--ink-dim); font-size:11px; padding:1px 2px; white-space:nowrap;}
+.cond-table tbody th{text-align:left; color:#eaf4ff;}
+.cond-table td{padding:2px 2px; border-radius:8px; background:rgba(255,255,255,.05); font-weight:900; font-size:13px; color:rgba(240,247,234,.55); border:1px solid transparent;}
+.cond-table td.yes{color:var(--lime);}
+.cond-table td.no{color:rgba(255,159,107,.78);}
+.cond-table td.cur{background:rgba(183,243,77,.18); border-color:rgba(183,243,77,.62); color:#fff; box-shadow:0 0 0 2px rgba(183,243,77,.12);}
+.cond-legend{display:flex; justify-content:flex-end; gap:8px; font-size:10.5px; color:var(--ink-dim); margin-top:2px; font-weight:700;}
+
+/* ---------- board ---------- */
+.board{flex:0 0 auto; background:rgba(6,24,17,.42); border:1.5px solid var(--line); border-radius:16px; padding:6px 12px 7px; word-break:keep-all;}
+.board-head{display:flex; flex-wrap:wrap; align-items:center; gap:5px 10px; margin-bottom:4px;}
+.board-label{font-size:12px; font-weight:800; color:var(--lime); letter-spacing:.02em;}
+.board-tag{font-size:12px; font-weight:800; color:#13351f; background:var(--lime); padding:2px 10px; border-radius:99px;}
+#conceptList{margin:0; padding-left:20px; display:flex; flex-direction:column; gap:2px;}
+#conceptList li{font-size:clamp(12px,1.02vw,14.2px); line-height:1.36; color:#edf5e9;}
+#conceptList li::marker{color:var(--lime);}
+.mis-row{display:flex; flex-wrap:wrap; align-items:center; gap:3px 8px; margin-top:4px; padding-top:4px; border-top:1px dashed rgba(255,255,255,.16); font-size:clamp(11.5px,0.94vw,13.2px); line-height:1.36;}
+.ox{flex:0 0 auto; width:24px; height:24px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-weight:900; font-size:15px; border:2px solid;}
+.ox.o{color:#13351f; background:var(--lime); border-color:var(--lime);}
+.ox.x{color:#3a1206; background:#ff8a5c; border-color:#ff8a5c;}
+.mis-q{font-weight:800; color:#fff;}
+.mis-ex{color:var(--ink-dim);}
+
+/* ---------- responsive ---------- */
+@media (max-width:980px){
+  .main{grid-template-columns:minmax(0,1fr); min-height:0;}
+  .stage-wrap{height:clamp(300px,46vh,420px);}
+  .panel{overflow:visible; display:grid; grid-template-columns:minmax(0,1fr); gap:8px;}
+}
+@media (max-width:980px) and (min-width:640px){
+  .panel{grid-template-columns:minmax(0,1fr) minmax(0,1fr);}
+}
+@media (pointer:coarse){
+  .btn{min-height:44px;} .speed{min-height:44px; min-width:50px;}
+  .mode-btn{min-height:44px;} .opt-btn{min-height:44px;}
+  .tick{height:44px; font-size:11.5px;}
+  input[type=range]#timeSlider{height:44px;}
+  #timeSlider::-webkit-slider-thumb{width:26px; height:26px; margin-top:-10px;}
+}
+@media (max-width:600px){
+  #app{padding:8px 10px calc(14px + env(safe-area-inset-bottom)); gap:7px;}
+  .controls{gap:6px;}
+  .time-box{flex-basis:100%; order:5; padding:4px 10px 5px;}
+  #playBtn{flex:1 1 auto; min-width:88px; padding:0 8px; font-size:14px;}
+  .speed{min-width:42px; padding:0 4px; font-size:13px;}
+  #resetBtn{padding:0 10px; font-size:13.5px;}
+  #stageInfo{flex:1 1 auto; text-align:right; white-space:normal; font-size:12.5px;}
+  .filter-row{gap:6px;}
+  .seg{width:100%;}
+  .mode-seg .mode-btn{flex:1 1 0; padding:0 6px; font-size:12.5px;}
+  .opt-seg{display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:4px;}
+  .opt-seg .opt-btn{width:100%; padding:0 4px; font-size:12px; flex-direction:column; gap:0; line-height:1.12;}
+  #bondOpts.opt-seg{grid-template-columns:repeat(3, minmax(0,1fr));}
+  #condOpts.opt-seg{grid-template-columns:1fr 1fr;}
+  #stateOpts.opt-seg{grid-template-columns:repeat(3, minmax(0,1fr));}
+  .cond-badge,.stage-badge{font-size:11px; padding:3px 8px;}
+  .tick{font-size:10px; padding:0 1px;}
+  .card{padding:9px 10px;}
+  .board{padding:9px 11px 10px;}
+  .big-value{font-size:21px;}
+  .back-link{font-size:11px;}
+}
+/* ---------- shared extras ---------- */
+.opt-seg{flex-wrap:wrap;}
+.srow{display:flex; align-items:center; gap:6px; padding:2px 6px; border-radius:9px; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.10); margin-bottom:2.5px; font-size:11px; line-height:1.25;}
+.srow:last-child{margin-bottom:0;}
+.srow.on{background:rgba(183,243,77,.11); border-color:rgba(183,243,77,.34);}
+.srow .sdot{flex:0 0 auto; width:19px; height:19px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-size:9px; font-weight:900; color:#0e2418; background:var(--c,#b7f34d);}
+.srow .stxt{min-width:0; flex:1 1 auto; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.srow .sname{font-weight:800; color:#f4faf0;}
+.srow .sstat{font-size:10px; color:var(--ink-dim); font-weight:700; margin-left:4px;}
+.srow .sbadge{flex:0 0 auto; font-size:10px; font-weight:800; padding:1px 6px; border-radius:99px; white-space:nowrap; background:rgba(255,255,255,.08); color:var(--ink-dim); border:1px solid rgba(255,255,255,.16);}
+.srow .sbadge.yes{background:var(--lime); color:#13351f; border-color:var(--lime);}
+.srow .sbadge.no{background:rgba(255,159,107,.18); color:var(--orange); border-color:rgba(255,159,107,.5);}
+.srow .sbadge.mid{background:rgba(255,215,94,.16); color:var(--yellow); border-color:rgba(255,215,94,.5);}
+.kv{display:flex; align-items:baseline; justify-content:space-between; gap:8px; font-size:11px; padding:1px 0; border-bottom:1px dashed rgba(255,255,255,.10); line-height:1.3;}
+.kv:last-of-type{border-bottom:0;}
+.kv span{color:var(--ink-dim); font-weight:700; white-space:nowrap;}
+.kv b{color:#fff; font-weight:800; text-align:right; word-break:keep-all;}
+.kv b.lime{color:var(--lime);}
+.kv b.yellow{color:var(--yellow);}
+.kv b.sky{color:var(--sky);}
+.kv b.orange{color:var(--orange);}
+.note{font-size:11px; color:#e6f1e4; margin-top:3px; line-height:1.32; min-height:1.3em; word-break:keep-all;}
+.mtable{width:100%; border-collapse:separate; border-spacing:3px; font-size:11px; text-align:center;}
+.mtable th{font-weight:800; color:var(--ink-dim); font-size:10.5px; padding:0 2px; white-space:nowrap;}
+.mtable tbody th{text-align:left; color:#eaf4ff; white-space:nowrap;}
+.mtable td{padding:2px 2px; border-radius:7px; background:rgba(255,255,255,.05); font-weight:900; font-size:11.5px; color:rgba(240,247,234,.62); border:1px solid transparent; white-space:nowrap;}
+.mtable td.yes{color:var(--lime);}
+.mtable td.no{color:rgba(255,159,107,.8);}
+.mtable td.cur{background:rgba(183,243,77,.18); border-color:rgba(183,243,77,.6); color:#fff;}
+.bar-row{display:flex; align-items:center; gap:6px; margin-bottom:4px;}
+.bar-row:last-child{margin-bottom:0;}
+.bar-row .blabel{flex:0 0 auto; width:60px; font-size:10.5px; font-weight:800; color:var(--ink-dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.bar-track{flex:1 1 auto; height:7px; border-radius:99px; background:rgba(255,255,255,.1); overflow:hidden;}
+.bar-fill{height:100%; border-radius:99px; background:var(--c,#b7f34d); width:0%; transition:width .15s linear;}
+.bar-row .bval{flex:0 0 auto; font-size:10.5px; font-weight:800; color:#fff; white-space:nowrap; min-width:58px; text-align:right;}
+.bar-row.on .blabel{color:#fff;}
+.chip{font-size:10px; font-weight:800; padding:1.5px 6px; border-radius:99px; border:1px solid rgba(255,255,255,.2); background:rgba(255,255,255,.06); color:var(--ink-dim); white-space:nowrap;}
+.chip.on{background:rgba(183,243,77,.16); color:var(--lime); border-color:rgba(183,243,77,.5);}
+@media (max-width:600px){
+  #caseOpts.opt-seg{grid-template-columns:repeat(3, minmax(0,1fr));}
+  #cycleOpts.opt-seg{grid-template-columns:repeat(3, minmax(0,1fr));}
+}
+
+/* ---------- panel compaction (fit 1280x720 without scroll) ---------- */
+.panel{gap:3px;}
+.card{padding:5px 9px;}
+.card-title{margin-bottom:2px; font-size:11.5px;}
+.big-value{font-size:20px;}
+.big-sub{font-size:10.5px;}
+.gauge{height:9px; margin:4px 0 1px;}
+.gauge-marker{width:13px; height:13px; margin:-6.5px 0 0 -6.5px;}
+.scale-row{font-size:10px;}
+.scale-row .mid{font-size:10.5px;}
+.note{font-size:10.5px; line-height:1.28; margin-top:2px; min-height:1.28em;}
+.srow{padding:1px 6px; margin-bottom:1.5px; font-size:10.5px; line-height:1.18;}
+.srow .sdot{width:17px; height:17px; font-size:8.5px;}
+.srow .sstat{font-size:9.5px; margin-left:4px;}
+.srow .sbadge{font-size:9.5px; padding:0.5px 5px;}
+.kv{font-size:10.5px; padding:0.5px 0; line-height:1.25;}
+.bar-row{margin-bottom:3px;}
+.bar-row .blabel{width:54px; font-size:10px;}
+.bar-row .bval{font-size:10px; min-width:52px;}
+.mtable{font-size:10px;}
+.mtable td{font-size:10.5px; padding:1.5px 2px;}
+.mtable th{font-size:9.5px;}
+@media (pointer:coarse){
+  .back-link{min-height:44px; padding:8px 12px; font-size:12px;}
+}
+
+
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <div class="title-row">
+      <div class="crumb-row">
+        <a class="back-link" href="index.html">← 목록으로</a>
+        <span class="kicker">움직이는 그림 · 통합과학1 · 3단원 시스템과 상호작용</span>
+      </div>
+      <h1>지구 시스템의 구성과 상호작용</h1>
+    </div>
+    <div class="controls">
+      <button id="playBtn" class="btn" type="button" aria-label="재생 또는 멈춤">⏸ 멈춤</button>
+      <div class="speed-group" role="group" aria-label="배속">
+        <button class="speed" type="button" data-speed="0.5" aria-pressed="false">0.5×</button>
+        <button class="speed active" type="button" data-speed="1" aria-pressed="true">1×</button>
+        <button class="speed" type="button" data-speed="2" aria-pressed="false">2×</button>
+      </div>
+      <div class="time-box">
+        <div class="time-head">
+          <label id="sliderLabel" for="timeSlider">상호작용 진행</label>
+          <span id="stageInfo">…</span>
+        </div>
+        <input type="range" id="timeSlider" min="0" max="1000" step="1" value="0" aria-label="상호작용 진행 슬라이더">
+        <div id="stageTicks" class="stage-ticks"></div>
+      </div>
+      <button id="resetBtn" class="btn" type="button">↺ 처음부터</button>
+    </div>
+    <div class="filter-row">
+      <div class="seg mode-seg" role="group" aria-label="탐구 모드">
+        <button class="mode-btn active" type="button" data-mode="interact" aria-pressed="true">① 권역 간 상호작용</button>
+        <button class="mode-btn" type="button" data-mode="cycle" aria-pressed="false">② 에너지원과 물질 순환</button>
+      </div>
+      <div class="seg opt-seg" id="caseOpts" role="group" aria-label="상호작용 사례 선택">
+        <button class="opt-btn active" type="button" data-case="volcano" aria-pressed="true">🌋 화산 폭발</button>
+        <button class="opt-btn" type="button" data-case="typhoon" aria-pressed="false">🌀 태풍·해일</button>
+        <button class="opt-btn" type="button" data-case="dust" aria-pressed="false">🌫 황사</button>
+        <button class="opt-btn" type="button" data-case="photosynth" aria-pressed="false">🌱 광합성·호흡</button>
+        <button class="opt-btn" type="button" data-case="meteor" aria-pressed="false">☄️ 운석 충돌</button>
+      </div>
+      <div class="seg opt-seg" id="cycleOpts" role="group" aria-label="순환 주제 선택" hidden>
+        <button class="opt-btn" type="button" data-tab="energy" aria-pressed="false">⚡ 에너지원 3종</button>
+        <button class="opt-btn active" type="button" data-tab="water" aria-pressed="true">💧 물의 순환</button>
+        <button class="opt-btn" type="button" data-tab="carbon" aria-pressed="false">♻️ 탄소의 순환</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main">
+    <section class="stage-wrap" id="stageWrap" aria-label="지구 시스템 상호작용 시뮬레이션">
+      <canvas id="stage"></canvas>
+      <div class="stage-overlay">
+        <span class="cond-badge" id="condBadge">권역 간 상호작용 · 화산 폭발</span>
+        <span class="stage-badge" id="stageBadge">① 마그마 상승</span>
+      </div>
+    </section>
+
+    <aside class="panel" aria-label="실시간 관찰 지표">
+      <div class="card">
+        <div class="card-title" id="c1Title">지금의 상호작용</div>
+        <div class="big-row">
+          <div class="big-value" id="c1Value">화산 폭발</div>
+          <span class="big-sub" id="c1Sub">지권 → 기권</span>
+        </div>
+        <div class="gauge"><div class="gauge-fill" id="progFill"></div><div class="gauge-marker" id="progMarker"></div></div>
+        <div class="scale-row"><span id="scaleL">시작</span><span class="mid" id="scaleMid">0%</span><span id="scaleR">완료</span></div>
+        <div class="note" id="c1Note"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title" id="c2Title">권역별 영향</div>
+        <div id="c2Body"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title" id="c3Title">물질·에너지 이동</div>
+        <div id="c3Body"></div>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="board" aria-live="polite">
+    <div class="board-head">
+      <span class="board-label">오늘의 판서</span>
+      <span class="board-tag" id="summaryTag">① 권역 간 상호작용 · 화산 폭발</span>
+    </div>
+    <ul id="conceptList"></ul>
+    <div class="mis-row" id="misconception"></div>
+  </footer>
+</div>
+
+
+<script>
+(function(){
+'use strict';
+/* ===================== utils ===================== */
+const $ = s => document.querySelector(s);
+const clamp = (v,a,b) => Math.min(b, Math.max(a, v));
+const lerp = (a,b,t) => a + (b-a)*t;
+const smooth = (a,b,x) => { const t = clamp((x-a)/(b-a),0,1); return t*t*(3-2*t); };
+function mulberry32(a){ return function(){ a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a>>>15, 1|a); t = t + Math.imul(t ^ t>>>7, 61|t) ^ t; return ((t ^ t>>>14) >>> 0) / 4294967296; }; }
+function hexA(hex, a){ const n = parseInt(hex.slice(1),16); return 'rgba(' + (n>>16&255) + ',' + (n>>8&255) + ',' + (n&255) + ',' + a + ')'; }
+const ta = s => String(s).replace(/<sup>/g,'').replace(/<\/sup>/g,'').replace(/<[^>]+>/g,'');
+const FONT = '"Jua","Pretendard","Noto Sans CJK KR","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif';
+const DEG = Math.PI / 180;
+let W = 0, H = 0, DPR = 1, mobileLayout = false;
+
+function roundRect(x, y, w, h, r){
+  r = Math.min(r, w/2, h/2);
+  ctx.beginPath();
+  ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+function drawArrow(x1, y1, x2, y2, color, lw, head){
+  const ang = Math.atan2(y2 - y1, x2 - x1);
+  ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = lw; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+  const hl = head || (6 + lw * 2);
+  ctx.beginPath(); ctx.moveTo(x2, y2);
+  ctx.lineTo(x2 - Math.cos(ang - 0.45) * hl, y2 - Math.sin(ang - 0.45) * hl);
+  ctx.lineTo(x2 - Math.cos(ang + 0.45) * hl, y2 - Math.sin(ang + 0.45) * hl);
+  ctx.closePath(); ctx.fill();
+}
+function pill(text, x, y, opt){
+  opt = opt || {};
+  const size = opt.size || (mobileLayout ? 10.5 : 13);
+  ctx.font = '800 ' + size + 'px ' + FONT;
+  const tw = ctx.measureText(text).width;
+  const padX = opt.padX != null ? opt.padX : 8, h = size + 9;
+  const w = tw + padX * 2;
+  let x0;
+  if (opt.anchor === 'right') x0 = x - w;
+  else if (opt.anchor === 'center') x0 = x - w / 2;
+  else x0 = x;
+  x0 = clamp(x0, 4, Math.max(4, W - w - 4));
+  const y0 = clamp(y - h / 2, 2, Math.max(2, H - h - 2));
+  roundRect(x0, y0, w, h, 8);
+  ctx.fillStyle = opt.bg || 'rgba(7,26,19,0.80)'; ctx.fill();
+  if (opt.border){ ctx.strokeStyle = opt.border; ctx.lineWidth = 1.3; ctx.stroke(); }
+  ctx.fillStyle = opt.color || '#eef6ea';
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, x0 + padX, y0 + h / 2 + 1);
+  return { x:x0, y:y0, w:w, h:h };
+}
+function canvasLabel(text, x, y, color, fs, align, weight){
+  ctx.font = (weight || 800) + ' ' + fs + 'px ' + FONT;
+  ctx.fillStyle = color || '#eef6ea';
+  ctx.textAlign = align || 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, x, y);
+}
+function drawBg(tm){
+  const g = ctx.createRadialGradient(W*0.5, H*0.46, 10, W*0.5, H*0.5, Math.max(W,H)*0.78);
+  g.addColorStop(0, '#1e523b'); g.addColorStop(0.6, '#173f2e'); g.addColorStop(1, '#113122');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = 'rgba(255,255,255,.05)';
+  for (let i=0;i<70;i++){
+    const x = (i * 97.13) % 1 * W, y = (i * 53.77) % 1 * H;
+    ctx.beginPath(); ctx.arc(x, y, 0.8 + (i%3)*0.45, 0, 6.283); ctx.fill();
+  }
+}
+function qbez(p0, c, p1, t){
+  const u = 1 - t;
+  return { x: u*u*p0.x + 2*u*t*c.x + t*t*p1.x, y: u*u*p0.y + 2*u*t*c.y + t*t*p1.y };
+}
+function qbezTan(p0, c, p1, t){
+  const u = 1 - t;
+  return { x: 2*u*(c.x-p0.x) + 2*t*(p1.x-c.x), y: 2*u*(c.y-p0.y) + 2*t*(p1.y-c.y) };
+}
+/* draw a curved arrow from p0 to p1 with control point c, progress 0..1 (grow) */
+function curveArrow(p0, c, p1, color, lw, grow, opt){
+  opt = opt || {};
+  grow = grow == null ? 1 : clamp(grow, 0, 1);
+  if (grow <= 0.001) return null;
+  const N = 26, end = Math.max(2, Math.round(N * grow));
+  ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.beginPath();
+  for (let i=0;i<=end;i++){
+    const tt = (i / N) * grow;
+    const q = qbez(p0, c, p1, tt);
+    if (i === 0) ctx.moveTo(q.x, q.y); else ctx.lineTo(q.x, q.y);
+  }
+  if (opt.dash) ctx.setLineDash(opt.dash); else ctx.setLineDash([]);
+  ctx.stroke(); ctx.setLineDash([]);
+  const tip = qbez(p0, c, p1, grow);
+  const tn = qbezTan(p0, c, p1, grow);
+  const ang = Math.atan2(tn.y, tn.x);
+  const hl = opt.head || (7 + lw * 2);
+  ctx.fillStyle = color;
+  ctx.beginPath(); ctx.moveTo(tip.x, tip.y);
+  ctx.lineTo(tip.x - Math.cos(ang - 0.45) * hl, tip.y - Math.sin(ang - 0.45) * hl);
+  ctx.lineTo(tip.x - Math.cos(ang + 0.45) * hl, tip.y - Math.sin(ang + 0.45) * hl);
+  ctx.closePath(); ctx.fill();
+  return tip;
+}
+function glowDot(x, y, r, color, alpha){
+  ctx.save();
+  ctx.globalAlpha = (alpha == null ? 1 : alpha);
+  const g = ctx.createRadialGradient(x, y, 0, x, y, r * 2.6);
+  g.addColorStop(0, hexA(color, 0.9)); g.addColorStop(0.4, hexA(color, 0.35)); g.addColorStop(1, hexA(color, 0));
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r * 2.6, 0, 6.283); ctx.fill();
+  ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.283); ctx.fill();
+  ctx.restore();
+}
+function softGlow(x, y, r, color, alpha, ry){
+  ctx.save();
+  ctx.translate(x, y); ctx.scale(1, ry == null ? 1 : ry);
+  const g = ctx.createRadialGradient(0, 0, 0, 0, 0, r);
+  g.addColorStop(0, hexA(color, alpha)); g.addColorStop(0.45, hexA(color, alpha*0.42)); g.addColorStop(1, hexA(color, 0));
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, r, 0, 6.283); ctx.fill();
+  ctx.restore();
+}
+
+/* ===================== data ===================== */
+const COL = {
+  outer:'#c8a2ff', air:'#7cd6ff', water:'#4fb3ff', land:'#ff9f6b', bio:'#b7f34d',
+  yellow:'#ffd75e', orange:'#ff9f6b', pink:'#ff86b0', lime:'#b7f34d', sky:'#7cd6ff', violet:'#c8a2ff'
+};
+
+const CASES = {
+  volcano: {
+    name:'화산 폭발', badge:'권역 간 상호작용 · 화산 폭발',
+    c1Title:'지금의 상호작용', c1Sub:'지권 → 기권 · 수권', scaleL:'마그마 상승', scaleR:'권역 파급',
+    ticks:[
+      {from:0, to:330, short:'① 마그마 상승'},
+      {from:330, to:660, short:'② 화산 분출'},
+      {from:660, to:1000, short:'③ 권역 파급'}
+    ],
+    stages:[
+      {value:'마그마 상승', sub:'지구 내부 에너지', note:'맨틀의 뜨거운 마그마가 지표를 향해 올라와요.'},
+      {value:'화산 분출!', sub:'지권 → 기권 · 수권', note:'마그마와 화산 가스(CO₂·SO₂), 화산재가 기권으로 뿜어져 나와요.'},
+      {value:'권역 파급', sub:'기권 · 수권 · 생물권 영향', note:'화산재가 햇빛을 막고, 가스가 수권·생물권에 영향을 주어요.'}
+    ],
+    arrows:[
+      {from:'지권', to:'기권', label:'CO₂·SO₂·화산재', col:'#ffd75e', on:[320, 520], bend:0.20, at:0.40},
+      {from:'지권', to:'수권', label:'용암 · 열에너지', col:'#ff9f6b', on:[450, 650], bend:-0.16},
+      {from:'지권', to:'생물권', label:'화산재 → 광합성 ↓', col:'#ff86b0', on:[640, 840], bend:0.18}
+    ],
+    spheres:[
+      {k:'외권', ch:'외', c:'#c8a2ff', stat:'우주에서 들어오는 태양 에너지·운석', badge:'—', cls:'', from:9999},
+      {k:'기권', ch:'기', c:'#7cd6ff', stat:'화산재·가스 확산 → 햇빛 차단', badge:'받음', cls:'yes', from:320},
+      {k:'수권', ch:'수', c:'#4fb3ff', stat:'용암·열로 해수 온도·산성도 변화', badge:'영향', cls:'mid', from:450},
+      {k:'생물권', ch:'생', c:'#b7f34d', stat:'화산재로 광합성·서식지 위협', badge:'영향', cls:'mid', from:640},
+      {k:'지권', ch:'지', c:'#ff9f6b', stat:'마그마·가스를 공급하는 출발점', badge:'보냄', cls:'yes', from:0}
+    ],
+    kv:[['보내는 권역','지권 (마그마)','orange'],['받는 권역','기권 · 수권 · 생물권','lime'],['이동 물질','CO₂·SO₂·화산재·용암',''],['에너지','지구 내부 에너지 (열)','yellow']],
+    kvNote:'물질과 에너지가 지권에서 다른 권역으로 옮겨가며 영향을 주고받아요.',
+    board:{
+      tag:'① 권역 간 상호작용 · 화산 폭발',
+      concept:[
+        '지구 시스템은 지권·기권·수권·생물권·외권으로 나뉘며, 권역 사이에서 물질과 에너지가 끊임없이 이동한다.',
+        '화산 폭발은 지권의 마그마·가스·화산재를 기권과 수권으로 보내는 상호작용이다.',
+        '화산재와 가스는 햇빛을 차단하고 해수의 온도·산성도를 바꾸어 생물권에도 영향을 준다.'
+      ],
+      mis:{ox:false, text:'"화산 폭발은 지권에서만 일어나므로 다른 권역과 관련이 없다"', explain:'지권이 보낸 가스·화산재가 기권·수권·생물권에 영향을 주는 대표적인 권역 간 상호작용이다.'}
+    }
+  },
+
+  typhoon: {
+    name:'태풍·해일', badge:'권역 간 상호작용 · 태풍·해일',
+    c1Title:'지금의 상호작용', c1Sub:'수권 → 기권 → 수권·생물권', scaleL:'증발', scaleR:'해일·호우',
+    ticks:[
+      {from:0, to:330, short:'① 증발·상승'},
+      {from:330, to:660, short:'② 태풍 발달'},
+      {from:660, to:1000, short:'③ 해일·호우'}
+    ],
+    stages:[
+      {value:'증발·상승', sub:'수권 → 기권', note:'따뜻한 해수면에서 물이 증발하며 수증기와 열(잠열)이 기권으로 올라가요.'},
+      {value:'태풍 발달', sub:'수증기 응결 → 구름 · 태풍', note:'상승한 수증기가 응결하며 잠열을 내놓아 태풍이 점점 발달해요.'},
+      {value:'해일·호우', sub:'기권 → 수권 · 지권 · 생물권', note:'태풍이 몰고 온 강수와 해일이 해안과 생물권에 영향을 줘요.'}
+    ],
+    arrows:[
+      {p0:[0.115, 0.70], p1:[0.115, 0.40], label:'수증기 · 잠열', col:'#7cd6ff', on:[50, 250], bend:-0.26, at:0.42},
+      {p0:[0.245, 0.42], p1:[0.245, 0.70], label:'강수 · 해일', col:'#4fb3ff', on:[600, 800], bend:-0.24, at:0.50},
+      {p0:[0.24, 0.38], p1:[0.46, 0.475], label:'강풍 · 호우', col:'#ff86b0', on:[700, 900], bend:0.20, at:0.55},
+      {p0:[0.30, 0.40], p1:[0.82, 0.775], label:'해안 침식·범람', col:'#ffd75e', on:[760, 960], bend:0.16, at:0.55}
+    ],
+    spheres:[
+      {k:'외권', ch:'외', c:'#c8a2ff', stat:'태양 복사 에너지로 해수를 데움 (원동력)', badge:'보냄', cls:'yes', from:0},
+      {k:'기권', ch:'기', c:'#7cd6ff', stat:'구름·태풍이 발달하는 무대', badge:'받음', cls:'yes', from:50},
+      {k:'수권', ch:'수', c:'#4fb3ff', stat:'해수 증발 — 수증기·잠열 공급', badge:'보냄', cls:'yes', from:0},
+      {k:'생물권', ch:'생', c:'#b7f34d', stat:'강풍·호우로 침수·피해', badge:'영향', cls:'mid', from:700},
+      {k:'지권', ch:'지', c:'#ff9f6b', stat:'해안 침식·범람', badge:'영향', cls:'mid', from:760}
+    ],
+    kv:[['보내는 권역','수권 (해수 증발)','sky'],['받는 권역','기권 → 수권·지권·생물권','lime'],['이동 물질','수증기 · 물(강수)',''],['에너지','잠열 (태양 에너지에서 시작)','yellow']],
+    kvNote:'해수면에서 증발한 수증기가 기권으로 올라가 태풍을 만들고, 비와 해일로 다시 지표에 영향을 줘요.',
+    board:{
+      tag:'① 권역 간 상호작용 · 태풍·해일',
+      concept:[
+        '수권의 해수가 증발하며 수증기와 열(잠열)이 기권으로 이동한다.',
+        '상승한 수증기가 응결하며 잠열을 방출해 태풍이 발달하고, 강수·해일로 수권·지권·생물권에 영향을 준다.',
+        '태풍은 수권과 기권의 물질·에너지 교환이 생물권·지권까지 이어지는 대표적인 상호작용이다.'
+      ],
+      mis:{ox:false, text:'"태풍은 수권에서만 일어나는 현상이다"', explain:'해수 증발로 얻은 수증기와 잠열이 기권에서 태풍을 만들고, 강수·해일로 수권·지권·생물권에 영향을 준다.'}
+    }
+  },
+
+  dust: {
+    name:'황사', badge:'권역 간 상호작용 · 황사',
+    c1Title:'지금의 상호작용', c1Sub:'지권 → 기권 → 수권·생물권', scaleL:'발원', scaleR:'침강·영향',
+    ticks:[
+      {from:0, to:330, short:'① 발원'},
+      {from:330, to:700, short:'② 편서풍 수송'},
+      {from:700, to:1000, short:'③ 침강·영향'}
+    ],
+    stages:[
+      {value:'황사 발원', sub:'지권 → 기권', note:'사막의 모래·먼지가 강한 바람에 날려 기권으로 올라가요.'},
+      {value:'편서풍 수송', sub:'기권 (대기 순환)', note:'황사는 편서풍을 타고 멀리까지 이동해요.'},
+      {value:'침강·영향', sub:'기권 → 수권 · 생물권 · 지권', note:'비에 씻겨 내려오고, 호흡기·광합성에 영향을 줘요.'}
+    ],
+    arrows:[
+      {from:'지권', to:'기권', label:'모래 · 먼지', col:'#ffd75e', on:[40, 240], bend:0.16, at:0.42},
+      {from:'기권', to:'수권', label:'강수로 씻겨 침강', col:'#4fb3ff', on:[560, 760], bend:0.26, at:0.55},
+      {from:'기권', to:'생물권', label:'호흡기·광합성 영향', col:'#ff86b0', on:[700, 900], bend:-0.16, at:0.62},
+      {from:'기권', to:'지권', label:'먼지 퇴적', col:'#ff9f6b', on:[760, 960], bend:0.30, at:0.70}
+    ],
+    spheres:[
+      {k:'외권', ch:'외', c:'#c8a2ff', stat:'—', badge:'—', cls:'', from:9999},
+      {k:'기권', ch:'기', c:'#7cd6ff', stat:'편서풍을 타고 황사 이동', badge:'받음', cls:'yes', from:40},
+      {k:'수권', ch:'수', c:'#4fb3ff', stat:'강수에 씻겨 바다로 침강', badge:'영향', cls:'mid', from:560},
+      {k:'생물권', ch:'생', c:'#b7f34d', stat:'호흡기 자극 · 광합성 저하', badge:'영향', cls:'mid', from:700},
+      {k:'지권', ch:'지', c:'#ff9f6b', stat:'사막의 모래·먼지 공급 → 다시 퇴적', badge:'보냄', cls:'yes', from:0}
+    ],
+    kv:[['보내는 권역','지권 (사막의 먼지)','orange'],['받는 권역','기권 → 수권·생물권·지권','lime'],['이동 물질','모래 · 먼지',''],['에너지','바람(대기 순환)','yellow']],
+    kvNote:'황사는 지권에서 시작해 기권을 지나 수권·생물권·지권으로 다시 내려오는 물질 이동이에요.',
+    board:{
+      tag:'① 권역 간 상호작용 · 황사',
+      concept:[
+        '황사는 지권의 사막에서 날아올라 기권을 통해 멀리 이동하는 먼지다.',
+        '기권의 바람(편서풍)이 먼지를 수송하고, 비에 씻겨 수권·지권으로 침강한다.',
+        '황사는 생물권의 호흡기 건강과 광합성에도 영향을 준다.'
+      ],
+      mis:{ox:false, text:'"황사는 기권 안에서만 이동하므로 지권·생물권과 무관하다"', explain:'지권의 사막에서 시작해 기권을 지나 수권·생물권에 침강하는 권역 간 상호작용이다.'}
+    }
+  },
+
+  photosynth: {
+    name:'광합성·호흡', badge:'권역 간 상호작용 · 광합성·호흡',
+    c1Title:'지금의 상호작용', c1Sub:'생물권 ↔ 기권 · 지권', scaleL:'광합성', scaleR:'물질 순환',
+    ticks:[
+      {from:0, to:400, short:'① 광합성'},
+      {from:400, to:750, short:'② 호흡·분해'},
+      {from:750, to:1000, short:'③ 순환'}
+    ],
+    stages:[
+      {value:'광합성', sub:'기권 → 생물권', note:'식물이 태양 에너지로 CO₂와 물을 이용해 유기물과 O₂를 만들어요.'},
+      {value:'호흡·분해', sub:'생물권 → 기권', note:'생물의 호흡과 분해로 CO₂가 다시 기권으로 돌아가요.'},
+      {value:'물질 순환', sub:'생물권 ↔ 기권 · 지권 · 외권', note:'CO₂·O₂·물이 권역 사이를 돌며 순환해요.'}
+    ],
+    arrows:[
+      {from:'기권', to:'생물권', label:'CO₂ (광합성)', col:'#b7f34d', on:[30, 230], bend:0.14},
+      {from:'생물권', to:'기권', label:'O₂ (광합성)', col:'#7cd6ff', on:[130, 330], bend:-0.14},
+      {from:'지권', to:'생물권', label:'물 · 무기 양분', col:'#ff9f6b', on:[60, 260], bend:0.14},
+      {from:'생물권', to:'기권', label:'CO₂ (호흡·분해)', col:'#ffd75e', on:[430, 630], bend:0.18}
+    ],
+    spheres:[
+      {k:'외권', ch:'외', c:'#c8a2ff', stat:'태양 에너지를 공급', badge:'보냄', cls:'yes', from:0},
+      {k:'기권', ch:'기', c:'#7cd6ff', stat:'CO₂·O₂를 주고받음', badge:'받음', cls:'yes', from:30},
+      {k:'수권', ch:'수', c:'#4fb3ff', stat:'증발·강수로 물 순환에 참여', badge:'—', cls:'', from:9999},
+      {k:'생물권', ch:'생', c:'#b7f34d', stat:'광합성·호흡의 주체', badge:'교환', cls:'yes', from:0},
+      {k:'지권', ch:'지', c:'#ff9f6b', stat:'물·무기 양분 공급, 유기물 분해', badge:'보냄', cls:'yes', from:60}
+    ],
+    kv:[['받는 권역','생물권 (CO₂·물·양분)','lime'],['보내는 권역','생물권 (O₂·CO₂) · 외권(태양)','sky'],['이동 물질','CO₂ · O₂ · 물 · 무기 양분',''],['에너지','태양 에너지 (광합성)','yellow']],
+    kvNote:'생물권이 기권·지권·수권·외권과 물질과 에너지를 주고받는 대표적인 순환이에요.',
+    board:{
+      tag:'① 권역 간 상호작용 · 광합성·호흡',
+      concept:[
+        '식물은 기권의 CO₂와 지권의 물·양분을 이용해 광합성으로 유기물과 O₂를 만든다.',
+        '생물의 호흡과 분해 과정에서 유기물이 분해되며 CO₂가 기권으로 돌아간다.',
+        '광합성과 호흡은 생물권·기권·지권이 물질과 에너지를 주고받는 순환이다.'
+      ],
+      mis:{ox:false, text:'"광합성은 생물권에서만 일어나 기권과 무관하다"', explain:'생물권이 기권의 CO₂를 흡수하고 O₂를 내보내는 권역 간 상호작용이다.'}
+    }
+  },
+
+  meteor: {
+    name:'운석 충돌', badge:'권역 간 상호작용 · 운석 충돌',
+    c1Title:'지금의 상호작용', c1Sub:'외권 → 기권 → 지권', scaleL:'외권 진입', scaleR:'지권 충돌',
+    ticks:[
+      {from:0, to:300, short:'① 외권 진입'},
+      {from:300, to:620, short:'② 기권 마찰'},
+      {from:620, to:1000, short:'③ 지권 충돌'}
+    ],
+    stages:[
+      {value:'외권 진입', sub:'외권 → 기권', note:'우주 공간의 운석이 지구 중력에 끌려 대기권으로 들어와요.'},
+      {value:'기권 마찰', sub:'운동 에너지 → 열에너지', note:'공기와 마찰하며 운동 에너지가 열에너지로 바뀌어 불꽃처럼 타올라요.'},
+      {value:'지권 충돌', sub:'기권 → 지권 → 생물권', note:'지표에 충돌해 충돌구가 생기고, 먼지가 기권으로 퍼져 햇빛을 막아요.'}
+    ],
+    arrows:[
+      {p0:[0.615, 0.13], p1:[0.555, 0.27], label:'운석 · 운동 에너지', col:'#c8a2ff', on:[40, 240], bend:-0.18, at:0.50},
+      {p0:[0.575, 0.335], p1:[0.595, 0.575], label:'운석 파편', col:'#ff9f6b', on:[540, 740], bend:0.16, at:0.50},
+      {p0:[0.66, 0.595], p1:[0.735, 0.36], label:'먼지 · 수증기', col:'#ffd75e', on:[680, 880], bend:0.16, at:0.50},
+      {p0:[0.455, 0.37], p1:[0.487, 0.47], label:'햇빛 차단 → 기후 변화', col:'#ff86b0', on:[790, 990], bend:-0.20, at:0.62}
+    ],
+    spheres:[
+      {k:'외권', ch:'외', c:'#c8a2ff', stat:'운석을 보내는 우주 공간', badge:'보냄', cls:'yes', from:0},
+      {k:'기권', ch:'기', c:'#7cd6ff', stat:'마찰열·불꽃, 충돌 먼지 확산', badge:'받음', cls:'yes', from:40},
+      {k:'수권', ch:'수', c:'#4fb3ff', stat:'대규모 충돌 시 해일·해수 진동', badge:'영향', cls:'mid', from:900},
+      {k:'생물권', ch:'생', c:'#b7f34d', stat:'먼지로 햇빛 차단 · 기후 변화', badge:'영향', cls:'mid', from:790},
+      {k:'지권', ch:'지', c:'#ff9f6b', stat:'충돌구 형성 · 지각 변형', badge:'받음', cls:'yes', from:540}
+    ],
+    kv:[['보내는 권역','외권 (운석)','violet'],['받는 권역','기권 → 지권 → 생물권','lime'],['이동 물질','운석 · 먼지 · 수증기',''],['에너지','운동 에너지 → 열에너지','yellow']],
+    kvNote:'외권의 물체가 기권을 지나 지권에 충돌하면서 에너지가 열로 바뀌고 먼지가 권역 전체에 퍼져요.',
+    board:{
+      tag:'① 권역 간 상호작용 · 운석 충돌',
+      concept:[
+        '운석은 외권에서 기권으로 들어와 공기와 마찰하며 운동 에너지를 열에너지로 바꾼다.',
+        '지표에 충돌한 운석은 지권에 충돌구를 만들고, 먼지·수증기를 기권으로 다시 내보낸다.',
+        '기권에 퍼진 먼지는 햇빛을 차단해 생물권과 기후에 영향을 준다.'
+      ],
+      mis:{ox:false, text:'"운석은 외권에서만 머무르는 물체이다"', explain:'외권에서 기권으로 들어와 마찰열을 내고 지권에 충돌하는 권역 간 상호작용의 한 예이다.'}
+    }
+  }
+};
+
+const TABS = {
+  water: {
+    name:'물의 순환', badge:'② 물질 순환 · 물의 순환', c1Title:'물의 순환 수치',
+    c1Sub:'단위: 10³ km³/년', scaleL:'증발', scaleR:'유출',
+    ticks:[
+      {from:0, to:250, short:'① 증발'},
+      {from:250, to:500, short:'② 응결·이동'},
+      {from:500, to:750, short:'③ 강수'},
+      {from:750, to:1000, short:'④ 유출'}
+    ],
+    stages:[
+      {value:'① 증발', sub:'수권 → 기권 · 해양 505 + 육지 72', note:'물이 수증기로 바뀌어 기권으로 들어가요.'},
+      {value:'② 응결·이동', sub:'기권 · 구름 형성과 이동', note:'수증기가 응결해 구름이 되고 바람을 타고 이동해요.'},
+      {value:'③ 강수', sub:'기권 → 해양 458 · 육지 119', note:'구름에서 비·눈이 되어 지표로 내려와요.'},
+      {value:'④ 유출', sub:'육지 → 수권 · 47', note:'하천·지하수로 바다에 돌아가 순환이 이어져요.'}
+    ],
+    c2Title:'물의 이동 경로 (10³ km³/년)',
+    rows:[
+      {dot:'1', name:'해양 증발', stat:'수권 → 기권', val:'505', stage:0, c:'#7cd6ff', cls:'yes'},
+      {dot:'2', name:'육지 증발·증산', stat:'육지 → 기권', val:'72', stage:0, c:'#b7f34d', cls:'yes'},
+      {dot:'3', name:'구름 이동', stat:'기권 안에서 이동', val:'응결', stage:1, c:'#c8a2ff', cls:'mid'},
+      {dot:'4', name:'해양 강수', stat:'기권 → 수권', val:'458', stage:2, c:'#4fb3ff', cls:'yes'},
+      {dot:'5', name:'육지 강수', stat:'기권 → 육지', val:'119', stage:2, c:'#b7f34d', cls:'yes'},
+      {dot:'6', name:'유출 (하천)', stat:'육지 → 수권', val:'47', stage:3, c:'#ff9f6b', cls:'yes'}
+    ],
+    c3Title:'물 수지 평형',
+    kv:[['해양','증발 505 = 강수 458 + 유출 47 ✓','lime'],['육지','강수 119 = 증발 72 + 유출 47 ✓','lime'],['전체','증발 577 = 강수 577 ✓','lime']],
+    kvNote:'물은 형태만 바꾸며 순환하고, 권역별로 들어온 양과 나간 양이 평형을 이뤄요.',
+    board:{
+      tag:'② 물질 순환 · 물의 순환',
+      concept:[
+        '물은 수권·기권·지권·생물권을 돌며 상태만 바꾸고, 전체 양은 거의 일정하다.',
+        '해양 증발 505 = 해양 강수 458 + 유출 47로 해양의 물 수지가 평형을 이룬다.',
+        '육지 강수 119 = 육지 증발 72 + 유출 47이며, 전체 증발 577 = 전체 강수 577이다.'
+      ],
+      mis:{ox:false, text:'"해양에서 증발한 물의 양은 해양에 내리는 강수량과 같다"', explain:'해양 증발 505에는 해양 강수 458뿐 아니라 육지로부터의 유출 47도 포함되어 평형을 이룬다.'}
+    }
+  },
+
+  carbon: {
+    name:'탄소의 순환', badge:'② 물질 순환 · 탄소의 순환', c1Title:'탄소의 흐름 (GtC/년)',
+    c1Sub:'대략적인 연간 이동량', scaleL:'광합성', scaleR:'화석연료',
+    ticks:[
+      {from:0, to:250, short:'① 광합성'},
+      {from:250, to:500, short:'② 호흡·분해'},
+      {from:500, to:750, short:'③ 해양·탄산염'},
+      {from:750, to:1000, short:'④ 화석연료'}
+    ],
+    stages:[
+      {value:'① 광합성', sub:'대기 → 생물권 · 120', note:'식물이 대기의 CO₂를 흡수해 유기물로 저장해요.'},
+      {value:'② 호흡·분해', sub:'생물권 → 대기 · 120', note:'식물·동물의 호흡과 분해로 CO₂가 다시 대기로 돌아가요.'},
+      {value:'③ 해양·탄산염', sub:'대기 ↔ 수권 90 · 수권 → 지권', note:'해양이 CO₂를 흡수·방출하고, 탄산 칼슘이 가라앉아 석회암이 돼요.'},
+      {value:'④ 화석연료', sub:'지권 → 대기 · 10', note:'땅에 묶여 있던 탄소가 연소로 대기에 나와요.'}
+    ],
+    c2Title:'탄소의 이동 경로 (GtC/년)',
+    rows:[
+      {dot:'1', name:'광합성', stat:'대기 → 생물권', val:'120', stage:0, c:'#b7f34d', cls:'yes'},
+      {dot:'2', name:'호흡·분해', stat:'생물권 → 대기', val:'120', stage:1, c:'#ffd75e', cls:'yes'},
+      {dot:'3', name:'해양 흡수·방출', stat:'대기 ↔ 수권', val:'90', stage:2, c:'#4fb3ff', cls:'yes'},
+      {dot:'4', name:'탄산염 암석', stat:'수권 → 지권 (석회암)', val:'0.2', stage:2, c:'#c8a2ff', cls:'mid'},
+      {dot:'5', name:'화석연료 연소', stat:'지권 → 대기', val:'10', stage:3, c:'#ff9f6b', cls:'no'},
+      {dot:'6', name:'화산 가스', stat:'지권 → 대기', val:'0.1', stage:3, c:'#ff86b0', cls:'mid'}
+    ],
+    c3Title:'탄소 수지',
+    kv:[['자연 순환','광합성 120 ↔ 호흡·분해 120 ✓','lime'],['해양','흡수 90 ↔ 방출 90 ✓','lime'],['인간 활동','화석연료 10 → 대기에 축적','orange']],
+    kvNote:'자연 순환은 균형을 이루지만, 화석연료 연소로 지권의 탄소가 대기로 추가되어 대기 CO₂ 농도가 높아져요.',
+    board:{
+      tag:'② 물질 순환 · 탄소의 순환',
+      concept:[
+        '탄소는 대기·생물권·수권·지권 사이를 CO₂, 유기물, 탄산염, 화석연료의 형태로 순환한다.',
+        '광합성(120)과 호흡·분해(120), 해양의 흡수와 방출(90)은 서로 균형을 이룬다.',
+        '화석연료 연소(10)는 지권에 묶여 있던 탄소를 대기로 옮겨, 대기 CO₂ 농도를 빠르게 증가시킨다.'
+      ],
+      mis:{ox:false, text:'"화석연료를 태우는 것은 탄소 순환과 무관하다"', explain:'화석연료는 오래전 생물의 탄소가 지권에 저장된 것으로, 연소하면 대기로 옮겨져 순환의 균형을 깨뜨린다.'}
+    }
+  },
+
+  energy: {
+    name:'에너지원 3종', badge:'② 물질 순환 · 에너지원 3종', c1Title:'에너지원 비교',
+    c1Sub:'지구 시스템에 들어오는 에너지', scaleL:'태양', scaleR:'조력',
+    ticks:[
+      {from:0, to:333, short:'① 태양 에너지'},
+      {from:333, to:666, short:'② 지구 내부 에너지'},
+      {from:666, to:1000, short:'③ 조력 에너지'}
+    ],
+    stages:[
+      {value:'태양 에너지', sub:'1.74×10¹⁷ W', note:'태양 복사 에너지가 대기·물의 순환, 바람, 생물의 광합성을 일으켜요.'},
+      {value:'지구 내부 에너지', sub:'4.69×10¹³ W', note:'지구 내부의 열에너지로 화산·지진·판 운동이 일어나요.'},
+      {value:'조력 에너지', sub:'3.7×10¹² W', note:'달과 태양의 인력이 해수를 끌어당겨 밀물·썰물(조석)을 만들어요.'}
+    ],
+    c2Title:'에너지원 크기 비교 (로그 눈금)',
+    rows:[
+      {dot:'☀', name:'태양 에너지', stat:'바람·물의 순환·광합성', val:'1.74×10¹⁷ W', stage:0, c:'#ffd75e', pct:97, cls:'yes'},
+      {dot:'🌋', name:'지구 내부 에너지', stat:'화산·지진·판 이동', val:'4.69×10¹³ W', stage:1, c:'#ff9f6b', pct:31, cls:'mid'},
+      {dot:'🌙', name:'조력 에너지', stat:'밀물·썰물 (조석)', val:'3.7×10¹² W', stage:2, c:'#7cd6ff', pct:11, cls:'mid'}
+    ],
+    c3Title:'각 에너지원이 일으키는 현상',
+    kv:[['태양','바람 · 물의 순환 · 광합성','yellow'],['지구 내부','화산 · 지진 · 판 운동 · 지열','orange'],['조력','밀물 · 썰물 · 조석','sky']],
+    kvNote:'에너지의 양은 태양 ≫ 지구 내부 > 조력이지만, 세 에너지원이 맡은 역할은 서로 달라요.',
+    board:{
+      tag:'② 물질 순환 · 에너지원 3종',
+      concept:[
+        '지구 시스템에 들어오는 에너지는 태양 복사 에너지, 지구 내부 에너지, 조력 에너지 세 가지다.',
+        '태양 에너지는 바람·물의 순환·광합성을, 지구 내부 에너지는 화산·지진·판 운동을 일으킨다.',
+        '조력 에너지는 달과 태양의 인력으로 생기며 밀물·썰물(조석)을 만든다.'
+      ],
+      mis:{ox:false, text:'"지구 시스템의 모든 에너지는 태양 에너지에서 온다"', explain:'조력 에너지는 달·태양의 인력, 지구 내부 에너지는 지구 내부의 열에너지에서 온다.'}
+    }
+  }
+};
+
+/* ===================== state ===================== */
+const state = {
+  mode:'interact',      // interact | cycle
+  caseId:'volcano',
+  tab:'water',
+  t:0,
+  tInteract:0,
+  tCycle:0,
+  playing:true,
+  speed:1
+};
+const RATE_INTERACT = 80;
+const RATE_CYCLE = 68;
+
+/* ===================== DOM ===================== */
+const canvas = $('#stage');
+const ctx = canvas.getContext('2d');
+const stageWrap = $('#stageWrap');
+const stageOverlay = document.querySelector('.stage-overlay');
+let overlayH = 26;
+const playBtn = $('#playBtn');
+const speedBtns = Array.from(document.querySelectorAll('.speed'));
+const timeSlider = $('#timeSlider');
+const sliderLabel = $('#sliderLabel');
+const stageInfo = $('#stageInfo');
+const stageTicks = $('#stageTicks');
+const resetBtn = $('#resetBtn');
+const modeBtns = Array.from(document.querySelectorAll('.mode-btn'));
+const caseBtns = Array.from(document.querySelectorAll('#caseOpts .opt-btn'));
+const tabBtns = Array.from(document.querySelectorAll('#cycleOpts .opt-btn'));
+const caseOpts = $('#caseOpts');
+const cycleOpts = $('#cycleOpts');
+const condBadge = $('#condBadge');
+const stageBadge = $('#stageBadge');
+const c1Title = $('#c1Title');
+const c1Value = $('#c1Value');
+const c1Sub = $('#c1Sub');
+const progFill = $('#progFill');
+const progMarker = $('#progMarker');
+const scaleL = $('#scaleL');
+const scaleMid = $('#scaleMid');
+const scaleR = $('#scaleR');
+const c1Note = $('#c1Note');
+const c2Title = $('#c2Title');
+const c2Body = $('#c2Body');
+const c3Title = $('#c3Title');
+const c3Body = $('#c3Body');
+const summaryTag = $('#summaryTag');
+const conceptList = $('#conceptList');
+const misconception = $('#misconception');
+
+/* ===================== derived ===================== */
+function curData(){
+  if (state.mode === 'interact') return CASES[state.caseId];
+  return TABS[state.tab];
+}
+function stageIdx(d, t){
+  const tk = d.ticks;
+  for (let i=0;i<tk.length;i++){ if (t < tk[i].to) return i; }
+  return tk.length - 1;
+}
+
+/* ===================== UI sync ===================== */
+let lastKey = '', lastPanelKey = '', lastBadge = '', lastInfo = '', lastVal = '', lastSub = '', lastNote = '';
+
+function buildTicks(){
+  const d = curData();
+  stageTicks.innerHTML = d.ticks.map(tk =>
+    '<button class="tick" type="button" data-from="' + tk.from + '" style="flex:' + (tk.to - tk.from) + ' 1 0">' + tk.short + '</button>'
+  ).join('');
+}
+
+function rowsHTML(d, si){
+  if (state.mode === 'interact'){
+    return d.spheres.map(s => {
+      const on = state.t >= s.from && s.from < 9999;
+      return '<div class="srow' + (on ? ' on' : '') + '">' +
+        '<span class="sdot" style="--c:' + s.c + '">' + s.ch + '</span>' +
+        '<span class="stxt"><span class="sname">' + s.k + '</span><span class="sstat">' + s.stat + '</span></span>' +
+        '<span class="sbadge ' + s.cls + '">' + s.badge + '</span></div>';
+    }).join('');
+  }
+  if (state.tab === 'energy'){
+    return d.rows.map(r =>
+      '<div class="srow' + (r.stage === si ? ' on' : '') + '">' +
+        '<span class="sdot" style="--c:' + r.c + '">' + r.dot + '</span>' +
+        '<span class="stxt"><span class="sname">' + r.name + '</span><span class="sstat">' + r.stat + '</span></span>' +
+        '<span class="sbadge ' + r.cls + '">' + r.val + '</span></div>' +
+      '<div class="bar-row" style="margin:-1px 0 3px 25px"><div class="bar-track"><div class="bar-fill" style="--c:' + r.c + ';width:' + r.pct + '%"></div></div></div>'
+    ).join('');
+  }
+  return d.rows.map(r =>
+    '<div class="srow' + (r.stage === si ? ' on' : '') + '">' +
+      '<span class="sdot" style="--c:' + r.c + '">' + r.dot + '</span>' +
+      '<span class="stxt"><span class="sname">' + r.name + '</span><span class="sstat">' + r.stat + '</span></span>' +
+      '<span class="sbadge ' + r.cls + '">' + r.val + '</span></div>'
+  ).join('');
+}
+
+function renderBoard(d){
+  summaryTag.textContent = d.board.tag;
+  conceptList.innerHTML = d.board.concept.map(c => '<li>' + c + '</li>').join('');
+  const m = d.board.mis;
+  misconception.innerHTML = '<span class="ox ' + (m.ox ? 'o' : 'x') + '">' + (m.ox ? 'O' : 'X') + '</span>' +
+    '<span class="mis-q">' + m.text + '</span><span class="mis-ex">— ' + m.explain + '</span>';
+}
+
+function tickUI(force){
+  const d = curData();
+  const si = stageIdx(d, state.t);
+  const key = state.mode + '|' + (state.mode === 'interact' ? state.caseId : state.tab);
+  if (force || key !== lastKey){
+    lastKey = key;
+    condBadge.textContent = d.badge;
+    c1Title.textContent = d.c1Title;
+    c1Sub.textContent = d.c1Sub;
+    scaleL.textContent = d.scaleL;
+    scaleR.textContent = d.scaleR;
+    if (state.mode === 'cycle') c1Value.textContent = d.stages[si].value.replace(/^[①-④]\s*/, '');
+    renderBoard(d);
+    lastPanelKey = ''; lastInfo = ''; lastVal = ''; lastSub = ''; lastNote = ''; lastBadge = '';
+  }
+  const panelKey = key + '|' + si;
+  if (force || panelKey !== lastPanelKey){
+    lastPanelKey = panelKey;
+    c2Title.textContent = state.mode === 'interact' ? '권역별 영향 (5개 권역)' : d.c2Title;
+    c2Body.innerHTML = rowsHTML(d, si);
+    c3Title.textContent = state.mode === 'interact' ? '물질·에너지 이동' : d.c3Title;
+    c3Body.innerHTML = (state.mode === 'interact' ? d.kv : d.kv).map(kv =>
+      '<div class="kv"><span>' + kv[0] + '</span><b' + (kv[2] ? ' class="' + kv[2] + '"' : '') + '>' + kv[1] + '</b></div>'
+    ).join('') + '<div class="note">' + d.kvNote + '</div>';
+  }
+
+  const st = d.stages[si];
+  if (state.mode === 'interact'){
+    if (st.value !== lastVal){ lastVal = st.value; c1Value.textContent = st.value; }
+    if (st.sub !== lastSub){ lastSub = st.sub; c1Sub.textContent = st.sub; }
+  } else {
+    const val = st.value.replace(/^[①-④]\s*/, '');
+    if (val !== lastVal){ lastVal = val; c1Value.textContent = val; }
+    if (st.sub !== lastSub){ lastSub = st.sub; c1Sub.textContent = st.sub; }
+  }
+  if (st.note !== lastNote){ lastNote = st.note; c1Note.textContent = st.note; }
+  const info = st.value + ' · ' + ta(st.sub);
+  if (info !== lastInfo){ lastInfo = info; stageInfo.textContent = info; }
+  if (st.value !== lastBadge){
+    lastBadge = st.value;
+    stageBadge.textContent = st.value;
+    const lastStage = si === d.ticks.length - 1;
+    stageBadge.className = 'stage-badge' + (lastStage ? '' : ' warn');
+  }
+  const pct = Math.round(state.t / 10);
+  progFill.style.width = pct + '%';
+  progMarker.style.left = pct + '%';
+  if (scaleMid.textContent !== pct + '%') scaleMid.textContent = pct + '%';
+  stageTicks.querySelectorAll('.tick').forEach((b, i) => b.classList.toggle('active', i === si));
+  timeSlider.style.setProperty('--pct', (state.t / 10).toFixed(1) + '%');
+  timeSlider.value = Math.round(state.t);
+
+  playBtn.textContent = state.playing ? '⏸ 멈춤' : '▶ 재생';
+  playBtn.classList.toggle('playing', state.playing);
+  speedBtns.forEach(b => {
+    const on = +b.dataset.speed === state.speed;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+}
+
+/* ===================== canvas basics ===================== */
+function resize(){
+  const r = stageWrap.getBoundingClientRect();
+  const w = Math.floor(r.width), h = Math.floor(r.height);
+  if (w < 10 || h < 10) return;
+  W = w; H = h;
+  DPR = Math.min(window.devicePixelRatio || 1, 2.5);
+  canvas.width = Math.floor(W * DPR);
+  canvas.height = Math.floor(H * DPR);
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  overlayH = (stageOverlay && stageOverlay.getBoundingClientRect().height) || 26;
+}
+function drawCloud(x, y, w, alpha){
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.fillStyle = 'rgba(225,240,246,0.9)';
+  const r = w * 0.22;
+  ctx.beginPath();
+  ctx.arc(x - w*0.28, y + r*0.2, r, 0, 6.283);
+  ctx.arc(x - w*0.06, y - r*0.35, r*1.25, 0, 6.283);
+  ctx.arc(x + w*0.2, y - r*0.1, r*1.05, 0, 6.283);
+  ctx.arc(x + w*0.38, y + r*0.3, r*0.8, 0, 6.283);
+  ctx.fill();
+  roundRect(x - w*0.42, y + r*0.1, w*0.88, r*1.0, r*0.5);
+  ctx.fill();
+  ctx.restore();
+}
+function drawTree(x, base, h, col){
+  ctx.fillStyle = '#5b3d24';
+  ctx.fillRect(x - h*0.055, base - h*0.34, h*0.11, h*0.34);
+  ctx.fillStyle = col || '#3f8f47';
+  ctx.beginPath();
+  ctx.arc(x, base - h*0.52, h*0.24, 0, 6.283);
+  ctx.arc(x - h*0.19, base - h*0.38, h*0.19, 0, 6.283);
+  ctx.arc(x + h*0.19, base - h*0.38, h*0.19, 0, 6.283);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(183,243,77,.35)';
+  ctx.beginPath(); ctx.arc(x - h*0.06, base - h*0.6, h*0.1, 0, 6.283); ctx.fill();
+}
+
+/* ===================== mode 1: interaction ===================== */
+function scenePts(){
+  const surf = Math.round(H * 0.60);
+  const narrow = W < 520;
+  const spaceH = narrow ? Math.round(Math.max(H*0.15, overlayH + 76)) : Math.round(H * 0.15);
+  const oceanX = Math.round(W * 0.40);
+  const volcanoX = Math.round(W * 0.74);
+  const a = {
+    outer: {k:'외권', x: W*0.50, y: narrow ? (overlayH + 34) : H*0.075, c: COL.outer},
+    air:   {k:'기권', x: W*0.135, y: H*0.315, c: COL.air},
+    water: {k:'수권', x: W*0.165, y: H*0.80, c: COL.water},
+    bio:   {k:'생물권', x: W*0.505, y: H*0.485, c: COL.bio},
+    land:  {k:'지권', x: W*0.895, y: H*0.80, c: COL.land}
+  };
+  const byName = {'외권':a.outer, '기권':a.air, '수권':a.water, '생물권':a.bio, '지권':a.land};
+  return {surf, spaceH, oceanX, volcanoX, a, byName};
+}
+
+function drawEarthBase(tm, K){
+  const {surf, spaceH, oceanX, volcanoX} = K;
+  // ---- 외권 ----
+  let g = ctx.createLinearGradient(0, 0, 0, spaceH);
+  g.addColorStop(0, '#07141f'); g.addColorStop(1, '#0c2434');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, spaceH);
+  const rnd = mulberry32(7);
+  for (let i=0;i<54;i++){
+    const x = rnd()*W, y = rnd()*spaceH*0.95, r = 0.5 + rnd()*1.1;
+    const tw = 0.5 + 0.5*Math.sin(tm*1.8 + i*1.7);
+    ctx.fillStyle = 'rgba(215,232,255,' + (0.25 + 0.5*tw).toFixed(2) + ')';
+    ctx.beginPath(); ctx.arc(x, y, r, 0, 6.283); ctx.fill();
+  }
+  const sr = Math.min(W, H)*0.026 + 6;
+  glowDot(W*0.90, spaceH*0.46, sr*0.85, '#ffd75e', 0.9);
+  ctx.fillStyle = '#ffe58a'; ctx.beginPath(); ctx.arc(W*0.90, spaceH*0.46, sr, 0, 6.283); ctx.fill();
+  ctx.fillStyle = '#dbe5f2'; ctx.beginPath(); ctx.arc(W*0.085, spaceH*0.44, sr*0.72, 0, 6.283); ctx.fill();
+  ctx.fillStyle = 'rgba(150,165,185,.5)';
+  ctx.beginPath(); ctx.arc(W*0.085 - sr*0.2, spaceH*0.44 - sr*0.12, sr*0.18, 0, 6.283); ctx.fill();
+  ctx.beginPath(); ctx.arc(W*0.085 + sr*0.22, spaceH*0.44 + sr*0.2, sr*0.12, 0, 6.283); ctx.fill();
+
+  // ---- 기권 ----
+  g = ctx.createLinearGradient(0, spaceH, 0, surf);
+  g.addColorStop(0, 'rgba(48,122,150,0.42)');
+  g.addColorStop(0.6, 'rgba(74,160,170,0.24)');
+  g.addColorStop(1, 'rgba(130,200,190,0.18)');
+  ctx.fillStyle = g; ctx.fillRect(0, spaceH, W, surf - spaceH);
+  ctx.strokeStyle = 'rgba(200,162,255,.4)'; ctx.lineWidth = 1; ctx.setLineDash([5, 5]);
+  ctx.beginPath(); ctx.moveTo(0, spaceH); ctx.lineTo(W, spaceH); ctx.stroke(); ctx.setLineDash([]);
+  drawCloud(W*0.31 + Math.sin(tm*0.2)*7, spaceH + (surf - spaceH)*0.30, Math.max(46, W*0.055), 0.9);
+  drawCloud(W*0.59 + Math.sin(tm*0.16 + 1)*6, spaceH + (surf - spaceH)*0.44, Math.max(38, W*0.044), 0.7);
+  drawCloud(W*0.75, spaceH + (surf - spaceH)*0.66, Math.max(34, W*0.04), 0.55);
+  // birds
+  ctx.strokeStyle = 'rgba(230,245,250,.7)'; ctx.lineWidth = 1.5;
+  for (let i=0;i<3;i++){
+    const bx = W*(0.43 + i*0.035) + Math.sin(tm*0.5 + i)*8, by = spaceH + (surf - spaceH)*(0.55 - i*0.05);
+    const wg = 4 + Math.sin(tm*5 + i)*2;
+    ctx.beginPath(); ctx.moveTo(bx - 5, by - wg); ctx.lineTo(bx, by); ctx.lineTo(bx + 5, by - wg); ctx.stroke();
+  }
+
+  // ---- 수권 ----
+  g = ctx.createLinearGradient(0, surf, 0, H);
+  g.addColorStop(0, '#1f7093'); g.addColorStop(1, '#0c3248');
+  ctx.fillStyle = g; ctx.fillRect(0, surf, oceanX, H - surf);
+  for (let k=0;k<4;k++){
+    const yy = surf + 7 + k*9;
+    if (yy > H - 4) break;
+    ctx.strokeStyle = 'rgba(170,230,255,' + (0.34 - k*0.06) + ')'; ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    for (let x=0;x<=oceanX;x+=6){
+      const y = yy + Math.sin(x*0.055 + tm*1.4 + k)*2.2;
+      if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
+  // fish
+  for (let i=0;i<2;i++){
+    const fx = oceanX*(0.45 + i*0.22) + Math.sin(tm*0.8 + i*2)*10, fy = surf + (H - surf)*(0.45 + i*0.2);
+    ctx.fillStyle = 'rgba(255,215,94,.8)';
+    ctx.beginPath(); ctx.ellipse(fx, fy, 6, 3, 0, 0, 6.283); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(fx - 5, fy); ctx.lineTo(fx - 10, fy - 3.5); ctx.lineTo(fx - 10, fy + 3.5); ctx.closePath(); ctx.fill();
+  }
+
+  // ---- 지권 ----
+  g = ctx.createLinearGradient(0, surf, 0, H);
+  g.addColorStop(0, '#5a4630'); g.addColorStop(0.35, '#40301f'); g.addColorStop(1, '#281c12');
+  ctx.fillStyle = g; ctx.fillRect(oceanX, surf, W - oceanX, H - surf);
+  for (let k=0;k<3;k++){
+    const yy = surf + (H - surf)*(0.30 + k*0.22);
+    ctx.strokeStyle = 'rgba(255,220,170,.10)'; ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    for (let x=oceanX;x<=W;x+=8){
+      const y = yy + Math.sin(x*0.03 + k*2)*3;
+      if (x === oceanX) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
+  ctx.strokeStyle = 'rgba(160,210,100,.6)'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(oceanX, surf); ctx.lineTo(W, surf); ctx.stroke();
+
+  // magma chamber (soft glow)
+  const mcY = surf + (H - surf)*0.70;
+  const mcR = Math.min(W*0.055, H*0.115);
+  softGlow(volcanoX, mcY, mcR*2.4, '#ff8a4c', 0.55 + 0.08*Math.sin(tm*2.4), 0.72);
+  ctx.fillStyle = hexA('#ffb066', 0.75 + 0.1*Math.sin(tm*2.4));
+  ctx.beginPath(); ctx.ellipse(volcanoX, mcY, mcR*0.62, mcR*0.40, 0, 0, 6.283); ctx.fill();
+  // volcano cone
+  const vh = H*0.21, bw = Math.max(36, W*0.078), cw = Math.max(7, W*0.016);
+  ctx.beginPath();
+  ctx.moveTo(volcanoX - bw, surf);
+  ctx.lineTo(volcanoX - cw, surf - vh);
+  ctx.lineTo(volcanoX + cw, surf - vh);
+  ctx.lineTo(volcanoX + bw, surf);
+  ctx.closePath();
+  g = ctx.createLinearGradient(volcanoX - bw, surf - vh, volcanoX + bw, surf);
+  g.addColorStop(0, '#5b4530'); g.addColorStop(1, '#2f2418');
+  ctx.fillStyle = g; ctx.fill();
+  ctx.strokeStyle = 'rgba(255,235,205,.22)'; ctx.lineWidth = 1.4; ctx.stroke();
+  // crater glow
+  glowDot(volcanoX, surf - vh, 6 + 2*Math.sin(tm*4), '#ffb066', 0.85);
+
+  // trees (생물권)
+  const treeY = surf;
+  const th = Math.min(H*0.095, 40);
+  [0.445, 0.48, 0.515, 0.55, 0.585, 0.615].forEach((fx, i) => {
+    drawTree(W*fx, treeY, th*(0.85 + (i%2)*0.25), i%2 ? '#3f8f47' : '#4a9a50');
+  });
+}
+
+function drawCaseFx(K, id, t, tm){
+  if (id === 'volcano') fxVolcano(K, t, tm);
+  else if (id === 'typhoon') fxTyphoon(K, t, tm);
+  else if (id === 'dust') fxDust(K, t, tm);
+  else if (id === 'photosynth') fxPhotosynth(K, t, tm);
+  else fxMeteor(K, t, tm);
+}
+
+function fxVolcano(K, t, tm){
+  const er = smooth(280, 350, t);
+  if (er < 0.01) return;
+  const {volcanoX, surf} = K;
+  const vh = H*0.21;
+  const cx = volcanoX, cy = surf - vh;
+  glowDot(cx, cy, 12 + 9*er, '#ff9f6b', er);
+  // lava flow down the right slope
+  const lavaT = smooth(430, 560, t);
+  if (lavaT > 0.01){
+    ctx.strokeStyle = hexA('#ff7a3c', 0.9*er); ctx.lineWidth = Math.max(2.5, W*0.0045); ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(cx + 5, cy + 2);
+    ctx.lineTo(cx + 5 + (W*0.05)*lavaT, cy + vh*0.5*lavaT);
+    ctx.lineTo(cx + 6 + (W*0.068)*lavaT, cy + vh*(0.35 + 0.55*lavaT));
+    ctx.stroke();
+  }
+  // smoke plume
+  const N = 16;
+  for (let i=0;i<N;i++){
+    const ph = ((tm*0.28 + i/N) % 1);
+    const x = cx + Math.sin(i*2.3 + tm*1.2)*10 + (ph*ph)*W*0.10 + ph*16;
+    const y = cy - 6 - ph*H*0.34;
+    const r = 5 + ph*(mobileLayout ? 12 : 20);
+    ctx.globalAlpha = er*(1 - ph)*0.5;
+    ctx.fillStyle = i % 3 === 0 ? '#8a8a86' : '#6d6a66';
+    ctx.beginPath(); ctx.arc(x, y, r, 0, 6.283); ctx.fill();
+  }
+  // embers
+  for (let i=0;i<6;i++){
+    const ph = ((tm*0.9 + i/6) % 1);
+    const x = cx + Math.sin(i*1.9 + ph*4)*(10 + ph*26);
+    const y = cy - ph*H*0.11;
+    ctx.globalAlpha = er*(1 - ph); ctx.fillStyle = '#ffd75e';
+    ctx.beginPath(); ctx.arc(x, y, 2.2, 0, 6.283); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  // ash fall
+  const ash = smooth(640, 780, t);
+  if (ash > 0.01){
+    for (let i=0;i<26;i++){
+      const ph = ((tm*0.5 + i*0.137) % 1);
+      const x = cx + W*0.02 + ((i*53) % 100)/100 * W*0.24 + Math.sin(tm + i)*10;
+      const y = cy - H*0.28 + ph*(H*0.28 + (surf - (cy - H*0.28)));
+      ctx.globalAlpha = ash*(1 - ph)*0.7; ctx.fillStyle = '#c9c2b4';
+      ctx.beginPath(); ctx.arc(x, y, 1.8, 0, 6.283); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+}
+
+function fxTyphoon(K, t, tm){
+  const built = smooth(180, 420, t);
+  if (built < 0.01) return;
+  const cx = W*0.25, cy = K.spaceH + (K.surf - K.spaceH)*0.36;
+  const R = Math.min(W*0.20, H*0.26)*(0.42 + 0.58*built);
+  ctx.lineCap = 'round';
+  for (let arm=0; arm<3; arm++){
+    for (let i=1;i<=36;i++){
+      const p = i/36, p0 = (i-1)/36;
+      const ang = p*Math.PI*2.6 + arm*(Math.PI*2/3) + tm*(0.9 + 0.6*built);
+      const ang0 = p0*Math.PI*2.6 + arm*(Math.PI*2/3) + tm*(0.9 + 0.6*built);
+      const rr = R*(0.12 + 0.88*p), rr0 = R*(0.12 + 0.88*p0);
+      ctx.strokeStyle = 'rgba(205,242,255,' + ((0.18 + 0.6*p)*built).toFixed(2) + ')';
+      ctx.lineWidth = 1.4 + 3.4*p;
+      ctx.beginPath();
+      ctx.moveTo(cx + Math.cos(ang0)*rr0, cy + Math.sin(ang0)*rr0*0.62);
+      ctx.lineTo(cx + Math.cos(ang)*rr, cy + Math.sin(ang)*rr*0.62);
+      ctx.stroke();
+    }
+  }
+  ctx.fillStyle = 'rgba(8,30,40,.7)';
+  ctx.beginPath(); ctx.arc(cx, cy, R*0.11, 0, 6.283); ctx.fill();
+  // rain
+  const rain = smooth(600, 720, t);
+  if (rain > 0.01){
+    ctx.strokeStyle = 'rgba(160,220,255,' + (0.55*rain).toFixed(2) + ')'; ctx.lineWidth = 1.4;
+    for (let i=0;i<28;i++){
+      const rx = W*0.03 + ((i*37) % 100)/100 * W*0.34;
+      const ph = ((tm*1.3 + i*0.19) % 1);
+      const ry = cy + R*0.4 + ph*(K.surf - cy - R*0.4);
+      ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx - 3, ry + 9); ctx.stroke();
+    }
+  }
+  // heavy waves
+  const wave = smooth(620, 740, t);
+  if (wave > 0.01){
+    for (let k=0;k<2;k++){
+      const wy = K.surf + 5 + k*8;
+      ctx.strokeStyle = 'rgba(190,240,255,' + (0.75*wave).toFixed(2) + ')'; ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      for (let x=0;x<=K.oceanX;x+=6){
+        const y = wy + Math.sin(x*0.05 + tm*2.6 + k*1.4)*(3 + 5*wave*Math.abs(Math.sin(x*0.02 + tm)));
+        if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+  }
+}
+
+function fxDust(K, t, tm){
+  const str = smooth(50, 230, t);
+  if (str < 0.01) return;
+  const srcX = W*0.74, srcY = K.surf;
+  ctx.save();
+  for (let i=0;i<32;i++){
+    const ph = ((tm*0.16 + i*0.071) % 1);
+    const x = W*0.95 - ph*W*0.88 + Math.sin(i*2.1)*14;
+    const band = K.spaceH + (K.surf - K.spaceH)*(0.40 + 0.20*Math.sin(i*1.3));
+    const y = band + Math.sin(tm*0.8 + i)*7;
+    ctx.globalAlpha = str*0.55*(1 - ph*0.35);
+    ctx.fillStyle = i % 2 ? '#d9a95e' : '#c2914a';
+    ctx.beginPath(); ctx.arc(x, y, 2 + (i % 4)*1.1, 0, 6.283); ctx.fill();
+  }
+  ctx.restore();
+  glowDot(srcX, srcY - 8, 18, '#d9a95e', str*0.85);
+}
+
+function fxPhotosynth(K, t, tm){
+  const ph = smooth(30, 180, t);
+  if (ph < 0.01) return;
+  const cx = W*0.505, cy = K.surf - H*0.085;
+  glowDot(cx, cy, 22, '#ffd75e', 0.28*ph + 0.12);
+  // O2 bubbles rising
+  for (let i=0;i<10;i++){
+    const pp = ((tm*0.3 + i/10) % 1);
+    const x = cx + Math.cos(i*1.7)*W*0.075 + Math.sin(pp*6 + i)*4;
+    const y = cy - pp*H*0.22;
+    ctx.globalAlpha = ph*(1 - pp)*0.9;
+    ctx.fillStyle = '#7cd6ff'; ctx.beginPath(); ctx.arc(x, y, 2.4, 0, 6.283); ctx.fill();
+  }
+  // CO2 sparkles coming down
+  for (let i=0;i<12;i++){
+    const pp = ((tm*0.32 + i/12) % 1);
+    const x = W*0.34 + (i % 6)*W*0.058 + Math.sin(tm + i)*5;
+    const y0 = K.spaceH + (K.surf - K.spaceH)*0.42;
+    const y = y0 + pp*(cy - y0) - 8;
+    ctx.globalAlpha = ph*(1 - Math.abs(pp - 0.5)*2)*0.95;
+    ctx.fillStyle = '#b7f34d'; ctx.beginPath(); ctx.arc(x, y, 2.2, 0, 6.283); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+
+function fxMeteor(K, t, tm){
+  const {spaceH, surf} = K;
+  const p0 = {x: W*0.64, y: 4}, p1 = {x: W*0.60, y: surf - 2};
+  const fall = smooth(0, 620, t);
+  if (t < 640){
+    if (fall <= 0.001) return;
+    for (let i=1;i<=10;i++){
+      const f = Math.max(0, fall - i*0.022);
+      const qx = lerp(p0.x, p1.x, f), qy = lerp(p0.y, p1.y, f);
+      ctx.globalAlpha = (1 - i/11)*0.55;
+      ctx.fillStyle = i < 3 ? '#fff1b8' : '#ff9f6b';
+      ctx.beginPath(); ctx.arc(qx, qy, Math.max(1.4, 6 - i*0.45), 0, 6.283); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    glowDot(lerp(p0.x, p1.x, fall), lerp(p0.y, p1.y, fall), 6, '#ffd75e', 1);
+  } else {
+    const dt = clamp((t - 620)/380, 0, 1);
+    const ring = 1 - Math.exp(-dt*6);
+    ctx.globalAlpha = Math.max(0, 1 - dt*3.2)*0.85;
+    ctx.strokeStyle = '#ffd75e'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(p1.x, p1.y, 8 + ring*W*0.09, 0, 6.283); ctx.stroke();
+    ctx.globalAlpha = 1;
+    glowDot(p1.x, p1.y, 10, '#ff9f6b', 0.9*Math.max(0.15, 1 - dt*0.9));
+    ctx.fillStyle = '#1c1209';
+    ctx.beginPath(); ctx.ellipse(p1.x, p1.y + 2, Math.max(14, W*0.035), Math.max(4, H*0.016), 0, 0, 6.283); ctx.fill();
+    for (let i=0;i<14;i++){
+      const ph = ((tm*0.22 + i/14) % 1);
+      const x = p1.x + Math.sin(i*2.7 + ph*5)*(10 + ph*W*0.09) + ph*W*0.03;
+      const y = p1.y - ph*H*0.42;
+      ctx.globalAlpha = 0.5*(1 - ph)*Math.min(1, dt*4);
+      ctx.fillStyle = i % 2 ? '#9a8f7e' : '#7b7266';
+      ctx.beginPath(); ctx.arc(x, y, 5 + ph*16, 0, 6.283); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+}
+
+function drawAnchor(a, label){
+  const fs = mobileLayout ? 10.5 : 12.5;
+  ctx.font = '800 ' + fs + 'px ' + FONT;
+  const tw = ctx.measureText(label).width;
+  const w = tw + 30, h = fs + 12;
+  const x0 = clamp(a.x - w/2, 3, W - w - 3), y0 = clamp(a.y - h/2, 2, H - h - 2);
+  roundRect(x0, y0, w, h, 99);
+  ctx.fillStyle = 'rgba(6,24,17,0.88)'; ctx.fill();
+  ctx.strokeStyle = hexA(a.c, 0.85); ctx.lineWidth = 1.5; ctx.stroke();
+  ctx.fillStyle = a.c; ctx.beginPath(); ctx.arc(x0 + 13, y0 + h/2, 4.5, 0, 6.283); ctx.fill();
+  ctx.fillStyle = '#f3fbf0'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillText(label, x0 + 22, y0 + h/2 + 1);
+}
+
+function ctrlOf(p0, p1, bend){
+  const mx = (p0.x + p1.x)/2, my = (p0.y + p1.y)/2;
+  const dx = p1.x - p0.x, dy = p1.y - p0.y;
+  const L = Math.hypot(dx, dy) || 1;
+  return {x: mx + (-dy/L)*bend*L, y: my + (dx/L)*bend*L};
+}
+function shrinkToward(p0, p1, d0, d1){
+  const dx = p1.x - p0.x, dy = p1.y - p0.y, L = Math.hypot(dx, dy) || 1;
+  const ux = dx/L, uy = dy/L;
+  return {
+    a: {x: p0.x + ux*d0, y: p0.y + uy*d0},
+    b: {x: p1.x - ux*d1, y: p1.y - uy*d1}
+  };
+}
+
+function drawFlowArrow(K, ar, t, tm){
+  let seg;
+  if (ar.p0 && ar.p1){
+    seg = {a:{x: ar.p0[0]*W, y: ar.p0[1]*H}, b:{x: ar.p1[0]*W, y: ar.p1[1]*H}};
+  } else {
+    const p0 = K.byName[ar.from], p1 = K.byName[ar.to];
+    if (!p0 || !p1) return;
+    seg = shrinkToward(p0, p1, 30, 38);
+  }
+  const grow = smooth(ar.on[0], ar.on[1], t);
+  if (grow <= 0.001) return;
+  const ctrl = ctrlOf(seg.a, seg.b, ar.bend || 0.18);
+  // faint guide of the whole path
+  ctx.globalAlpha = 0.20;
+  curveArrow(seg.a, ctrl, seg.b, ar.col, 2, 1);
+  ctx.globalAlpha = 1;
+  curveArrow(seg.a, ctrl, seg.b, ar.col, 3.6, grow, {head: 9});
+  if (grow > 0.97){
+    for (let k=0;k<2;k++){
+      const ph = ((tm*0.5 + k*0.5) % 1);
+      const q = qbez(seg.a, ctrl, seg.b, ph);
+      glowDot(q.x, q.y, 4, ar.col, 1);
+    }
+    const lp = qbez(seg.a, ctrl, seg.b, ar.at == null ? 0.5 : ar.at);
+    pill(ar.label, lp.x, lp.y - 13, {anchor:'center', size: mobileLayout ? 9.5 : 11.5, bg:'rgba(6,24,17,0.88)', border: hexA(ar.col, 0.7), color:'#f5fcf2', padX:6});
+  }
+}
+
+function drawInteraction(tm, t){
+  const K = scenePts();
+  const c = CASES[state.caseId];
+  drawEarthBase(tm, K);
+  drawCaseFx(K, state.caseId, t, tm);
+  c.arrows.forEach(ar => drawFlowArrow(K, ar, t, tm));
+  Object.keys(K.a).forEach(k => {
+    const a = K.a[k];
+    drawAnchor(a, a.k);
+  });
+}
+
+/* ===================== mode 2: water ===================== */
+function drawWater(tm, t){
+  const surf = Math.round(H*0.62), ox = Math.round(W*0.42);
+  // sky
+  let g = ctx.createLinearGradient(0, 0, 0, surf);
+  g.addColorStop(0, 'rgba(28,92,118,0.55)'); g.addColorStop(1, 'rgba(90,168,170,0.30)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, surf);
+  // sun
+  const sx = W*0.09, sy = H*0.11, sr = Math.min(W, H)*0.034 + 6;
+  glowDot(sx, sy, sr*0.9, '#ffd75e', 0.9);
+  ctx.fillStyle = '#ffe58a'; ctx.beginPath(); ctx.arc(sx, sy, sr, 0, 6.283); ctx.fill();
+  for (let i=0;i<8;i++){
+    const a = i*Math.PI/4 + tm*0.15;
+    ctx.strokeStyle = 'rgba(255,215,94,.55)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(sx + Math.cos(a)*sr*1.35, sy + Math.sin(a)*sr*1.35);
+    ctx.lineTo(sx + Math.cos(a)*sr*1.8, sy + Math.sin(a)*sr*1.8); ctx.stroke();
+  }
+  // ocean
+  g = ctx.createLinearGradient(0, surf, 0, H);
+  g.addColorStop(0, '#1f7093'); g.addColorStop(1, '#0c3248');
+  ctx.fillStyle = g; ctx.fillRect(0, surf, ox, H - surf);
+  for (let k=0;k<4;k++){
+    const yy = surf + 8 + k*10;
+    ctx.strokeStyle = 'rgba(170,230,255,' + (0.34 - k*0.06) + ')'; ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    for (let x=0;x<=ox;x+=6){
+      const y = yy + Math.sin(x*0.055 + tm*1.4 + k)*2.3;
+      if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
+  // land + mountain
+  const peak = {x: W*0.80, y: H*0.27};
+  ctx.beginPath();
+  ctx.moveTo(ox, surf);
+  ctx.lineTo(W*0.53, surf - 5);
+  ctx.lineTo(W*0.63, H*0.50);
+  ctx.lineTo(peak.x, peak.y);
+  ctx.lineTo(W*0.93, H*0.46);
+  ctx.lineTo(W, H*0.50);
+  ctx.lineTo(W, H);
+  ctx.lineTo(ox, H);
+  ctx.closePath();
+  g = ctx.createLinearGradient(0, surf, 0, H);
+  g.addColorStop(0, '#4a6b3a'); g.addColorStop(0.4, '#5a4630'); g.addColorStop(1, '#281c12');
+  ctx.fillStyle = g; ctx.fill();
+  // snow cap
+  ctx.fillStyle = 'rgba(232,241,244,.92)';
+  ctx.beginPath();
+  ctx.moveTo(peak.x - W*0.035, peak.y + H*0.045);
+  ctx.lineTo(peak.x, peak.y);
+  ctx.lineTo(peak.x + W*0.037, peak.y + H*0.045);
+  ctx.lineTo(peak.x + W*0.018, peak.y + H*0.055);
+  ctx.lineTo(peak.x, peak.y + H*0.038);
+  ctx.lineTo(peak.x - W*0.018, peak.y + H*0.058);
+  ctx.closePath(); ctx.fill();
+  // trees on land
+  drawTree(W*0.50, surf, Math.min(H*0.08, 30), '#3f8f47');
+  drawTree(W*0.56, H*0.555, Math.min(H*0.07, 26), '#4a9a50');
+  // river
+  const river = [{x: W*0.79, y: H*0.35}, {x: W*0.70, y: H*0.48}, {x: W*0.60, y: H*0.585}, {x: W*0.53, y: surf + 2}, {x: ox + 2, y: surf + 4}];
+  ctx.strokeStyle = 'rgba(124,214,255,.8)'; ctx.lineWidth = Math.max(4, W*0.007); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.beginPath(); river.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.stroke();
+  // clouds
+  const clX = lerp(W*0.40, W*0.60, smooth(250, 500, t)), clY = H*0.17;
+  drawCloud(clX, clY, Math.max(70, W*0.10), 0.95);
+  drawCloud(clX - W*0.20, clY + H*0.02, Math.max(50, W*0.07), 0.75);
+
+  // rain streaks during precipitation
+  const si = stageIdx(TABS.water, t);
+  if (si === 2 || (si === 3)){
+    const alpha = si === 2 ? 0.8 : 0.25;
+    ctx.strokeStyle = 'rgba(160,220,255,' + alpha + ')'; ctx.lineWidth = 1.6;
+    for (let i=0;i<26;i++){
+      const rx = W*0.06 + ((i*41) % 100)/100 * W*0.60;
+      const ph = ((tm*1.4 + i*0.17) % 1);
+      const ry = clY + H*0.05 + ph * (surf - clY - H*0.06);
+      ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx - 3, ry + 9); ctx.stroke();
+    }
+  }
+  // river flow dots
+  if (si === 3){
+    for (let i=0;i<6;i++){
+      const ph = ((tm*0.5 + i/6) % 1);
+      // approximate along polyline
+      const segf = ph * (river.length - 1);
+      const k = Math.min(river.length - 2, Math.floor(segf));
+      const lp = segf - k;
+      const x = lerp(river[k].x, river[k+1].x, lp), y = lerp(river[k].y, river[k+1].y, lp);
+      glowDot(x, y, 3.4, '#7cd6ff', 1);
+    }
+  }
+
+  // arrows
+  const defs = [
+    {p0:{x:W*0.12, y:surf - 4}, p1:{x:clX - W*0.06, y:H*0.235}, bend:-0.10, col:'#7cd6ff', label:'해양 증발 505', on:[10, 250], stage:0, at:0.46},
+    {p0:{x:W*0.505, y:surf - 8}, p1:{x:clX - W*0.01, y:H*0.235}, bend:0.12, col:'#b7f34d', label:'육지 증발·증산 72', on:[40, 250], stage:0, at:0.44},
+    {p0:{x:clX - W*0.075, y:H*0.105}, p1:{x:clX + W*0.085, y:H*0.105}, bend:-0.55, col:'#c8a2ff', label:'응결 · 구름 이동', on:[270, 500], stage:1, at:0.5},
+    {p0:{x:clX - W*0.035, y:H*0.245}, p1:{x:W*0.35, y:surf - 6}, bend:0.14, col:'#4fb3ff', label:'해양 강수 458', on:[510, 750], stage:2, at:0.55},
+    {p0:{x:clX + W*0.04, y:H*0.245}, p1:{x:W*0.68, y:H*0.47}, bend:0.12, col:'#b7f34d', label:'육지 강수 119', on:[520, 750], stage:2, at:0.68},
+    {p0:{x:W*0.79, y:H*0.37}, p1:{x:W*0.47, y:surf + 1}, bend:-0.22, col:'#ff9f6b', label:'유출 47', on:[760, 1000], stage:3, at:0.52}
+  ];
+  defs.forEach(ar => {
+    const grow = smooth(ar.on[0], ar.on[0] + 230, t);
+    if (grow <= 0.001) return;
+    const active = ar.stage === si;
+    const ctrl = ctrlOf(ar.p0, ar.p1, ar.bend);
+    ctx.globalAlpha = active ? 0.28 : 0.12;
+    curveArrow(ar.p0, ctrl, ar.p1, ar.col, 2, 1);
+    ctx.globalAlpha = active ? 1 : 0.4;
+    curveArrow(ar.p0, ctrl, ar.p1, ar.col, active ? 3.8 : 2.6, grow, {head: 9});
+    if (grow > 0.97 && active){
+      for (let k=0;k<2;k++){
+        const ph = ((tm*0.55 + k*0.5) % 1);
+        const q = qbez(ar.p0, ctrl, ar.p1, ph);
+        glowDot(q.x, q.y, 4, ar.col, 1);
+      }
+    }
+    const lp = qbez(ar.p0, ctrl, ar.p1, ar.at == null ? 0.5 : ar.at);
+    ctx.globalAlpha = 1;
+    pill(ar.label, lp.x, lp.y - 12, {anchor:'center', size: mobileLayout ? 9.5 : 11.5, bg:'rgba(6,24,17,0.88)', border: hexA(ar.col, active ? 0.85 : 0.4), color: active ? '#f5fcf2' : 'rgba(230,240,230,.6)', padX:6});
+  });
+}
+
+/* ===================== mode 2: carbon ===================== */
+function drawCarbonBox(x0, y0, x1, y1, title, sub, col, on){
+  roundRect(x0, y0, x1 - x0, y1 - y0, 14);
+  ctx.fillStyle = on ? hexA(col, 0.17) : 'rgba(6,24,17,0.55)'; ctx.fill();
+  ctx.strokeStyle = hexA(col, on ? 0.95 : 0.42); ctx.lineWidth = on ? 2 : 1.4; ctx.stroke();
+  canvasLabel(title, x0 + 11, y0 + (y1 - y0)*0.34, '#f4fbf2', mobileLayout ? 11.5 : 14, 'left', 800);
+  canvasLabel(sub, x0 + 11, y0 + (y1 - y0)*0.68, 'rgba(220,235,220,.88)', mobileLayout ? 9 : 11, 'left', 700);
+}
+
+function drawCarbon(tm, t){
+  // backdrop
+  drawBg(tm);
+  const si = stageIdx(TABS.carbon, t);
+  const B = {
+    air:    {x0: W*0.30, y0: H*0.05, x1: W*0.70, y1: H*0.25},
+    bio:    {x0: W*0.035, y0: H*0.42, x1: W*0.33, y1: H*0.66},
+    ocean:  {x0: W*0.67, y0: H*0.42, x1: W*0.965, y1: H*0.66},
+    ground: {x0: W*0.32, y0: H*0.78, x1: W*0.68, y1: H*0.95}
+  };
+  drawCarbonBox(B.air.x0, B.air.y0, B.air.x1, B.air.y1, '대기 CO₂', '대기의 탄소 저장고', '#7cd6ff', si === 0 || si === 1 || si === 3);
+  drawCarbonBox(B.bio.x0, B.bio.y0, B.bio.x1, B.bio.y1, '생물권', '식물·동물·토양 유기물', '#b7f34d', si === 0 || si === 1);
+  drawCarbonBox(B.ocean.x0, B.ocean.y0, B.ocean.x1, B.ocean.y1, '수권', '해수에 녹은 CO₂', '#4fb3ff', si === 2);
+  drawCarbonBox(B.ground.x0, B.ground.y0, B.ground.x1, B.ground.y1, '지권', '화석연료 · 탄산염 암석', '#ff9f6b', si === 2 || si === 3);
+  // small icons inside boxes
+  // CO2 bubbles in air box
+  for (let i=0;i<5;i++){
+    const bx = B.air.x0 + (B.air.x1 - B.air.x0)*(0.12 + i*0.18), by = B.air.y0 + (B.air.y1 - B.air.y0)*(0.42 + 0.16*Math.sin(tm*0.7 + i));
+    ctx.fillStyle = 'rgba(124,214,255,.55)'; ctx.beginPath(); ctx.arc(bx, by, 4 + (i%2), 0, 6.283); ctx.fill();
+  }
+  drawTree(B.bio.x0 + (B.bio.x1 - B.bio.x0)*0.72, B.bio.y1 - 6, Math.min(H*0.14, 44), '#3f8f47');
+  // waves in ocean box
+  ctx.strokeStyle = 'rgba(124,214,255,.6)'; ctx.lineWidth = 1.6;
+  for (let k=0;k<2;k++){
+    ctx.beginPath();
+    for (let x=B.ocean.x0+10; x<=B.ocean.x1-10; x+=6){
+      const y = B.ocean.y1 - 14 - k*8 + Math.sin(x*0.08 + tm*1.6 + k)*2.4;
+      if (x === B.ocean.x0+10) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
+  // rock in ground box
+  ctx.fillStyle = 'rgba(255,159,107,.55)';
+  ctx.beginPath(); ctx.moveTo(B.ground.x0 + (B.ground.x1-B.ground.x0)*0.72, B.ground.y1 - 8);
+  ctx.lineTo(B.ground.x0 + (B.ground.x1-B.ground.x0)*0.80, B.ground.y0 + (B.ground.y1-B.ground.y0)*0.42);
+  ctx.lineTo(B.ground.x0 + (B.ground.x1-B.ground.x0)*0.88, B.ground.y1 - 8); ctx.closePath(); ctx.fill();
+
+  const arrows = [
+    {p0:{x:W*0.375, y:B.air.y1}, p1:{x:W*0.205, y:B.bio.y0}, bend:-0.12, col:'#b7f34d', label:'광합성 120', on:[10, 250], stage:0, at:0.85},
+    {p0:{x:W*0.285, y:B.bio.y0}, p1:{x:W*0.455, y:B.air.y1}, bend:0.14, col:'#ffd75e', label:'호흡·분해 120', on:[260, 500], stage:1, at:0.86},
+    {p0:{x:W*0.615, y:B.air.y1}, p1:{x:W*0.745, y:B.ocean.y0}, bend:-0.10, col:'#4fb3ff', label:'흡수 90', on:[510, 750], stage:2},
+    {p0:{x:W*0.865, y:B.ocean.y0}, p1:{x:W*0.725, y:B.air.y1}, bend:-0.10, col:'#7cd6ff', label:'방출 90', on:[530, 750], stage:2},
+    {p0:{x:W*0.73, y:B.ocean.y1}, p1:{x:W*0.635, y:B.ground.y0}, bend:0.14, col:'#c8a2ff', label:'탄산염 암석 0.2', on:[560, 750], stage:2},
+    {p0:{x:W*0.375, y:B.ground.y0}, p1:{x:W*0.365, y:B.air.y1}, bend:0.16, col:'#ff9f6b', label:'화석연료 10', on:[760, 1000], stage:3},
+    {p0:{x:W*0.615, y:B.ground.y0}, p1:{x:W*0.60, y:B.air.y1}, bend:-0.12, col:'#ff86b0', label:'화산 0.1', on:[790, 1000], stage:3}
+  ];
+  arrows.forEach(ar => {
+    const grow = smooth(ar.on[0], ar.on[0] + 220, t);
+    if (grow <= 0.001) return;
+    const active = ar.stage === si;
+    const ctrl = ctrlOf(ar.p0, ar.p1, ar.bend);
+    ctx.globalAlpha = active ? 0.26 : 0.12;
+    curveArrow(ar.p0, ctrl, ar.p1, ar.col, 2, 1);
+    ctx.globalAlpha = active ? 1 : 0.4;
+    curveArrow(ar.p0, ctrl, ar.p1, ar.col, active ? 3.6 : 2.4, grow, {head: 8});
+    if (grow > 0.97 && active){
+      for (let k=0;k<2;k++){
+        const ph = ((tm*0.55 + k*0.5) % 1);
+        const q = qbez(ar.p0, ctrl, ar.p1, ph);
+        glowDot(q.x, q.y, 4, ar.col, 1);
+      }
+    }
+    const lp = qbez(ar.p0, ctrl, ar.p1, ar.at == null ? 0.5 : ar.at);
+    ctx.globalAlpha = 1;
+    pill(ar.label, lp.x, lp.y - 11, {anchor:'center', size: mobileLayout ? 9 : 11, bg:'rgba(6,24,17,0.9)', border: hexA(ar.col, active ? 0.85 : 0.4), color: active ? '#f5fcf2' : 'rgba(230,240,230,.6)', padX:5});
+  });
+}
+
+/* ===================== mode 2: energy ===================== */
+function drawEnergy(tm, t){
+  const si = stageIdx(TABS.energy, t);
+  // space bg
+  let g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, '#081724'); g.addColorStop(1, '#0d2534');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  const rnd = mulberry32(11);
+  for (let i=0;i<60;i++){
+    const x = rnd()*W, y = rnd()*H*0.9, r = 0.5 + rnd()*1.0;
+    ctx.fillStyle = 'rgba(215,232,255,' + (0.25 + 0.3*Math.abs(Math.sin(tm*1.5 + i*1.3))).toFixed(2) + ')';
+    ctx.beginPath(); ctx.arc(x, y, r, 0, 6.283); ctx.fill();
+  }
+  const earth = {cx: W*0.5, cy: H*0.96, R: Math.min(W*0.30, H*0.55)};
+  const sun = {x: W*0.13, y: H*0.20, r: Math.min(W, H)*0.044 + 8};
+  const moon = {x: W*0.86, y: H*0.18, r: Math.min(W, H)*0.03 + 5};
+
+  // ---- sun ----
+  glowDot(sun.x, sun.y, sun.r*1.1, '#ffd75e', 0.95);
+  ctx.fillStyle = '#ffe58a'; ctx.beginPath(); ctx.arc(sun.x, sun.y, sun.r, 0, 6.283); ctx.fill();
+  for (let i=0;i<10;i++){
+    const a = i*Math.PI/5 + tm*0.2;
+    ctx.strokeStyle = hexA('#ffd75e', si === 0 ? 0.85 : 0.35); ctx.lineWidth = si === 0 ? 2.4 : 1.6;
+    ctx.beginPath(); ctx.moveTo(sun.x + Math.cos(a)*sun.r*1.3, sun.y + Math.sin(a)*sun.r*1.3);
+    ctx.lineTo(sun.x + Math.cos(a)*sun.r*(1.65 + (si===0 ? 0.18*Math.sin(tm*3+i) : 0)), sun.y + Math.sin(a)*sun.r*(1.65 + (si===0 ? 0.18*Math.sin(tm*3+i) : 0))); ctx.stroke();
+  }
+  // ---- moon orbit + moon ----
+  ctx.strokeStyle = 'rgba(200,162,255,.3)'; ctx.lineWidth = 1.2; ctx.setLineDash([4, 4]);
+  ctx.beginPath(); ctx.ellipse(sun.x, sun.y, W*0.74, H*0.32, 0, Math.PI*0.05, Math.PI*0.95); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle = si === 2 ? '#f0f4fb' : '#d5deea'; ctx.beginPath(); ctx.arc(moon.x, moon.y, moon.r, 0, 6.283); ctx.fill();
+  ctx.fillStyle = 'rgba(150,165,185,.5)';
+  ctx.beginPath(); ctx.arc(moon.x - moon.r*0.25, moon.y - moon.r*0.15, moon.r*0.24, 0, 6.283); ctx.fill();
+  ctx.beginPath(); ctx.arc(moon.x + moon.r*0.28, moon.y + moon.r*0.25, moon.r*0.16, 0, 6.283); ctx.fill();
+  // moon orbit arrow
+  if (si === 2){
+    ctx.strokeStyle = 'rgba(200,162,255,.8)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.ellipse(sun.x, sun.y, W*0.74, H*0.32, 0, Math.PI*1.55, Math.PI*1.95); ctx.stroke();
+    drawArrow(W*0.70, H*0.30, W*0.76, H*0.33, 'rgba(200,162,255,.9)', 2, 8);
+  }
+
+  // ---- earth ----
+  const {cx, cy, R} = earth;
+  // atmosphere ring
+  ctx.strokeStyle = 'rgba(124,214,255,.35)'; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.arc(cx, cy, R + 5, Math.PI, Math.PI*2); ctx.stroke();
+  // body clip
+  ctx.save();
+  ctx.beginPath(); ctx.arc(cx, cy, R, 0, 6.283); ctx.clip();
+  // ocean base
+  g = ctx.createRadialGradient(cx, cy - R*0.95, R*0.1, cx, cy, R*1.05);
+  g.addColorStop(0, '#2a8ab0'); g.addColorStop(0.55, '#195e7c'); g.addColorStop(1, '#0e3b52');
+  ctx.fillStyle = g; ctx.fillRect(cx - R, cy - R, R*2, R*2);
+  // continents (rotate slowly)
+  ctx.fillStyle = 'rgba(120,170,90,.75)';
+  const conts = [[-0.55, -0.62, 0.22, 0.11], [0.15, -0.80, 0.26, 0.12], [0.5, -0.48, 0.16, 0.10], [-0.2, -0.35, 0.14, 0.08]];
+  conts.forEach((c, i) => {
+    const px = cx + Math.sin(c[0] + tm*0.02*(i%2?1:-1))*R*0.5 + c[0]*R*0.75;
+    const py = cy + c[1]*R;
+    ctx.beginPath(); ctx.ellipse(px, py, c[2]*R, c[3]*R, 0.2*i, 0, 6.283); ctx.fill();
+  });
+  // mantle
+  ctx.fillStyle = hexA('#c9642e', si === 1 ? 0.0 : 0.0);
+  // inner layers: mantle ring & core
+  const mr = R*0.62;
+  g = ctx.createRadialGradient(cx, cy, R*0.2, cx, cy, mr);
+  g.addColorStop(0, si === 1 ? '#ffd75e' : '#ffb25e'); g.addColorStop(0.4, si === 1 ? '#ff8a3c' : '#c9642e'); g.addColorStop(1, si === 1 ? 'rgba(190,70,30,.9)' : 'rgba(120,55,30,.85)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, mr, 0, 6.283); ctx.fill();
+  // core
+  const cr = R*0.30;
+  const pulse = si === 1 ? 1 + 0.12*Math.sin(tm*4) : 1;
+  glowDot(cx, cy, cr*pulse*0.9, si === 1 ? '#ffe58a' : '#ffb25e', si === 1 ? 0.95 : 0.6);
+  ctx.restore();
+  // earth outline
+  ctx.strokeStyle = 'rgba(255,255,255,.25)'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.arc(cx, cy, R, Math.PI, Math.PI*2); ctx.stroke();
+
+  // ---- stage-specific overlays ----
+  if (si === 0){
+    // sun rays streaming to earth
+    for (let i=0;i<7;i++){
+      const ea = Math.PI*(1.15 + i*0.115);
+      const ex = cx + Math.cos(ea)*R, ey = cy + Math.sin(ea)*R;
+      const ph = ((tm*0.35 + i*0.13) % 1);
+      const x = lerp(sun.x + sun.r, ex, ph), y = lerp(sun.y + sun.r*0.4, ey, ph) + Math.sin(i + ph*6)*10;
+      ctx.globalAlpha = 0.85*(1 - Math.abs(ph - 0.5)*1.4);
+      ctx.strokeStyle = '#ffd75e'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - (ex - sun.x)*0.035, y - (ey - sun.y)*0.035); ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+    // warm glowing at surface
+    ctx.strokeStyle = 'rgba(255,215,94,.5)'; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.arc(cx, cy, R - 4, Math.PI*1.12, Math.PI*1.88); ctx.stroke();
+  } else if (si === 1){
+    // convection arrows inside the mantle ring
+    for (let i=0;i<4;i++){
+      const a0 = Math.PI + 0.18 + i*0.66;
+      const a1 = a0 + 0.46;
+      const rr = R*0.47;
+      const p0 = {x: cx + Math.cos(a0)*rr, y: cy + Math.sin(a0)*rr};
+      const p1 = {x: cx + Math.cos(a1)*rr, y: cy + Math.sin(a1)*rr};
+      const mid = {x: cx + Math.cos((a0+a1)/2)*(rr*1.32), y: cy + Math.sin((a0+a1)/2)*(rr*1.32)};
+      curveArrow(p0, mid, p1, 'rgba(255,245,210,.95)', 2.6, 1, {head: 7});
+    }
+    // volcano on surface
+    const vx = cx + R*0.34, vy = cy - Math.sqrt(Math.max(0, R*R - (R*0.34)*(R*0.34)));
+    ctx.fillStyle = '#4a3a2a';
+    ctx.beginPath(); ctx.moveTo(vx - 20, vy + 3); ctx.lineTo(vx - 4, vy - 20); ctx.lineTo(vx + 4, vy - 20); ctx.lineTo(vx + 20, vy + 3); ctx.closePath(); ctx.fill();
+    glowDot(vx, vy - 20, 6, '#ffd75e', 1);
+    for (let i=0;i<3;i++){
+      const ph = ((tm*0.35 + i/3) % 1);
+      ctx.globalAlpha = (1 - ph)*0.55; ctx.fillStyle = '#8a8a86';
+      ctx.beginPath(); ctx.arc(vx + Math.sin(i*2+ph*3)*6 + ph*14, vy - 22 - ph*R*0.28, 4 + ph*9, 0, 6.283); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    // quake dots
+    for (let i=0;i<5;i++){
+      const qa = Math.PI*(1.25 + i*0.12);
+      const qx = cx + Math.cos(qa)*R*0.93, qy = cy + Math.sin(qa)*R*0.93;
+      glowDot(qx, qy, 2.6, '#ffd75e', 0.5 + 0.5*Math.abs(Math.sin(tm*4 + i)));
+    }
+  } else {
+    // tidal bulges: water layer thicker on the left/right (Earth-Moon line)
+    ctx.save();
+    ctx.beginPath();
+    for (let i=0;i<=60;i++){
+      const a = Math.PI + (i/60)*Math.PI;
+      const bulge = 3 + 13*Math.abs(Math.cos(a));
+      const x = cx + Math.cos(a)*(R + bulge), y = cy + Math.sin(a)*(R + bulge);
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    for (let i=60;i>=0;i--){
+      const a = Math.PI + (i/60)*Math.PI;
+      const x = cx + Math.cos(a)*(R - 2), y = cy + Math.sin(a)*(R - 2);
+      ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(124,214,255,.55)'; ctx.fill();
+    ctx.strokeStyle = 'rgba(160,230,255,.9)'; ctx.lineWidth = 1.6; ctx.stroke();
+    // moon pull arrow
+    const ea = Math.PI*1.80;
+    ctx.strokeStyle = 'rgba(200,162,255,.8)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(moon.x - 4, moon.y + moon.r + 6); ctx.lineTo(cx + Math.cos(ea)*(R + 26), cy + Math.sin(ea)*(R + 26)); ctx.stroke();
+    drawArrow(cx + Math.cos(ea)*(R + 52), cy + Math.sin(ea)*(R + 52), cx + Math.cos(ea)*(R + 24), cy + Math.sin(ea)*(R + 24), 'rgba(200,162,255,.9)', 2, 9);
+    ctx.restore();
+    // high/low tide labels
+    canvasLabel('밀물 (달 쪽)', cx + R*0.86, cy - R*0.84, '#9fe0ff', mobileLayout ? 9.5 : 11.5, 'left', 800);
+    canvasLabel('썰물', cx - R*0.86, cy - R*0.84, '#c8a2ff', mobileLayout ? 9.5 : 11.5, 'right', 800);
+  }
+
+  // stage info pill at top center
+  const d = TABS.energy;
+  const st = d.stages[si];
+  const label = st.value + ' · ' + st.sub;
+  pill(label, W*0.5, H*0.09, {anchor:'center', size: mobileLayout ? 10 : 12.5, bg:'rgba(6,24,17,0.86)', border: hexA(si===0 ? '#ffd75e' : si===1 ? '#ff9f6b' : '#c8a2ff', 0.8), color:'#f4fbf2'});
+  // source name labels
+  canvasLabel('태양', sun.x, sun.y + sun.r + (mobileLayout ? 14 : 18), si === 0 ? '#ffd75e' : 'rgba(220,230,235,.65)', mobileLayout ? 10 : 12, 'center', 800);
+  canvasLabel('달', moon.x, moon.y + moon.r + (mobileLayout ? 14 : 18), si === 2 ? '#c8a2ff' : 'rgba(220,230,235,.65)', mobileLayout ? 10 : 12, 'center', 800);
+  canvasLabel('지구', cx, cy - R - (mobileLayout ? 16 : 22), 'rgba(220,230,235,.85)', mobileLayout ? 10 : 12, 'center', 800);
+}
+
+/* ===================== render ===================== */
+function renderScene(tm){
+  if (!W || !H) return;
+  ctx.clearRect(0, 0, W, H);
+  mobileLayout = W < 520;
+  if (state.mode === 'interact') drawInteraction(tm, state.t);
+  else if (state.tab === 'water'){ drawBg(tm); drawWater(tm, state.t); }
+  else if (state.tab === 'carbon') drawCarbon(tm, state.t);
+  else drawEnergy(tm, state.t);
+}
+
+let lastNow = 0, animT = 0;
+function frame(now){
+  if (!lastNow) lastNow = now;
+  let dt = (now - lastNow)/1000; lastNow = now;
+  dt = Math.min(dt, 0.05);
+  if (state.playing){
+    animT += dt*state.speed;
+    if (state.mode === 'interact'){
+      state.t += dt*RATE_INTERACT*state.speed;
+      if (state.t >= 1000){ state.t = 1000; state.playing = false; }
+    } else {
+      state.t += dt*RATE_CYCLE*state.speed;
+      if (state.t >= 1000) state.t -= 1000;
+    }
+    tickUI(false);
+  }
+  renderScene(animT);
+  requestAnimationFrame(frame);
+}
+
+/* ===================== events ===================== */
+function setMode(mode){
+  if (state.mode === mode) return;
+  if (state.mode === 'interact') state.tInteract = state.t; else state.tCycle = state.t;
+  state.mode = mode;
+  state.t = mode === 'interact' ? state.tInteract : state.tCycle;
+  if (mode === 'interact' && state.t >= 999) state.t = 0;
+  state.playing = true;
+  modeBtns.forEach(b => {
+    const on = b.dataset.mode === mode;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+  caseOpts.hidden = mode !== 'interact';
+  cycleOpts.hidden = mode !== 'cycle';
+  sliderLabel.textContent = mode === 'interact' ? '상호작용 진행' : (state.tab === 'energy' ? '에너지원 탐구' : '순환 진행');
+  timeSlider.setAttribute('aria-label', mode === 'interact' ? '상호작용 진행 슬라이더' : '순환 진행 슬라이더');
+  buildTicks();
+  tickUI(true);
+}
+function setCase(id){
+  if (state.caseId === id) return;
+  state.caseId = id;
+  state.t = 0; state.playing = true;
+  caseBtns.forEach(b => {
+    const on = b.dataset.case === id;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+  buildTicks();
+  tickUI(true);
+}
+function setTab(tab){
+  if (state.tab === tab) return;
+  state.tab = tab;
+  state.t = 0; state.playing = true;
+  tabBtns.forEach(b => {
+    const on = b.dataset.tab === tab;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+  sliderLabel.textContent = tab === 'energy' ? '에너지원 탐구' : '순환 진행';
+  buildTicks();
+  tickUI(true);
+}
+function togglePlay(){
+  if (state.mode === 'interact' && !state.playing && state.t >= 999.5) state.t = 0;
+  state.playing = !state.playing;
+  tickUI(false);
+}
+function seek(t){
+  t = clamp(t, 0, 1000);
+  if (state.mode === 'interact') state.tInteract = t; else state.tCycle = t;
+  state.t = t;
+  tickUI(true);
+}
+
+playBtn.addEventListener('click', togglePlay);
+speedBtns.forEach(b => b.addEventListener('click', () => {
+  state.speed = +b.dataset.speed;
+  tickUI(false);
+}));
+timeSlider.addEventListener('input', () => { seek(+timeSlider.value); });
+resetBtn.addEventListener('click', () => {
+  state.t = 0;
+  if (state.mode === 'interact') state.tInteract = 0; else state.tCycle = 0;
+  state.playing = true;
+  tickUI(true);
+});
+modeBtns.forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+caseBtns.forEach(b => b.addEventListener('click', () => setCase(b.dataset.case)));
+tabBtns.forEach(b => b.addEventListener('click', () => setTab(b.dataset.tab)));
+stageTicks.addEventListener('click', e => {
+  const b = e.target.closest('.tick');
+  if (!b) return;
+  state.playing = false;
+  seek(Math.min(999, +b.dataset.from + 1));
+});
+window.addEventListener('keydown', e => {
+  const tag = (e.target && e.target.tagName) || '';
+  if (tag === 'INPUT' || tag === 'BUTTON' || tag === 'TEXTAREA') return;
+  if (e.code === 'Space'){ e.preventDefault(); togglePlay(); }
+  else if (e.code === 'ArrowRight'){ e.preventDefault(); state.playing = false; seek(state.t + 15); }
+  else if (e.code === 'ArrowLeft'){ e.preventDefault(); state.playing = false; seek(state.t - 15); }
+});
+window.addEventListener('resize', resize);
+if (window.ResizeObserver){
+  try { new ResizeObserver(resize).observe(stageWrap); } catch (err) {}
+}
+
+/* ===================== init ===================== */
+buildTicks();
+resize();
+tickUI(true);
+requestAnimationFrame(frame);
+
+window.__sim = { state, setMode, setCase, setTab, seek, tickUI };
+
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1604 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#143828">
+<title>지권의 변화와 판 구조론</title>
+<style>
+:root{
+  --chalk1:#143828; --chalk2:#1b4733; --chalk3:#0f2e21;
+  --ink:#f0f7ea; --ink-dim:#c2d6c6;
+  --lime:#b7f34d; --yellow:#ffd75e; --sky:#7cd6ff; --orange:#ff9f6b; --pink:#ff86b0; --violet:#c8a2ff;
+  --line:rgba(255,255,255,.16);
+  --card:rgba(6,24,17,.42);
+  --font:"Jua","Pretendard","Noto Sans CJK KR","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+}
+*{box-sizing:border-box;}
+[hidden]{display:none !important;}
+html,body{margin:0;padding:0;}
+html{-webkit-text-size-adjust:100%;}
+body{
+  min-height:100vh; min-height:100dvh;
+  color:var(--ink); font-family:var(--font);
+  -webkit-font-smoothing:antialiased; overflow-x:hidden;
+  background:
+    radial-gradient(1100px 700px at 15% -10%, #22593f 0%, rgba(34,89,63,0) 60%),
+    radial-gradient(900px 600px at 100% 100%, #1d5239 0%, rgba(29,82,57,0) 55%),
+    linear-gradient(160deg,#143828 0%, #1b4733 48%, #143828 100%);
+}
+body::before{
+  content:""; position:fixed; inset:0; pointer-events:none; opacity:.05; mix-blend-mode:overlay; z-index:0;
+  background-image:radial-gradient(rgba(255,255,255,.9) .6px, transparent .7px), radial-gradient(rgba(255,255,255,.6) .5px, transparent .6px);
+  background-size:7px 7px, 11px 11px; background-position:0 0, 3px 4px;
+}
+#app{
+  position:relative; z-index:1; max-width:1680px; margin:0 auto;
+  padding:10px 16px calc(12px + env(safe-area-inset-bottom));
+  display:flex; flex-direction:column; gap:8px;
+}
+@media (min-width:1024px) and (min-height:600px){ #app{height:100vh; height:100dvh;} }
+
+/* ---------- top bar ---------- */
+.topbar{display:flex; flex-direction:column; gap:7px; flex:0 0 auto;}
+.title-row{display:flex; flex-direction:column; gap:1px; position:relative;}
+.crumb-row{display:flex; align-items:center; gap:7px; flex-wrap:wrap; min-width:0;}
+.back-link{
+  display:inline-flex; align-items:center; gap:3px; width:max-content;
+  font-size:11px; font-weight:700; color:var(--ink-dim); text-decoration:none;
+  padding:1px 7px 1px 5px; border-radius:99px; border:1px solid var(--line);
+  background:rgba(6,24,17,.32); line-height:1.3;
+  -webkit-tap-highlight-color:transparent; transition:color .15s, border-color .15s, background .15s;
+}
+.back-link:hover{color:var(--lime); border-color:rgba(183,243,77,.5); background:rgba(183,243,77,.10);}
+.back-link:focus-visible{outline:2px solid var(--lime); outline-offset:2px;}
+.kicker{font-size:12px; color:var(--lime); font-weight:700; letter-spacing:.02em;}
+h1{margin:0; font-size:clamp(19px,2vw,26px); line-height:1.15; font-weight:800; letter-spacing:-.01em; text-shadow:0 1px 0 rgba(0,0,0,.28);}
+.controls{display:flex; flex-wrap:wrap; align-items:center; gap:8px;}
+.btn,.speed,.mode-btn,.opt-btn,.tick{
+  font-family:inherit; color:var(--ink); cursor:pointer; -webkit-tap-highlight-color:transparent;
+  background:rgba(255,255,255,.07); border:1.5px solid rgba(255,255,255,.20);
+  border-radius:11px; font-weight:800;
+  transition:background .15s, transform .05s, border-color .15s, color .15s;
+}
+.btn:active,.speed:active,.mode-btn:active,.opt-btn:active,.tick:active{transform:translateY(1px) scale(.985);}
+.btn:focus-visible,.speed:focus-visible,.mode-btn:focus-visible,.opt-btn:focus-visible,.tick:focus-visible,#timeSlider:focus-visible{outline:2px solid var(--lime); outline-offset:2px;}
+.btn{min-height:40px; padding:0 14px; font-size:14.5px; white-space:nowrap;}
+#playBtn{min-width:98px; background:rgba(183,243,77,.16); border-color:rgba(183,243,77,.65); color:var(--lime); font-size:15px;}
+#playBtn.playing{background:rgba(183,243,77,.26);}
+.speed-group{display:inline-flex; gap:4px;}
+.speed{min-height:40px; min-width:46px; padding:0 8px; font-size:13.5px;}
+.speed.active{background:var(--lime); color:#13351f; border-color:var(--lime); box-shadow:0 0 0 3px rgba(183,243,77,.16);}
+.time-box{
+  flex:1 1 320px; min-width:0; display:flex; flex-direction:column; gap:1px;
+  padding:4px 12px 4px; border-radius:13px; background:rgba(6,24,17,.36); border:1.5px solid var(--line);
+}
+.time-head{display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:0 10px; min-width:0;}
+.time-head label{font-size:11.5px; color:var(--ink-dim); white-space:nowrap; font-weight:700;}
+#stageInfo{font-size:13px; font-weight:800; color:var(--lime); min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1 1 auto; text-align:right;}
+input[type=range]#timeSlider{-webkit-appearance:none; appearance:none; width:100%; height:24px; background:transparent; margin:0; cursor:pointer; --pct:0%;}
+#timeSlider::-webkit-slider-runnable-track{height:6px; border-radius:99px; background:linear-gradient(90deg, var(--lime) 0 var(--pct), rgba(255,255,255,.20) var(--pct) 100%);}
+#timeSlider::-webkit-slider-thumb{-webkit-appearance:none; width:20px; height:20px; margin-top:-7px; border-radius:50%; background:var(--lime); border:3px solid #123623; box-shadow:0 0 0 2px rgba(183,243,77,.55), 0 2px 6px rgba(0,0,0,.4);}
+#timeSlider::-moz-range-track{height:6px; border-radius:99px; background:rgba(255,255,255,.20);}
+#timeSlider::-moz-range-progress{height:6px; border-radius:99px; background:var(--lime);}
+#timeSlider::-moz-range-thumb{width:16px; height:16px; border-radius:50%; background:var(--lime); border:3px solid #123623;}
+.stage-ticks{display:flex; gap:3px; width:100%;}
+.tick{flex:1 1 0; min-width:0; height:22px; padding:0 3px; border-radius:7px; border:1px solid transparent; background:transparent; font-size:11px; font-weight:700; color:var(--ink-dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.tick:hover{background:rgba(255,255,255,.07);}
+.tick.active{background:rgba(183,243,77,.18); color:var(--lime); border-color:rgba(183,243,77,.45);}
+.filter-row{display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px;}
+.seg{display:flex; gap:4px; padding:3px; border-radius:13px; background:rgba(6,24,17,.38); border:1.5px solid var(--line); min-width:0;}
+.mode-btn{min-height:36px; padding:0 14px; font-size:13.5px; border-radius:9px; border:1.5px solid transparent; background:transparent; white-space:nowrap;}
+.mode-btn.active{background:var(--lime); color:#13351f; border-color:var(--lime); box-shadow:0 0 0 3px rgba(183,243,77,.16);}
+.opt-btn{min-height:34px; padding:0 11px; font-size:12.5px; border-radius:9px; border:1.5px solid transparent; background:transparent; color:var(--ink-dim); white-space:nowrap; display:inline-flex; align-items:center; gap:4px; justify-content:center;}
+.opt-btn .sub{font-size:.84em; font-weight:700; opacity:.82;}
+.opt-btn.active{background:rgba(183,243,77,.16); border-color:rgba(183,243,77,.55); color:var(--lime);}
+.opt-btn.active .sub{opacity:.95;}
+#stateOpts .opt-btn.active{background:var(--yellow); color:#3a2a00; border-color:var(--yellow);}
+
+/* ---------- main ---------- */
+.main{flex:1 1 auto; min-height:300px; display:grid; grid-template-columns:minmax(0,1fr) 310px; gap:10px; align-items:stretch;}
+.stage-wrap{
+  position:relative; min-width:0; border-radius:18px; overflow:hidden;
+  border:1.5px solid rgba(255,255,255,.13); background:#153b2b;
+  box-shadow:inset 0 0 44px rgba(0,0,0,.35), 0 6px 20px rgba(0,0,0,.18);
+}
+.stage-wrap canvas{position:absolute; inset:0; width:100%; height:100%; display:block;}
+.stage-overlay{position:absolute; top:9px; left:9px; display:flex; flex-wrap:wrap; gap:5px; pointer-events:none; max-width:calc(100% - 18px); z-index:2;}
+.cond-badge,.stage-badge{padding:4px 10px; border-radius:99px; font-size:12.5px; font-weight:800; white-space:nowrap; border:1px solid; backdrop-filter:blur(3px);}
+.cond-badge{background:rgba(6,24,17,.68); color:#eaf6ff; border-color:rgba(255,255,255,.22);}
+.stage-badge{background:rgba(183,243,77,.20); color:var(--lime); border-color:rgba(183,243,77,.55);}
+.stage-badge.off{background:rgba(255,159,107,.18); color:var(--orange); border-color:rgba(255,159,107,.55);}
+.stage-badge.warn{background:rgba(255,215,94,.18); color:var(--yellow); border-color:rgba(255,215,94,.55);}
+
+.panel{display:flex; flex-direction:column; gap:4px; min-width:0; overflow-y:auto; padding-right:2px; scrollbar-width:thin; scrollbar-color:rgba(183,243,77,.45) transparent;}
+.panel::-webkit-scrollbar{width:5px;}
+.panel::-webkit-scrollbar-thumb{background:rgba(183,243,77,.42); border-radius:99px;}
+.panel::-webkit-scrollbar-track{background:transparent;}
+.card{background:var(--card); border:1.5px solid var(--line); border-radius:14px; padding:6px 10px; flex:0 0 auto; min-width:0;}
+.card-title{font-size:12px; font-weight:800; color:var(--lime); letter-spacing:.02em; margin-bottom:4px; display:flex; align-items:center; gap:6px;}
+.card-title .legend-inline{margin-left:auto; font-size:10.5px; font-weight:700; color:var(--ink-dim); letter-spacing:0; white-space:nowrap;}
+.card-title::before{content:""; width:7px; height:7px; border-radius:50%; background:var(--lime); box-shadow:0 0 8px rgba(183,243,77,.8); flex:0 0 auto;}
+.big-row{display:flex; align-items:baseline; justify-content:space-between; gap:8px;}
+.big-value{font-size:22px; font-weight:800; color:#fff; letter-spacing:-.01em; line-height:1.12;}
+.big-sub{font-size:11px; color:var(--ink-dim); font-weight:700; white-space:nowrap; text-align:right;}
+.gauge{position:relative; height:11px; border-radius:99px; background:rgba(255,255,255,.12); margin:6px 0 2px;}
+.gauge-fill{height:100%; border-radius:99px; background:linear-gradient(90deg,#7cd6ff,#b7f34d 60%,#ffd75e); width:0%; transition:width .12s linear;}
+.gauge-marker{position:absolute; top:50%; left:0%; width:16px; height:16px; margin:-8px 0 0 -8px; border-radius:50%; background:#fff; border:3px solid #123623; box-shadow:0 0 0 2px rgba(255,255,255,.75), 0 0 10px rgba(255,255,255,.55); transition:left .12s linear;}
+.scale-row{display:flex; justify-content:space-between; align-items:baseline; font-size:10.5px; color:var(--ink-dim); font-weight:700;}
+.scale-row .mid{color:var(--lime); font-size:11.5px;}
+.note{font-size:11.5px; color:#e6f1e4; margin-top:4px; line-height:1.32; min-height:1.32em; word-break:keep-all;}
+
+/* octet rows */
+.octet-row{display:flex; align-items:center; gap:7px; padding:2px 6px; border-radius:9px; background:rgba(255,255,255,.045); border:1px solid transparent; margin-bottom:3px;}
+.octet-row:last-child{margin-bottom:0;}
+.octet-row.done{background:rgba(183,243,77,.10); border-color:rgba(183,243,77,.28);}
+.octet-row.working{background:rgba(255,215,94,.10); border-color:rgba(255,215,94,.30);}
+.atom-chip{flex:0 0 auto; min-width:34px; height:24px; padding:0 6px; border-radius:8px; display:inline-flex; align-items:center; justify-content:center; font-size:13px; font-weight:900; color:#0e2418; background:var(--c,#b7f34d);}
+.octet-main{display:flex; flex-direction:column; min-width:0; flex:1 1 auto; line-height:1.2;}
+.octet-cfg{font-size:12.5px; font-weight:800; color:#fff; white-space:nowrap;}
+.octet-cfg .arr{color:var(--ink-dim); margin:0 2px; font-weight:700;}
+.octet-lbl{font-size:10.5px; color:var(--ink-dim); font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.octet-badge{flex:0 0 auto; font-size:10.5px; font-weight:800; padding:2px 7px; border-radius:99px; white-space:nowrap; border:1px solid;}
+.octet-badge.ok{color:#13351f; background:var(--lime); border-color:var(--lime);}
+.octet-badge.wait{color:var(--ink-dim); background:rgba(255,255,255,.07); border-color:rgba(255,255,255,.2);}
+.octet-badge.mid{color:#3a2a00; background:var(--yellow); border-color:var(--yellow);}
+
+/* summary kv */
+.kv{display:flex; align-items:baseline; justify-content:space-between; gap:8px; font-size:12px; padding:1.5px 0; border-bottom:1px dashed rgba(255,255,255,.10);}
+.kv:last-of-type{border-bottom:0;}
+.kv span{color:var(--ink-dim); font-weight:700; white-space:nowrap;}
+.kv b{color:#fff; font-weight:800; text-align:right; word-break:keep-all;}
+.kv b.lime{color:var(--lime);}
+
+/* carrier rows (mode 2) */
+.carrier{display:flex; align-items:center; gap:7px; padding:4px 8px; border-radius:9px; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.10); margin-bottom:4px; font-size:12px; line-height:1.22;}
+.carrier:last-child{margin-bottom:0;}
+.carrier.on{background:rgba(183,243,77,.10); border-color:rgba(183,243,77,.30);}
+.carrier .dot{flex:0 0 auto; width:22px; height:22px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-size:10.5px; font-weight:900; color:#0e2418; background:var(--c);}
+.carrier .ctxt{min-width:0; flex:1 1 auto;}
+.carrier .cname{font-weight:800; color:#f4faf0; display:block;}
+.carrier .cstat{font-size:11px; color:var(--ink-dim); font-weight:700; display:block;}
+.carrier .cbadge{flex:0 0 auto; font-size:10.5px; font-weight:800; padding:2px 7px; border-radius:99px; white-space:nowrap;}
+.carrier .cbadge.yes{background:var(--lime); color:#13351f;}
+.carrier .cbadge.no{background:rgba(255,159,107,.20); color:var(--orange); border:1px solid rgba(255,159,107,.55);}
+.carrier .cbadge.neu{background:rgba(255,215,94,.16); color:var(--yellow); border:1px solid rgba(255,215,94,.5);}
+
+/* conductivity table */
+.cond-table{width:100%; border-collapse:separate; border-spacing:3px; font-size:12px; text-align:center;}
+.cond-table th{font-weight:800; color:var(--ink-dim); font-size:11px; padding:1px 2px; white-space:nowrap;}
+.cond-table tbody th{text-align:left; color:#eaf4ff;}
+.cond-table td{padding:2px 2px; border-radius:8px; background:rgba(255,255,255,.05); font-weight:900; font-size:13px; color:rgba(240,247,234,.55); border:1px solid transparent;}
+.cond-table td.yes{color:var(--lime);}
+.cond-table td.no{color:rgba(255,159,107,.78);}
+.cond-table td.cur{background:rgba(183,243,77,.18); border-color:rgba(183,243,77,.62); color:#fff; box-shadow:0 0 0 2px rgba(183,243,77,.12);}
+.cond-legend{display:flex; justify-content:flex-end; gap:8px; font-size:10.5px; color:var(--ink-dim); margin-top:2px; font-weight:700;}
+
+/* ---------- board ---------- */
+.board{flex:0 0 auto; background:rgba(6,24,17,.42); border:1.5px solid var(--line); border-radius:16px; padding:6px 12px 7px; word-break:keep-all;}
+.board-head{display:flex; flex-wrap:wrap; align-items:center; gap:5px 10px; margin-bottom:4px;}
+.board-label{font-size:12px; font-weight:800; color:var(--lime); letter-spacing:.02em;}
+.board-tag{font-size:12px; font-weight:800; color:#13351f; background:var(--lime); padding:2px 10px; border-radius:99px;}
+#conceptList{margin:0; padding-left:20px; display:flex; flex-direction:column; gap:2px;}
+#conceptList li{font-size:clamp(12px,1.02vw,14.2px); line-height:1.36; color:#edf5e9;}
+#conceptList li::marker{color:var(--lime);}
+.mis-row{display:flex; flex-wrap:wrap; align-items:center; gap:3px 8px; margin-top:4px; padding-top:4px; border-top:1px dashed rgba(255,255,255,.16); font-size:clamp(11.5px,0.94vw,13.2px); line-height:1.36;}
+.ox{flex:0 0 auto; width:24px; height:24px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-weight:900; font-size:15px; border:2px solid;}
+.ox.o{color:#13351f; background:var(--lime); border-color:var(--lime);}
+.ox.x{color:#3a1206; background:#ff8a5c; border-color:#ff8a5c;}
+.mis-q{font-weight:800; color:#fff;}
+.mis-ex{color:var(--ink-dim);}
+
+/* ---------- responsive ---------- */
+@media (max-width:980px){
+  .main{grid-template-columns:minmax(0,1fr); min-height:0;}
+  .stage-wrap{height:clamp(300px,46vh,420px);}
+  .panel{overflow:visible; display:grid; grid-template-columns:minmax(0,1fr); gap:8px;}
+}
+@media (max-width:980px) and (min-width:640px){
+  .panel{grid-template-columns:minmax(0,1fr) minmax(0,1fr);}
+}
+@media (pointer:coarse){
+  .btn{min-height:44px;} .speed{min-height:44px; min-width:50px;}
+  .mode-btn{min-height:44px;} .opt-btn{min-height:44px;}
+  .tick{height:44px; font-size:11.5px;}
+  input[type=range]#timeSlider{height:44px;}
+  #timeSlider::-webkit-slider-thumb{width:26px; height:26px; margin-top:-10px;}
+}
+@media (max-width:600px){
+  #app{padding:8px 10px calc(14px + env(safe-area-inset-bottom)); gap:7px;}
+  .controls{gap:6px;}
+  .time-box{flex-basis:100%; order:5; padding:4px 10px 5px;}
+  #playBtn{flex:1 1 auto; min-width:88px; padding:0 8px; font-size:14px;}
+  .speed{min-width:42px; padding:0 4px; font-size:13px;}
+  #resetBtn{padding:0 10px; font-size:13.5px;}
+  #stageInfo{flex:1 1 auto; text-align:right; white-space:normal; font-size:12.5px;}
+  .filter-row{gap:6px;}
+  .seg{width:100%;}
+  .mode-seg .mode-btn{flex:1 1 0; padding:0 6px; font-size:12.5px;}
+  .opt-seg{display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:4px;}
+  .opt-seg .opt-btn{width:100%; padding:0 4px; font-size:12px; flex-direction:column; gap:0; line-height:1.12;}
+  #bondOpts.opt-seg{grid-template-columns:repeat(3, minmax(0,1fr));}
+  #condOpts.opt-seg{grid-template-columns:1fr 1fr;}
+  #stateOpts.opt-seg{grid-template-columns:repeat(3, minmax(0,1fr));}
+  .cond-badge,.stage-badge{font-size:11px; padding:3px 8px;}
+  .tick{font-size:10px; padding:0 1px;}
+  .card{padding:9px 10px;}
+  .board{padding:9px 11px 10px;}
+  .big-value{font-size:21px;}
+  .back-link{font-size:11px;}
+}
+/* ---------- shared extras ---------- */
+.opt-seg{flex-wrap:wrap;}
+.srow{display:flex; align-items:center; gap:6px; padding:2px 6px; border-radius:9px; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.10); margin-bottom:2.5px; font-size:11px; line-height:1.25;}
+.srow:last-child{margin-bottom:0;}
+.srow.on{background:rgba(183,243,77,.11); border-color:rgba(183,243,77,.34);}
+.srow .sdot{flex:0 0 auto; width:19px; height:19px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-size:9px; font-weight:900; color:#0e2418; background:var(--c,#b7f34d);}
+.srow .stxt{min-width:0; flex:1 1 auto; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.srow .sname{font-weight:800; color:#f4faf0;}
+.srow .sstat{font-size:10px; color:var(--ink-dim); font-weight:700; margin-left:4px;}
+.srow .sbadge{flex:0 0 auto; font-size:10px; font-weight:800; padding:1px 6px; border-radius:99px; white-space:nowrap; background:rgba(255,255,255,.08); color:var(--ink-dim); border:1px solid rgba(255,255,255,.16);}
+.srow .sbadge.yes{background:var(--lime); color:#13351f; border-color:var(--lime);}
+.srow .sbadge.no{background:rgba(255,159,107,.18); color:var(--orange); border-color:rgba(255,159,107,.5);}
+.srow .sbadge.mid{background:rgba(255,215,94,.16); color:var(--yellow); border-color:rgba(255,215,94,.5);}
+.kv{display:flex; align-items:baseline; justify-content:space-between; gap:8px; font-size:11px; padding:1px 0; border-bottom:1px dashed rgba(255,255,255,.10); line-height:1.3;}
+.kv:last-of-type{border-bottom:0;}
+.kv span{color:var(--ink-dim); font-weight:700; white-space:nowrap;}
+.kv b{color:#fff; font-weight:800; text-align:right; word-break:keep-all;}
+.kv b.lime{color:var(--lime);}
+.kv b.yellow{color:var(--yellow);}
+.kv b.sky{color:var(--sky);}
+.kv b.orange{color:var(--orange);}
+.note{font-size:11px; color:#e6f1e4; margin-top:3px; line-height:1.32; min-height:1.3em; word-break:keep-all;}
+.mtable{width:100%; border-collapse:separate; border-spacing:3px; font-size:11px; text-align:center;}
+.mtable th{font-weight:800; color:var(--ink-dim); font-size:10.5px; padding:0 2px; white-space:nowrap;}
+.mtable tbody th{text-align:left; color:#eaf4ff; white-space:nowrap;}
+.mtable td{padding:2px 2px; border-radius:7px; background:rgba(255,255,255,.05); font-weight:900; font-size:11.5px; color:rgba(240,247,234,.62); border:1px solid transparent; white-space:nowrap;}
+.mtable td.yes{color:var(--lime);}
+.mtable td.no{color:rgba(255,159,107,.8);}
+.mtable td.cur{background:rgba(183,243,77,.18); border-color:rgba(183,243,77,.6); color:#fff;}
+.bar-row{display:flex; align-items:center; gap:6px; margin-bottom:4px;}
+.bar-row:last-child{margin-bottom:0;}
+.bar-row .blabel{flex:0 0 auto; width:60px; font-size:10.5px; font-weight:800; color:var(--ink-dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.bar-track{flex:1 1 auto; height:7px; border-radius:99px; background:rgba(255,255,255,.1); overflow:hidden;}
+.bar-fill{height:100%; border-radius:99px; background:var(--c,#b7f34d); width:0%; transition:width .15s linear;}
+.bar-row .bval{flex:0 0 auto; font-size:10.5px; font-weight:800; color:#fff; white-space:nowrap; min-width:58px; text-align:right;}
+.bar-row.on .blabel{color:#fff;}
+.chip{font-size:10px; font-weight:800; padding:1.5px 6px; border-radius:99px; border:1px solid rgba(255,255,255,.2); background:rgba(255,255,255,.06); color:var(--ink-dim); white-space:nowrap;}
+.chip.on{background:rgba(183,243,77,.16); color:var(--lime); border-color:rgba(183,243,77,.5);}
+@media (max-width:600px){
+  #caseOpts.opt-seg{grid-template-columns:repeat(3, minmax(0,1fr));}
+  #cycleOpts.opt-seg{grid-template-columns:repeat(3, minmax(0,1fr));}
+}
+
+/* ---------- panel compaction (fit 1280x720 without scroll) ---------- */
+.panel{gap:3px;}
+.card{padding:5px 9px;}
+.card-title{margin-bottom:2px; font-size:11.5px;}
+.big-value{font-size:20px;}
+.big-sub{font-size:10.5px;}
+.gauge{height:9px; margin:4px 0 1px;}
+.gauge-marker{width:13px; height:13px; margin:-6.5px 0 0 -6.5px;}
+.scale-row{font-size:10px;}
+.scale-row .mid{font-size:10.5px;}
+.note{font-size:10.5px; line-height:1.28; margin-top:2px; min-height:1.28em;}
+.srow{padding:1px 6px; margin-bottom:1.5px; font-size:10.5px; line-height:1.18;}
+.srow .sdot{width:17px; height:17px; font-size:8.5px;}
+.srow .sstat{font-size:9.5px; margin-left:4px;}
+.srow .sbadge{font-size:9.5px; padding:0.5px 5px;}
+.kv{font-size:10.5px; padding:0.5px 0; line-height:1.25;}
+.bar-row{margin-bottom:3px;}
+.bar-row .blabel{width:54px; font-size:10px;}
+.bar-row .bval{font-size:10px; min-width:52px;}
+.mtable{font-size:10px;}
+.mtable td{font-size:10.5px; padding:1.5px 2px;}
+.mtable th{font-size:9.5px;}
+@media (pointer:coarse){
+  .back-link{min-height:44px; padding:8px 12px; font-size:12px;}
+}
+
+
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <div class="title-row">
+      <div class="crumb-row">
+        <a class="back-link" href="index.html">← 목록으로</a>
+        <span class="kicker">움직이는 그림 · 통합과학1 · 3단원 시스템과 상호작용</span>
+      </div>
+      <h1>지권의 변화와 판 구조론</h1>
+    </div>
+    <div class="controls">
+      <button id="playBtn" class="btn" type="button" aria-label="재생 또는 멈춤">⏸ 멈춤</button>
+      <div class="speed-group" role="group" aria-label="배속">
+        <button class="speed" type="button" data-speed="0.5" aria-pressed="false">0.5×</button>
+        <button class="speed active" type="button" data-speed="1" aria-pressed="true">1×</button>
+        <button class="speed" type="button" data-speed="2" aria-pressed="false">2×</button>
+      </div>
+      <div class="time-box">
+        <div class="time-head">
+          <label id="sliderLabel" for="timeSlider">판 운동 진행</label>
+          <span id="stageInfo">…</span>
+        </div>
+        <input type="range" id="timeSlider" min="0" max="1000" step="1" value="0" aria-label="판 운동 진행 슬라이더">
+        <div id="stageTicks" class="stage-ticks"></div>
+      </div>
+      <button id="resetBtn" class="btn" type="button">↺ 처음부터</button>
+    </div>
+    <div class="filter-row">
+      <div class="seg mode-seg" role="group" aria-label="탐구 모드">
+        <button class="mode-btn active" type="button" data-mode="boundary" aria-pressed="true">① 판의 경계 3종</button>
+        <button class="mode-btn" type="button" data-mode="map" aria-pressed="false">② 지진·화산 분포와 대륙 이동</button>
+      </div>
+      <div class="seg opt-seg" id="boundaryOpts" role="group" aria-label="판의 경계 선택">
+        <button class="opt-btn active" type="button" data-b="divergent" aria-pressed="true">발산형 <span class="sub">해령·열곡</span></button>
+        <button class="opt-btn" type="button" data-b="subduction" aria-pressed="false">수렴형-섭입 <span class="sub">해구·호상열도</span></button>
+        <button class="opt-btn" type="button" data-b="collision" aria-pressed="false">수렴형-충돌 <span class="sub">습곡산맥</span></button>
+        <button class="opt-btn" type="button" data-b="transform" aria-pressed="false">보존형 <span class="sub">변환단층</span></button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main">
+    <section class="stage-wrap" id="stageWrap" aria-label="판 구조론 시뮬레이션">
+      <canvas id="stage"></canvas>
+      <div class="stage-overlay">
+        <span class="cond-badge" id="condBadge">판의 경계 · 발산형 (해령 · 열곡)</span>
+        <span class="stage-badge" id="stageBadge">① 맨틀 대류 상승</span>
+      </div>
+    </section>
+
+    <aside class="panel" aria-label="실시간 관찰 지표">
+      <div class="card">
+        <div class="card-title" id="c1Title">판의 경계 관찰</div>
+        <div class="big-row">
+          <div class="big-value" id="c1Value">해령 · 열곡</div>
+          <span class="big-sub" id="c1Sub">발산형 — 판이 멀어짐</span>
+        </div>
+        <div class="gauge"><div class="gauge-fill" id="progFill"></div><div class="gauge-marker" id="progMarker"></div></div>
+        <div class="scale-row"><span id="scaleL">맨틀 상승</span><span class="mid" id="scaleMid">0%</span><span id="scaleR">해양판 생성</span></div>
+        <div class="note" id="c1Note"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title" id="c2Title">진원 깊이별 지진</div>
+        <div id="c2Body"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title" id="c3Title">판 경계 요약</div>
+        <div id="c3Body"></div>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="board" aria-live="polite">
+    <div class="board-head">
+      <span class="board-label">오늘의 판서</span>
+      <span class="board-tag" id="summaryTag">① 판의 경계 · 발산형 (해령·열곡)</span>
+    </div>
+    <ul id="conceptList"></ul>
+    <div class="mis-row" id="misconception"></div>
+  </footer>
+</div>
+
+
+<script>
+(function(){
+'use strict';
+/* ===================== utils ===================== */
+const $ = s => document.querySelector(s);
+const clamp = (v,a,b) => Math.min(b, Math.max(a, v));
+const lerp = (a,b,t) => a + (b-a)*t;
+const smooth = (a,b,x) => { const t = clamp((x-a)/(b-a),0,1); return t*t*(3-2*t); };
+function mulberry32(a){ return function(){ a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a>>>15, 1|a); t = t + Math.imul(t ^ t>>>7, 61|t) ^ t; return ((t ^ t>>>14) >>> 0) / 4294967296; }; }
+function hexA(hex, a){ const n = parseInt(hex.slice(1),16); return 'rgba(' + (n>>16&255) + ',' + (n>>8&255) + ',' + (n&255) + ',' + a + ')'; }
+const ta = s => String(s).replace(/<sup>/g,'').replace(/<\/sup>/g,'').replace(/<[^>]+>/g,'');
+const FONT = '"Jua","Pretendard","Noto Sans CJK KR","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif';
+const DEG = Math.PI / 180;
+let W = 0, H = 0, DPR = 1, mobileLayout = false;
+
+function roundRect(x, y, w, h, r){
+  r = Math.min(r, w/2, h/2);
+  ctx.beginPath();
+  ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+function drawArrow(x1, y1, x2, y2, color, lw, head){
+  const ang = Math.atan2(y2 - y1, x2 - x1);
+  ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = lw; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+  const hl = head || (6 + lw * 2);
+  ctx.beginPath(); ctx.moveTo(x2, y2);
+  ctx.lineTo(x2 - Math.cos(ang - 0.45) * hl, y2 - Math.sin(ang - 0.45) * hl);
+  ctx.lineTo(x2 - Math.cos(ang + 0.45) * hl, y2 - Math.sin(ang + 0.45) * hl);
+  ctx.closePath(); ctx.fill();
+}
+function pill(text, x, y, opt){
+  opt = opt || {};
+  const size = opt.size || (mobileLayout ? 10.5 : 13);
+  ctx.font = '800 ' + size + 'px ' + FONT;
+  const tw = ctx.measureText(text).width;
+  const padX = opt.padX != null ? opt.padX : 8, h = size + 9;
+  const w = tw + padX * 2;
+  let x0;
+  if (opt.anchor === 'right') x0 = x - w;
+  else if (opt.anchor === 'center') x0 = x - w / 2;
+  else x0 = x;
+  x0 = clamp(x0, 4, Math.max(4, W - w - 4));
+  const y0 = clamp(y - h / 2, 2, Math.max(2, H - h - 2));
+  roundRect(x0, y0, w, h, 8);
+  ctx.fillStyle = opt.bg || 'rgba(7,26,19,0.80)'; ctx.fill();
+  if (opt.border){ ctx.strokeStyle = opt.border; ctx.lineWidth = 1.3; ctx.stroke(); }
+  ctx.fillStyle = opt.color || '#eef6ea';
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, x0 + padX, y0 + h / 2 + 1);
+  return { x:x0, y:y0, w:w, h:h };
+}
+function canvasLabel(text, x, y, color, fs, align, weight){
+  ctx.font = (weight || 800) + ' ' + fs + 'px ' + FONT;
+  ctx.fillStyle = color || '#eef6ea';
+  ctx.textAlign = align || 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, x, y);
+}
+function drawBg(tm){
+  const g = ctx.createRadialGradient(W*0.5, H*0.46, 10, W*0.5, H*0.5, Math.max(W,H)*0.78);
+  g.addColorStop(0, '#1e523b'); g.addColorStop(0.6, '#173f2e'); g.addColorStop(1, '#113122');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = 'rgba(255,255,255,.05)';
+  for (let i=0;i<70;i++){
+    const x = (i * 97.13) % 1 * W, y = (i * 53.77) % 1 * H;
+    ctx.beginPath(); ctx.arc(x, y, 0.8 + (i%3)*0.45, 0, 6.283); ctx.fill();
+  }
+}
+function qbez(p0, c, p1, t){
+  const u = 1 - t;
+  return { x: u*u*p0.x + 2*u*t*c.x + t*t*p1.x, y: u*u*p0.y + 2*u*t*c.y + t*t*p1.y };
+}
+function qbezTan(p0, c, p1, t){
+  const u = 1 - t;
+  return { x: 2*u*(c.x-p0.x) + 2*t*(p1.x-c.x), y: 2*u*(c.y-p0.y) + 2*t*(p1.y-c.y) };
+}
+/* draw a curved arrow from p0 to p1 with control point c, progress 0..1 (grow) */
+function curveArrow(p0, c, p1, color, lw, grow, opt){
+  opt = opt || {};
+  grow = grow == null ? 1 : clamp(grow, 0, 1);
+  if (grow <= 0.001) return null;
+  const N = 26, end = Math.max(2, Math.round(N * grow));
+  ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.beginPath();
+  for (let i=0;i<=end;i++){
+    const tt = (i / N) * grow;
+    const q = qbez(p0, c, p1, tt);
+    if (i === 0) ctx.moveTo(q.x, q.y); else ctx.lineTo(q.x, q.y);
+  }
+  if (opt.dash) ctx.setLineDash(opt.dash); else ctx.setLineDash([]);
+  ctx.stroke(); ctx.setLineDash([]);
+  const tip = qbez(p0, c, p1, grow);
+  const tn = qbezTan(p0, c, p1, grow);
+  const ang = Math.atan2(tn.y, tn.x);
+  const hl = opt.head || (7 + lw * 2);
+  ctx.fillStyle = color;
+  ctx.beginPath(); ctx.moveTo(tip.x, tip.y);
+  ctx.lineTo(tip.x - Math.cos(ang - 0.45) * hl, tip.y - Math.sin(ang - 0.45) * hl);
+  ctx.lineTo(tip.x - Math.cos(ang + 0.45) * hl, tip.y - Math.sin(ang + 0.45) * hl);
+  ctx.closePath(); ctx.fill();
+  return tip;
+}
+function glowDot(x, y, r, color, alpha){
+  ctx.save();
+  ctx.globalAlpha = (alpha == null ? 1 : alpha);
+  const g = ctx.createRadialGradient(x, y, 0, x, y, r * 2.6);
+  g.addColorStop(0, hexA(color, 0.9)); g.addColorStop(0.4, hexA(color, 0.35)); g.addColorStop(1, hexA(color, 0));
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r * 2.6, 0, 6.283); ctx.fill();
+  ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.283); ctx.fill();
+  ctx.restore();
+}
+function softGlow(x, y, r, color, alpha, ry){
+  ctx.save();
+  ctx.translate(x, y); ctx.scale(1, ry == null ? 1 : ry);
+  const g = ctx.createRadialGradient(0, 0, 0, 0, 0, r);
+  g.addColorStop(0, hexA(color, alpha)); g.addColorStop(0.45, hexA(color, alpha*0.42)); g.addColorStop(1, hexA(color, 0));
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, r, 0, 6.283); ctx.fill();
+  ctx.restore();
+}
+
+/* ===================== data ===================== */
+const COL = {
+  yellow:'#ffd75e', orange:'#ff9f6b', pink:'#ff86b0', sky:'#7cd6ff', lime:'#b7f34d',
+  violet:'#c8a2ff', blue:'#4fb3ff', ochre:'#c9a227'
+};
+
+const QTYPES = [
+  {key:'천발', name:'천발 지진', depth:'0 ~ 70 km', c:'#ffd75e', cls:'yes'},
+  {key:'중발', name:'중발 지진', depth:'70 ~ 300 km', c:'#ff9f6b', cls:'mid'},
+  {key:'심발', name:'심발 지진', depth:'300 ~ 700 km', c:'#ff86b0', cls:'mid'}
+];
+
+const BOUNDS = {
+  divergent: {
+    name:'발산형', badge:'판의 경계 · 발산형 (해령 · 열곡)',
+    c1Title:'판의 경계 관찰', c1Value:'해령 · 열곡', c1Sub:'발산형 — 판이 멀어짐',
+    scaleL:'맨틀 상승', scaleR:'해양판 생성',
+    ticks:[
+      {from:0, to:333, short:'① 맨틀 대류 상승'},
+      {from:333, to:666, short:'② 판 분리·열곡'},
+      {from:666, to:1000, short:'③ 해양판 생성'}
+    ],
+    stages:[
+      {value:'맨틀 대류 상승', sub:'지구 내부 에너지 → 상승류', note:'맨틀의 뜨거운 물질이 위로 솟아올라 지각을 양옆으로 밀어내요.'},
+      {value:'판 분리 · 열곡', sub:'← 판  판 → (서로 멀어짐)', note:'지각이 갈라져 열곡이 생기고, 그 틈으로 마그마가 올라와요.'},
+      {value:'해양판 생성', sub:'해령에서 새 지각이 확장', note:'해령에서 마그마가 굳어 새 해양 지각이 계속 만들어져요.'}
+    ],
+    quakes:{'천발':40, '중발':null, '심발':null},
+    kv:[['경계 종류','발산형 (해령 · 열곡)','orange'],['판의 운동','서로 멀어짐 (← →)',''],['지형','해령 · 열곡','lime'],['지진·화산','천발 지진만 · 화산 ○','yellow']],
+    kvNote:'맨틀 대류의 상승부에서 새 해양 지각이 만들어지고, 천발 지진과 화산 활동이 나타나요.',
+    board:{
+      tag:'① 판의 경계 · 발산형 (해령·열곡)',
+      concept:[
+        '발산형 경계는 두 판이 서로 멀어지는 곳으로, 맨틀 대류의 상승부에 해령과 열곡이 만들어진다.',
+        '해령에서 마그마가 굳어 새로운 해양 지각이 생성되고, 해양판이 계속 넓어진다.',
+        '지각이 얇은 곳에서 지진이 일어나므로 천발 지진만 발생하며, 화산 활동이 나타난다.'
+      ],
+      mis:{ox:false, text:'"발산형 경계에서는 심발 지진이 자주 일어난다"', explain:'심발 지진은 판이 깊숙이 섭입하는 수렴형 경계에서 주로 일어난다. 발산형 경계에서는 천발 지진만 일어난다.'}
+    }
+  },
+
+  subduction: {
+    name:'수렴형 — 섭입', badge:'판의 경계 · 수렴형-섭입 (해구 · 호상열도)',
+    c1Title:'판의 경계 관찰', c1Value:'해구 · 호상열도', c1Sub:'수렴형(섭입)',
+    scaleL:'수렴·해구', scaleR:'호상열도',
+    ticks:[
+      {from:0, to:333, short:'① 수렴·해구 형성'},
+      {from:333, to:666, short:'② 섭입·마그마 생성'},
+      {from:666, to:1000, short:'③ 호상열도·심발 지진'}
+    ],
+    stages:[
+      {value:'수렴 · 해구 형성', sub:'해양판 → 대륙판 아래로', note:'밀도가 큰 해양판이 대륙판 아래로 꺾여 들어가며 해구가 만들어져요.'},
+      {value:'섭입 · 마그마 생성', sub:'판에서 빠진 물 → 맨틀 녹음', note:'깊이 들어간 해양판에서 나온 물이 맨틀을 녹여 마그마를 만들어요.'},
+      {value:'호상열도 · 심발 지진', sub:'화산 호 + 깊이별 지진', note:'마그마가 올라와 호상열도를 만들고, 판이 깊은 곳까지 뻗어 심발 지진이 생겨요.'}
+    ],
+    quakes:{'천발':40, '중발':360, '심발':660},
+    kv:[['경계 종류','수렴형 — 섭입','sky'],['판의 운동','→ ← 서로 가까워짐',''],['지형','해구 · 호상열도 · 화산','lime'],['지진·화산','천발~심발 지진 · 화산 ○','yellow']],
+    kvNote:'밀도가 큰 해양판이 맨틀 깊은 곳까지 섭입하므로 천발·중발·심발 지진이 모두 나타나요.',
+    board:{
+      tag:'① 판의 경계 · 수렴형(섭입) (해구·호상열도)',
+      concept:[
+        '수렴형(섭입) 경계는 해양판이 대륙판 아래로 밀려 들어가는 곳으로, 경계에 해구가 형성된다.',
+        '섭입한 해양판에서 빠져나온 물이 맨틀을 녹여 마그마를 만들고, 마그마가 올라와 호상열도를 이룬다.',
+        '지진은 해구의 천발 지진부터 깊은 곳의 심발 지진까지 판을 따라 깊이별로 발생한다.'
+      ],
+      mis:{ox:false, text:'"해구에서는 심발 지진만 일어난다"', explain:'해구 부근에서는 천발 지진이, 판이 깊이 들어간 곳에서는 중발·심발 지진이 일어난다.'}
+    }
+  },
+
+  collision: {
+    name:'수렴형 — 충돌', badge:'판의 경계 · 수렴형-충돌 (습곡 산맥)',
+    c1Title:'판의 경계 관찰', c1Value:'습곡 산맥', c1Sub:'수렴형(충돌)',
+    scaleL:'수렴', scaleR:'습곡 산맥',
+    ticks:[
+      {from:0, to:333, short:'① 수렴·퇴적층 압축'},
+      {from:333, to:666, short:'② 습곡·융기'},
+      {from:666, to:1000, short:'③ 지각 두꺼워짐'}
+    ],
+    stages:[
+      {value:'수렴 · 압축', sub:'대륙판 → ← 대륙판', note:'두 대륙판이 서로 밀어붙이며 그 사이의 퇴적층이 압축돼요.'},
+      {value:'습곡 · 융기', sub:'지층이 물결처럼 접힘', note:'퇴적층이 물결처럼 접히며 습곡 산맥이 높이 솟아올라요.'},
+      {value:'지각 두꺼워짐', sub:'산맥 아래로 두꺼운 지각 뿌리', note:'지각이 두꺼워져 산맥 아래 깊게 뻗고, 중발 지진까지 일어나요.'}
+    ],
+    quakes:{'천발':40, '중발':620, '심발':null},
+    kv:[['경계 종류','수렴형 — 충돌','sky'],['판의 운동','→ ← 서로 가까워짐',''],['지형','습곡 산맥 (높은 산)','lime'],['지진·화산','천발~중발 지진 · 화산 드묾','yellow']],
+    kvNote:'대륙판끼리 충돌하면 밀도 차이가 작아 섭입이 어려워, 지층이 접히며 높은 습곡 산맥이 만들어져요.',
+    board:{
+      tag:'① 판의 경계 · 수렴형(충돌) (습곡 산맥)',
+      concept:[
+        '수렴형(충돌) 경계는 대륙판과 대륙판이 서로 밀어붙이는 곳이다.',
+        '두 판 사이의 퇴적층이 압축되어 물결처럼 접히고, 습곡 산맥이 형성된다.',
+        '산맥 아래의 지각이 두꺼워지며 천발~중발 지진이 일어나고, 화산 활동은 거의 없다.'
+      ],
+      mis:{ox:false, text:'"습곡 산맥은 화산 활동이 활발한 곳에서 만들어진다"', explain:'습곡 산맥은 대륙판 충돌로 지층이 접혀 만들어지며, 화산 활동은 거의 없다.'}
+    }
+  },
+
+  transform: {
+    name:'보존형', badge:'판의 경계 · 보존형 (변환 단층)',
+    c1Title:'판의 경계 관찰', c1Value:'변환 단층', c1Sub:'보존형 — 수평 이동',
+    scaleL:'수평 이동', scaleR:'지형 어긋남',
+    ticks:[
+      {from:0, to:333, short:'① 수평 이동'},
+      {from:333, to:666, short:'② 단층 마찰·천발 지진'},
+      {from:666, to:1000, short:'③ 지형 어긋남'}
+    ],
+    stages:[
+      {value:'수평 이동', sub:'두 판이 나란히 반대 방향으로', note:'두 판이 서로 어긋나는 방향으로 수평 이동해요.'},
+      {value:'단층 마찰 · 지진', sub:'천발 지진 발생', note:'판이 딱딱하게 맞물려 미끄러질 때 마찰로 천발 지진이 일어나요.'},
+      {value:'지형 어긋남', sub:'도로 · 하천이 어긋남', note:'오랜 이동이 쌓여 도로와 하천이 단층을 따라 어긋나요.'}
+    ],
+    quakes:{'천발':40, '중발':null, '심발':null},
+    kv:[['경계 종류','보존형 — 변환 단층','sky'],['판의 운동','수평으로 미끄러짐',''],['지형','변환 단층 · 어긋난 지형','lime'],['지진·화산','천발 지진만 · 화산 ✗','yellow']],
+    kvNote:'판이 서로 미끄러지는 보존형 경계에서는 천발 지진만 일어나고 화산 활동은 거의 없어요.',
+    board:{
+      tag:'① 판의 경계 · 보존형 (변환 단층)',
+      concept:[
+        '보존형 경계는 두 판이 서로 어긋나는 방향으로 수평 이동하는 곳이다.',
+        '판이 어긋나며 단층이 생기고, 마찰로 천발 지진이 자주 일어난다.',
+        '지형이 단층을 따라 어긋나며, 화산 활동은 거의 없다.'
+      ],
+      mis:{ox:false, text:'"보존형 경계에서도 화산이 활발하게 분출한다"', explain:'보존형 경계는 판이 수평으로 어긋나는 곳으로, 화산은 거의 없고 천발 지진만 일어난다.'}
+    }
+  }
+};
+
+const MAP = {
+  name:'지진·화산 분포와 대륙 이동', badge:'② 지진·화산 분포 · 대륙 이동',
+  c1Title:'해양판의 이동', c1Sub:'해령에서 생성 → 해구에서 소멸',
+  scaleL:'생성(해령)', scaleR:'소멸(해구)',
+  ticks:[
+    {from:0, to:333, short:'① 생성 (해령)'},
+    {from:333, to:666, short:'② 이동'},
+    {from:666, to:1000, short:'③ 소멸 (해구)'}
+  ],
+  stages:[
+    {value:'① 생성 — 해령', sub:'발산형 경계에서 새 지각', note:'해령에서 마그마가 굳어 새 해양판이 만들어져요.'},
+    {value:'② 이동 — 해양판', sub:'해령에서 멀수록 나이 ↑', note:'해령에서 멀어질수록 나이가 많아지고, 식어서 두꺼워져요.'},
+    {value:'③ 소멸 — 해구', sub:'수렴형 경계에서 맨틀 속으로', note:'해구에서 맨틀 속으로 섭입하며 지진과 화산 활동이 일어나요.'}
+  ],
+  lifeRows:[
+    {dot:'1', name:'생성 (해령)', stat:'발산형 경계 · 새 지각', badge:'나이 0', stage:0, c:'#ffd75e', cls:'yes'},
+    {dot:'2', name:'이동 (해양판)', stat:'멀어질수록 나이 ↑ · 두꺼워짐', badge:'나이 ↑', stage:1, c:'#ff9f6b', cls:'mid'},
+    {dot:'3', name:'소멸 (해구)', stat:'수렴형 경계 · 맨틀 속으로 섭입', badge:'소멸', stage:2, c:'#ff86b0', cls:'mid'}
+  ],
+  kv:[['지진대','판의 경계를 따라 띠 모양으로 분포',''],['화산대','수렴형(섭입)·발산형 경계, 열곡','lime'],['심발 지진','섭입대에서만 — 판이 깊이 들어가는 곳','pink'],['해양판','해령에서 생성 → 해구에서 소멸','yellow']],
+  kvNote:'지진과 화산은 판의 경계를 따라 집중되며, 경계의 종류에 따라 진원 깊이와 화산 유무가 달라요.',
+  board:{
+    tag:'② 지진·화산 분포 · 대륙 이동',
+    concept:[
+      '지진과 화산은 판의 경계를 따라 띠 모양으로 집중 분포한다.',
+      '심발 지진은 판이 깊숙이 섭입하는 수렴형 경계에서만 나타나고, 화산은 수렴형(섭입)·발산형 경계와 열곡에 많다.',
+      '해양판은 해령(발산형 경계)에서 생성되어 이동한 뒤, 해구(수렴형 경계)에서 맨틀 속으로 소멸한다.'
+    ],
+    mis:{ox:false, text:'"화산은 판의 경계와 관계없이 대륙 안쪽에 고르게 분포한다"', explain:'화산과 지진은 판의 경계를 따라 띠 모양으로 집중되어 분포한다.'}
+  }
+};
+
+/* ===================== state ===================== */
+const state = { mode:'boundary', boundary:'divergent', t:0, tBoundary:0, tMap:0, playing:true, speed:1 };
+const RATE_B = 62;
+const RATE_M = 78;
+
+/* ===================== DOM ===================== */
+const canvas = $('#stage');
+const ctx = canvas.getContext('2d');
+const stageWrap = $('#stageWrap');
+const stageOverlay = document.querySelector('.stage-overlay');
+let overlayH = 26;
+const playBtn = $('#playBtn');
+const speedBtns = Array.from(document.querySelectorAll('.speed'));
+const timeSlider = $('#timeSlider');
+const sliderLabel = $('#sliderLabel');
+const stageInfo = $('#stageInfo');
+const stageTicks = $('#stageTicks');
+const resetBtn = $('#resetBtn');
+const modeBtns = Array.from(document.querySelectorAll('.mode-btn'));
+const boundaryBtns = Array.from(document.querySelectorAll('#boundaryOpts .opt-btn'));
+const boundaryOpts = $('#boundaryOpts');
+const condBadge = $('#condBadge');
+const stageBadge = $('#stageBadge');
+const c1Title = $('#c1Title');
+const c1Value = $('#c1Value');
+const c1Sub = $('#c1Sub');
+const progFill = $('#progFill');
+const progMarker = $('#progMarker');
+const scaleL = $('#scaleL');
+const scaleMid = $('#scaleMid');
+const scaleR = $('#scaleR');
+const c1Note = $('#c1Note');
+const c2Title = $('#c2Title');
+const c2Body = $('#c2Body');
+const c3Title = $('#c3Title');
+const c3Body = $('#c3Body');
+const summaryTag = $('#summaryTag');
+const conceptList = $('#conceptList');
+const misconception = $('#misconception');
+
+/* ===================== derived ===================== */
+function curData(){ return state.mode === 'boundary' ? BOUNDS[state.boundary] : MAP; }
+function stageIdx(d, t){
+  const tk = d.ticks;
+  for (let i=0;i<tk.length;i++){ if (t < tk[i].to) return i; }
+  return tk.length - 1;
+}
+
+/* ===================== UI sync ===================== */
+let lastKey = '', lastPanelKey = '', lastInfo = '', lastVal = '', lastSub = '', lastNote = '', lastBadge = '';
+
+function buildTicks(){
+  const d = curData();
+  stageTicks.innerHTML = d.ticks.map(tk =>
+    '<button class="tick" type="button" data-from="' + tk.from + '" style="flex:' + (tk.to - tk.from) + ' 1 0">' + tk.short + '</button>'
+  ).join('');
+}
+
+function quakeRows(d){
+  return QTYPES.map(q => {
+    const onT = d.quakes[q.key];
+    let badge, cls, on;
+    if (onT == null){ badge = '없음'; cls = 'no'; on = false; }
+    else if (state.t >= onT){ badge = '발생'; cls = q.cls; on = true; }
+    else { badge = '…'; cls = ''; on = false; }
+    return {name:q.name, depth:q.depth, badge, cls, c:q.c, on};
+  });
+}
+
+function panelHTML(d, si){
+  if (state.mode === 'boundary'){
+    const rows = quakeRows(d);
+    return {
+      c2Title:'진원 깊이별 지진',
+      c2: rows.map(r =>
+        '<div class="srow' + (r.on ? ' on' : '') + '"><span class="sdot" style="--c:' + r.c + '">●</span>' +
+        '<span class="stxt"><span class="sname">' + r.name + '</span><span class="sstat">' + r.depth + '</span></span>' +
+        '<span class="sbadge ' + r.cls + '">' + r.badge + '</span></div>'
+      ).join(''),
+      c3Title:'판 경계 요약',
+      c3: d.kv.map(kv => '<div class="kv"><span>' + kv[0] + '</span><b' + (kv[2] ? ' class="' + kv[2] + '"' : '') + '>' + kv[1] + '</b></div>').join('') +
+        '<div class="note">' + d.kvNote + '</div>'
+    };
+  }
+  // map mode
+  const table =
+    '<table class="mtable" aria-label="판의 경계별 지진 깊이와 화산"><thead><tr><th>경계</th><th>지진 깊이</th><th>화산</th></tr></thead><tbody>' +
+    '<tr' + (si === 0 ? ' class="currow"' : '') + '><th>발산형</th><td class="' + (si===0?'cur':'') + '">천발</td><td class="' + (si===0?'cur':'') + '">○</td></tr>' +
+    '<tr' + (si === 2 ? ' class="currow"' : '') + '><th>수렴형(섭입)</th><td class="' + (si===2?'cur':'') + '">천발~심발</td><td class="' + (si===2?'cur':'') + '">○</td></tr>' +
+    '<tr><th>수렴형(충돌)</th><td>천발~중발</td><td class="no">✗</td></tr>' +
+    '<tr><th>보존형</th><td>천발</td><td class="no">✗</td></tr>' +
+    '</tbody></table>' +
+    '<div class="srow" style="margin-top:4px">' +
+      '<span class="stxt"><span class="sname">해양판의 일생</span><span class="sstat">' + MAP.lifeRows[si].name.replace(/^\d+ /, '') + ' — ' + MAP.lifeRows[si].stat + '</span></span>' +
+      '<span class="sbadge ' + MAP.lifeRows[si].cls + '">' + MAP.lifeRows[si].badge + '</span></div>' +
+    '<div class="srow" style="margin-top:2px"><span class="stxt"><span class="sname">해령</span><span class="sstat">' + Math.round(state.t / 10) + '% 이동 · 나이 ' + (state.t/1000*2).toFixed(1) + '억 년</span></span>' +
+      '<span class="sbadge ' + (si === 0 ? 'yes' : si === 1 ? 'mid' : 'no') + '">' + ['생성', '이동', '소멸'][si] + '</span></div>';
+  return {
+    c2Title:'판의 경계별 지진·화산',
+    c2: table,
+    c3Title:'지진·화산대의 특징',
+    c3: MAP.kv.map(kv => '<div class="kv"><span>' + kv[0] + '</span><b' + (kv[2] ? ' class="' + kv[2] + '"' : '') + '>' + kv[1] + '</b></div>').join('') +
+      '<div class="note">' + MAP.kvNote + '</div>'
+  };
+}
+
+function renderBoard(d){
+  summaryTag.textContent = d.board.tag;
+  conceptList.innerHTML = d.board.concept.map(c => '<li>' + c + '</li>').join('');
+  const m = d.board.mis;
+  misconception.innerHTML = '<span class="ox ' + (m.ox ? 'o' : 'x') + '">' + (m.ox ? 'O' : 'X') + '</span>' +
+    '<span class="mis-q">' + m.text + '</span><span class="mis-ex">— ' + m.explain + '</span>';
+}
+
+function tickUI(force){
+  const d = curData();
+  const si = stageIdx(d, state.t);
+  const key = state.mode + '|' + (state.mode === 'boundary' ? state.boundary : 'map');
+  if (force || key !== lastKey){
+    lastKey = key;
+    condBadge.textContent = d.badge;
+    c1Title.textContent = d.c1Title;
+    c1Sub.textContent = d.c1Sub;
+    scaleL.textContent = d.scaleL;
+    scaleR.textContent = d.scaleR;
+    renderBoard(d);
+    lastPanelKey = ''; lastInfo = ''; lastVal = ''; lastSub = ''; lastNote = ''; lastBadge = '';
+  }
+  const panelKey = key + '|' + si;
+  if (force || panelKey !== lastPanelKey){
+    lastPanelKey = panelKey;
+    const p = panelHTML(d, si);
+    c2Title.textContent = p.c2Title;
+    c2Body.innerHTML = p.c2;
+    c3Title.textContent = p.c3Title;
+    c3Body.innerHTML = p.c3;
+  }
+  const st = d.stages[si];
+  if (st.value !== lastVal){ lastVal = st.value; c1Value.textContent = state.mode === 'boundary' ? d.c1Value : st.value.replace(/^[①-③]\s*/, '').split(' — ')[0]; }
+  if (state.mode === 'boundary'){
+    if (st.sub !== lastSub){ lastSub = st.sub; c1Sub.textContent = d.c1Sub; }
+  } else {
+    if (st.sub !== lastSub){ lastSub = st.sub; c1Sub.textContent = st.sub; }
+  }
+  if (st.note !== lastNote){ lastNote = st.note; c1Note.textContent = st.note; }
+  const info = st.value + ' · ' + ta(st.sub);
+  if (info !== lastInfo){ lastInfo = info; stageInfo.textContent = info; }
+  if (st.value !== lastBadge){
+    lastBadge = st.value;
+    stageBadge.textContent = st.value;
+    const lastStage = si === d.ticks.length - 1;
+    stageBadge.className = 'stage-badge' + (lastStage ? '' : ' warn');
+  }
+  const pct = Math.round(state.t / 10);
+  progFill.style.width = pct + '%';
+  progMarker.style.left = pct + '%';
+  if (scaleMid.textContent !== pct + '%') scaleMid.textContent = pct + '%';
+  stageTicks.querySelectorAll('.tick').forEach((b, i) => b.classList.toggle('active', i === si));
+  timeSlider.style.setProperty('--pct', (state.t / 10).toFixed(1) + '%');
+  timeSlider.value = Math.round(state.t);
+
+  playBtn.textContent = state.playing ? '⏸ 멈춤' : '▶ 재생';
+  playBtn.classList.toggle('playing', state.playing);
+  speedBtns.forEach(b => {
+    const on = +b.dataset.speed === state.speed;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+}
+
+/* ===================== canvas basics ===================== */
+function resize(){
+  const r = stageWrap.getBoundingClientRect();
+  const w = Math.floor(r.width), h = Math.floor(r.height);
+  if (w < 10 || h < 10) return;
+  W = w; H = h;
+  DPR = Math.min(window.devicePixelRatio || 1, 2.5);
+  canvas.width = Math.floor(W * DPR);
+  canvas.height = Math.floor(H * DPR);
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  overlayH = (stageOverlay && stageOverlay.getBoundingClientRect().height) || 26;
+}
+function fs(v){ return mobileLayout ? v*0.84 : v; }
+function pillTop(text, x, y, col){
+  pill(text, x, y, {anchor:'center', size: fs(11.5), bg:'rgba(6,24,17,0.88)', border: hexA(col, 0.75), color:'#f5fcf2', padX:6});
+}
+
+/* ===================== mode 1: cross sections ===================== */
+function secGeom(){
+  const narrow = W < 520;
+  const topSafe = narrow ? overlayH + 52 : 0;
+  const seaY = Math.max(H * 0.22, narrow ? overlayH + 70 : H * 0.22);
+  const surfY = Math.max(H * 0.38, seaY + 30);
+  return {narrow, seaY, surfY};
+}
+function drawSkySea(K, withSea){
+  const {seaY, surfY} = K;
+  const endY = withSea ? seaY : surfY;
+  // sky
+  let g = ctx.createLinearGradient(0, 0, 0, endY);
+  g.addColorStop(0, '#0f2a3c'); g.addColorStop(1, '#1c4a5c');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, endY);
+  if (withSea){
+    g = ctx.createLinearGradient(0, seaY, 0, surfY);
+    g.addColorStop(0, '#1f7093'); g.addColorStop(1, '#12455e');
+    ctx.fillStyle = g; ctx.fillRect(0, seaY, W, surfY - seaY);
+    ctx.strokeStyle = 'rgba(170,230,255,.35)'; ctx.lineWidth = 1.4;
+    for (let k=0;k<2;k++){
+      ctx.beginPath();
+      const yy = seaY + 5 + k*7;
+      for (let x=0;x<=W;x+=6){ const y = yy + Math.sin(x*0.05 + k)*1.8; if (x===0) ctx.moveTo(x,y); else ctx.lineTo(x,y); }
+      ctx.stroke();
+    }
+  }
+}
+function drawMantleBase(topY){
+  const g = ctx.createLinearGradient(0, topY, 0, H);
+  g.addColorStop(0, '#3a1c14'); g.addColorStop(0.5, '#4a2118'); g.addColorStop(1, '#5a2818');
+  ctx.fillStyle = g; ctx.fillRect(0, topY, W, H - topY);
+  // subtle texture dashes
+  ctx.fillStyle = 'rgba(255,180,120,.06)';
+  for (let i=0;i<40;i++){
+    const x = (i*73.7 % 1) * W, y = topY + ((i*37.3 % 1) * (H - topY));
+    ctx.beginPath(); ctx.arc(x, y, 1.5, 0, 6.283); ctx.fill();
+  }
+}
+function plateArrow(x, y, dir, len, col, label){
+  drawArrow(x - dir*len/2, y, x + dir*len/2, y, col, 3.6, 11);
+  if (label) canvasLabel(label, x, y - 12, col, fs(10.5), 'center', 800);
+}
+function streamArrow(x0, y0, x1, y1, bend, col, alpha, tm, lw){
+  const p0 = {x:x0, y:y0}, p1 = {x:x1, y:y1};
+  const c = ctrlOf(p0, p1, bend);
+  ctx.globalAlpha = alpha == null ? 0.85 : alpha;
+  curveArrow(p0, c, p1, col, lw || 2.6, 1, {head: 8});
+  ctx.globalAlpha = 1;
+  // flowing dot
+  const ph = (tm*0.4) % 1;
+  const q = qbez(p0, c, p1, ph);
+  glowDot(q.x, q.y, 3.2, col, 0.9);
+}
+function eqDot(x, y, col, lit, tm, i){
+  if (!lit){
+    ctx.globalAlpha = 0.22; ctx.fillStyle = col;
+    ctx.beginPath(); ctx.arc(x, y, 2.6, 0, 6.283); ctx.fill(); ctx.globalAlpha = 1;
+    return;
+  }
+  const p = 0.55 + 0.45*Math.abs(Math.sin(tm*3.2 + i*1.3));
+  ctx.globalAlpha = 0.35*p; ctx.strokeStyle = col; ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.arc(x, y, 5 + 6*(1 - ((tm*0.9 + i*0.21) % 1)), 0, 6.283); ctx.stroke();
+  ctx.globalAlpha = 1;
+  glowDot(x, y, 4, col, p);
+}
+function ctrlOf(p0, p1, bend){
+  const mx = (p0.x + p1.x)/2, my = (p0.y + p1.y)/2;
+  const dx = p1.x - p0.x, dy = p1.y - p0.y;
+  const L = Math.hypot(dx, dy) || 1;
+  return {x: mx + (-dy/L)*bend*L, y: my + (dx/L)*bend*L};
+}
+
+/* ---- 발산형 ---- */
+function drawDivergent(tm, t){
+  const K = secGeom();
+  const {surfY, seaY} = K;
+  const cx = W/2;
+  const ridgeH = Math.max(18, H*0.075);
+  const thick = Math.max(20, H*0.15);
+  const floorY = surfY;
+
+  drawSkySea(K, true);
+  drawMantleBase(floorY + thick*0.2);
+
+  // ridge profiles
+  const rw = Math.max(50, W*0.10);
+  const notch = rw*0.22;
+  const topL = [[0, floorY], [cx - rw, floorY], [cx - rw*0.30, floorY - ridgeH], [cx - notch, floorY - ridgeH*0.70], [cx, floorY - ridgeH*0.55]];
+  const topR = [[cx, floorY - ridgeH*0.55], [cx + notch, floorY - ridgeH*0.70], [cx + rw*0.30, floorY - ridgeH], [cx + rw, floorY], [W, floorY]];
+  const botL = [[cx, floorY + thick*0.18], [cx - rw*0.55, floorY + thick*0.55], [cx - rw*1.3, floorY + thick], [0, floorY + thick]];
+  const botR = [[W, floorY + thick], [cx + rw*1.3, floorY + thick], [cx + rw*0.55, floorY + thick*0.55], [cx, floorY + thick*0.18]];
+
+  // plate fills
+  let g = ctx.createLinearGradient(0, floorY - ridgeH, 0, floorY + thick);
+  g.addColorStop(0, '#3f6b7c'); g.addColorStop(0.5, '#2f5262'); g.addColorStop(1, '#223a46');
+  ctx.fillStyle = g;
+  ctx.beginPath(); topL.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); botL.forEach(p => ctx.lineTo(p[0], p[1])); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); topR.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); botR.forEach(p => ctx.lineTo(p[0], p[1])); ctx.closePath(); ctx.fill();
+  // outlines
+  ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 1.6;
+  ctx.beginPath(); topL.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.stroke();
+  ctx.beginPath(); topR.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,220,170,.25)';
+  ctx.beginPath(); botL.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.stroke();
+  ctx.beginPath(); botR.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.stroke();
+
+  // spreading stripes (new crust age bands)
+  const spread = (t/1000);
+  for (let i=0;i<7;i++){
+    const off = (W*0.018 + i*W*0.038) + spread*W*0.03;
+    const a = 0.5 - i*0.055;
+    ctx.strokeStyle = 'rgba(183,243,77,' + a.toFixed(2) + ')'; ctx.lineWidth = Math.max(1.4, W*0.002);
+    [-1, 1].forEach(s => {
+      const x = cx + s*off;
+      if (x < 4 || x > W - 4) return;
+      const topY = floorY - (off < rw ? ridgeH*(1 - off/rw*0.5) : 0) + 2;
+      ctx.beginPath(); ctx.moveTo(x, topY); ctx.lineTo(x, floorY + thick); ctx.stroke();
+    });
+  }
+
+  // magma column at axis
+  softGlow(cx, floorY + thick*0.15, Math.max(30, W*0.07), '#ff8a4c', 0.75 + 0.08*Math.sin(tm*3), 1.2);
+  ctx.strokeStyle = hexA('#ff8a4c', 0.85); ctx.lineWidth = Math.max(7, W*0.012); ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(cx, H*0.96); ctx.quadraticCurveTo(cx + 6, (floorY + H)/2, cx, floorY - ridgeH*0.62); ctx.stroke();
+  for (let i=0;i<6;i++){
+    const ph = ((tm*0.35 + i/6) % 1);
+    const y = lerp(H*0.94, floorY - ridgeH*0.55, ph);
+    glowDot(cx + Math.sin(i*2 + ph*5)*4, y, 3.4, '#ffd75e', (1 - Math.abs(ph - 0.5))*1.4);
+  }
+  glowDot(cx, floorY - ridgeH*0.6, 7, '#ffb066', 0.95);
+
+  // mantle convection (two cells)
+  const conv = 'rgba(255,215,94,.85)';
+  const yTop = floorY + thick*1.25, yBot = H*0.93;
+  // left cell: up near axis, left along top, down at far left
+  streamArrow(cx - W*0.09, yBot, cx - W*0.07, yTop + 4, 0.16, conv, 0.9, tm);
+  streamArrow(cx - W*0.09, yTop, W*0.14, yTop + 2, -0.10, conv, 0.9, tm);
+  streamArrow(W*0.10, yTop + 4, W*0.08, yBot, 0.16, conv, 0.9, tm);
+  // right cell mirrored
+  streamArrow(cx + W*0.09, yBot, cx + W*0.07, yTop + 4, -0.16, conv, 0.9, tm);
+  streamArrow(cx + W*0.09, yTop, W*0.86, yTop + 2, 0.10, conv, 0.9, tm);
+  streamArrow(W*0.90, yTop + 4, W*0.92, yBot, -0.16, conv, 0.9, tm);
+
+  // plate motion arrows
+  plateArrow(W*0.24, floorY + thick*0.52, -1, Math.max(40, W*0.10), COL.lime, '해양판');
+  plateArrow(W*0.76, floorY + thick*0.52, 1, Math.max(40, W*0.10), COL.lime, '해양판');
+
+  // quakes near ridge axis (shallow)
+  for (let i=0;i<4;i++){
+    const s = i % 2 ? 1 : -1;
+    eqDot(cx + s*(W*0.016 + (i>>1)*W*0.02), floorY + thick*(0.12 + (i>>1)*0.16), COL.yellow, t >= 40, tm, i);
+  }
+
+  // labels
+  pillTop('해령 · 열곡', cx, Math.max(overlayH + (K.narrow ? 44 : 0), floorY - ridgeH - 20), COL.orange);
+  canvasLabel('맨틀 대류', W*0.235, H*0.955, conv, fs(10.5), 'center', 800);
+  if (!K.narrow) canvasLabel('새 해양 지각', cx + rw*1.5, floorY - 10, COL.lime, fs(10.5), 'center', 800);
+  if (!K.narrow) canvasLabel('바다', W*0.12, seaY + (floorY - seaY)*0.4, 'rgba(200,235,250,.8)', fs(11), 'center', 800);
+}
+
+/* ---- 수렴형: 섭입 ---- */
+function drawSubduction(tm, t){
+  const K = secGeom();
+  const {surfY, seaY} = K;
+  const trenchX = W*0.44;
+  const thickO = Math.max(16, H*0.07);
+  const thickC = Math.max(34, H*0.20);
+
+  drawSkySea(K, true);
+  drawMantleBase(surfY);
+
+  // continental plate polygon
+  const cTop = [[W*0.40, surfY + 8], [W*0.50, surfY - 4], [W*0.58, surfY - 22], [W*0.66, surfY - 34], [W*0.74, surfY - 26], [W*0.80, surfY - 20], [W*0.88, surfY - 12], [W, surfY - 10]];
+  const cBot = [[W, surfY + thickC], [W*0.56, surfY + thickC], [W*0.44, surfY + thickC*0.75], [W*0.41, surfY + 14]];
+  let g = ctx.createLinearGradient(0, surfY - 40, 0, surfY + thickC);
+  g.addColorStop(0, '#86704c'); g.addColorStop(0.55, '#6a573d'); g.addColorStop(1, '#463828');
+  ctx.fillStyle = g;
+  ctx.beginPath(); cTop.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); cBot.forEach(p => ctx.lineTo(p[0], p[1])); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,240,210,.35)'; ctx.lineWidth = 1.5; ctx.stroke();
+  // strata in continent
+  ctx.strokeStyle = 'rgba(255,220,170,.14)'; ctx.lineWidth = 1;
+  for (let k=0;k<3;k++){
+    const yy = surfY + thickC*(0.28 + k*0.2);
+    ctx.beginPath();
+    for (let x=W*0.44;x<=W;x+=10){ const y = yy + Math.sin(x*0.02 + k)*3; if (x===W*0.44) ctx.moveTo(x,y); else ctx.lineTo(x,y); }
+    ctx.stroke();
+  }
+
+  // oceanic slab: horizontal then diving under continent
+  const sx0 = W*0.38, sy0 = surfY + thickO*0.5;
+  const p0 = {x:sx0, y:sy0}, c1 = {x:W*0.47, y:sy0 + 4}, p1 = {x:W*0.60, y:H*0.72};
+  const p2 = {x:W*0.72, y:H*0.92}, p3 = {x:W*0.80, y:H*1.02};
+  // horizontal part
+  ctx.strokeStyle = '#2f5566'; ctx.lineWidth = thickO; ctx.lineCap = 'butt'; ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.moveTo(0, sy0); ctx.lineTo(sx0, sy0);
+  ctx.quadraticCurveTo(c1.x, c1.y, p1.x, p1.y);
+  ctx.quadraticCurveTo(p2.x, p2.y, p3.x, p3.y);
+  ctx.stroke();
+  // lighter core line
+  ctx.strokeStyle = 'rgba(140,210,235,.45)'; ctx.lineWidth = Math.max(2, thickO*0.28);
+  ctx.beginPath(); ctx.moveTo(0, sy0); ctx.lineTo(sx0, sy0);
+  ctx.quadraticCurveTo(c1.x, c1.y, p1.x, p1.y);
+  ctx.quadraticCurveTo(p2.x, p2.y, p3.x, p3.y);
+  ctx.stroke();
+  // ocean floor overlay to hide slab top in ocean part? slab top at sy0-thick/2 = surfY -> ok
+
+  // trench: V notch
+  ctx.fillStyle = '#0e2f42';
+  ctx.beginPath(); ctx.moveTo(trenchX - 26, surfY + 2); ctx.lineTo(trenchX, surfY + thickO + 26); ctx.lineTo(trenchX + 22, surfY + 4); ctx.closePath(); ctx.fill();
+
+  // magma rising from slab to volcano arc
+  const Mag = 'rgba(255,138,60,.9)';
+  const slabAt = qbez(p0, c1, p1, 0.55); // ~ (0.50W, ~0.55H)
+  const magSrc = {x: W*0.545, y: H*0.63};
+  softGlow(magSrc.x, magSrc.y, Math.max(24, W*0.05), '#ff8a4c', 0.6 + 0.1*Math.sin(tm*3));
+  const volcX = W*0.68, volcY = surfY - 34;
+  for (let i=0;i<7;i++){
+    const ph = ((tm*0.3 + i/7) % 1);
+    const x = lerp(magSrc.x, volcX, ph) + Math.sin(ph*10 + i)*10*(1-ph);
+    const y = lerp(magSrc.y, volcY, ph);
+    glowDot(x, y, 4.5 - ph*1.6, i % 2 ? '#ffb066' : '#ffd75e', 0.9*(1 - Math.abs(ph-0.5)*0.8));
+  }
+  // volcanoes on continent
+  [[W*0.66, 16], [W*0.78, 12]].forEach(([vx, vs], i) => {
+    const vy = surfY - (i === 0 ? 32 : 20);
+    ctx.fillStyle = '#3c2f22';
+    ctx.beginPath(); ctx.moveTo(vx - vs - 8, vy + vs*1.15); ctx.lineTo(vx - vs*0.22, vy - vs*0.4); ctx.lineTo(vx + vs*0.22, vy - vs*0.4); ctx.lineTo(vx + vs + 8, vy + vs*1.15); ctx.closePath(); ctx.fill();
+    glowDot(vx, vy - vs*0.4, 5, '#ffb066', 0.85 + 0.15*Math.sin(tm*4 + i));
+    for (let k=0;k<4;k++){
+      const ph = ((tm*0.3 + k/4 + i*0.3) % 1);
+      ctx.globalAlpha = (1-ph)*0.45*Math.min(1, t/300);
+      ctx.fillStyle = '#8a8a86';
+      ctx.beginPath(); ctx.arc(vx + Math.sin(k*2+ph*4)*5 + ph*10, vy - vs*0.5 - ph*H*0.16, 3 + ph*8, 0, 6.283); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  });
+
+  // mantle convection arrows (left of slab, pushing)
+  const conv = 'rgba(255,215,94,.85)';
+  streamArrow(W*0.08, H*0.92, W*0.20, H*0.62, 0.22, conv, 0.9, tm);
+  streamArrow(W*0.20, H*0.58, W*0.40, H*0.66, -0.12, conv, 0.9, tm);
+
+  // plate motion arrows
+  plateArrow(W*0.18, surfY + thickO*1.55, 1, Math.max(40, W*0.10), COL.lime, '해양판');
+  plateArrow(W*0.88, surfY + thickC*0.55, -1, Math.max(40, W*0.09), COL.lime, '대륙판');
+
+  // quakes along the slab
+  const shallow = t >= 40, inter = t >= 360, deep = t >= 660;
+  const qs = [
+    {x: W*0.435, y: surfY + 14, on: shallow, c: COL.yellow},
+    {x: W*0.465, y: surfY + thickO + 22, on: shallow, c: COL.yellow},
+    {x: W*0.535, y: H*0.545, on: inter, c: COL.orange},
+    {x: W*0.585, y: H*0.68, on: inter, c: COL.orange},
+    {x: W*0.618, y: H*0.795, on: deep, c: COL.pink},
+    {x: W*0.655, y: H*0.88, on: deep, c: COL.pink}
+  ];
+  qs.forEach((q, i) => eqDot(q.x, q.y, q.c, q.on, tm, i));
+
+  // labels
+  pillTop('해구', trenchX, Math.max(overlayH + (K.narrow ? 46 : 0), surfY - 24), COL.sky);
+  pillTop('호상열도', W*0.72, Math.max(overlayH + (K.narrow ? 50 : 0), surfY - 64), COL.orange);
+  canvasLabel('마그마', magSrc.x + W*0.055, magSrc.y - 6, '#ffd75e', fs(10.5), 'left', 800);
+  if (!K.narrow) canvasLabel('맨틀 대류', W*0.14, H*0.95, conv, fs(10.5), 'center', 800);
+}
+
+/* ---- 수렴형: 충돌 ---- */
+function drawCollision(tm, t){
+  const K = secGeom();
+  const surfY = K.surfY;
+  const cx = W/2;
+  const thick0 = Math.max(26, H*0.14);
+  const root = Math.max(30, H*0.24);
+
+  drawSkySea(K, false);
+  drawMantleBase(surfY + thick0);
+
+  const fold = smooth(150, 800, t) * Math.max(10, H*0.045); // mountain rise
+  const peakH = Math.max(30, H*0.12) + fold;
+
+  // plates with folded mountain center
+  const topPts = [];
+  for (let i=0;i<=100;i++){
+    const x = (i/100)*W;
+    const u = (x - cx) / (W*0.26); // -1..1 near center
+    let y = surfY - 4;
+    if (Math.abs(u) < 1){
+      const shape = Math.pow(Math.cos(Math.PI*u/2), 1.6) * 0.95 + 0.28*Math.pow(Math.cos(Math.PI*(u*2.4 - 0.2)), 2)*Math.exp(-u*u*2.4);
+      y = surfY - 4 - peakH*Math.max(0, shape);
+    }
+    topPts.push([x, y]);
+  }
+  const botAll = [
+    [W, surfY + thick0],
+    [W*0.72, surfY + thick0],
+    [cx + W*0.12, surfY + thick0 + root*0.45],
+    [cx, surfY + thick0 + root],
+    [cx - W*0.12, surfY + thick0 + root*0.45],
+    [W*0.28, surfY + thick0],
+    [0, surfY + thick0]
+  ];
+
+  let g = ctx.createLinearGradient(0, surfY - 40, 0, H);
+  g.addColorStop(0, '#84704d'); g.addColorStop(0.5, '#665640'); g.addColorStop(1, '#40342a');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  topPts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]));
+  botAll.forEach(p => ctx.lineTo(p[0], p[1]));
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,240,210,.4)'; ctx.lineWidth = 1.6; ctx.stroke();
+
+  // folded strata lines (wave amplitude grows with t)
+  const amp = 3 + smooth(100, 900, t) * Math.max(7, H*0.022);
+  ctx.lineWidth = 1.4;
+  for (let k=0;k<4;k++){
+    const baseY = surfY + 10 + k*(root*0.22);
+    ctx.strokeStyle = 'rgba(255,220,170,' + (0.32 - k*0.05) + ')';
+    ctx.beginPath();
+    for (let x=W*0.30; x<=W*0.70; x+=6){
+      const u = (x - cx) / (W*0.20);
+      const env = Math.exp(-u*u*1.6);
+      const y = baseY - peakH*0.35*env + Math.sin(x*0.045 + k*1.4)*amp*env;
+      if (x === W*0.30) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
+
+  // motion arrows
+  plateArrow(W*0.16, surfY + thick0*0.55, 1, Math.max(40, W*0.10), COL.lime, '대륙판');
+  plateArrow(W*0.84, surfY + thick0*0.55, -1, Math.max(40, W*0.10), COL.lime, '대륙판');
+
+  // quakes
+  const shallow = t >= 40, inter = t >= 620;
+  const qs = [
+    {x: W*0.42, y: surfY + 18, on: shallow, c: COL.yellow},
+    {x: W*0.585, y: surfY + 26, on: shallow, c: COL.yellow},
+    {x: W*0.47, y: surfY + thick0*0.7 + 8, on: shallow, c: COL.yellow},
+    {x: W*0.545, y: surfY + thick0*0.75 + root*0.25, on: inter, c: COL.orange},
+    {x: W*0.50, y: surfY + thick0 + root*0.78, on: inter, c: COL.orange}
+  ];
+  qs.forEach((q, i) => eqDot(q.x, q.y, q.c, q.on, tm, i));
+
+  // no-volcano mark
+  if (!K.narrow){
+    const ny = Math.max(overlayH + 48, surfY - peakH - 44);
+    pill('화산 활동 ✗', W*0.80, ny, {anchor:'center', size: fs(11), bg:'rgba(6,24,17,0.85)', border: 'rgba(255,159,107,.55)', color:'#ffb38a', padX:6});
+  }
+
+  // labels
+  pillTop('습곡 산맥', cx, Math.max(overlayH + (K.narrow ? 46 : 0), surfY - peakH - 20), COL.lime);
+  if (!K.narrow) canvasLabel('지각 두꺼워짐 (뿌리)', cx, surfY + thick0 + root*0.6, 'rgba(255,225,180,.85)', fs(10.5), 'center', 800);
+}
+
+/* ---- 보존형: 변환 단층 ---- */
+function drawTransform(tm, t){
+  const K = secGeom();
+  const mapH = H * 0.70;
+  const faultX = W * 0.5;
+  const off = smooth(0, 1000, t) * Math.max(18, H*0.11);
+  const zig = y => Math.sin(y * 0.045) * W * 0.008;
+
+  // terrain bg
+  let g = ctx.createLinearGradient(0, 0, 0, mapH);
+  g.addColorStop(0, '#2f4f39'); g.addColorStop(1, '#264232');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, mapH);
+  // right block slightly different tint
+  ctx.fillStyle = 'rgba(255,255,255,.03)';
+  ctx.beginPath(); ctx.moveTo(faultX, 0); ctx.lineTo(W, 0); ctx.lineTo(W, mapH); ctx.lineTo(faultX, mapH); ctx.closePath(); ctx.fill();
+
+  // draw feature bands (road & river) offset across the fault
+  function bandAcross(yc, th, fill, lineCol, dashed){
+    [0, 1].forEach(side => {
+      const x0 = side ? faultX + 3 : 0, x1 = side ? W : faultX - 3;
+      const dy = side ? off : -off;
+      ctx.save();
+      ctx.beginPath(); ctx.rect(x0, 0, x1 - x0, mapH); ctx.clip();
+      ctx.fillStyle = fill;
+      ctx.fillRect(x0, yc + dy - th/2, x1 - x0, th);
+      if (lineCol){
+        ctx.strokeStyle = lineCol; ctx.lineWidth = 1.6; ctx.setLineDash(dashed || []);
+        ctx.beginPath(); ctx.moveTo(x0, yc + dy); ctx.lineTo(x1, yc + dy); ctx.stroke();
+        ctx.setLineDash([]);
+      }
+      ctx.restore();
+    });
+  }
+  // road at 32% and river at 58%
+  bandAcross(mapH*0.32, Math.max(10, H*0.035), '#b9a375', 'rgba(60,45,20,.65)', [10, 8]);
+  bandAcross(mapH*0.58, Math.max(12, H*0.042), '#2a7ca0', 'rgba(190,235,255,.6)');
+
+  // fault line
+  ctx.strokeStyle = 'rgba(255,215,94,.9)'; ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  for (let y=0;y<=mapH;y+=8){ const x = faultX + zig(y); if (y===0) ctx.moveTo(x,y); else ctx.lineTo(x,y); }
+  ctx.stroke();
+
+  // block motion arrows (top-down: left block up, right block down)
+  const ay = mapH * 0.83;
+  drawArrow(W*0.18, ay + 18, W*0.18, ay - 18, COL.lime, 3.8, 11);
+  drawArrow(W*0.82, ay - 18, W*0.82, ay + 18, COL.lime, 3.8, 11);
+  canvasLabel('왼쪽 판 ↑', W*0.18 + 28, ay, COL.lime, fs(10.5), 'left', 800);
+  canvasLabel('↓ 오른쪽 판', W*0.82 - 28, ay, COL.lime, fs(10.5), 'right', 800);
+
+  // friction sparks at fault near the road & river
+  const spark = smooth(280, 420, t);
+  if (spark > 0.01){
+    [mapH*0.32, mapH*0.58].forEach((yc, k) => {
+      for (let i=0;i<4;i++){
+        const ph = ((tm*1.1 + i*0.25 + k*0.4) % 1);
+        const sx = faultX + zig(yc) + Math.sin(i*2.4 + ph*6)*10*ph;
+        const sy = yc + Math.cos(i*1.7 + ph*5)*10*ph;
+        ctx.globalAlpha = spark*(1 - ph); ctx.fillStyle = '#ffd75e';
+        ctx.beginPath(); ctx.arc(sx, sy, 2.2, 0, 6.283); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    });
+  }
+
+  // shallow quakes along fault
+  const lit = t >= 40;
+  const qs = [[mapH*0.16], [mapH*0.44], [mapH*0.64]].map(([yy], i) => ({x: faultX + zig(yy), y: yy, on: lit, c: COL.yellow}));
+  qs.forEach((q, i) => eqDot(q.x, q.y, q.c, q.on, tm, i));
+
+  // labels
+  pillTop('변환 단층', faultX, mapH - 14, COL.yellow);
+  pillTop('어긋난 도로', W*0.80, mapH*0.32 + off - 18, COL.ochre);
+  pillTop('어긋난 하천', W*0.80, mapH*0.58 + off - 22, COL.sky);
+
+  // depth strip (bottom 27%)
+  const dy0 = mapH + 8, dh = H - dy0 - 4, dx0 = W*0.05, dw = W*0.90;
+  roundRect(dx0, dy0, dw, dh, 12);
+  ctx.fillStyle = 'rgba(6,24,17,0.55)'; ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,.16)'; ctx.lineWidth = 1.3; ctx.stroke();
+  const rows = [
+    {name:'천발 0~70 km', on: lit, c: COL.yellow, mark:'●'},
+    {name:'중발 70~300 km', on: false, c: COL.orange, mark:'✗'},
+    {name:'심발 300~700 km', on: false, c: COL.pink, mark:'✗'}
+  ];
+  const rh = (dh - 8) / 3;
+  rows.forEach((r, i) => {
+    const y = dy0 + 4 + i*rh;
+    ctx.globalAlpha = r.on ? 1 : 0.42;
+    ctx.fillStyle = r.on ? 'rgba(255,215,94,.12)' : 'rgba(255,255,255,.04)';
+    roundRect(dx0 + 6, y + 1, dw - 12, rh - 2, 6); ctx.fill();
+    ctx.fillStyle = r.c; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    ctx.font = '800 ' + fs(10.5) + 'px ' + FONT;
+    ctx.fillText((r.on ? '● ' : (r.mark === '✗' ? '✗ ' : '● ')) + r.name, dx0 + 14, y + rh/2 + 1);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = r.on ? r.c : 'rgba(230,240,230,.75)';
+    ctx.fillText(r.on ? '발생' : '없음', dx0 + dw - 14, y + rh/2 + 1);
+    ctx.globalAlpha = 1;
+  });
+  ctx.textAlign = 'left';
+}
+
+function renderBoundary(tm, t){
+  if (state.boundary === 'divergent') drawDivergent(tm, t);
+  else if (state.boundary === 'subduction') drawSubduction(tm, t);
+  else if (state.boundary === 'collision') drawCollision(tm, t);
+  else drawTransform(tm, t);
+}
+
+/* ===================== mode 2: world map + plate life ===================== */
+const CONTINENTS = [
+  [[-168,65],[-140,70],[-95,72],[-60,60],[-55,48],[-75,25],[-83,10],[-105,20],[-125,40],[-140,58]],
+  [[-80,10],[-60,10],[-35,-5],[-40,-25],[-55,-55],[-72,-50],[-80,-15]],
+  [[-10,36],[0,50],[10,58],[30,70],[70,75],[130,72],[170,68],[160,58],[140,45],[122,35],[120,22],[105,10],[95,18],[80,10],[72,20],[60,25],[45,12],[35,30],[25,38],[15,38],[0,42]],
+  [[-17,35],[10,37],[32,31],[45,12],[52,10],[42,-15],[35,-30],[20,-35],[12,-5],[8,5],[-15,15]],
+  [[113,-22],[130,-12],[145,-15],[153,-28],[148,-38],[130,-32],[114,-35]],
+  [[-45,60],[-20,70],[-25,82],[-55,80],[-58,68]]
+];
+const PLATE_LINES = [
+  // 발산형
+  {name:'대서양 중앙 해령', kind:'발산', pts:[[-24,66],[-30,55],[-28,42],[-22,30],[-15,18],[-13,2],[-14,-15],[-16,-35],[-10,-52]], quake:'shallow', volc:[[-22,65],[-28,39],[-14,-8],[-13,-38]]},
+  {name:'동태평양 해령', kind:'발산', pts:[[-104,22],[-108,10],[-110,-5],[-113,-22],[-116,-40],[-112,-52]], quake:'shallow', volc:[[-91,-1],[-110,-18]]},
+  {name:'동아프리카 열곡', kind:'발산', pts:[[35,12],[37,4],[36,-4],[34,-12],[32,-18]], quake:'shallow', volc:[[36,8],[36,-2],[35,-10]]},
+  // 수렴형-섭입
+  {name:'서태평양 호상열도', kind:'수렴', pts:[[160,55],[155,50],[145,44],[140,37],[135,30],[128,22],[123,15],[126,5],[130,-3],[140,-6],[152,-10],[165,-16],[176,-22],[178,-38],[170,-46]], quake:'sub', inland:[-3.4, 0.4], volc:[[160,54],[148,44],[138,36],[131,31],[125,12],[120,-6],[128,-4],[145,-5],[175,-20],[174,-39]]},
+  {name:'아메리카 서쪽 해구', kind:'수렴', pts:[[-125,58],[-124,48],[-122,38],[-115,28],[-105,16],[-90,12],[-80,5],[-76,-5],[-74,-18],[-73,-32],[-73,-45],[-75,-52]], quake:'sub', inland:[4.2, 0.2], volc:[[-122,46],[-110,19],[-90,14],[-78,-2],[-71,-25],[-72,-38],[-73,-50]]},
+  // 수렴형-충돌
+  {name:'히말라야 충돌대', kind:'충돌', pts:[[62,35],[72,35],[82,31],[92,28],[100,25]], quake:'collision', volc:[]},
+  // 보존형
+  {name:'산안드레아스 변환 단층', kind:'보존', pts:[[-125,40],[-122,37],[-118,34],[-114,31]], quake:'shallow', volc:[]}
+];
+const KIND_STYLE = {
+  '발산':{col:'#ff9f6b', label:'발산형'},
+  '수렴':{col:'#7cd6ff', label:'수렴형(섭입)'},
+  '충돌':{col:'#c8a2ff', label:'수렴형(충돌)'},
+  '보존':{col:'#ffd75e', label:'보존형'}
+};
+const DEPTH_COL = {shallow:'#ffd75e', mid:'#ff9f6b', deep:'#ff86b0'};
+
+function drawMap(tm, t){
+  const narrow = W < 520;
+  const M = {x: W*0.025, y: narrow ? overlayH + 12 : H*0.05, w: W*0.95, h: H*0.60};
+  const pr = (lon, lat) => ({x: M.x + (lon + 180)/360*M.w, y: M.y + (80 - lat)/138*M.h});
+
+  // ocean panel
+  roundRect(M.x, M.y, M.w, M.h, 12);
+  ctx.fillStyle = 'rgba(14,48,66,0.85)'; ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,.16)'; ctx.lineWidth = 1.3; ctx.stroke();
+  // graticule
+  ctx.strokeStyle = 'rgba(255,255,255,.06)'; ctx.lineWidth = 1;
+  for (let lon=-120; lon<=120; lon+=60){ const a=pr(lon,80), b=pr(lon,-58); ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.stroke(); }
+  for (let lat=60; lat>=-40; lat-=30){ const a=pr(-180,lat), b=pr(180,lat); ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.stroke(); }
+
+  // continents
+  ctx.fillStyle = 'rgba(96,138,92,.72)';
+  ctx.strokeStyle = 'rgba(255,255,255,.22)'; ctx.lineWidth = 1;
+  CONTINENTS.forEach(poly => {
+    ctx.beginPath();
+    poly.forEach(([lon,lat], i) => { const p = pr(lon,lat); if (i===0) ctx.moveTo(p.x,p.y); else ctx.lineTo(p.x,p.y); });
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+  });
+
+  // plate boundaries + quake dots (static, pulsing)
+  PLATE_LINES.forEach((pl, li) => {
+    const st = KIND_STYLE[pl.kind];
+    ctx.strokeStyle = hexA(st.col, 0.85); ctx.lineWidth = Math.max(1.8, W*0.0024);
+    ctx.beginPath();
+    pl.pts.forEach(([lon,lat], i) => { const p = pr(lon,lat); if (i===0) ctx.moveTo(p.x,p.y); else ctx.lineTo(p.x,p.y); });
+    ctx.stroke();
+    // quake dots along the boundary
+    const N = Math.max(6, Math.round(pl.pts.length * (pl.quake === 'sub' ? 2.2 : 1.6)));
+    for (let i=0;i<=N;i++){
+      const u = i / N * (pl.pts.length - 1);
+      const k = Math.min(pl.pts.length - 2, Math.floor(u)), f = u - k;
+      const lon = lerp(pl.pts[k][0], pl.pts[k+1][0], f), lat = lerp(pl.pts[k][1], pl.pts[k+1][1], f);
+      const dots = [];
+      if (pl.quake === 'sub'){
+        dots.push({lon, lat, kind:'shallow'});
+        if (i % 2 === 0){
+          dots.push({lon: lon + pl.inland[0]*0.45, lat: lat + pl.inland[1]*0.45, kind:'mid'});
+          dots.push({lon: lon + pl.inland[0]*0.95, lat: lat + pl.inland[1]*0.95, kind:'deep'});
+        }
+      } else if (pl.quake === 'collision'){
+        dots.push({lon, lat: lat - 1.4, kind:'shallow'});
+        if (i % 2 === 0) dots.push({lon, lat: lat + 1.6, kind:'mid'});
+      } else {
+        dots.push({lon, lat, kind:'shallow'});
+      }
+      dots.forEach((d, di) => {
+        const q = pr(d.lon, d.lat);
+        if (q.x < M.x+3 || q.x > M.x+M.w-3 || q.y < M.y+3 || q.y > M.y+M.h-3) return;
+        const pulse = 0.55 + 0.45*Math.abs(Math.sin(tm*2.6 + li + i*0.4 + di));
+        ctx.globalAlpha = pulse;
+        ctx.fillStyle = DEPTH_COL[d.kind];
+        ctx.beginPath(); ctx.arc(q.x, q.y, narrow ? 1.6 : 2.3, 0, 6.283); ctx.fill();
+        ctx.globalAlpha = 1;
+      });
+    }
+    // volcanoes
+    pl.volc.forEach(([lon,lat], vi) => {
+      const p = pr(lon, lat);
+      if (p.x < M.x+4 || p.x > M.x+M.w-4 || p.y < M.y+4 || p.y > M.y+M.h-4) return;
+      const sz = narrow ? 3.4 : 4.6;
+      ctx.fillStyle = '#ff8a4c';
+      ctx.beginPath(); ctx.moveTo(p.x, p.y - sz); ctx.lineTo(p.x + sz, p.y + sz*0.8); ctx.lineTo(p.x - sz, p.y + sz*0.8); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,240,200,.8)'; ctx.lineWidth = 0.8; ctx.stroke();
+    });
+  });
+
+  // tracked oceanic plate tile (moves from ridge to trench)
+  const u = clamp(t / 1000, 0, 1);
+  const lonRaw = -106 - 130*u;             // westwards across the Pacific: |-106| -> -180/+180 -> 124
+  const lon = lonRaw < -180 ? lonRaw + 360 : lonRaw;
+  const lat = lerp(4, 15, u);
+  const tp = pr(lon, lat);
+  const fade = u > 0.93 ? (1 - (u - 0.93)/0.07) : 1;
+  ctx.globalAlpha = 0.35 + 0.65*fade;
+  const tw = narrow ? 14 : 20, th = narrow ? 10 : 13;
+  roundRect(tp.x - tw/2, tp.y - th/2, tw, th, 4);
+  ctx.fillStyle = u < 0.33 ? '#ffd75e' : u < 0.66 ? '#ff9f6b' : '#ff86b0'; ctx.fill();
+  ctx.strokeStyle = 'rgba(6,24,17,.85)'; ctx.lineWidth = 1.5; ctx.stroke();
+  ctx.globalAlpha = 1;
+  // tile pulse ring
+  ctx.globalAlpha = 0.55*(1 - ((tm*0.8) % 1)); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.4;
+  ctx.beginPath(); ctx.arc(tp.x, tp.y, 8 + 14*((tm*0.8) % 1), 0, 6.283); ctx.stroke(); ctx.globalAlpha = 1;
+  if (!narrow){
+    const anchor = tp.x < M.x + 100 ? 'left' : (tp.x > M.x + M.w - 100 ? 'right' : 'center');
+    const lx0 = anchor === 'left' ? tp.x + 16 : (anchor === 'right' ? tp.x - 16 : tp.x);
+    pill(['생성', '이동', '소멸'][Math.min(2, Math.floor(u*3))] + ' · 해양판', lx0, tp.y - 20, {anchor, size: fs(10.5), bg:'rgba(6,24,17,0.88)', border: 'rgba(255,255,255,.35)', color:'#f5fcf2', padX:5});
+  }
+
+  // legend (inside map bottom-left)
+  const lg = ['천발', '중발', '심발', '화산'];
+  const lcol = [DEPTH_COL.shallow, DEPTH_COL.mid, DEPTH_COL.deep, '#ff8a4c'];
+  const lfs = narrow ? 8.5 : 10;
+  ctx.font = '800 ' + lfs + 'px ' + FONT;
+  const lws = lg.map(nm => ctx.measureText(nm).width);
+  const lwAll = lws.reduce((a,b) => a + b + 20, 10);
+  const lx = M.x + 8, ly = M.y + M.h - (narrow ? 19 : 22);
+  roundRect(lx, ly - 8, lwAll, narrow ? 17 : 20, 7);
+  ctx.fillStyle = 'rgba(6,24,17,0.82)'; ctx.fill();
+  ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+  let cx0 = lx + 7;
+  lg.forEach((name, i) => {
+    ctx.fillStyle = lcol[i];
+    if (i === 3){ ctx.beginPath(); ctx.moveTo(cx0 + 3, ly + 0); ctx.lineTo(cx0 + 7, ly + 6); ctx.lineTo(cx0 - 1, ly + 6); ctx.closePath(); ctx.fill(); }
+    else { ctx.beginPath(); ctx.arc(cx0 + 3, ly + 3, 2.6, 0, 6.283); ctx.fill(); }
+    ctx.fillStyle = '#e9f3e6';
+    ctx.fillText(name, cx0 + 10, ly + 4);
+    cx0 += 10 + lws[i] + 10;
+  });
+
+  // ---- bottom inset: plate creation -> destruction ----
+  const iy0 = M.y + M.h + (narrow ? 6 : 8), ih = H - iy0 - 4, ix0 = W*0.04, iw = W*0.92;
+  roundRect(ix0, iy0, iw, ih, 12);
+  ctx.fillStyle = 'rgba(58,28,20,0.85)'; ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,.16)'; ctx.lineWidth = 1.3; ctx.stroke();
+  // ocean band + plate band
+  const sy = iy0 + ih*0.30, th2 = Math.max(6, ih*0.14);
+  ctx.fillStyle = 'rgba(31,112,147,.55)'; ctx.fillRect(ix0 + 2, iy0 + 2, iw - 4, sy - iy0 - 2);
+  const rx = ix0 + iw*0.16, tx = ix0 + iw*0.84;
+  // plate: ridge -> trench -> downs
+  ctx.strokeStyle = '#3f6b7c'; ctx.lineWidth = th2; ctx.lineCap = 'butt'; ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.moveTo(rx, sy + th2*0.5); ctx.lineTo(tx - iw*0.04, sy + th2*0.5);
+  ctx.quadraticCurveTo(tx + iw*0.01, sy + th2, tx + iw*0.02, iy0 + ih - 4); ctx.stroke();
+  ctx.strokeStyle = 'rgba(140,210,235,.5)'; ctx.lineWidth = Math.max(1.5, th2*0.3);
+  ctx.beginPath(); ctx.moveTo(rx, sy + th2*0.5); ctx.lineTo(tx - iw*0.04, sy + th2*0.5);
+  ctx.quadraticCurveTo(tx + iw*0.01, sy + th2, tx + iw*0.02, iy0 + ih - 4); ctx.stroke();
+  // ridge glow
+  softGlow(rx, sy + th2*0.5, Math.max(16, ih*0.35), '#ff8a4c', 0.8);
+  ctx.fillStyle = '#ff8a4c'; ctx.beginPath(); ctx.arc(rx, sy + th2*0.2, Math.max(3, ih*0.06), 0, 6.283); ctx.fill();
+  // moving dot on the plate
+  const px = lerp(rx + iw*0.03, tx - iw*0.05, u), py = sy + th2*0.5;
+  const fadeI = u > 0.93 ? (1 - (u - 0.93)/0.07) : 1;
+  glowDot(px, py, Math.max(3.4, ih*0.07)*(0.4 + 0.6*fadeI), u < 0.33 ? '#ffd75e' : u < 0.66 ? '#ff9f6b' : '#ff86b0', 1);
+  // labels
+  const fsz = fs(narrow ? 9 : 10.5);
+  canvasLabel('해령 (생성)', rx, iy0 + ih - 12, COL.yellow, fsz, 'center', 800);
+  canvasLabel('해구 (소멸)', tx + iw*0.005, iy0 + ih - 12, COL.pink, fsz, 'center', 800);
+  canvasLabel('해양판 이동 →', (rx + tx)/2, sy - 6, COL.lime, fsz, 'center', 800);
+  canvasLabel('맨틀', ix0 + iw*0.5, iy0 + ih*0.78, 'rgba(255,220,180,.7)', fsz, 'center', 800);
+}
+
+/* ===================== render ===================== */
+function renderScene(tm){
+  if (!W || !H) return;
+  ctx.clearRect(0, 0, W, H);
+  mobileLayout = W < 520;
+  if (state.mode === 'boundary'){
+    drawBg(tm);
+    renderBoundary(tm, state.t);
+  } else {
+    drawBg(tm);
+    drawMap(tm, state.t);
+  }
+}
+
+let lastNow = 0, animT = 0;
+function frame(now){
+  if (!lastNow) lastNow = now;
+  let dt = (now - lastNow)/1000; lastNow = now;
+  dt = Math.min(dt, 0.05);
+  if (state.playing){
+    animT += dt*state.speed;
+    state.t += dt*(state.mode === 'boundary' ? RATE_B : RATE_M)*state.speed;
+    if (state.t >= 1000){ state.t -= 1000; lastPanelKey = ''; }
+    tickUI(false);
+  }
+  renderScene(animT);
+  requestAnimationFrame(frame);
+}
+
+/* ===================== events ===================== */
+function setMode(mode){
+  if (state.mode === mode) return;
+  if (state.mode === 'boundary') state.tBoundary = state.t; else state.tMap = state.t;
+  state.mode = mode;
+  state.t = mode === 'boundary' ? state.tBoundary : state.tMap;
+  state.playing = true;
+  modeBtns.forEach(b => {
+    const on = b.dataset.mode === mode;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+  boundaryOpts.hidden = mode !== 'boundary';
+  sliderLabel.textContent = mode === 'boundary' ? '판 운동 진행' : '해양판 이동 (생성→소멸)';
+  timeSlider.setAttribute('aria-label', mode === 'boundary' ? '판 운동 진행 슬라이더' : '해양판 이동 슬라이더');
+  buildTicks();
+  tickUI(true);
+}
+function setBoundary(b){
+  if (state.boundary === b) return;
+  state.boundary = b;
+  state.t = 0; state.playing = true;
+  boundaryBtns.forEach(btn => {
+    const on = btn.dataset.b === b;
+    btn.classList.toggle('active', on);
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+  buildTicks();
+  tickUI(true);
+}
+function togglePlay(){
+  state.playing = !state.playing;
+  tickUI(false);
+}
+function seek(t){
+  t = clamp(t, 0, 1000);
+  if (state.mode === 'boundary') state.tBoundary = t; else state.tMap = t;
+  state.t = t;
+  lastPanelKey = '';
+  tickUI(true);
+}
+
+playBtn.addEventListener('click', togglePlay);
+speedBtns.forEach(b => b.addEventListener('click', () => {
+  state.speed = +b.dataset.speed;
+  tickUI(false);
+}));
+timeSlider.addEventListener('input', () => { seek(+timeSlider.value); });
+resetBtn.addEventListener('click', () => {
+  state.t = 0;
+  if (state.mode === 'boundary') state.tBoundary = 0; else state.tMap = 0;
+  state.playing = true;
+  tickUI(true);
+});
+modeBtns.forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+boundaryBtns.forEach(b => b.addEventListener('click', () => setBoundary(b.dataset.b)));
+stageTicks.addEventListener('click', e => {
+  const b = e.target.closest('.tick');
+  if (!b) return;
+  state.playing = false;
+  seek(Math.min(999, +b.dataset.from + 1));
+});
+window.addEventListener('keydown', e => {
+  const tag = (e.target && e.target.tagName) || '';
+  if (tag === 'INPUT' || tag === 'BUTTON' || tag === 'TEXTAREA') return;
+  if (e.code === 'Space'){ e.preventDefault(); togglePlay(); }
+  else if (e.code === 'ArrowRight'){ e.preventDefault(); state.playing = false; seek(state.t + 15); }
+  else if (e.code === 'ArrowLeft'){ e.preventDefault(); state.playing = false; seek(state.t - 15); }
+});
+window.addEventListener('resize', resize);
+if (window.ResizeObserver){
+  try { new ResizeObserver(resize).observe(stageWrap); } catch (err) {}
+}
+
+/* ===================== init ===================== */
+buildTicks();
+resize();
+tickUI(true);
+requestAnimationFrame(frame);
+
+window.__sim = { state, setMode, setBoundary, seek, tickUI };
+
+})();
+</script>
+</body>
+</html>

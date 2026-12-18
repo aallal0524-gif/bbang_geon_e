@@ -1,0 +1,1324 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#143828">
+<title>물질대사와 효소 — 이화·동화 작용과 효소 활성 요인 시뮬레이터</title>
+<style>
+:root{
+  --chalk1:#143828; --chalk2:#1b4733; --chalk3:#0f2e21;
+  --ink:#f0f7ea; --ink-dim:#c2d6c6;
+  --lime:#b7f34d; --yellow:#ffd75e; --sky:#7cd6ff; --orange:#ff9f6b; --pink:#ff86b0; --violet:#c8a2ff;
+  --line:rgba(255,255,255,.16);
+  --card:rgba(6,24,17,.42);
+  --font:"Jua","Pretendard","Noto Sans CJK KR","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+}
+*{box-sizing:border-box;}
+[hidden]{display:none !important;}
+html,body{margin:0;padding:0;}
+html{-webkit-text-size-adjust:100%;}
+body{
+  min-height:100vh; min-height:100dvh;
+  color:var(--ink); font-family:var(--font);
+  -webkit-font-smoothing:antialiased; overflow-x:hidden;
+  background:
+    radial-gradient(1100px 700px at 15% -10%, #22593f 0%, rgba(34,89,63,0) 60%),
+    radial-gradient(900px 600px at 100% 100%, #1d5239 0%, rgba(29,82,57,0) 55%),
+    linear-gradient(160deg,#143828 0%, #1b4733 48%, #143828 100%);
+}
+body::before{
+  content:""; position:fixed; inset:0; pointer-events:none; opacity:.05; mix-blend-mode:overlay; z-index:0;
+  background-image:radial-gradient(rgba(255,255,255,.9) .6px, transparent .7px), radial-gradient(rgba(255,255,255,.6) .5px, transparent .6px);
+  background-size:7px 7px, 11px 11px; background-position:0 0, 3px 4px;
+}
+#app{
+  position:relative; z-index:1; max-width:1680px; margin:0 auto;
+  padding:10px 16px calc(12px + env(safe-area-inset-bottom));
+  display:flex; flex-direction:column; gap:8px;
+}
+@media (min-width:1024px) and (min-height:600px){ #app{height:100vh; height:100dvh;} }
+
+/* ---------- top bar ---------- */
+.topbar{display:flex; flex-direction:column; gap:7px; flex:0 0 auto;}
+.title-row{display:flex; flex-direction:column; gap:1px; position:relative;}
+.crumb-row{display:flex; align-items:center; gap:7px; flex-wrap:wrap; min-width:0;}
+.back-link{
+  display:inline-flex; align-items:center; gap:3px; width:max-content;
+  font-size:11px; font-weight:700; color:var(--ink-dim); text-decoration:none;
+  padding:1px 7px 1px 5px; border-radius:99px; border:1px solid var(--line);
+  background:rgba(6,24,17,.32); line-height:1.3;
+  -webkit-tap-highlight-color:transparent; transition:color .15s, border-color .15s, background .15s;
+}
+.back-link:hover{color:var(--lime); border-color:rgba(183,243,77,.5); background:rgba(183,243,77,.10);}
+.back-link:focus-visible{outline:2px solid var(--lime); outline-offset:2px;}
+.kicker{font-size:12px; color:var(--lime); font-weight:700; letter-spacing:.02em;}
+h1{margin:0; font-size:clamp(19px,2vw,26px); line-height:1.15; font-weight:800; letter-spacing:-.01em; text-shadow:0 1px 0 rgba(0,0,0,.28);}
+.controls{display:flex; flex-wrap:wrap; align-items:center; gap:8px;}
+.btn,.speed,.mode-btn,.opt-btn,.tick{
+  font-family:inherit; color:var(--ink); cursor:pointer; -webkit-tap-highlight-color:transparent;
+  background:rgba(255,255,255,.07); border:1.5px solid rgba(255,255,255,.20);
+  border-radius:11px; font-weight:800;
+  transition:background .15s, transform .05s, border-color .15s, color .15s;
+}
+.btn:active,.speed:active,.mode-btn:active,.opt-btn:active,.tick:active{transform:translateY(1px) scale(.985);}
+.btn:focus-visible,.speed:focus-visible,.mode-btn:focus-visible,.opt-btn:focus-visible,.tick:focus-visible,#timeSlider:focus-visible{outline:2px solid var(--lime); outline-offset:2px;}
+.btn{min-height:40px; padding:0 14px; font-size:14.5px; white-space:nowrap;}
+#playBtn{min-width:98px; background:rgba(183,243,77,.16); border-color:rgba(183,243,77,.65); color:var(--lime); font-size:15px;}
+#playBtn.playing{background:rgba(183,243,77,.26);}
+.speed-group{display:inline-flex; gap:4px;}
+.speed{min-height:40px; min-width:46px; padding:0 8px; font-size:13.5px;}
+.speed.active{background:var(--lime); color:#13351f; border-color:var(--lime); box-shadow:0 0 0 3px rgba(183,243,77,.16);}
+.time-box{
+  flex:1 1 320px; min-width:0; display:flex; flex-direction:column; gap:1px;
+  padding:4px 12px 4px; border-radius:13px; background:rgba(6,24,17,.36); border:1.5px solid var(--line);
+}
+.time-head{display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:0 10px; min-width:0;}
+.time-head label{font-size:11.5px; color:var(--ink-dim); white-space:nowrap; font-weight:700;}
+#stageInfo{font-size:13px; font-weight:800; color:var(--lime); min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1 1 auto; text-align:right;}
+input[type=range]#timeSlider{-webkit-appearance:none; appearance:none; width:100%; height:24px; background:transparent; margin:0; cursor:pointer; --pct:0%;}
+#timeSlider::-webkit-slider-runnable-track{height:6px; border-radius:99px; background:linear-gradient(90deg, var(--lime) 0 var(--pct), rgba(255,255,255,.20) var(--pct) 100%);}
+#timeSlider::-webkit-slider-thumb{-webkit-appearance:none; width:20px; height:20px; margin-top:-7px; border-radius:50%; background:var(--lime); border:3px solid #123623; box-shadow:0 0 0 2px rgba(183,243,77,.55), 0 2px 6px rgba(0,0,0,.4);}
+#timeSlider::-moz-range-track{height:6px; border-radius:99px; background:rgba(255,255,255,.20);}
+#timeSlider::-moz-range-progress{height:6px; border-radius:99px; background:var(--lime);}
+#timeSlider::-moz-range-thumb{width:16px; height:16px; border-radius:50%; background:var(--lime); border:3px solid #123623;}
+.stage-ticks{display:flex; gap:3px; width:100%;}
+.tick{flex:1 1 0; min-width:0; height:22px; padding:0 3px; border-radius:7px; border:1px solid transparent; background:transparent; font-size:11px; font-weight:700; color:var(--ink-dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.tick:hover{background:rgba(255,255,255,.07);}
+.tick.active{background:rgba(183,243,77,.18); color:var(--lime); border-color:rgba(183,243,77,.45);}
+.filter-row{display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px;}
+.seg{display:flex; gap:4px; padding:3px; border-radius:13px; background:rgba(6,24,17,.38); border:1.5px solid var(--line); min-width:0;}
+.mode-btn{min-height:36px; padding:0 14px; font-size:13.5px; border-radius:9px; border:1.5px solid transparent; background:transparent; white-space:nowrap;}
+.mode-btn.active{background:var(--lime); color:#13351f; border-color:var(--lime); box-shadow:0 0 0 3px rgba(183,243,77,.16);}
+.opt-btn{min-height:34px; padding:0 11px; font-size:12.5px; border-radius:9px; border:1.5px solid transparent; background:transparent; color:var(--ink-dim); white-space:nowrap; display:inline-flex; align-items:center; gap:4px; justify-content:center;}
+.opt-btn .sub{font-size:.84em; font-weight:700; opacity:.82;}
+.opt-btn.active{background:rgba(183,243,77,.16); border-color:rgba(183,243,77,.55); color:var(--lime);}
+.opt-btn.active .sub{opacity:.95;}
+#metaOpts .opt-btn.active{background:var(--yellow); color:#3a2a00; border-color:var(--yellow);}
+#enzOpts .opt-btn.active{background:rgba(124,214,255,.18); border-color:rgba(124,214,255,.6); color:var(--sky);}
+#enzOpts .opt-btn[data-enz="0"].active{background:rgba(255,159,107,.2); border-color:rgba(255,159,107,.65); color:var(--orange);}
+
+/* ---------- main ---------- */
+.main{flex:1 1 auto; min-height:300px; display:grid; grid-template-columns:minmax(0,1fr) 310px; gap:10px; align-items:stretch;}
+.stage-wrap{
+  position:relative; min-width:0; border-radius:18px; overflow:hidden;
+  border:1.5px solid rgba(255,255,255,.13); background:#153b2b;
+  box-shadow:inset 0 0 44px rgba(0,0,0,.35), 0 6px 20px rgba(0,0,0,.18);
+}
+.stage-wrap canvas{position:absolute; inset:0; width:100%; height:100%; display:block;}
+.stage-overlay{position:absolute; top:9px; left:9px; display:flex; flex-wrap:wrap; gap:5px; pointer-events:none; max-width:calc(100% - 18px); z-index:2;}
+.cond-badge,.stage-badge{padding:4px 10px; border-radius:99px; font-size:12.5px; font-weight:800; white-space:nowrap; border:1px solid; backdrop-filter:blur(3px);}
+.cond-badge{background:rgba(6,24,17,.68); color:#eaf6ff; border-color:rgba(255,255,255,.22);}
+.stage-badge{background:rgba(183,243,77,.20); color:var(--lime); border-color:rgba(183,243,77,.55);}
+.stage-badge.off{background:rgba(255,159,107,.18); color:var(--orange); border-color:rgba(255,159,107,.55);}
+.stage-badge.warn{background:rgba(255,215,94,.18); color:var(--yellow); border-color:rgba(255,215,94,.55);}
+
+.panel{display:flex; flex-direction:column; gap:4px; min-width:0; overflow-y:auto; padding-right:2px; scrollbar-width:thin; scrollbar-color:rgba(183,243,77,.45) transparent;}
+.panel::-webkit-scrollbar{width:5px;}
+.panel::-webkit-scrollbar-thumb{background:rgba(183,243,77,.42); border-radius:99px;}
+.panel::-webkit-scrollbar-track{background:transparent;}
+.card{background:var(--card); border:1.5px solid var(--line); border-radius:14px; padding:6px 10px; flex:0 0 auto; min-width:0;}
+.card-title{font-size:12px; font-weight:800; color:var(--lime); letter-spacing:.02em; margin-bottom:4px; display:flex; align-items:center; gap:6px;}
+.card-title .legend-inline{margin-left:auto; font-size:10.5px; font-weight:700; color:var(--ink-dim); letter-spacing:0; white-space:nowrap;}
+.card-title::before{content:""; width:7px; height:7px; border-radius:50%; background:var(--lime); box-shadow:0 0 8px rgba(183,243,77,.8); flex:0 0 auto;}
+.big-row{display:flex; align-items:baseline; justify-content:space-between; gap:8px;}
+.big-value{font-size:21px; font-weight:800; color:#fff; letter-spacing:-.01em; line-height:1.12; white-space:nowrap;}
+.big-sub{font-size:11px; color:var(--ink-dim); font-weight:700; white-space:nowrap; text-align:right;}
+.gauge{position:relative; height:11px; border-radius:99px; background:rgba(255,255,255,.12); margin:6px 0 2px;}
+.gauge-fill{height:100%; border-radius:99px; background:linear-gradient(90deg,#7cd6ff,#b7f34d 60%,#ffd75e); width:0%; transition:width .12s linear;}
+.gauge-marker{position:absolute; top:50%; left:0%; width:16px; height:16px; margin:-8px 0 0 -8px; border-radius:50%; background:#fff; border:3px solid #123623; box-shadow:0 0 0 2px rgba(255,255,255,.75), 0 0 10px rgba(255,255,255,.55); transition:left .12s linear;}
+.scale-row{display:flex; justify-content:space-between; align-items:baseline; font-size:10.5px; color:var(--ink-dim); font-weight:700;}
+.scale-row .mid{color:var(--lime); font-size:11.5px;}
+.note{font-size:11.5px; color:#e6f1e4; margin-top:4px; line-height:1.32; min-height:1.32em; word-break:keep-all;}
+
+/* summary kv */
+.kv{display:flex; align-items:baseline; justify-content:space-between; gap:8px; font-size:12px; padding:1.5px 0; border-bottom:1px dashed rgba(255,255,255,.10);}
+.kv:last-of-type{border-bottom:0;}
+.kv span{color:var(--ink-dim); font-weight:700; white-space:nowrap;}
+.kv b{color:#fff; font-weight:800; text-align:right; word-break:keep-all;}
+.kv b.lime{color:var(--lime);}
+.kv b.orange{color:var(--orange);}
+.kv b.yellow{color:var(--yellow);}
+
+/* carrier rows */
+.carrier{display:flex; align-items:center; gap:7px; padding:4px 8px; border-radius:9px; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.10); margin-bottom:4px; font-size:12px; line-height:1.22;}
+.carrier:last-child{margin-bottom:0;}
+.carrier.on{background:rgba(183,243,77,.10); border-color:rgba(183,243,77,.30);}
+.carrier .dot{flex:0 0 auto; width:26px; height:24px; border-radius:8px; display:inline-flex; align-items:center; justify-content:center; font-size:10.5px; font-weight:900; color:#0e2418; background:var(--c);}
+.carrier .ctxt{min-width:0; flex:1 1 auto;}
+.carrier .cname{font-weight:800; color:#f4faf0; display:block; white-space:nowrap;}
+.carrier .cstat{font-size:11px; color:var(--ink-dim); font-weight:700; display:block;}
+.carrier .cbadge{flex:0 0 auto; font-size:10.5px; font-weight:800; padding:2px 7px; border-radius:99px; white-space:nowrap;}
+.carrier .cbadge.yes{background:var(--lime); color:#13351f;}
+.carrier .cbadge.no{background:rgba(255,159,107,.20); color:var(--orange); border:1px solid rgba(255,159,107,.55);}
+.carrier .cbadge.neu{background:rgba(255,215,94,.16); color:var(--yellow); border:1px solid rgba(255,215,94,.5);}
+
+/* ---------- board ---------- */
+.board{flex:0 0 auto; background:rgba(6,24,17,.42); border:1.5px solid var(--line); border-radius:16px; padding:6px 12px 7px; word-break:keep-all;}
+.board-head{display:flex; flex-wrap:wrap; align-items:center; gap:5px 10px; margin-bottom:4px;}
+.board-label{font-size:12px; font-weight:800; color:var(--lime); letter-spacing:.02em;}
+.board-tag{font-size:12px; font-weight:800; color:#13351f; background:var(--lime); padding:2px 10px; border-radius:99px;}
+#conceptList{margin:0; padding-left:20px; display:flex; flex-direction:column; gap:2px;}
+#conceptList li{font-size:clamp(12px,1.02vw,14.2px); line-height:1.36; color:#edf5e9;}
+#conceptList li::marker{color:var(--lime);}
+.mis-row{display:flex; flex-wrap:wrap; align-items:center; gap:3px 8px; margin-top:4px; padding-top:4px; border-top:1px dashed rgba(255,255,255,.16); font-size:clamp(11.5px,0.94vw,13.2px); line-height:1.36;}
+.ox{flex:0 0 auto; width:24px; height:24px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-weight:900; font-size:15px; border:2px solid;}
+.ox.o{color:#13351f; background:var(--lime); border-color:var(--lime);}
+.ox.x{color:#3a1206; background:#ff8a5c; border-color:#ff8a5c;}
+.mis-q{font-weight:800; color:#fff;}
+.mis-ex{color:var(--ink-dim);}
+
+/* ---------- responsive ---------- */
+@media (max-width:980px){
+  .main{grid-template-columns:minmax(0,1fr); min-height:0;}
+  .stage-wrap{height:clamp(300px,46vh,420px);}
+  .panel{overflow:visible; display:grid; grid-template-columns:minmax(0,1fr); gap:8px;}
+}
+@media (max-width:980px) and (min-width:640px){
+  .panel{grid-template-columns:minmax(0,1fr) minmax(0,1fr);}
+}
+@media (pointer:coarse){
+  .btn{min-height:44px;} .speed{min-height:44px; min-width:50px;}
+  .mode-btn{min-height:44px;} .opt-btn{min-height:44px;}
+  .tick{height:44px; font-size:11.5px;}
+  input[type=range]#timeSlider{height:44px;}
+  #timeSlider::-webkit-slider-thumb{width:26px; height:26px; margin-top:-10px;}
+}
+@media (max-width:600px){
+  #app{padding:8px 10px calc(14px + env(safe-area-inset-bottom)); gap:7px;}
+  .controls{gap:6px;}
+  .time-box{flex-basis:100%; order:5; padding:4px 10px 5px;}
+  #playBtn{flex:1 1 auto; min-width:88px; padding:0 8px; font-size:14px;}
+  .speed{min-width:42px; padding:0 4px; font-size:13px;}
+  #resetBtn{padding:0 10px; font-size:13.5px;}
+  #stageInfo{flex:1 1 auto; text-align:right; white-space:normal; font-size:12.5px;}
+  .filter-row{gap:6px;}
+  .seg{width:100%;}
+  .mode-seg .mode-btn{flex:1 1 0; padding:0 4px; font-size:12px;}
+  .opt-seg{display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:4px;}
+  .opt-seg .opt-btn{width:100%; padding:0 4px; font-size:12px; flex-direction:column; gap:0; line-height:1.12;}
+  #metaOpts.opt-seg{grid-template-columns:1fr 1fr;}
+  #enzOpts.opt-seg{grid-template-columns:1fr 1fr;}
+  .cond-badge,.stage-badge{font-size:11px; padding:3px 8px;}
+  .tick{font-size:10px; padding:0 1px;}
+  .card{padding:9px 10px;}
+  .board{padding:9px 11px 10px;}
+  .big-value{font-size:20px;}
+  .back-link{font-size:11px;}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <div class="title-row">
+      <div class="crumb-row">
+        <a class="back-link" href="index.html">← 목록으로</a>
+        <span class="kicker">움직이는 그림 · 통합과학1 · 3단원 시스템과 상호작용</span>
+      </div>
+      <h1>물질대사와 효소</h1>
+    </div>
+    <div class="controls">
+      <button id="playBtn" class="btn" type="button" aria-label="재생 또는 멈춤">⏸ 멈춤</button>
+      <div class="speed-group" role="group" aria-label="배속">
+        <button class="speed" type="button" data-speed="0.5" aria-pressed="false">0.5×</button>
+        <button class="speed active" type="button" data-speed="1" aria-pressed="true">1×</button>
+        <button class="speed" type="button" data-speed="2" aria-pressed="false">2×</button>
+      </div>
+      <div class="time-box">
+        <div class="time-head">
+          <label id="sliderLabel" for="timeSlider">반응 진행</label>
+          <span id="stageInfo">…</span>
+        </div>
+        <input type="range" id="timeSlider" min="0" max="1000" step="1" value="0" aria-label="반응 진행 슬라이더">
+        <div id="stageTicks" class="stage-ticks"></div>
+      </div>
+      <button id="resetBtn" class="btn" type="button">↺ 처음부터</button>
+    </div>
+    <div class="filter-row">
+      <div class="seg mode-seg" role="group" aria-label="실험 모드">
+        <button class="mode-btn active" type="button" data-mode="meta" aria-pressed="true">① 물질대사와 효소</button>
+        <button class="mode-btn" type="button" data-mode="factors" aria-pressed="false">② 효소 활성 요인</button>
+      </div>
+      <div class="seg opt-seg" id="metaOpts" role="group" aria-label="물질대사 종류">
+        <button class="opt-btn active" type="button" data-mtype="catabolic" aria-pressed="true">이화 작용 <span class="sub">발열</span></button>
+        <button class="opt-btn" type="button" data-mtype="anabolic" aria-pressed="false">동화 작용 <span class="sub">흡열</span></button>
+      </div>
+      <div class="seg opt-seg" id="enzOpts" role="group" aria-label="효소 유무">
+        <button class="opt-btn active" type="button" data-enz="1" aria-pressed="true">효소 있음</button>
+        <button class="opt-btn" type="button" data-enz="0" aria-pressed="false">효소 없음</button>
+      </div>
+      <div class="seg opt-seg" id="factorOpts" role="group" aria-label="효소 활성 요인" hidden>
+        <button class="opt-btn active" type="button" data-factor="temp" aria-pressed="true">온도 <span class="sub">0~60℃</span></button>
+        <button class="opt-btn" type="button" data-factor="ph" aria-pressed="false">pH <span class="sub">1~13</span></button>
+        <button class="opt-btn" type="button" data-factor="sub" aria-pressed="false">기질 농도 <span class="sub">0~100%</span></button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main">
+    <section class="stage-wrap" id="stageWrap" aria-label="물질대사와 효소 활성 시뮬레이션">
+      <canvas id="stage"></canvas>
+      <div class="stage-overlay">
+        <span class="cond-badge" id="condBadge">이화 작용 · 효소 있음</span>
+        <span class="stage-badge" id="stageBadge">① 반응물 (기질)</span>
+      </div>
+    </section>
+
+    <aside class="panel" aria-label="실시간 관찰 지표">
+      <div class="card state-card">
+        <div class="card-title" id="stateTitle">실시간 반응 상태</div>
+        <div class="big-row">
+          <div class="big-value" id="stateValue">반응물 (기질)</div>
+          <span class="big-sub" id="stateSub">발열 · ΔH = -50 kJ/mol</span>
+        </div>
+        <div class="gauge"><div class="gauge-fill" id="progFill"></div><div class="gauge-marker" id="progMarker"></div></div>
+        <div class="scale-row"><span id="scaleL">① 반응물</span><span class="mid" id="scaleMid">0%</span><span id="scaleR">④ 생성물 방출</span></div>
+        <div class="note" id="stateNote"></div>
+      </div>
+
+      <div class="card mid-card">
+        <div class="card-title" id="midTitle">활성화 에너지 &amp; 반응열</div>
+        <div id="midBody"></div>
+      </div>
+
+      <div class="card sum-card">
+        <div class="card-title" id="sumTitle">반응 요약</div>
+        <div id="sumBody"></div>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="board" aria-live="polite">
+    <div class="board-head">
+      <span class="board-label">오늘의 판서</span>
+      <span class="board-tag" id="summaryTag">① 물질대사 · 이화 작용 (발열) + 효소</span>
+    </div>
+    <ul id="conceptList"></ul>
+    <div class="mis-row" id="misconception"></div>
+  </footer>
+</div>
+
+<script>
+(function(){
+'use strict';
+
+/* ===================== utils ===================== */
+const $ = s => document.querySelector(s);
+const clamp = (v,a,b) => Math.min(b, Math.max(a, v));
+const lerp = (a,b,t) => a + (b-a)*t;
+const smooth = (a,b,x) => { const t = clamp((x-a)/(b-a),0,1); return t*t*(3-2*t); };
+function mixHex(c1, c2, t){
+  const p = h => [parseInt(h.slice(1,3),16), parseInt(h.slice(3,5),16), parseInt(h.slice(5,7),16)];
+  const a = p(c1), b = p(c2), t2 = clamp(t,0,1);
+  const h = v => ('0' + Math.round(v).toString(16)).slice(-2);
+  return '#' + h(lerp(a[0],b[0],t2)) + h(lerp(a[1],b[1],t2)) + h(lerp(a[2],b[2],t2));
+}
+function hexA(hex, a){ const n = parseInt(hex.slice(1),16); return 'rgba(' + (n>>16&255) + ',' + (n>>8&255) + ',' + (n&255) + ',' + a + ')'; }
+
+const C = { lime:'#b7f34d', yellow:'#ffd75e', sky:'#7cd6ff', orange:'#ff9f6b', pink:'#ff86b0', violet:'#c8a2ff', green:'#7ef08a' };
+
+/* ===================== data ===================== */
+const RXN = {
+  catabolic: {
+    id:'catabolic', name:'이화 작용', sub:'발열 반응', ex:'세포 호흡 (포도당 분해)',
+    dh:-50, eR:2.0, eP:1.0, eaEnz:40, eaNo:110,
+    enzymeName:'이화 효소',
+    valueNoEnz:'높은 Ea 장벽',
+    boardEnz:{
+      tag:'① 물질대사 · 이화 작용 (발열) + 효소',
+      concept:[
+        '이화 작용은 큰 분자를 작은 분자로 나누는 과정으로, 주변으로 에너지를 방출하는 발열 반응(ΔH < 0)이다. 예) 세포 호흡.',
+        '효소는 기질이 활성 부위에 맞게 결합하도록 도와 활성화 에너지(Ea)를 낮추어 반응 속도를 빠르게 한다. (자물쇠-열쇠설, 기질 특이성)',
+        '효소는 반응 전후에 변하지 않고 재사용되며, 반응열(ΔH)은 효소 유무와 관계없이 일정하다.'
+      ],
+      mis:{ ox:false, text:'"효소를 넣으면 반응열(ΔH)이 커진다"', explain:'효소는 활성화 에너지만 낮추고 반응열 ΔH는 바꾸지 않는다.' }
+    },
+    boardNoEnz:{
+      tag:'① 물질대사 · 이화 작용 (발효소 없음)',
+      concept:[
+        '효소가 없어도 반응물이 활성화 에너지 이상의 에너지를 얻으면 이화 작용(발열)은 일어날 수 있지만 매우 느리다.',
+        '효소가 없으면 그래프의 활성화 에너지(Ea) 봉우리가 높아지지만, 반응물과 생성물의 에너지 차이(ΔH < 0)는 같다.',
+        '효소는 활성화 에너지를 낮춰 반응을 빠르게 할 뿐, 반응열(ΔH)은 바꾸지 않는다.'
+      ],
+      mis:{ ox:false, text:'"효소가 없으면 이 반응은 절대 일어나지 않는다"', explain:'활성화 에너지만 넘기면 일어나지만 매우 느리다.' }
+    }
+  },
+  anabolic: {
+    id:'anabolic', name:'동화 작용', sub:'흡열 반응', ex:'광합성 (포도당 합성)',
+    dh:+50, eR:1.4, eP:2.4, eaEnz:90, eaNo:140,
+    enzymeName:'동화 효소',
+    valueNoEnz:'높은 Ea 장벽',
+    boardEnz:{
+      tag:'① 물질대사 · 동화 작용 (흡열) + 효소',
+      concept:[
+        '동화 작용은 작은 분자로 큰 분자를 만드는 과정으로, 에너지를 흡수하는 흡열 반응(ΔH > 0)이다. 예) 광합성.',
+        '효소는 활성화 에너지(Ea)를 낮춰 흡열 반응도 빠르게 진행시킨다. 기질은 효소의 활성 부위 모양에 맞아야 결합한다.',
+        '효소는 반응열(ΔH)을 바꾸지 않으므로 ΔH = +50 kJ/mol은 효소 유무와 무관하게 일정하다.'
+      ],
+      mis:{ ox:false, text:'"동화 작용은 에너지를 방출하는 발열 반응이다"', explain:'동화 작용은 에너지를 흡수하는 흡열 반응(ΔH > 0)이다.' }
+    },
+    boardNoEnz:{
+      tag:'① 물질대사 · 동화 작용 (효소 없음)',
+      concept:[
+        '효소가 없으면 활성화 에너지 장벽이 높아 동화 작용(흡열)은 매우 느리게 일어난다.',
+        '생성물의 에너지가 반응물보다 높아 반응열 ΔH > 0(에너지 흡수)이며, 이 값은 효소 유무와 무관하다.',
+        '효소는 활성화 에너지(Ea)만 낮추고, 반응에 필요한 에너지 차이(ΔH)는 바꾸지 않는다.'
+      ],
+      mis:{ ox:false, text:'"효소가 있으면 흡열 반응에 필요한 에너지(ΔH)가 줄어든다"', explain:'효소가 낮추는 것은 활성화 에너지(Ea)뿐이며 ΔH는 일정하다.' }
+    }
+  }
+};
+
+const FACTORS = {
+  temp: {
+    id:'temp', name:'온도', axisLabel:'온도 (℃)', min:0, max:60, def:37, defT:617, tol:0.3,
+    ticks:[['0℃',0],['20℃',20],['37℃ 최적',37],['60℃',60]],
+    valTxt: v => Math.round(v) + '℃',
+    act: v => v <= 37 ? 100*Math.exp(-Math.pow((37 - v)/22, 2)) : 100*Math.exp(-Math.pow((v - 37)/8.5, 2)),
+    denat: v => smooth(42, 54, v),
+    status: function(v){
+      if (v >= 54) return { label:'변성 (구조 붕괴)', cls:'no', structTxt:'입체 구조 변성', bindTxt:'기질 결합 불가', bindCls:'no', bind:'불가', short:'변성' };
+      if (v >= 42) return { label:'변성 진행', cls:'no', structTxt:'구조가 풀리기 시작', bindTxt:'결합 어려움', bindCls:'no', bind:'어려움', short:'변성 진행' };
+      if (v < 12) return { label:'활성 낮음 (가역)', cls:'neu', structTxt:'구조 유지 (저온)', bindTxt:'결합 가능하나 느림', bindCls:'neu', bind:'느림', short:'활성 낮음' };
+      return { label:'정상', cls:'yes', structTxt:'정상 (입체 구조 유지)', bindTxt:'기질 결합 가능', bindCls:'yes', bind:'가능', short:'정상' };
+    },
+    opt:'약 37℃',
+    summary:[['실험 변수','온도 (0~60℃)'],['최적 조건','약 37℃ 부근'],['특징','고온 → 변성(비가역)']],
+    summaryNote:'저온에서는 활성만 낮아지고(가역), 최적 온도를 넘으면 효소의 입체 구조가 변성되어 활성을 잃어요.',
+    board:{
+      tag:'② 효소 활성 요인 · 온도',
+      concept:[
+        '온도가 높아지면 분자 운동이 활발해져 효소와 기질의 충돌이 늘어 반응 속도가 빨라진다. (약 37℃에서 최대)',
+        '최적 온도를 넘으면 효소(단백질)의 입체 구조가 변성되어 활성이 급격히 떨어진다.',
+        '저온에서는 효소가 변성되지 않고 활성만 낮아지므로, 다시 적정 온도로 높이면 활성이 회복된다.'
+      ],
+      mis:{ ox:false, text:'"0℃에서 효소는 변성되어 온도를 높여도 활성이 돌아오지 않는다"', explain:'저온은 가역적이고, 고온에 의한 변성은 비가역적이다.' }
+    }
+  },
+  ph: {
+    id:'ph', name:'pH', axisLabel:'pH', min:1, max:13, def:7, defT:500, tol:0.06,
+    ticks:[['pH 1',1],['pH 4',4],['pH 7 최적',7],['pH 10',10],['pH 13',13]],
+    valTxt: v => 'pH ' + v.toFixed(1),
+    act: v => 100*Math.exp(-Math.pow((v - 7)/2.0, 2)),
+    denat: v => smooth(3.3, 5.2, Math.abs(v - 7)),
+    status: function(v){
+      const d = Math.abs(v - 7);
+      if (d >= 4.8) return { label:'변성 (구조 붕괴)', cls:'no', structTxt:'입체 구조 변성', bindTxt:'기질 결합 불가', bindCls:'no', bind:'불가', short:'변성' };
+      if (d >= 3.2) return { label:'변성 진행', cls:'no', structTxt:'구조가 변하기 시작', bindTxt:'결합 어려움', bindCls:'no', bind:'어려움', short:'변성 진행' };
+      return { label:'정상', cls:'yes', structTxt:'정상 (입체 구조 유지)', bindTxt:'기질 결합 가능', bindCls:'yes', bind:'가능', short:'정상' };
+    },
+    opt:'pH 7 부근 (중성)',
+    summary:[['실험 변수','pH (1~13)'],['최적 조건','pH 7 부근'],['특징','극단 pH → 변성']],
+    summaryNote:'효소마다 최적 pH가 달라요. 예) 펩신은 pH 2 부근, 보통의 효소는 pH 7 부근에서 활성이 최대예요.',
+    board:{
+      tag:'② 효소 활성 요인 · pH',
+      concept:[
+        '효소마다 활성을 가장 크게 하는 최적 pH가 있으며, 보통의 효소는 pH 7 부근(중성)에서 활성이 최대이다.',
+        '최적 pH에서 벗어나면 효소의 입체 구조가 변해 기질이 활성 부위에 결합하기 어려워진다.',
+        '극단적인 pH에서는 효소가 변성되어 활성을 잃으며, 이 변화는 되돌아오기 어렵다.'
+      ],
+      mis:{ ox:true, text:'"효소마다 최적 pH가 다르다 (예: 펩신은 pH 2 부근)"', explain:'효소의 종류에 따라 최적 pH가 다르다.' }
+    }
+  },
+  sub: {
+    id:'sub', name:'기질 농도', axisLabel:'기질 농도 (%)', min:0, max:100, def:100, defT:1000, tol:0.6,
+    ticks:[['10%',10],['40%',40],['70%',70],['100%',100]],
+    valTxt: v => Math.round(v) + '%',
+    act: v => 100 * (1.2*v)/(20 + v),
+    denat: v => 0,
+    status: function(v){
+      if (v <= 0.5) return { label:'기질 없음', cls:'neu', structTxt:'정상 (입체 구조 유지)', bindTxt:'결합할 기질이 없음', bindCls:'neu', bind:'없음', short:'기질 없음' };
+      if (v >= 85) return { label:'포화 (Vmax 부근)', cls:'neu', structTxt:'정상 (입체 구조 유지)', bindTxt:'모든 효소가 기질과 결합', bindCls:'yes', bind:'포화', short:'포화' };
+      return { label:'정상', cls:'yes', structTxt:'정상 (입체 구조 유지)', bindTxt:'기질 결합 가능', bindCls:'yes', bind:'가능', short:'정상' };
+    },
+    opt:'충분히 높은 농도',
+    summary:[['실험 변수','기질 농도 (0~100%)'],['최대 속도','효소가 모두 포화될 때 (Vmax)'],['특징','효소 수가 한정']],
+    summaryNote:'효소의 수가 한정되어 있어 기질 농도가 높아져도 반응 속도는 더 이상 빨라지지 않아요(포화).',
+    board:{
+      tag:'② 효소 활성 요인 · 기질 농도',
+      concept:[
+        '기질 농도가 낮을 때는 기질이 늘어날수록 효소와 기질의 충돌이 많아져 반응 속도가 빨라진다.',
+        '기질 농도가 충분히 높아지면 모든 효소가 기질과 결합해 포화되어 반응 속도가 더 이상 증가하지 않는다(Vmax).',
+        '포화 상태에서도 효소의 입체 구조는 변하지 않으며, 효소의 수를 늘리면 최대 반응 속도가 커진다.'
+      ],
+      mis:{ ox:false, text:'"기질 농도를 계속 높이면 반응 속도도 한없이 비례해서 증가한다"', explain:'효소의 수가 한정되어 있어 일정 농도 이상에서는 포화된다.' }
+    }
+  }
+};
+
+/* ===================== state ===================== */
+const state = {
+  mode:'meta',          // meta | factors
+  mtype:'catabolic',    // catabolic | anabolic
+  enz:true,
+  factor:'temp',        // temp | ph | sub
+  t:0, tMeta:0, tFac:{ temp:617, ph:500, sub:1000 },
+  playing:true, speed:1
+};
+const RATE = 112;
+
+/* ===================== DOM ===================== */
+const canvas = $('#stage');
+const ctx = canvas.getContext('2d');
+const stageWrap = $('#stageWrap');
+const playBtn = $('#playBtn');
+const speedBtns = Array.from(document.querySelectorAll('.speed'));
+const timeSlider = $('#timeSlider');
+const sliderLabel = $('#sliderLabel');
+const stageInfo = $('#stageInfo');
+const stageTicks = $('#stageTicks');
+const resetBtn = $('#resetBtn');
+const modeBtns = Array.from(document.querySelectorAll('.mode-btn'));
+const mtypeBtns = Array.from(document.querySelectorAll('#metaOpts .opt-btn'));
+const enzBtns = Array.from(document.querySelectorAll('#enzOpts .opt-btn'));
+const factorBtns = Array.from(document.querySelectorAll('#factorOpts .opt-btn'));
+const metaOpts = $('#metaOpts'), enzOpts = $('#enzOpts'), factorOpts = $('#factorOpts');
+const condBadge = $('#condBadge');
+const stageBadge = $('#stageBadge');
+const stateTitle = $('#stateTitle');
+const stateValue = $('#stateValue');
+const stateSub = $('#stateSub');
+const progFill = $('#progFill');
+const progMarker = $('#progMarker');
+const scaleL = $('#scaleL');
+const scaleMid = $('#scaleMid');
+const scaleR = $('#scaleR');
+const stateNote = $('#stateNote');
+const midTitle = $('#midTitle');
+const midBody = $('#midBody');
+const sumTitle = $('#sumTitle');
+const sumBody = $('#sumBody');
+const summaryTag = $('#summaryTag');
+const conceptList = $('#conceptList');
+const misconception = $('#misconception');
+
+const FONT = '"Jua","Pretendard","Noto Sans CJK KR","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif';
+let W = 0, H = 0, DPR = 1, mobileLayout = false;
+
+/* ===================== canvas helpers ===================== */
+function resize(){
+  const r = stageWrap.getBoundingClientRect();
+  const w = Math.floor(r.width), h = Math.floor(r.height);
+  if (w < 10 || h < 10) return;
+  W = w; H = h;
+  DPR = Math.min(window.devicePixelRatio || 1, 2.5);
+  canvas.width = Math.floor(W * DPR);
+  canvas.height = Math.floor(H * DPR);
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  mobileLayout = W < 560;
+}
+function roundRect(x, y, w, h, r){
+  r = Math.min(r, w/2, h/2);
+  ctx.beginPath();
+  ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+function drawArrow(x1, y1, x2, y2, color, lw, head){
+  const ang = Math.atan2(y2 - y1, x2 - x1);
+  ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = lw; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+  const hl = head || (6 + lw * 2);
+  ctx.beginPath(); ctx.moveTo(x2, y2);
+  ctx.lineTo(x2 - Math.cos(ang - 0.45) * hl, y2 - Math.sin(ang - 0.45) * hl);
+  ctx.lineTo(x2 - Math.cos(ang + 0.45) * hl, y2 - Math.sin(ang + 0.45) * hl);
+  ctx.closePath(); ctx.fill();
+}
+function pill(text, x, y, opt){
+  opt = opt || {};
+  const size = opt.size || (mobileLayout ? 10.5 : 12.5);
+  ctx.font = '800 ' + size + 'px ' + FONT;
+  const tw = ctx.measureText(text).width;
+  const padX = 8, h = size + 10;
+  const w = tw + padX * 2;
+  let x0;
+  if (opt.anchor === 'right') x0 = x - w;
+  else if (opt.anchor === 'center') x0 = x - w / 2;
+  else x0 = x;
+  x0 = clamp(x0, 4, Math.max(4, W - w - 4));
+  const y0 = clamp(y - h / 2, 2, Math.max(2, H - h - 2));
+  roundRect(x0, y0, w, h, 8);
+  ctx.fillStyle = opt.bg || 'rgba(7,26,19,0.84)'; ctx.fill();
+  if (opt.border){ ctx.strokeStyle = opt.border; ctx.lineWidth = 1.3; ctx.stroke(); }
+  ctx.fillStyle = opt.color || '#eef6ea';
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, x0 + padX, y0 + h / 2 + 1);
+  return { x:x0, y:y0, w:w, h:h };
+}
+function ctext(text, x, y, color, align, size, weight){
+  ctx.font = (weight || 800) + ' ' + (size || 11) + 'px ' + FONT;
+  ctx.fillStyle = color; ctx.textAlign = align || 'left'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, x, y);
+}
+function tagText(text, x, y, color, align, size, bg){
+  size = size || 11;
+  ctx.font = '800 ' + size + 'px ' + FONT;
+  const tw = ctx.measureText(text).width;
+  const padX = 6, h = size + 8;
+  let x0 = align === 'right' ? x - tw - padX*2 : (align === 'center' ? x - tw/2 - padX : x);
+  roundRect(x0, y - h/2, tw + padX*2, h, 6);
+  ctx.fillStyle = bg || 'rgba(7,26,19,.80)'; ctx.fill();
+  ctx.fillStyle = color; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, x0 + padX, y + 0.5);
+}
+function drawBg(tm){
+  const g = ctx.createRadialGradient(W*0.5, H*0.46, 10, W*0.5, H*0.5, Math.max(W,H)*0.78);
+  g.addColorStop(0, '#1e523b'); g.addColorStop(0.6, '#173f2e'); g.addColorStop(1, '#113122');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = 'rgba(255,255,255,.05)';
+  for (let i=0;i<70;i++){
+    const x = (i * 97.13) % 1 * W, y = (i * 53.77) % 1 * H;
+    ctx.beginPath(); ctx.arc(x, y, 0.8 + (i%3)*0.45, 0, 6.283); ctx.fill();
+  }
+}
+
+/* ===================== derived ===================== */
+function metaStageIndex(t){ return t < 250 ? 0 : (t < 500 ? 1 : (t < 750 ? 2 : 3)); }
+function metaStageValue(){
+  const idx = metaStageIndex(state.t);
+  if (state.enz) return ['반응물 (기질)', '효소-기질 결합 (ES)', '생성물 형성', '생성물 방출'][idx];
+  return ['반응물 (기질)', '높은 Ea 장벽', '생성물 형성', '생성물 방출'][idx];
+}
+function metaStageShort(t, enz){
+  const idx = metaStageIndex(t);
+  return enz ? ['① 반응물', '② 효소-기질 결합', '③ 생성물 형성', '④ 생성물 방출'][idx]
+             : ['① 반응물', '② 높은 Ea 장벽', '③ 생성물 형성', '④ 생성물 방출'][idx];
+}
+function metaNote(){
+  const idx = metaStageIndex(state.t);
+  const cat = state.mtype === 'catabolic';
+  if (state.enz){
+    if (idx === 0) return cat ? '포도당(기질)이 효소의 활성 부위 모양에 맞게 다가와요.' : '두 기질이 효소의 활성 부위로 다가와요.';
+    if (idx === 1) return '기질이 활성 부위 모양에 맞춰 결합해 효소-기질 복합체(ES)를 이뤄요. (자물쇠-열쇠설)';
+    if (idx === 2) return cat ? '효소가 결합을 끊어 생성물 2개가 만들어져요. 활성화 에너지가 낮아 빠르게 반응해요.' : '효소가 두 기질을 이어 하나의 생성물을 만들어요. 활성화 에너지가 낮아 빠르게 반응해요.';
+    return '생성물이 방출되고 효소는 그대로 남아 다시 사용돼요. ΔH는 효소 유무와 무관하게 일정해요.';
+  }
+  if (idx === 0) return '효소가 없으면 기질은 높은 활성화 에너지 장벽을 넘어야 해요.';
+  if (idx === 1) return '효소 없이 반응하려면 활성화 에너지(Ea)가 훨씬 커서 거의 반응이 일어나지 않아요.';
+  if (idx === 2) return '충분한 열 에너지를 얻은 일부 기질만 장벽을 넘어 반응해요. 그래서 반응이 매우 느려요.';
+  return '생성물이 방출돼요. 효소를 넣으면 Ea만 낮아지고 ΔH는 그대로예요.';
+}
+function factorValue(fid, t){
+  const F = FACTORS[fid];
+  return F.min + (t/1000)*(F.max - F.min);
+}
+function factorT(fid, v){
+  const F = FACTORS[fid];
+  return clamp((v - F.min)/(F.max - F.min)*1000, 0, 1000);
+}
+
+/* ===================== drawing: enzyme blob & pieces ===================== */
+function drawEnzymeBlob(cx, cy, R, denat, tm, glow, dashed){
+  const N = 56;
+  const pts = [];
+  for (let i=0;i<=N;i++){
+    const fr = i/N;
+    let ar = fr*Math.PI*2; if (ar > Math.PI) ar -= Math.PI*2;
+    const a = -Math.PI/2 + fr*Math.PI*2;
+    const n1 = Math.abs(Math.sin(i*12.9898 + 1.3));
+    const wob = denat * (0.13*Math.sin(ar*3 + tm*2.4 + n1*4) + 0.085*Math.sin(ar*5 - tm*2.0 + n1*7)) + 0.022*Math.sin(ar*4 + tm*0.8);
+    let rr = R * (1 + wob);
+    const dent = Math.exp(-Math.pow(ar/0.30, 2)) * (1 - denat*0.85);
+    rr -= R * 0.30 * dent;
+    pts.push({ x: cx + Math.cos(a)*rr, y: cy + Math.sin(a)*rr });
+  }
+  ctx.save();
+  if (glow){
+    ctx.globalAlpha = clamp(glow, 0, 1)*0.30; ctx.fillStyle = denat > 0.5 ? C.orange : C.lime;
+    ctx.beginPath(); ctx.arc(cx, cy, R*1.35, 0, 6.283); ctx.fill(); ctx.globalAlpha = 1;
+  }
+  ctx.beginPath();
+  for (let i=0;i<pts.length;i++){ if (i===0) ctx.moveTo(pts[i].x, pts[i].y); else ctx.lineTo(pts[i].x, pts[i].y); }
+  ctx.closePath();
+  const g = ctx.createRadialGradient(cx - R*0.3, cy - R*0.35, R*0.1, cx, cy, R*1.1);
+  g.addColorStop(0, hexA(mixHex('#e1ffaa', '#ffd6a8', denat), dashed ? 0.16 : 0.36));
+  g.addColorStop(1, hexA(mixHex('#8cd246', '#ff8c50', denat), dashed ? 0.10 : 0.26));
+  ctx.fillStyle = g; ctx.fill();
+  ctx.lineJoin = 'round';
+  if (dashed) ctx.setLineDash([6,5]);
+  ctx.strokeStyle = dashed ? 'rgba(200,220,200,.5)' : mixHex('#d3fa8a', '#ffb08a', denat);
+  ctx.lineWidth = dashed ? 2 : 2.8; ctx.stroke();
+  ctx.restore();
+}
+function drawLobe(x, y, r, color, alpha){
+  ctx.save(); ctx.globalAlpha = alpha == null ? 1 : alpha;
+  ctx.beginPath(); ctx.arc(x, y, r, 0, 6.283);
+  const g = ctx.createRadialGradient(x - r*0.3, y - r*0.35, r*0.1, x, y, r);
+  g.addColorStop(0, '#ffffff'); g.addColorStop(0.32, color); g.addColorStop(1, color);
+  ctx.fillStyle = g; ctx.fill();
+  ctx.strokeStyle = 'rgba(10,30,20,.6)'; ctx.lineWidth = 1.5; ctx.stroke();
+  ctx.restore();
+}
+function drawLink(x1, y1, x2, y2, thick, alpha){
+  if (alpha <= 0.02) return;
+  ctx.save(); ctx.globalAlpha = clamp(alpha, 0, 1);
+  ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = thick; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); ctx.restore();
+}
+
+/* ===================== drawing: mode 1 graph ===================== */
+function drawEaGraph(G, rxn, enz, t, tm){
+  const padL = mobileLayout ? 30 : 40, padR = 12, padT = 26, padB = 24;
+  const x0 = G.x + padL, x1 = G.x + G.w - padR, y0 = G.y + padT, y1 = G.y + G.h - padB;
+  // axis
+  drawArrow(x0, y1, x1 + 4, y1, 'rgba(255,255,255,.55)', 1.8);
+  drawArrow(x0, y1, x0, y0 - 8, 'rgba(255,255,255,.55)', 1.8);
+  ctext('에너지', x0 - 4, y0 - 16, 'rgba(230,241,228,.9)', 'left', mobileLayout ? 10 : 11.5);
+  ctext('반응 진행 →', x1, y1 + 13, 'rgba(230,241,228,.85)', 'right', mobileLayout ? 9.5 : 11.5);
+
+  const eMax = 4.6;
+  const ey = E => y1 - (E / eMax) * (y1 - y0);
+  const uX = u => x0 + u * (x1 - x0);
+  const eR = rxn.eR, eP = rxn.eP;
+  const peakEnz = eR + rxn.eaEnz/50, peakNo = eR + rxn.eaNo/50;
+  const peakActive = enz ? peakEnz : peakNo, peakOther = enz ? peakNo : peakEnz;
+  const curveE = (u, peak) => {
+    const base = eR + (eP - eR) * u;
+    const mid = (eR + eP) / 2;
+    return base + (peak - mid) * Math.pow(Math.sin(Math.PI * u), 1.35);
+  };
+
+  // level lines
+  ctx.save(); ctx.setLineDash([4,4]); ctx.lineWidth = 1.2;
+  ctx.strokeStyle = 'rgba(255,255,255,.28)';
+  ctx.beginPath(); ctx.moveTo(x0, ey(eR)); ctx.lineTo(x1, ey(eR)); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x0, ey(eP)); ctx.lineTo(x1, ey(eP)); ctx.stroke();
+  ctx.restore();
+  ctext('반응물', x0 + 6, ey(eR) - 10, 'rgba(220,240,250,.9)', 'left', mobileLayout ? 9.5 : 11);
+  ctext('생성물', x0 + 6, ey(eP) - 10, 'rgba(255,240,190,.95)', 'left', mobileLayout ? 9.5 : 11);
+
+  // other curve (faint dashed, full)
+  ctx.save();
+  ctx.setLineDash([5,5]); ctx.lineWidth = 1.8;
+  ctx.strokeStyle = enz ? 'rgba(255,159,107,.55)' : 'rgba(183,243,77,.55)';
+  ctx.beginPath();
+  for (let i=0;i<=80;i++){ const u = i/80; const px = uX(u), py = ey(curveE(u, peakOther)); if (i===0) ctx.moveTo(px, py); else ctx.lineTo(px, py); }
+  ctx.stroke(); ctx.restore();
+
+  // active curve up to progress
+  const uMax = clamp(t/1000, 0, 1);
+  ctx.save();
+  ctx.strokeStyle = enz ? '#b7f34d' : '#ff9f6b'; ctx.lineWidth = mobileLayout ? 3 : 3.6; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.beginPath();
+  const steps = Math.max(1, Math.round(90 * uMax));
+  for (let i=0;i<=steps;i++){
+    const u = uMax * i / steps;
+    const px = uX(u), py = ey(curveE(u, peakActive));
+    if (i===0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  }
+  ctx.stroke();
+  ctx.restore();
+  // moving dot at curve head
+  if (uMax > 0.001 && uMax < 0.999){
+    const px = uX(uMax), py = ey(curveE(uMax, peakActive));
+    ctx.beginPath(); ctx.arc(px, py, mobileLayout ? 4 : 5, 0, 6.283);
+    ctx.fillStyle = '#ffffff'; ctx.fill();
+  }
+
+  // Ea arrow (at u = 0.5)
+  const xa = uX(0.5) - (mobileLayout ? 16 : 24);
+  drawArrow(xa, ey(eR), xa, ey(peakActive), 'rgba(255,215,94,.9)', 1.6, 5);
+  drawArrow(xa, ey(peakActive), xa, ey(eR), 'rgba(255,215,94,.9)', 1.6, 5);
+  const eaVal = enz ? rxn.eaEnz : rxn.eaNo;
+  tagText('Ea ' + eaVal + ' kJ', xa - 5, (ey(eR) + ey(peakActive))/2, '#ffe9a8', 'right', mobileLayout ? 9 : 10.5, 'rgba(7,26,19,.72)');
+
+  // ΔH arrow (right)
+  const xd = x1 - 8;
+  drawArrow(xd, ey(eR), xd, ey(eP), 'rgba(255,159,107,.95)', 1.8, 5);
+  drawArrow(xd, ey(eP), xd, ey(eR), 'rgba(255,159,107,.95)', 1.8, 5);
+  tagText('ΔH ' + (rxn.dh > 0 ? '+' : '') + rxn.dh + ' kJ', x1 - 18, (ey(eR) + ey(eP))/2 - 1, '#ffd0b0', 'right', mobileLayout ? 8.6 : 10.2, 'rgba(7,26,19,.78)');
+
+  // legend
+  const legY = G.y + 10;
+  ctx.font = '700 ' + (mobileLayout ? 8.6 : 10.2) + 'px ' + FONT;
+  ctx.textBaseline = 'middle';
+  ctx.strokeStyle = '#b7f34d'; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(x1 - (mobileLayout ? 118 : 152), legY); ctx.lineTo(x1 - (mobileLayout ? 104 : 132), legY); ctx.stroke();
+  ctx.fillStyle = 'rgba(230,241,228,.9)'; ctx.textAlign = 'left'; ctx.fillText('효소 있음', x1 - (mobileLayout ? 100 : 127), legY);
+  ctx.strokeStyle = '#ff9f6b'; ctx.setLineDash([4,3]); ctx.beginPath(); ctx.moveTo(x1 - (mobileLayout ? 54 : 74), legY); ctx.lineTo(x1 - (mobileLayout ? 42 : 56), legY); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillText('효소 없음', x1 - (mobileLayout ? 38 : 51), legY);
+}
+
+/* ===================== drawing: mode 1 animation ===================== */
+function drawMetaAnim(A, rxn, enz, tm){
+  const t = state.t;
+  const idx = metaStageIndex(t);
+  const u = idx === 0 ? t/250 : idx === 1 ? (t-250)/250 : idx === 2 ? (t-500)/250 : (t-750)/250;
+  const aw = A.w, ah = A.h, ax = A.x, ay = A.y;
+  const R = Math.min(aw*0.32, ah*0.31);
+  const ecx = ax + aw/2, ecy = ay + ah - R*1.14;
+  const lr = R*0.205;
+  const topY = ecy - R;
+  const seatY = ecy - R*0.80;
+  const cat = rxn.id === 'catabolic';
+  const dx = lr*0.92;
+  const small = mobileLayout;
+
+  const names = enz
+    ? ['① 반응물 접근', '② 효소-기질 복합체 (ES)', '③ 생성물 형성', '④ 생성물 방출 · 효소 재사용']
+    : ['① 반응물 접근', '② 높은 Ea 장벽 (느림)', '③ 생성물 형성 (일부)', '④ 생성물 방출'];
+  pill(names[idx], ax + aw/2, ay + 9, { anchor:'center', size: small ? 9.2 : 11.2, color:'#f4ffe6', border:'rgba(183,243,77,.45)' });
+  const riseMax = Math.max(lr*1.2, seatY - (ay + (small ? 34 : 44)));
+
+  if (enz){
+    const glow = idx === 1 ? 0.45 + 0.25*Math.sin(tm*5) : (idx === 2 ? 0.55 + 0.25*Math.sin(tm*6) : 0.15);
+    drawEnzymeBlob(ecx, ecy, R, 0, tm, glow, false);
+    pill(rxn.enzymeName, ecx, ecy + R*0.50, { anchor:'center', size: small ? 9 : 11, color:'#17300f', bg:'rgba(183,243,77,.85)', border:'rgba(210,255,140,.9)' });
+    // active site label
+    if (idx <= 1){
+      ctext('활성 부위', ecx + R*0.58, seatY - lr*1.2, 'rgba(230,250,200,.85)', 'left', small ? 8.5 : 10);
+    }
+    if (cat){
+      if (idx === 0){
+        const q = smooth(0, 1, u);
+        const y = lerp(topY - lr*4.2, topY - lr*1.9, q);
+        drawLink(ecx - dx, y, ecx + dx, y, lr*0.42, 1);
+        drawLobe(ecx - dx, y, lr, C.sky, 1); drawLobe(ecx + dx, y, lr, C.orange, 1);
+      } else if (idx === 1){
+        const q = smooth(0.05, 0.9, u);
+        const y = lerp(topY - lr*1.9, seatY, q);
+        drawLink(ecx - dx, y, ecx + dx, y, lr*0.42, 1);
+        drawLobe(ecx - dx, y, lr, C.sky, 1); drawLobe(ecx + dx, y, lr, C.orange, 1);
+      } else if (idx === 2){
+        const sp = smooth(0.10, 0.85, u);
+        const off = dx + sp*lr*0.62;
+        drawLink(ecx - off, seatY, ecx + off, seatY, lr*0.42, 1 - smooth(0.05, 0.45, u));
+        drawLobe(ecx - off, seatY, lr, C.sky, 1); drawLobe(ecx + off, seatY, lr, C.orange, 1);
+      } else {
+        const q = smooth(0, 0.88, u);
+        const fade = 1 - smooth(0.82, 1, u)*0.55;
+        const off = dx + lr*0.62 + q*lr*2.1;
+        const y = seatY - q*riseMax;
+        drawLobe(ecx - off, y, lr, C.sky, fade); drawLobe(ecx + off, y, lr, C.orange, fade);
+      }
+    } else {
+      if (idx === 0){
+        const q = smooth(0, 1, u);
+        const y = lerp(topY - lr*3.8, topY - lr*2.1, q);
+        const off = lerp(R*1.55, dx + lr*1.5, q);
+        drawLobe(ecx - off, y, lr, C.sky, 1); drawLobe(ecx + off, y, lr, C.orange, 1);
+      } else if (idx === 1){
+        const q = smooth(0.05, 0.9, u);
+        const y = lerp(topY - lr*2.1, seatY, q);
+        const off = lerp(dx + lr*1.5, dx, q);
+        drawLobe(ecx - off, y, lr, C.sky, 1); drawLobe(ecx + off, y, lr, C.orange, 1);
+      } else if (idx === 2){
+        const lk = smooth(0.10, 0.85, u);
+        drawLink(ecx - dx, seatY, ecx + dx, seatY, lr*0.42, lk);
+        drawLobe(ecx - dx, seatY, lr, C.sky, 1); drawLobe(ecx + dx, seatY, lr, C.orange, 1);
+      } else {
+        const q = smooth(0, 0.88, u);
+        const fade = 1 - smooth(0.82, 1, u)*0.55;
+        const y = seatY - q*riseMax;
+        drawLink(ecx - dx, y, ecx + dx, y, lr*0.42, 1);
+        drawLobe(ecx - dx, y, lr, C.sky, fade); drawLobe(ecx + dx, y, lr, C.orange, fade);
+      }
+    }
+  } else {
+    // no enzyme: ghost outline + high barrier
+    drawEnzymeBlob(ecx, ecy, R, 0.12, tm, 0, true);
+    pill('효소 없음', ecx, ecy + R*0.46, { anchor:'center', size: small ? 9 : 11, color:'rgba(225,230,225,.85)', border:'rgba(255,255,255,.25)' });
+    const barY = ecy - R*1.34;
+    // barrier band
+    ctx.save();
+    ctx.strokeStyle = (idx === 1 || idx === 2) ? 'rgba(255,159,107,.95)' : 'rgba(255,159,107,.55)';
+    ctx.lineWidth = (idx === 1 || idx === 2) ? 3 : 2;
+    ctx.setLineDash([7,6]);
+    ctx.beginPath();
+    for (let i=0;i<=30;i++){ const x = ax + 8 + (aw - 16) * i / 30; const y = barY + Math.sin(i*0.9 + tm*3)*3; if (i===0) ctx.moveTo(x, y); else ctx.lineTo(x, y); }
+    ctx.stroke(); ctx.restore();
+    pill('활성화 에너지 장벽 (높음)', ax + 10, barY - 17, { anchor:'left', size: small ? 8.8 : 10.5, color:'#ffd0b0', border:'rgba(255,159,107,.45)' });
+    const hoverY = barY + lr*2.3;
+    const crossY = barY - lr*1.5;
+    const riseMaxNo = Math.max(lr*1.2, crossY - (ay + (small ? 34 : 44)));
+    if (idx === 0){
+      const q = smooth(0, 1, u);
+      const y = lerp(hoverY - lr*2.4, hoverY, q) + Math.sin(tm*4)*1.5;
+      if (cat){ drawLink(ecx - dx, y, ecx + dx, y, lr*0.42, 1); drawLobe(ecx - dx, y, lr, C.sky, 1); drawLobe(ecx + dx, y, lr, C.orange, 1); }
+      else { const off = lerp(R*1.5, dx + lr*1.4, q); drawLobe(ecx - off, y, lr, C.sky, 1); drawLobe(ecx + off, y, lr, C.orange, 1); }
+    } else if (idx === 1){
+      const y = hoverY + Math.abs(Math.sin(tm*4.2))*lr*0.7;
+      if (cat){ drawLink(ecx - dx, y, ecx + dx, y, lr*0.42, 1); drawLobe(ecx - dx, y, lr, C.sky, 1); drawLobe(ecx + dx, y, lr, C.orange, 1); }
+      else { drawLobe(ecx - (dx + lr*1.4), y, lr, C.sky, 1); drawLobe(ecx + (dx + lr*1.4), y, lr, C.orange, 1); }
+    } else if (idx === 2){
+      const q = smooth(0, 0.6, u);
+      const y = lerp(hoverY, crossY, q);
+      const sp = smooth(0.5, 0.9, u);
+      if (u > 0.38 && u < 0.66){
+        // energy flash
+        ctx.save(); ctx.globalAlpha = 0.7; ctx.strokeStyle = '#ffd75e'; ctx.lineWidth = 2; ctx.lineCap = 'round';
+        for (let k=0;k<5;k++){ const a = -1.2 + k*0.6; const rr = lr*2.4; ctx.beginPath(); ctx.moveTo(ecx + Math.cos(a)*rr, y + Math.sin(a)*rr); ctx.lineTo(ecx + Math.cos(a)*rr*1.45, y + Math.sin(a)*rr*1.45); ctx.stroke(); }
+        ctx.restore();
+      }
+      if (cat){
+        const off = dx + sp*lr*0.62;
+        drawLink(ecx - off, y, ecx + off, y, lr*0.42, 1 - smooth(0.5, 0.75, u));
+        drawLobe(ecx - off, y, lr, C.sky, 1); drawLobe(ecx + off, y, lr, C.orange, 1);
+      } else {
+        const off = lerp(dx + lr*1.4, dx, sp);
+        const lk = smooth(0.55, 0.9, u);
+        drawLink(ecx - dx, y, ecx + dx, y, lr*0.42, lk);
+        drawLobe(ecx - off, y, lr, C.sky, 1); drawLobe(ecx + off, y, lr, C.orange, 1);
+      }
+    } else {
+      const q = smooth(0, 0.88, u);
+      const fade = 1 - smooth(0.82, 1, u)*0.55;
+      const y = crossY - q*riseMaxNo;
+      if (cat){
+        const off = dx + lr*0.62 + q*lr*2.1;
+        drawLobe(ecx - off, y, lr, C.sky, fade); drawLobe(ecx + off, y, lr, C.orange, fade);
+      } else {
+        drawLink(ecx - dx, y, ecx + dx, y, lr*0.42, fade);
+        drawLobe(ecx - dx, y, lr, C.sky, fade); drawLobe(ecx + dx, y, lr, C.orange, fade);
+      }
+    }
+  }
+}
+
+/* ===================== drawing: mode 2 ===================== */
+function drawFactorGraph(G, F, v, act){
+  const padL = mobileLayout ? 30 : 40, padR = 12, padT = 26, padB = 24;
+  const x0 = G.x + padL, x1 = G.x + G.w - padR, y0 = G.y + padT, y1 = G.y + G.h - padB;
+  const X = val => x0 + (val - F.min)/(F.max - F.min) * (x1 - x0);
+  const Y = a => y1 - clamp(a, 0, 100)/100 * (y1 - y0);
+
+  // shading
+  const shade = (a, b, color, label) => {
+    ctx.fillStyle = color; ctx.fillRect(X(a), y0 - 4, X(b) - X(a), y1 - y0 + 4);
+    if (label) ctext(label, (X(a) + X(b))/2, y1 - 11, 'rgba(255,225,205,.95)', 'center', mobileLayout ? 8.4 : 10);
+  };
+  if (F.id === 'temp') shade(44, 60, 'rgba(255,159,107,.12)', '변성 구간');
+  else if (F.id === 'ph'){ shade(1, 3.2, 'rgba(255,159,107,.12)', '변성'); shade(10.8, 13, 'rgba(255,159,107,.12)', '변성'); }
+  else if (F.id === 'sub') shade(80, 100, 'rgba(183,243,77,.10)', '포화 (Vmax)');
+
+  // axes
+  drawArrow(x0, y1, x1 + 4, y1, 'rgba(255,255,255,.55)', 1.8);
+  drawArrow(x0, y1, x0, y0 - 8, 'rgba(255,255,255,.55)', 1.8);
+  ctext('반응 속도 (상대값)', x0 - 4, y0 - 16, 'rgba(230,241,228,.9)', 'left', mobileLayout ? 10 : 11.5);
+  ctext(F.axisLabel + ' →', x1, y0 - 16, 'rgba(230,241,228,.9)', 'right', mobileLayout ? 9.5 : 11.5);
+  // y grid
+  ctx.save(); ctx.setLineDash([4,4]); ctx.strokeStyle = 'rgba(255,255,255,.22)'; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.moveTo(x0, Y(50)); ctx.lineTo(x1, Y(50)); ctx.stroke(); ctx.restore();
+  ctext('50%', x0 - 5, Y(50), 'rgba(230,241,228,.6)', 'right', mobileLayout ? 8.5 : 10);
+  ctext('100%', x0 - 5, Y(100), 'rgba(230,241,228,.6)', 'right', mobileLayout ? 8.5 : 10);
+
+  // curve
+  ctx.save();
+  ctx.strokeStyle = '#b7f34d'; ctx.lineWidth = mobileLayout ? 3 : 3.6; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.beginPath();
+  const N = 120;
+  let maxA = -1, maxV = F.min;
+  for (let i=0;i<=N;i++){
+    const vv = F.min + (F.max - F.min) * i / N;
+    const aa = F.act(vv);
+    if (aa > maxA){ maxA = aa; maxV = vv; }
+    const px = X(vv), py = Y(aa);
+    if (i===0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  }
+  ctx.stroke();
+  ctx.restore();
+
+  // x ticks
+  ctx.font = '700 ' + (mobileLayout ? 8.6 : 10) + 'px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = 'rgba(230,241,228,.75)';
+  for (const [lbl, val] of F.ticks){
+    if (mobileLayout && F.ticks.length > 4 && (val === 4 || val === 10)) continue;
+    const px = X(val);
+    ctx.fillRect(px - 1, y1 - 1, 2, 5);
+    const txt = F.id === 'temp' ? val + '℃' : (F.id === 'ph' ? (val === 7 ? '7' : (val === 1 ? '1' : (val === 13 ? '13' : String(val)))) : val + '%');
+    ctx.fillText(txt, px, y1 + 11);
+  }
+
+  // optimum marker
+  if (Math.abs(v - maxV) > (F.max - F.min)*0.09){
+    ctx.beginPath(); ctx.arc(X(maxV), Y(maxA), 4, 0, 6.283); ctx.fillStyle = 'rgba(255,215,94,.95)'; ctx.fill();
+    tagText('최적 ' + F.valTxt(maxV), X(maxV), Y(maxA) - 16, '#ffe9a8', F.id === 'sub' ? 'right' : 'center', mobileLayout ? 8.6 : 10.2, 'rgba(7,26,19,.75)');
+  }
+
+  // current marker
+  const cx0 = X(v), cy0 = Y(act);
+  ctx.save(); ctx.setLineDash([4,4]); ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 1.4;
+  ctx.beginPath(); ctx.moveTo(cx0, y1); ctx.lineTo(cx0, cy0); ctx.stroke(); ctx.restore();
+  ctx.beginPath(); ctx.arc(cx0, cy0, mobileLayout ? 5 : 6.5, 0, 6.283);
+  ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.strokeStyle = '#b7f34d'; ctx.lineWidth = 2.4; ctx.stroke();
+  const curTxt = F.valTxt(v) + ' · ' + Math.round(act) + '%';
+  if (cx0 > x0 + (x1 - x0)*0.55) tagText(curTxt, cx0 - 8, Math.max(y0 + 8, cy0 - 18), '#ffffff', 'right', mobileLayout ? 8.6 : 10.2, 'rgba(7,26,19,.82)');
+  else tagText(curTxt, cx0 + 8, Math.max(y0 + 8, cy0 - 18), '#ffffff', 'left', mobileLayout ? 8.6 : 10.2, 'rgba(7,26,19,.82)');
+}
+
+function drawFactorAnim(A, F, v, act, st, denat, tm){
+  const aw = A.w, ah = A.h, ax = A.x, ay = A.y;
+  const R = Math.min(aw*0.32, ah*0.31);
+  const ecx = ax + aw/2, ecy = ay + ah - R*1.14;
+  const lr = R*0.205;
+  const seatY = ecy - R*0.80;
+  const topY = ecy - R;
+  const small = mobileLayout;
+  const canBind = st.bind === '가능' || st.bind === '느림' || st.bind === '포화';
+
+  const glow = clamp(act/100, 0, 1) * (0.30 + 0.12*Math.sin(tm*4));
+  drawEnzymeBlob(ecx, ecy, R, denat, tm, glow, false);
+  pill('효소', ecx, ecy + R*0.50, { anchor:'center', size: small ? 9 : 11, color:'#17300f', bg:'rgba(183,243,77,.85)', border:'rgba(210,255,140,.9)' });
+  const riseMaxF = Math.max(lr*1.2, seatY - (ay + (small ? 20 : 22)));
+
+  // substrates count
+  let n;
+  if (F.id === 'sub') n = v <= 0.5 ? 0 : Math.max(1, Math.round(v/25));
+  else n = 3;
+
+  const baseSpeed = 0.30 + 1.15 * clamp(act/100, 0, 1);
+  for (let i=0;i<n;i++){
+    const lane = (n === 1) ? 0 : (i - (n-1)/2);
+    const siteX = ecx + lane * lr * 0.95;
+    const startX = siteX + lane * R * 0.42 + (i%2 ? 1 : -1) * R*0.10;
+    const startY = topY - lr * 3.6;
+    const cyc = (tm * baseSpeed * 0.55 + i * 0.37) % 1;
+    const col0 = mixHex('#7cd6ff', '#ff9f6b', (i%3)/4);
+    if (canBind && !(denat > 0.45)){
+      if (cyc < 0.42){
+        const q = cyc/0.42;
+        const y = lerp(startY, seatY, smooth(0, 1, q));
+        const x = lerp(startX, siteX, smooth(0, 1, q));
+        drawLobe(x, y, lr, col0, 1);
+      } else if (cyc < 0.74){
+        const q = (cyc - 0.42)/0.32;
+        const col = mixHex(col0, '#b7f34d', smooth(0.25, 0.85, q));
+        drawLobe(siteX, seatY + Math.sin(tm*8 + i)*0.8, lr, col, 1);
+      } else {
+        const q = (cyc - 0.74)/0.26;
+        const y = seatY - q * riseMaxF;
+        const x = siteX + lane * q * R * 1.3;
+        drawLobe(x, y, lr, mixHex(col0, '#b7f34d', 1), 1 - smooth(0.7, 1, q));
+      }
+    } else {
+      // cannot bind: approach and bounce back
+      const p = (cyc * 2) % 1;
+      const bounce = p < 0.5 ? smooth(0, 1, p*2) : 1 - smooth(0, 1, (p-0.5)*2);
+      const y = lerp(startY, topY - lr*1.6, bounce);
+      const x = lerp(startX, siteX + lane*R*0.16, bounce);
+      drawLobe(x, y, lr, col0, 1);
+    }
+  }
+  if (denat > 0.45){
+    pill('변성! (기질 결합 불가)', ax + aw/2, ay + 12, { anchor:'center', size: small ? 9 : 11, color:'#fff', bg:'rgba(220,90,45,.88)', border:'rgba(255,170,130,.9)' });
+  } else if (!canBind && act < 6){
+    pill('기질 결합 못 함', ax + aw/2, ay + 12, { anchor:'center', size: small ? 8.6 : 10.2, color:'#ffd7bd', border:'rgba(255,159,107,.5)' });
+  } else if (act > 96 && F.id === 'temp'){
+    pill('최적 온도!', ax + aw/2, ay + 12, { anchor:'center', size: small ? 9 : 11, color:'#17300f', bg:'rgba(183,243,77,.9)', border:'rgba(210,255,140,.9)' });
+  }
+}
+
+/* ===================== scene ===================== */
+function renderScene(tm){
+  drawBg(tm);
+  mobileLayout = W < 560;
+  if (state.mode === 'meta'){
+    const rxn = RXN[state.mtype];
+    let G, A;
+    if (!mobileLayout){
+      G = { x: 44, y: 38, w: W*0.56 - 20, h: H - 62 };
+      A = { x: W*0.585, y: 40, w: W*0.40, h: H - 54 };
+    } else {
+      G = { x: 26, y: 46, w: W - 38, h: H*0.47 };
+      A = { x: 8, y: H*0.54, w: W - 16, h: H*0.44 };
+    }
+    drawEaGraph(G, rxn, state.enz, state.t, tm);
+    drawMetaAnim(A, rxn, state.enz, tm);
+  } else {
+    const F = FACTORS[state.factor];
+    const v = factorValue(state.factor, state.t);
+    const act = F.act(v);
+    const st = F.status(v);
+    const denat = F.denat(v);
+    let G, A;
+    if (!mobileLayout){
+      G = { x: 34, y: 34, w: W*0.54, h: H - 60 };
+      A = { x: W*0.585, y: 36, w: W*0.40, h: H - 50 };
+    } else {
+      G = { x: 24, y: 42, w: W - 36, h: H*0.49 };
+      A = { x: 8, y: H*0.55, w: W - 16, h: H*0.43 };
+    }
+    drawFactorGraph(G, F, v, act);
+    drawFactorAnim(A, F, v, act, st, denat, tm);
+  }
+}
+
+/* ===================== panel & board ===================== */
+let lastKey = '';
+function buildTicks(){
+  if (state.mode === 'meta'){
+    const enz = state.enz;
+    const items = enz
+      ? [['0','① 반응물'],['250','② 효소-기질 결합'],['500','③ 생성물 형성'],['750','④ 생성물 방출']]
+      : [['0','① 반응물'],['250','② 높은 Ea 장벽'],['500','③ 생성물 형성'],['750','④ 생성물 방출']];
+    stageTicks.innerHTML = items.map(it => '<button class="tick" type="button" data-from="' + it[0] + '" style="flex:1 1 0">' + it[1] + '</button>').join('');
+  } else {
+    const F = FACTORS[state.factor];
+    stageTicks.innerHTML = F.ticks.map(tk =>
+      '<button class="tick" type="button" data-val="' + tk[1] + '" style="flex:1 1 0">' + tk[0] + '</button>'
+    ).join('');
+  }
+}
+function renderBoard(){
+  let b;
+  if (state.mode === 'meta') b = RXN[state.mtype][state.enz ? 'boardEnz' : 'boardNoEnz'];
+  else b = FACTORS[state.factor].board;
+  summaryTag.textContent = b.tag;
+  conceptList.innerHTML = b.concept.map(c => '<li>' + c + '</li>').join('');
+  const m = b.mis;
+  misconception.innerHTML = '<span class="ox ' + (m.ox ? 'o' : 'x') + '">' + (m.ox ? 'O' : 'X') + '</span>' +
+    '<span class="mis-q">' + m.text + '</span><span class="mis-ex">— ' + m.explain + '</span>';
+}
+function renderStatic(){
+  if (state.mode === 'meta'){
+    const rxn = RXN[state.mtype];
+    metaOpts.hidden = false; enzOpts.hidden = false; factorOpts.hidden = true;
+    condBadge.textContent = rxn.name + ' · ' + (state.enz ? '효소 있음' : '효소 없음');
+    stateTitle.textContent = '실시간 반응 상태';
+    scaleL.textContent = '① 반응물'; scaleR.textContent = '④ 생성물 방출';
+    midTitle.textContent = '활성화 에너지 & 반응열';
+    const eaVal = state.enz ? rxn.eaEnz : rxn.eaNo;
+    const eaRel = state.enz ? '낮음' : '높음';
+    const dhTxt = (rxn.dh > 0 ? '+' : '') + rxn.dh + ' kJ/mol (' + rxn.sub + ')';
+    midBody.innerHTML =
+      '<div class="carrier' + (state.enz ? ' on' : '') + '"><span class="dot" style="--c:#ffd75e">Ea</span>' +
+      '<span class="ctxt"><span class="cname">활성화 에너지 Ea</span><span class="cstat">' + (state.enz ? '효소 있음 · ' : '효소 없음 · ') + eaVal + ' kJ/mol</span></span>' +
+      '<span class="cbadge ' + (state.enz ? 'yes' : 'no') + '">' + eaRel + '</span></div>' +
+      '<div class="carrier on"><span class="dot" style="--c:#ff9f6b">ΔH</span>' +
+      '<span class="ctxt"><span class="cname">반응열 ΔH</span><span class="cstat">효소 유무와 무관하게 일정 (' + rxn.sub + ')</span></span>' +
+      '<span class="cbadge neu">' + (rxn.dh > 0 ? '+' : '') + rxn.dh + ' kJ/mol</span></div>';
+    sumTitle.textContent = '반응 요약';
+    sumBody.innerHTML =
+      '<div class="kv"><span>반응 종류</span><b class="' + (state.mtype === 'catabolic' ? 'yellow' : 'orange') + '">' + rxn.name + ' (' + rxn.sub + ')</b></div>' +
+      '<div class="kv"><span>예</span><b>' + rxn.ex + '</b></div>' +
+      '<div class="kv"><span>반응 속도</span><b>' + (state.enz ? '빠름 (효소 있음)' : '매우 느림 (효소 없음)') + '</b></div>' +
+      '<div class="note">' + (state.enz
+        ? '효소는 활성화 에너지(Ea)만 낮춰 반응을 빠르게 해요. 반응열(ΔH)은 효소 유무와 무관하게 일정해요.'
+        : '효소가 없으면 Ea가 높아 반응이 거의 일어나지 않아요. 그래도 ΔH는 효소가 있을 때와 같아요.') + '</div>';
+  } else {
+    const F = FACTORS[state.factor];
+    metaOpts.hidden = true; enzOpts.hidden = true; factorOpts.hidden = false;
+    condBadge.textContent = '효소 활성 요인 · ' + F.name;
+    stateTitle.textContent = '실시간 효소 활성';
+    scaleL.textContent = '0%'; scaleR.textContent = '100% (최대)';
+    midTitle.textContent = '효소 구조 상태';
+    sumTitle.textContent = F.name + '와 효소 활성';
+    sumBody.innerHTML =
+      '<div class="kv"><span>실험 변수</span><b class="lime">' + F.summary[0][1] + '</b></div>' +
+      '<div class="kv"><span>최적 조건</span><b>' + F.opt + '</b></div>' +
+      '<div class="kv"><span>특징</span><b>' + F.summary[2][1] + '</b></div>' +
+      '<div class="note">' + F.summaryNote + '</div>';
+  }
+  renderBoard();
+}
+
+function syncDynamic(){
+  const pct = Math.round(state.t / 10);
+  let badge, badgeCls, info;
+
+  if (state.mode === 'meta'){
+    const rxn = RXN[state.mtype];
+    progFill.style.width = pct + '%'; progMarker.style.left = pct + '%';
+    if (scaleMid.textContent !== pct + '%') scaleMid.textContent = pct + '%';
+    setText(stateValue, metaStageValue());
+    setText(stateSub, (state.mtype === 'catabolic' ? '발열' : '흡열') + ' · ΔH = ' + (rxn.dh > 0 ? '+' : '') + rxn.dh + ' kJ/mol');
+    setText(stateNote, metaNote());
+    const idx = metaStageIndex(state.t);
+    badge = (state.enz ? '효소 있음 · ' : '효소 없음 · ') + metaStageShort(state.t, state.enz);
+    badgeCls = 'stage-badge' + (idx === 3 ? '' : (state.enz ? ' warn' : ' off'));
+    info = rxn.name + ' · ' + metaStageShort(state.t, state.enz);
+    stageTicks.querySelectorAll('.tick').forEach((b, i) => b.classList.toggle('active', i === idx));
+    timeSlider.style.setProperty('--pct', (state.t / 10).toFixed(1) + '%');
+    timeSlider.value = Math.round(state.t);
+  } else {
+    const F = FACTORS[state.factor];
+    const v = factorValue(state.factor, state.t);
+    const act = F.act(v);
+    const st = F.status(v);
+    const pctA = Math.round(act);
+    progFill.style.width = pctA + '%'; progMarker.style.left = pctA + '%';
+    if (scaleMid.textContent !== pctA + '%') scaleMid.textContent = pctA + '%';
+    setText(stateValue, pctA + '%');
+    let subTxt, note;
+    if (F.id === 'temp'){
+      subTxt = '온도 ' + F.valTxt(v) + (act >= 99.4 ? ' · 최적!' : (v >= 54 ? ' · 변성' : (v < 12 ? ' · 저온' : '')));
+      note = v >= 54 ? '고온에서 효소의 입체 구조가 변성되어 활성을 잃었어요. (비가역)'
+        : (v >= 42 ? '최적 온도를 넘어 입체 구조가 풀리기 시작해요. 활성이 급격히 떨어져요.'
+          : (v < 12 ? '저온에서는 효소가 변성되지 않고 활성만 낮아요. 온도를 높이면 회복돼요.'
+            : '온도가 높을수록 충돌이 활발해 활성이 커져요. 약 37℃에서 활성이 최대예요.'));
+    } else if (F.id === 'ph'){
+      subTxt = F.valTxt(v) + (Math.abs(v-7) < 0.06 ? ' · 최적!' : (Math.abs(v-7) >= 4.8 ? ' · 변성' : ''));
+      note = Math.abs(v-7) >= 4.8 ? '극단적인 pH에서 효소의 입체 구조가 변성되어 활성을 잃었어요.'
+        : (Math.abs(v-7) >= 3.2 ? '최적 pH에서 벗어나 입체 구조가 변하기 시작해요.'
+          : '효소마다 최적 pH가 있어요. 보통 pH 7 부근에서 활성이 최대예요.');
+    } else {
+      subTxt = '기질 농도 ' + F.valTxt(v) + (v >= 85 ? ' · 포화' : '');
+      note = v <= 0.5 ? '기질이 없으면 반응이 일어나지 않아요.'
+        : (v >= 85 ? '모든 효소가 기질과 결합해 포화됐어요. 기질을 더 넣어도 반응 속도는 Vmax로 일정해요.'
+          : '기질이 많아질수록 효소와 충돌이 늘어 반응 속도가 빨라져요. 효소의 입체 구조는 그대로예요.');
+    }
+    setText(stateSub, subTxt);
+    setText(stateNote, note);
+    // structure card
+    midBody.innerHTML =
+      '<div class="carrier' + (st.cls === 'yes' ? ' on' : '') + '"><span class="dot" style="--c:' + (st.cls === 'no' ? '#ff9f6b' : '#b7f34d') + '">형</span>' +
+      '<span class="ctxt"><span class="cname">효소의 입체 구조</span><span class="cstat">' + st.structTxt + '</span></span>' +
+      '<span class="cbadge ' + st.cls + '">' + st.label + '</span></div>' +
+      '<div class="carrier' + (st.bindCls === 'yes' ? ' on' : '') + '"><span class="dot" style="--c:#7cd6ff">기</span>' +
+      '<span class="ctxt"><span class="cname">기질 결합</span><span class="cstat">' + st.bindTxt + '</span></span>' +
+      '<span class="cbadge ' + st.bindCls + '">' + st.bind + '</span></div>';
+    badge = F.name + ' ' + F.valTxt(v) + ' · 활성 ' + pctA + '%';
+    badgeCls = 'stage-badge' + (st.cls === 'no' ? ' off' : (pctA >= 95 ? '' : ' warn'));
+    info = F.name + ' ' + F.valTxt(v) + ' · 활성 ' + pctA + '%';
+    stageTicks.querySelectorAll('.tick').forEach(b => b.classList.toggle('active', Math.abs(v - (+b.dataset.val)) < F.tol));
+    timeSlider.style.setProperty('--pct', (state.t / 10).toFixed(1) + '%');
+    timeSlider.value = Math.round(state.t);
+  }
+  setText(stageBadge, badge);
+  if (stageBadge.className !== badgeCls) stageBadge.className = badgeCls;
+  setText(stageInfo, info);
+  playBtn.textContent = state.playing ? '⏸ 멈춤' : '▶ 재생';
+  playBtn.classList.toggle('playing', state.playing);
+  speedBtns.forEach(b => {
+    const on = +b.dataset.speed === state.speed;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+}
+function setText(el, txt){
+  if (el.textContent !== txt) el.textContent = txt;
+}
+
+function tickUI(force){
+  const key = state.mode + '|' + state.mtype + '|' + (state.enz ? '1' : '0') + '|' + state.factor;
+  if (force || key !== lastKey){
+    lastKey = key;
+    buildTicks();
+    renderStatic();
+  }
+  syncDynamic();
+}
+
+/* ===================== frame loop ===================== */
+let lastNow = 0, animT = 0;
+function frame(now){
+  if (!lastNow) lastNow = now;
+  let dt = (now - lastNow) / 1000; lastNow = now;
+  dt = Math.min(dt, 0.05);
+  if (state.playing){
+    animT += dt * state.speed;
+    if (state.mode === 'meta'){
+      state.t += dt * RATE * state.speed * (state.enz ? 1 : 0.42);
+      if (state.t >= 1000){ state.t = 1000; state.playing = false; }
+      state.tMeta = state.t;
+    }
+    tickUI(false);
+  }
+  renderScene(animT);
+  requestAnimationFrame(frame);
+}
+
+/* ===================== events ===================== */
+function setMode(mode){
+  if (state.mode === mode) return;
+  if (state.mode === 'meta') state.tMeta = state.t; else state.tFac[state.factor] = state.t;
+  state.mode = mode;
+  if (mode === 'meta'){
+    state.t = state.tMeta >= 999 ? 0 : state.tMeta;
+    sliderLabel.textContent = '반응 진행';
+    timeSlider.setAttribute('aria-label', '반응 진행 슬라이더');
+  } else {
+    state.t = state.tFac[state.factor];
+    sliderLabel.textContent = FACTORS[state.factor].name + ' 조절 (' + FACTORS[state.factor].axisLabel + ')';
+    timeSlider.setAttribute('aria-label', FACTORS[state.factor].name + ' 조절 슬라이더');
+  }
+  state.playing = true;
+  modeBtns.forEach(b => { const on = b.dataset.mode === mode; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+  tickUI(true);
+}
+function setMtype(mt){
+  if (state.mtype === mt) return;
+  state.mtype = mt;
+  state.t = 0; state.tMeta = 0; state.playing = true;
+  mtypeBtns.forEach(b => { const on = b.dataset.mtype === mt; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+  tickUI(true);
+}
+function setEnz(flag){
+  if (state.enz === flag) return;
+  state.enz = flag;
+  state.t = 0; state.tMeta = 0; state.playing = true;
+  enzBtns.forEach(b => { const on = (b.dataset.enz === '1') === flag; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+  tickUI(true);
+}
+function setFactor(fid){
+  if (state.factor === fid) return;
+  state.tFac[state.factor] = state.t;
+  state.factor = fid;
+  state.t = state.tFac[fid];
+  state.playing = true;
+  factorBtns.forEach(b => { const on = b.dataset.factor === fid; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+  sliderLabel.textContent = FACTORS[fid].name + ' 조절 (' + FACTORS[fid].axisLabel + ')';
+  timeSlider.setAttribute('aria-label', FACTORS[fid].name + ' 조절 슬라이더');
+  tickUI(true);
+}
+function togglePlay(){
+  if (state.mode === 'meta' && !state.playing && state.t >= 999.5) state.t = 0;
+  state.playing = !state.playing;
+  tickUI(false);
+}
+function seek(t){
+  t = clamp(t, 0, 1000);
+  state.t = t;
+  if (state.mode === 'meta') state.tMeta = t; else state.tFac[state.factor] = t;
+  tickUI(true);
+}
+
+playBtn.addEventListener('click', togglePlay);
+speedBtns.forEach(b => b.addEventListener('click', () => { state.speed = +b.dataset.speed; tickUI(false); }));
+timeSlider.addEventListener('input', () => { seek(+timeSlider.value); });
+resetBtn.addEventListener('click', () => {
+  if (state.mode === 'meta'){ state.t = 0; state.tMeta = 0; }
+  else { const F = FACTORS[state.factor]; state.t = F.defT; state.tFac[state.factor] = F.defT; }
+  state.playing = true;
+  tickUI(true);
+});
+modeBtns.forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+mtypeBtns.forEach(b => b.addEventListener('click', () => setMtype(b.dataset.mtype)));
+enzBtns.forEach(b => b.addEventListener('click', () => setEnz(b.dataset.enz === '1')));
+factorBtns.forEach(b => b.addEventListener('click', () => setFactor(b.dataset.factor)));
+stageTicks.addEventListener('click', e => {
+  const b = e.target.closest('.tick');
+  if (!b) return;
+  if (state.mode === 'meta'){
+    state.playing = false;
+    seek(Math.min(999, +b.dataset.from + 1));
+  } else {
+    const F = FACTORS[state.factor];
+    seek(factorT(state.factor, +b.dataset.val));
+  }
+});
+
+window.addEventListener('keydown', e => {
+  const tag = (e.target && e.target.tagName) || '';
+  if (tag === 'INPUT' || tag === 'BUTTON' || tag === 'TEXTAREA') return;
+  if (e.code === 'Space'){ e.preventDefault(); togglePlay(); }
+  else if (e.code === 'ArrowRight'){ e.preventDefault(); state.playing = false; seek(state.t + 15); }
+  else if (e.code === 'ArrowLeft'){ e.preventDefault(); state.playing = false; seek(state.t - 15); }
+});
+window.addEventListener('resize', resize);
+if (window.ResizeObserver){
+  try { new ResizeObserver(resize).observe(stageWrap); } catch (err) {}
+}
+
+/* ===================== init ===================== */
+buildTicks();
+resize();
+tickUI(true);
+requestAnimationFrame(frame);
+
+window.__enzSim = { state, setMode, setMtype, setEnz, setFactor, seek, tickUI, FACTORS, factorValue, factorT, metaStageIndex };
+
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1313 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#143828">
+<title>세포 내 정보의 흐름 — 중심원리·코돈 해독 시뮬레이터</title>
+<style>
+:root{
+  --chalk1:#143828; --chalk2:#1b4733; --chalk3:#0f2e21;
+  --ink:#f0f7ea; --ink-dim:#c2d6c6;
+  --lime:#b7f34d; --yellow:#ffd75e; --sky:#7cd6ff; --orange:#ff9f6b; --pink:#ff86b0; --violet:#c8a2ff;
+  --line:rgba(255,255,255,.16);
+  --card:rgba(6,24,17,.42);
+  --font:"Jua","Pretendard","Noto Sans CJK KR","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+}
+*{box-sizing:border-box;}
+[hidden]{display:none !important;}
+html,body{margin:0;padding:0;}
+html{-webkit-text-size-adjust:100%;}
+body{
+  min-height:100vh; min-height:100dvh;
+  color:var(--ink); font-family:var(--font);
+  -webkit-font-smoothing:antialiased; overflow-x:hidden;
+  background:
+    radial-gradient(1100px 700px at 15% -10%, #22593f 0%, rgba(34,89,63,0) 60%),
+    radial-gradient(900px 600px at 100% 100%, #1d5239 0%, rgba(29,82,57,0) 55%),
+    linear-gradient(160deg,#143828 0%, #1b4733 48%, #143828 100%);
+}
+body::before{
+  content:""; position:fixed; inset:0; pointer-events:none; opacity:.05; mix-blend-mode:overlay; z-index:0;
+  background-image:radial-gradient(rgba(255,255,255,.9) .6px, transparent .7px), radial-gradient(rgba(255,255,255,.6) .5px, transparent .6px);
+  background-size:7px 7px, 11px 11px; background-position:0 0, 3px 4px;
+}
+#app{
+  position:relative; z-index:1; max-width:1680px; margin:0 auto;
+  padding:10px 16px calc(12px + env(safe-area-inset-bottom));
+  display:flex; flex-direction:column; gap:8px;
+}
+@media (min-width:1024px) and (min-height:600px){ #app{height:100vh; height:100dvh;} }
+
+/* ---------- top bar ---------- */
+.topbar{display:flex; flex-direction:column; gap:7px; flex:0 0 auto;}
+.title-row{display:flex; flex-direction:column; gap:1px; position:relative;}
+.crumb-row{display:flex; align-items:center; gap:7px; flex-wrap:wrap; min-width:0;}
+.back-link{
+  display:inline-flex; align-items:center; gap:3px; width:max-content;
+  font-size:11px; font-weight:700; color:var(--ink-dim); text-decoration:none;
+  padding:1px 7px 1px 5px; border-radius:99px; border:1px solid var(--line);
+  background:rgba(6,24,17,.32); line-height:1.3;
+  -webkit-tap-highlight-color:transparent; transition:color .15s, border-color .15s, background .15s;
+}
+.back-link:hover{color:var(--lime); border-color:rgba(183,243,77,.5); background:rgba(183,243,77,.10);}
+.back-link:focus-visible{outline:2px solid var(--lime); outline-offset:2px;}
+.kicker{font-size:12px; color:var(--lime); font-weight:700; letter-spacing:.02em;}
+h1{margin:0; font-size:clamp(19px,2vw,26px); line-height:1.15; font-weight:800; letter-spacing:-.01em; text-shadow:0 1px 0 rgba(0,0,0,.28);}
+.controls{display:flex; flex-wrap:wrap; align-items:center; gap:8px;}
+.btn,.speed,.mode-btn,.opt-btn,.tick{
+  font-family:inherit; color:var(--ink); cursor:pointer; -webkit-tap-highlight-color:transparent;
+  background:rgba(255,255,255,.07); border:1.5px solid rgba(255,255,255,.20);
+  border-radius:11px; font-weight:800;
+  transition:background .15s, transform .05s, border-color .15s, color .15s;
+}
+.btn:active,.speed:active,.mode-btn:active,.opt-btn:active,.tick:active{transform:translateY(1px) scale(.985);}
+.btn:focus-visible,.speed:focus-visible,.mode-btn:focus-visible,.opt-btn:focus-visible,.tick:focus-visible,#timeSlider:focus-visible{outline:2px solid var(--lime); outline-offset:2px;}
+.btn{min-height:40px; padding:0 14px; font-size:14.5px; white-space:nowrap;}
+#playBtn{min-width:98px; background:rgba(183,243,77,.16); border-color:rgba(183,243,77,.65); color:var(--lime); font-size:15px;}
+#playBtn.playing{background:rgba(183,243,77,.26);}
+.speed-group{display:inline-flex; gap:4px;}
+.speed{min-height:40px; min-width:46px; padding:0 8px; font-size:13.5px;}
+.speed.active{background:var(--lime); color:#13351f; border-color:var(--lime); box-shadow:0 0 0 3px rgba(183,243,77,.16);}
+.time-box{
+  flex:1 1 320px; min-width:0; display:flex; flex-direction:column; gap:1px;
+  padding:4px 12px 4px; border-radius:13px; background:rgba(6,24,17,.36); border:1.5px solid var(--line);
+}
+.time-head{display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:0 10px; min-width:0;}
+.time-head label{font-size:11.5px; color:var(--ink-dim); white-space:nowrap; font-weight:700;}
+#stageInfo{font-size:13px; font-weight:800; color:var(--lime); min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1 1 auto; text-align:right;}
+input[type=range]#timeSlider{-webkit-appearance:none; appearance:none; width:100%; height:24px; background:transparent; margin:0; cursor:pointer; --pct:0%;}
+#timeSlider::-webkit-slider-runnable-track{height:6px; border-radius:99px; background:linear-gradient(90deg, var(--lime) 0 var(--pct), rgba(255,255,255,.20) var(--pct) 100%);}
+#timeSlider::-webkit-slider-thumb{-webkit-appearance:none; width:20px; height:20px; margin-top:-7px; border-radius:50%; background:var(--lime); border:3px solid #123623; box-shadow:0 0 0 2px rgba(183,243,77,.55), 0 2px 6px rgba(0,0,0,.4);}
+#timeSlider::-moz-range-track{height:6px; border-radius:99px; background:rgba(255,255,255,.20);}
+#timeSlider::-moz-range-progress{height:6px; border-radius:99px; background:var(--lime);}
+#timeSlider::-moz-range-thumb{width:16px; height:16px; border-radius:50%; background:var(--lime); border:3px solid #123623;}
+.stage-ticks{display:flex; gap:3px; width:100%;}
+.tick{flex:1 1 0; min-width:0; height:22px; padding:0 3px; border-radius:7px; border:1px solid transparent; background:transparent; font-size:11px; font-weight:700; color:var(--ink-dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.tick:hover{background:rgba(255,255,255,.07);}
+.tick.active{background:rgba(183,243,77,.18); color:var(--lime); border-color:rgba(183,243,77,.45);}
+.filter-row{display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px;}
+.seg{display:flex; gap:4px; padding:3px; border-radius:13px; background:rgba(6,24,17,.38); border:1.5px solid var(--line); min-width:0;}
+.mode-btn{min-height:36px; padding:0 14px; font-size:13.5px; border-radius:9px; border:1.5px solid transparent; background:transparent; white-space:nowrap;}
+.mode-btn.active{background:var(--lime); color:#13351f; border-color:var(--lime); box-shadow:0 0 0 3px rgba(183,243,77,.16);}
+.opt-btn{min-height:34px; padding:0 11px; font-size:12.5px; border-radius:9px; border:1.5px solid transparent; background:transparent; color:var(--ink-dim); white-space:nowrap; display:inline-flex; align-items:center; gap:4px; justify-content:center;}
+.opt-btn .sub{font-size:.84em; font-weight:700; opacity:.82;}
+.opt-btn.active{background:rgba(183,243,77,.16); border-color:rgba(183,243,77,.55); color:var(--lime);}
+.opt-btn.active .sub{opacity:.95;}
+
+/* ---------- main ---------- */
+.main{flex:1 1 auto; min-height:300px; display:grid; grid-template-columns:minmax(0,1fr) 310px; gap:10px; align-items:stretch;}
+.stage-wrap{
+  position:relative; min-width:0; border-radius:18px; overflow:hidden;
+  border:1.5px solid rgba(255,255,255,.13); background:#153b2b;
+  box-shadow:inset 0 0 44px rgba(0,0,0,.35), 0 6px 20px rgba(0,0,0,.18);
+}
+.stage-wrap canvas{position:absolute; inset:0; width:100%; height:100%; display:block;}
+.stage-overlay{position:absolute; top:9px; left:9px; display:flex; flex-wrap:wrap; gap:5px; pointer-events:none; max-width:calc(100% - 18px); z-index:2;}
+.cond-badge,.stage-badge{padding:4px 10px; border-radius:99px; font-size:12.5px; font-weight:800; white-space:nowrap; border:1px solid; backdrop-filter:blur(3px);}
+.cond-badge{background:rgba(6,24,17,.68); color:#eaf6ff; border-color:rgba(255,255,255,.22);}
+.stage-badge{background:rgba(183,243,77,.20); color:var(--lime); border-color:rgba(183,243,77,.55);}
+.stage-badge.off{background:rgba(255,159,107,.18); color:var(--orange); border-color:rgba(255,159,107,.55);}
+.stage-badge.warn{background:rgba(255,215,94,.18); color:var(--yellow); border-color:rgba(255,215,94,.55);}
+
+.panel{display:flex; flex-direction:column; gap:4px; min-width:0; overflow-y:auto; padding-right:2px; scrollbar-width:thin; scrollbar-color:rgba(183,243,77,.45) transparent;}
+.panel::-webkit-scrollbar{width:5px;}
+.panel::-webkit-scrollbar-thumb{background:rgba(183,243,77,.42); border-radius:99px;}
+.panel::-webkit-scrollbar-track{background:transparent;}
+.card{background:var(--card); border:1.5px solid var(--line); border-radius:14px; padding:6px 10px; flex:0 0 auto; min-width:0;}
+.card-title{font-size:12px; font-weight:800; color:var(--lime); letter-spacing:.02em; margin-bottom:4px; display:flex; align-items:center; gap:6px;}
+.card-title .legend-inline{margin-left:auto; font-size:10.5px; font-weight:700; color:var(--ink-dim); letter-spacing:0; white-space:nowrap;}
+.card-title::before{content:""; width:7px; height:7px; border-radius:50%; background:var(--lime); box-shadow:0 0 8px rgba(183,243,77,.8); flex:0 0 auto;}
+.big-row{display:flex; align-items:baseline; justify-content:space-between; gap:8px;}
+.big-value{font-size:21px; font-weight:800; color:#fff; letter-spacing:-.01em; line-height:1.12; white-space:nowrap;}
+.big-value.long{font-size:16px;}
+.big-sub{font-size:11px; color:var(--ink-dim); font-weight:700; white-space:nowrap; text-align:right;}
+.gauge{position:relative; height:11px; border-radius:99px; background:rgba(255,255,255,.12); margin:6px 0 2px;}
+.gauge-fill{height:100%; border-radius:99px; background:linear-gradient(90deg,#7cd6ff,#b7f34d 60%,#ffd75e); width:0%; transition:width .12s linear;}
+.gauge-marker{position:absolute; top:50%; left:0%; width:16px; height:16px; margin:-8px 0 0 -8px; border-radius:50%; background:#fff; border:3px solid #123623; box-shadow:0 0 0 2px rgba(255,255,255,.75), 0 0 10px rgba(255,255,255,.55); transition:left .12s linear;}
+.scale-row{display:flex; justify-content:space-between; align-items:baseline; font-size:10.5px; color:var(--ink-dim); font-weight:700;}
+.scale-row .mid{color:var(--lime); font-size:11.5px;}
+.note{font-size:11.5px; color:#e6f1e4; margin-top:4px; line-height:1.32; min-height:1.32em; word-break:keep-all;}
+
+/* flow steps */
+.flow-steps{display:grid; grid-template-columns:repeat(5, minmax(0,1fr)); gap:3px;}
+.flow-step{padding:2px 1px; border-radius:8px; text-align:center; font-size:10px; font-weight:800; line-height:1.18; color:var(--ink-dim); background:rgba(255,255,255,.05); border:1.5px solid transparent; white-space:nowrap; overflow:hidden;}
+.flow-step.active{background:rgba(183,243,77,.18); border-color:rgba(183,243,77,.55); color:var(--lime);}
+.flow-step.done{color:#dff5c0;}
+
+/* codon table */
+.codon-table{width:100%; border-collapse:separate; border-spacing:2px; font-size:11px; text-align:center;}
+.codon-table th{font-weight:800; color:var(--ink-dim); font-size:10px; padding:0 1px; white-space:nowrap;}
+.codon-table tbody th{text-align:left; color:#eaf4ff; font-size:10.5px; padding:1px 2px;}
+.codon-table td{padding:1px 2px; border-radius:7px; background:rgba(255,255,255,.05); font-weight:900; font-size:11.5px; color:#e8f2e4; border:1px solid transparent; white-space:nowrap;}
+.codon-table tr.cur td{background:rgba(183,243,77,.18); border-color:rgba(183,243,77,.6); color:#fff;}
+.codon-table td.stop{color:var(--orange);}
+
+/* summary kv */
+.kv{display:flex; align-items:baseline; justify-content:space-between; gap:8px; font-size:12px; padding:1.5px 0; border-bottom:1px dashed rgba(255,255,255,.10);}
+.kv:last-of-type{border-bottom:0;}
+.kv span{color:var(--ink-dim); font-weight:700; white-space:nowrap;}
+.kv b{color:#fff; font-weight:800; text-align:right; word-break:keep-all;}
+.kv b.lime{color:var(--lime);}
+.kv b.sky{color:var(--sky);}
+.kv b.orange{color:var(--orange);}
+.kv b.violet{color:var(--violet);}
+
+/* carrier rows */
+.carrier{display:flex; align-items:center; gap:7px; padding:4px 8px; border-radius:9px; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.10); margin-bottom:4px; font-size:12px; line-height:1.22;}
+.carrier:last-child{margin-bottom:0;}
+.carrier .dot{flex:0 0 auto; width:24px; height:24px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-size:10px; font-weight:900; color:#0e2418; background:var(--c);}
+.carrier .ctxt{min-width:0; flex:1 1 auto;}
+.carrier .cname{font-weight:800; color:#f4faf0; display:block; white-space:nowrap;}
+.carrier .cstat{font-size:11px; color:var(--ink-dim); font-weight:700; display:block;}
+.carrier .cbadge{flex:0 0 auto; font-size:10.5px; font-weight:800; padding:2px 7px; border-radius:99px; white-space:nowrap;}
+.carrier .cbadge.yes{background:var(--lime); color:#13351f;}
+.carrier .cbadge.no{background:rgba(255,159,107,.20); color:var(--orange); border:1px solid rgba(255,159,107,.55);}
+.carrier .cbadge.neu{background:rgba(255,215,94,.16); color:var(--yellow); border:1px solid rgba(255,215,94,.5);}
+
+/* ---------- board ---------- */
+.board{flex:0 0 auto; background:rgba(6,24,17,.42); border:1.5px solid var(--line); border-radius:16px; padding:6px 12px 7px; word-break:keep-all;}
+.board-head{display:flex; flex-wrap:wrap; align-items:center; gap:5px 10px; margin-bottom:4px;}
+.board-label{font-size:12px; font-weight:800; color:var(--lime); letter-spacing:.02em;}
+.board-tag{font-size:12px; font-weight:800; color:#13351f; background:var(--lime); padding:2px 10px; border-radius:99px;}
+#conceptList{margin:0; padding-left:20px; display:flex; flex-direction:column; gap:2px;}
+#conceptList li{font-size:clamp(12px,1.02vw,14.2px); line-height:1.36; color:#edf5e9;}
+#conceptList li::marker{color:var(--lime);}
+.mis-row{display:flex; flex-wrap:wrap; align-items:center; gap:3px 8px; margin-top:4px; padding-top:4px; border-top:1px dashed rgba(255,255,255,.16); font-size:clamp(11.5px,0.94vw,13.2px); line-height:1.36;}
+.ox{flex:0 0 auto; width:24px; height:24px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-weight:900; font-size:15px; border:2px solid;}
+.ox.o{color:#13351f; background:var(--lime); border-color:var(--lime);}
+.ox.x{color:#3a1206; background:#ff8a5c; border-color:#ff8a5c;}
+.mis-q{font-weight:800; color:#fff;}
+.mis-ex{color:var(--ink-dim);}
+
+/* ---------- responsive ---------- */
+@media (max-width:980px){
+  .main{grid-template-columns:minmax(0,1fr); min-height:0;}
+  .stage-wrap{height:clamp(300px,46vh,420px);}
+  .panel{overflow:visible; display:grid; grid-template-columns:minmax(0,1fr); gap:8px;}
+}
+@media (max-width:980px) and (min-width:640px){
+  .panel{grid-template-columns:minmax(0,1fr) minmax(0,1fr);}
+}
+@media (pointer:coarse){
+  .btn{min-height:44px;} .speed{min-height:44px; min-width:50px;}
+  .mode-btn{min-height:44px;} .opt-btn{min-height:44px;}
+  .tick{height:44px; font-size:11.5px;}
+  input[type=range]#timeSlider{height:44px;}
+  #timeSlider::-webkit-slider-thumb{width:26px; height:26px; margin-top:-10px;}
+}
+@media (max-width:600px){
+  #app{padding:8px 10px calc(14px + env(safe-area-inset-bottom)); gap:7px;}
+  .controls{gap:6px;}
+  .time-box{flex-basis:100%; order:5; padding:4px 10px 5px;}
+  #playBtn{flex:1 1 auto; min-width:88px; padding:0 8px; font-size:14px;}
+  .speed{min-width:42px; padding:0 4px; font-size:13px;}
+  #resetBtn{padding:0 10px; font-size:13.5px;}
+  #stageInfo{flex:1 1 auto; text-align:right; white-space:normal; font-size:12.5px;}
+  .filter-row{gap:6px;}
+  .seg{width:100%;}
+  .mode-seg .mode-btn{flex:1 1 0; padding:0 4px; font-size:12px;}
+  .opt-seg{display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:4px;}
+  .opt-seg .opt-btn{width:100%; padding:0 4px; font-size:12px; flex-direction:column; gap:0; line-height:1.12;}
+  .cond-badge,.stage-badge{font-size:11px; padding:3px 8px;}
+  .tick{font-size:10px; padding:0 1px;}
+  .card{padding:9px 10px;}
+  .board{padding:9px 11px 10px;}
+  .big-value{font-size:20px;}
+  .back-link{font-size:11px;}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <div class="title-row">
+      <div class="crumb-row">
+        <a class="back-link" href="index.html">← 목록으로</a>
+        <span class="kicker">움직이는 그림 · 통합과학1 · 3단원 시스템과 상호작용</span>
+      </div>
+      <h1>세포 내 정보의 흐름</h1>
+    </div>
+    <div class="controls">
+      <button id="playBtn" class="btn" type="button" aria-label="재생 또는 멈춤">⏸ 멈춤</button>
+      <div class="speed-group" role="group" aria-label="배속">
+        <button class="speed" type="button" data-speed="0.5" aria-pressed="false">0.5×</button>
+        <button class="speed active" type="button" data-speed="1" aria-pressed="true">1×</button>
+        <button class="speed" type="button" data-speed="2" aria-pressed="false">2×</button>
+      </div>
+      <div class="time-box">
+        <div class="time-head">
+          <label id="sliderLabel" for="timeSlider">중심원리 진행</label>
+          <span id="stageInfo">…</span>
+        </div>
+        <input type="range" id="timeSlider" min="0" max="1000" step="1" value="0" aria-label="진행 슬라이더">
+        <div id="stageTicks" class="stage-ticks"></div>
+      </div>
+      <button id="resetBtn" class="btn" type="button">↺ 처음부터</button>
+    </div>
+    <div class="filter-row">
+      <div class="seg mode-seg" role="group" aria-label="실험 모드">
+        <button class="mode-btn active" type="button" data-mode="flow" aria-pressed="true">① 중심원리 전체 흐름</button>
+        <button class="mode-btn" type="button" data-mode="codon" aria-pressed="false">② 염기 상보 결합·코돈 해독</button>
+      </div>
+      <div class="seg opt-seg" id="seqOpts" role="group" aria-label="DNA 주형 서열 프리셋" hidden>
+        <button class="opt-btn active" type="button" data-preset="0" aria-pressed="true">서열 1 <span class="sub">TAC-GCA-TGG-ATT</span></button>
+        <button class="opt-btn" type="button" data-preset="1" aria-pressed="false">서열 2 <span class="sub">TAC-CTT-GAA-CCG</span></button>
+        <button class="opt-btn" type="button" data-preset="2" aria-pressed="false">서열 3 <span class="sub">TAC-AAA-TTC-CTA</span></button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main">
+    <section class="stage-wrap" id="stageWrap" aria-label="중심원리와 코돈 해독 시뮬레이션">
+      <canvas id="stage"></canvas>
+      <div class="stage-overlay">
+        <span class="cond-badge" id="condBadge">중심원리 · DNA → RNA → 단백질</span>
+        <span class="stage-badge" id="stageBadge">① DNA 풀림</span>
+      </div>
+    </section>
+
+    <aside class="panel" aria-label="실시간 관찰 지표">
+      <div class="card state-card">
+        <div class="card-title" id="stateTitle">중심원리 진행 단계</div>
+        <div class="big-row">
+          <div class="big-value" id="stateValue">① DNA 풀림</div>
+          <span class="big-sub" id="stateSub">이중 나선이 풀려 주형 가닥 노출</span>
+        </div>
+        <div class="gauge"><div class="gauge-fill" id="progFill"></div><div class="gauge-marker" id="progMarker"></div></div>
+        <div class="scale-row"><span id="scaleL">① DNA 풀림</span><span class="mid" id="scaleMid">0%</span><span id="scaleR">⑤ 접힘</span></div>
+        <div class="note" id="stateNote"></div>
+      </div>
+
+      <div class="card mid-card">
+        <div class="card-title" id="midTitle">단계별 흐름</div>
+        <div id="midBody"></div>
+      </div>
+
+      <div class="card sum-card">
+        <div class="card-title" id="sumTitle">중심원리 요약</div>
+        <div id="sumBody"></div>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="board" aria-live="polite">
+    <div class="board-head">
+      <span class="board-label">오늘의 판서</span>
+      <span class="board-tag" id="summaryTag">① 중심원리 · ① DNA 풀림</span>
+    </div>
+    <ul id="conceptList"></ul>
+    <div class="mis-row" id="misconception"></div>
+  </footer>
+</div>
+
+<script>
+(function(){
+'use strict';
+
+/* ===================== utils ===================== */
+const $ = s => document.querySelector(s);
+const clamp = (v,a,b) => Math.min(b, Math.max(a, v));
+const lerp = (a,b,t) => a + (b-a)*t;
+const smooth = (a,b,x) => { const t = clamp((x-a)/(b-a),0,1); return t*t*(3-2*t); };
+function eulReul(word){ const c = word.charCodeAt(word.length-1); return ((c-0xAC00)%28===0) ? '를' : '을'; }
+
+const C = { lime:'#b7f34d', yellow:'#ffd75e', sky:'#7cd6ff', orange:'#ff9f6b', pink:'#ff86b0', violet:'#c8a2ff', green:'#7ef08a' };
+const BASE_COL = { A:'#7ef08a', T:'#ff86b0', G:'#c8a2ff', C:'#ffd75e', U:'#7cd6ff' };
+const DNA_TO_RNA = { A:'U', T:'A', G:'C', C:'G' };
+const RNA_COMP = { A:'U', U:'A', G:'C', C:'G' };
+const DNA_COMP = { A:'T', T:'A', G:'C', C:'G' };
+
+/* ===================== data ===================== */
+const CODON_TABLE = {
+  UUU:['Phe','페닐알라닌'], UUC:['Phe','페닐알라닌'], UUA:['Leu','류신'], UUG:['Leu','류신'],
+  CUU:['Leu','류신'], CUC:['Leu','류신'], CUA:['Leu','류신'], CUG:['Leu','류신'],
+  AUU:['Ile','아이소류신'], AUC:['Ile','아이소류신'], AUA:['Ile','아이소류신'], AUG:['Met','메싸이오닌'],
+  GUU:['Val','발린'], GUC:['Val','발린'], GUA:['Val','발린'], GUG:['Val','발린'],
+  UCU:['Ser','세린'], UCC:['Ser','세린'], UCA:['Ser','세린'], UCG:['Ser','세린'],
+  CCU:['Pro','프롤린'], CCC:['Pro','프롤린'], CCA:['Pro','프롤린'], CCG:['Pro','프롤린'],
+  ACU:['Thr','트레오닌'], ACC:['Thr','트레오닌'], ACA:['Thr','트레오닌'], ACG:['Thr','트레오닌'],
+  GCU:['Ala','알라닌'], GCC:['Ala','알라닌'], GCA:['Ala','알라닌'], GCG:['Ala','알라닌'],
+  UAU:['Tyr','타이로신'], UAC:['Tyr','타이로신'], UAA:['Stop','종결 코돈'], UAG:['Stop','종결 코돈'],
+  CAU:['His','히스티딘'], CAC:['His','히스티딘'], CAA:['Gln','글루타민'], CAG:['Gln','글루타민'],
+  AAU:['Asn','아스파라긴'], AAC:['Asn','아스파라긴'], AAA:['Lys','라이신'], AAG:['Lys','라이신'],
+  GAU:['Asp','아스파트산'], GAC:['Asp','아스파트산'], GAA:['Glu','글루탐산'], GAG:['Glu','글루탐산'],
+  UGU:['Cys','시스테인'], UGC:['Cys','시스테인'], UGA:['Stop','종결 코돈'], UGG:['Trp','트립토판'],
+  CGU:['Arg','아르기닌'], CGC:['Arg','아르기닌'], CGA:['Arg','아르기닌'], CGG:['Arg','아르기닌'],
+  AGU:['Ser','세린'], AGC:['Ser','세린'], AGA:['Arg','아르기닌'], AGG:['Arg','아르기닌'],
+  GGU:['Gly','글리신'], GGC:['Gly','글리신'], GGA:['Gly','글리신'], GGG:['Gly','글리신']
+};
+const AA_COL = { Met:'#c8a2ff', Arg:'#ff86b0', Thr:'#ff9f6b', Leu:'#7cd6ff', Glu:'#ffd75e', Gly:'#7ef08a', Phe:'#ffd75e', Lys:'#7cd6ff', Asp:'#ff86b0', Stop:'#ff9f6b' };
+
+const RAW_PRESETS = [
+  { name:'서열 1', dna:'TAC-GCA-TGG-ATT' },
+  { name:'서열 2', dna:'TAC-CTT-GAA-CCG' },
+  { name:'서열 3', dna:'TAC-AAA-TTC-CTA' }
+];
+const PRESETS = RAW_PRESETS.map(p => {
+  const dnaCodons = p.dna.split('-');
+  const dnaNts = dnaCodons.join('').split('');
+  const mrnaCodons = dnaCodons.map(c => c.split('').map(b => DNA_TO_RNA[b]).join(''));
+  const mrnaNts = mrnaCodons.join('').split('');
+  const aas = mrnaCodons.map(c => CODON_TABLE[c] || ['?', '?']);
+  return { name:p.name, dna:p.dna, dnaCodons, dnaNts, mrnaCodons, mrnaNts, aas };
+});
+
+const FLOW_STAGES = [
+  { from:0, to:200, short:'① DNA 풀림', stepHtml:'① DNA<br>풀림', value:'① DNA 풀림', sub:'이중 나선이 풀려 주형 가닥 노출',
+    note:'전사가 시작되면 DNA 이중 나선이 풀려 염기 서열(주형 가닥)이 드러나요.',
+    cardNote:'DNA 이중 가닥이 풀려 주형 가닥이 드러나요.',
+    board:{ tag:'① 중심원리 · ① DNA 풀림',
+      concept:[
+        '유전 정보는 DNA의 염기 서열에 저장되어 있다.',
+        '전사가 시작되면 DNA 이중 나선이 풀려 주형 가닥의 염기 서열이 드러난다.',
+        '핵 속 DNA의 정보를 mRNA로 옮기는 과정이 전사이다.'
+      ],
+      mis:{ ox:false, text:'"전사는 DNA를 주형으로 단백질을 직접 만드는 과정이다"', explain:'전사는 DNA를 주형으로 mRNA를 만드는 과정이다.' } } },
+  { from:200, to:450, short:'② 전사', stepHtml:'② 전사', value:'② 전사', sub:'주형 DNA → mRNA 합성',
+    note:'RNA 중합 효소가 DNA 주형 가닥을 따라 이동하며 상보적인 염기로 mRNA를 합성해요.',
+    cardNote:'DNA 주형 가닥과 상보적인 염기(A–U, T–A, G–C, C–G)로 mRNA를 만들어요.',
+    board:{ tag:'① 중심원리 · ② 전사',
+      concept:[
+        'RNA 중합 효소가 DNA 주형 가닥을 따라 이동하며 상보적인 염기(A–U, T–A, G–C, C–G)로 mRNA를 합성한다.',
+        'mRNA에는 리보스가 있고, 티민(T) 대신 우라실(U)이 쓰인다.',
+        '합성된 mRNA는 핵을 떠나 세포질로 이동한다.'
+      ],
+      mis:{ ox:false, text:'"mRNA에는 티민(T)이 있어 DNA와 염기 조성이 같다"', explain:'mRNA에는 T 대신 U가 들어 있다.' } } },
+  { from:450, to:600, short:'③ mRNA 이동', stepHtml:'③ mRNA<br>이동', value:'③ mRNA 이동', sub:'핵공 → 세포질의 리보솜',
+    note:'합성된 mRNA가 핵막의 핵공을 통해 세포질로 나와 리보솜과 결합해요.',
+    cardNote:'mRNA가 핵공을 지나 세포질의 리보솜으로 이동해요.',
+    board:{ tag:'① 중심원리 · ③ mRNA 이동',
+      concept:[
+        'mRNA는 핵막의 핵공을 통해 세포질로 빠져나온다.',
+        '세포질로 나온 mRNA는 리보솜과 결합한다.',
+        '진핵세포에서 전사는 핵에서, 번역은 세포질의 리보솜에서 일어난다.'
+      ],
+      mis:{ ox:true, text:'"진핵세포에서 전사는 핵에서, 번역은 세포질의 리보솜에서 일어난다"', explain:'mRNA가 핵공을 통해 세포질로 이동해 리보솜에서 번역된다.' } } },
+  { from:600, to:850, short:'④ 코돈 번역', stepHtml:'④ 코돈<br>번역', value:'④ 코돈 번역', sub:'tRNA가 아미노산을 운반',
+    note:'리보솜이 mRNA를 코돈(3염기) 단위로 읽고, tRNA가 상보적인 안티코돈으로 결합해 아미노산을 가져와요.',
+    cardNote:'tRNA의 안티코돈이 코돈과 상보적으로 결합해 아미노산을 전달해요.',
+    board:{ tag:'① 중심원리 · ④ 코돈 번역',
+      concept:[
+        '리보솜이 mRNA를 한 코돈(3염기)씩 읽고, tRNA가 상보적인 안티코돈으로 결합해 아미노산을 가져온다.',
+        '아미노산들은 펩타이드 결합으로 이어져 폴리펩타이드 사슬을 만든다.',
+        'AUG는 개시 코돈이고, UAA·UAG·UGA는 종결 코돈이다.'
+      ],
+      mis:{ ox:false, text:'"tRNA가 아미노산을 이어 붙여 단백질을 직접 합성한다"', explain:'tRNA는 아미노산을 운반하고, 리보솜이 아미노산을 연결한다.' } } },
+  { from:850, to:1001, short:'⑤ 폴리펩타이드 접힘', stepHtml:'⑤ 단백질<br>접힘', value:'⑤ 폴리펩타이드 접힘', sub:'사슬이 접혀 단백질 완성',
+    note:'만들어진 폴리펩타이드 사슬이 접혀 고유한 입체 구조의 단백질이 돼요.',
+    cardNote:'폴리펩타이드 사슬이 접혀 기능을 가진 단백질이 완성돼요.',
+    board:{ tag:'① 중심원리 · ⑤ 폴리펩타이드 접힘',
+      concept:[
+        '번역이 끝나면 폴리펩타이드 사슬이 만들어지고, 사슬이 접혀 고유한 입체 구조의 단백질이 된다.',
+        '단백질의 아미노산 서열은 DNA의 염기 서열에 의해 결정된다.',
+        'DNA → mRNA → 단백질 순서로 유전 정보가 전달되는 것을 중심원리라고 한다.'
+      ],
+      mis:{ ox:true, text:'"DNA의 염기 서열이 바뀌면 만들어지는 단백질의 아미노산 서열도 달라진다"', explain:'DNA의 염기 서열이 mRNA 코돈, 나아가 아미노산 서열을 결정한다.' } } }
+];
+const FLOW_BOUNDS = [0, 200, 450, 600, 850, 1001];
+
+/* ===================== state ===================== */
+const state = {
+  mode:'flow',       // flow | codon
+  preset:0,
+  t:0, tFlow:0, tCodon:125,
+  playing:true, speed:1,
+  hoverCodon:-1
+};
+const RATE = 112;
+
+/* ===================== DOM ===================== */
+const canvas = $('#stage');
+const ctx = canvas.getContext('2d');
+const stageWrap = $('#stageWrap');
+const playBtn = $('#playBtn');
+const speedBtns = Array.from(document.querySelectorAll('.speed'));
+const timeSlider = $('#timeSlider');
+const sliderLabel = $('#sliderLabel');
+const stageInfo = $('#stageInfo');
+const stageTicks = $('#stageTicks');
+const resetBtn = $('#resetBtn');
+const modeBtns = Array.from(document.querySelectorAll('.mode-btn'));
+const presetBtns = Array.from(document.querySelectorAll('#seqOpts .opt-btn'));
+const seqOpts = $('#seqOpts');
+const condBadge = $('#condBadge');
+const stageBadge = $('#stageBadge');
+const stateTitle = $('#stateTitle');
+const stateValue = $('#stateValue');
+const stateSub = $('#stateSub');
+const progFill = $('#progFill');
+const progMarker = $('#progMarker');
+const scaleL = $('#scaleL');
+const scaleMid = $('#scaleMid');
+const scaleR = $('#scaleR');
+const stateNote = $('#stateNote');
+const midTitle = $('#midTitle');
+const midBody = $('#midBody');
+const sumTitle = $('#sumTitle');
+const sumBody = $('#sumBody');
+const summaryTag = $('#summaryTag');
+const conceptList = $('#conceptList');
+const misconception = $('#misconception');
+
+const FONT = '"Jua","Pretendard","Noto Sans CJK KR","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif';
+let W = 0, H = 0, DPR = 1, mobileLayout = false;
+
+/* ===================== canvas helpers ===================== */
+function resize(){
+  const r = stageWrap.getBoundingClientRect();
+  const w = Math.floor(r.width), h = Math.floor(r.height);
+  if (w < 10 || h < 10) return;
+  W = w; H = h;
+  DPR = Math.min(window.devicePixelRatio || 1, 2.5);
+  canvas.width = Math.floor(W * DPR);
+  canvas.height = Math.floor(H * DPR);
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  mobileLayout = W < 560;
+}
+function roundRect(x, y, w, h, r){
+  r = Math.min(r, w/2, h/2);
+  ctx.beginPath();
+  ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+function drawArrow(x1, y1, x2, y2, color, lw, head){
+  const ang = Math.atan2(y2 - y1, x2 - x1);
+  ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = lw; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+  const hl = head || (6 + lw * 2);
+  ctx.beginPath(); ctx.moveTo(x2, y2);
+  ctx.lineTo(x2 - Math.cos(ang - 0.45) * hl, y2 - Math.sin(ang - 0.45) * hl);
+  ctx.lineTo(x2 - Math.cos(ang + 0.45) * hl, y2 - Math.sin(ang + 0.45) * hl);
+  ctx.closePath(); ctx.fill();
+}
+function pill(text, x, y, opt){
+  opt = opt || {};
+  const size = opt.size || (mobileLayout ? 10.5 : 12.5);
+  ctx.font = '800 ' + size + 'px ' + FONT;
+  const tw = ctx.measureText(text).width;
+  const padX = 8, h = size + 10;
+  const w = tw + padX * 2;
+  let x0;
+  if (opt.anchor === 'right') x0 = x - w;
+  else if (opt.anchor === 'center') x0 = x - w / 2;
+  else x0 = x;
+  x0 = clamp(x0, 4, Math.max(4, W - w - 4));
+  const y0 = clamp(y - h / 2, 2, Math.max(2, H - h - 2));
+  roundRect(x0, y0, w, h, 8);
+  ctx.fillStyle = opt.bg || 'rgba(7,26,19,0.84)'; ctx.fill();
+  if (opt.border){ ctx.strokeStyle = opt.border; ctx.lineWidth = 1.3; ctx.stroke(); }
+  ctx.fillStyle = opt.color || '#eef6ea';
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, x0 + padX, y0 + h / 2 + 1);
+  return { x:x0, y:y0, w:w, h:h };
+}
+function ctext(text, x, y, color, align, size, weight){
+  ctx.font = (weight || 800) + ' ' + (size || 11) + 'px ' + FONT;
+  ctx.fillStyle = color; ctx.textAlign = align || 'left'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, x, y);
+}
+function drawBg(tm){
+  const g = ctx.createRadialGradient(W*0.5, H*0.46, 10, W*0.5, H*0.5, Math.max(W,H)*0.78);
+  g.addColorStop(0, '#1e523b'); g.addColorStop(0.6, '#173f2e'); g.addColorStop(1, '#113122');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = 'rgba(255,255,255,.05)';
+  for (let i=0;i<70;i++){
+    const x = (i * 97.13) % 1 * W, y = (i * 53.77) % 1 * H;
+    ctx.beginPath(); ctx.arc(x, y, 0.8 + (i%3)*0.45, 0, 6.283); ctx.fill();
+  }
+}
+function qbez(p0, c, p1, t){
+  const u = 1 - t;
+  return { x: u*u*p0.x + 2*u*t*c.x + t*t*p1.x, y: u*u*p0.y + 2*u*t*c.y + t*t*p1.y };
+}
+function drawBaseChip(x, y, ch, size, opt){
+  opt = opt || {};
+  const r = size/2;
+  ctx.save();
+  if (opt.alpha != null) ctx.globalAlpha = clamp(opt.alpha, 0, 1);
+  roundRect(x - r, y - r, size, size, size*0.28);
+  ctx.fillStyle = opt.dim ? 'rgba(255,255,255,.14)' : BASE_COL[ch];
+  ctx.fill();
+  if (opt.stroke){ ctx.strokeStyle = opt.stroke; ctx.lineWidth = opt.lw || 2; ctx.stroke(); }
+  else { ctx.strokeStyle = 'rgba(10,30,20,.5)'; ctx.lineWidth = 1; ctx.stroke(); }
+  ctx.fillStyle = opt.dim ? '#f0f7ea' : '#10241a';
+  ctx.font = '900 ' + Math.round(size*0.64) + 'px ' + FONT;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(ch, x, y + size*0.03);
+  ctx.restore();
+}
+
+/* ===================== derived helpers ===================== */
+function flowStageIndex(t){
+  for (let i=0;i<FLOW_BOUNDS.length-1;i++){ if (t < FLOW_BOUNDS[i+1]) return i; }
+  return 4;
+}
+function codonIndex(t){ return Math.min(3, Math.floor(clamp(t, 0, 1000) / 250)); }
+function aaColor(en){ return AA_COL[en] || '#ffd75e'; }
+function isStop(aa){ return aa && aa[0] === 'Stop'; }
+
+/* ===================== layout: flow ===================== */
+function flowGeom(){
+  const isM = mobileLayout;
+  const G = {};
+  if (!isM){
+    G.nx = W*0.245; G.ny = H*0.56; G.nrx = W*0.205; G.nry = H*0.41;
+    G.rx = W*0.655; G.ry = H*0.46; G.rr = Math.min(W*0.095, H*0.215);
+    G.dnaLen = W*0.295;
+  } else {
+    G.nx = W*0.30; G.ny = H*0.335; G.nrx = W*0.295; G.nry = H*0.225;
+    G.rx = W*0.62; G.ry = H*0.70; G.rr = Math.min(W*0.135, H*0.13);
+    G.dnaLen = W*0.47;
+  }
+  G.dnaX0 = G.nx - G.dnaLen*0.60;
+  G.dnaX1 = G.dnaX0 + G.dnaLen;
+  G.nt = G.dnaLen / 12;
+  G.dnaY = G.ny - G.nry*0.16;
+  G.chip = Math.min(G.nt*0.86, 22);
+  G.pore = { x: G.nx + G.nrx*Math.cos(0.12), y: G.ny + G.nry*Math.sin(0.12) };
+  G.mRiboNt = isM ? 12.5 : 18;
+  G.mx0 = G.rx - (isM ? 74 : 127);
+  G.mY = G.ry + G.rr*0.06;
+  G.mChip = Math.min(G.mRiboNt*0.86, 26);
+  return G;
+}
+function beadRadius(G){ return mobileLayout ? 11 : 15; }
+function chainPos(G, k){
+  const isM = mobileLayout;
+  const exit = isM ? { x: G.rx + G.rr*0.55, y: G.ry - G.rr*1.15 } : { x: G.rx - G.rr*0.55, y: G.ry - G.rr*1.15 };
+  const dir = isM ? { x: 0.85, y: -0.55 } : { x: -1, y: -0.12 };
+  const br = beadRadius(G);
+  return { x: exit.x + dir.x*(k + 0.65)*br*2.1, y: exit.y + dir.y*(k + 0.65)*br*2.1 - k*br*0.18 };
+}
+function foldPos(G, k){
+  const isM = mobileLayout;
+  const br = beadRadius(G);
+  const c = isM ? { x: G.rx + G.rr*1.15, y: G.ry - G.rr*1.75 } : { x: G.rx + G.rr*1.75, y: G.ry - G.rr*0.45 };
+  const R = br*1.05;
+  const offs = [[-R*0.95, R*0.55], [R*0.95, R*0.5], [0, -R*0.95]];
+  return { x: c.x + offs[k][0], y: c.y + offs[k][1] };
+}
+
+function drawNucleusEnv(G){
+  ctx.save();
+  ctx.beginPath(); ctx.ellipse(G.nx, G.ny, G.nrx, G.nry, 0, 0, 6.283);
+  const g = ctx.createRadialGradient(G.nx - G.nrx*0.3, G.ny - G.nry*0.3, 10, G.nx, G.ny, G.nrx);
+  g.addColorStop(0, 'rgba(160,130,230,.18)'); g.addColorStop(1, 'rgba(120,90,200,.10)');
+  ctx.fillStyle = g; ctx.fill();
+  ctx.strokeStyle = 'rgba(200,162,255,.85)'; ctx.lineWidth = 2.4; ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(G.nx, G.ny, G.nrx - 6, G.nry - 6, 0, 0, 6.283);
+  ctx.strokeStyle = 'rgba(200,162,255,.38)'; ctx.lineWidth = 1.4; ctx.stroke();
+  ctx.restore();
+  // nuclear pores
+  const pores = [0.12, -0.42, 0.62, 1.1];
+  for (const a of pores){
+    const px = G.nx + (G.nrx - 3)*Math.cos(a), py = G.ny + (G.nry - 3)*Math.sin(a);
+    const tang = Math.atan2(G.nry*Math.cos(a), -G.nrx*Math.sin(a));
+    ctx.save(); ctx.translate(px, py); ctx.rotate(tang);
+    roundRect(-G.nrx*0.055 - 3, -5, G.nrx*0.11 + 6, 10, 5);
+    ctx.fillStyle = '#173a2b'; ctx.fill(); ctx.strokeStyle = 'rgba(220,200,255,.9)'; ctx.lineWidth = 1.6; ctx.stroke();
+    ctx.restore();
+  }
+  pill('핵 (전사 장소)', G.nx, G.ny - G.nry + 15, { anchor:'center', size: mobileLayout ? 9 : 11, color:'#eadfff', border:'rgba(200,162,255,.5)' });
+  if (!mobileLayout) ctext('세포질', W - 14, 24, 'rgba(230,241,228,.8)', 'right', 12);
+}
+
+/* DNA drawing in nucleus (stages 0/1) */
+function drawFlowDNA(G, openU, transU, stageIdx, tm){
+  const pr = PRESETS[0];
+  const tpl = pr.dnaNts;                       // 주형 가닥 (아래)
+  const cod = tpl.map(b => DNA_COMP[b]);       // 상보 가닥 (위)
+  const nt = G.nt, chip = G.chip;
+  const topBaseY = G.dnaY - nt*0.44, botBaseY = G.dnaY + nt*0.44;
+
+  // template strand backbone
+  ctx.save();
+  ctx.strokeStyle = 'rgba(255,255,255,.22)'; ctx.lineWidth = Math.max(2, nt*0.12); ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(G.dnaX0 + nt*0.5, botBaseY); ctx.lineTo(G.dnaX1 - nt*0.5, botBaseY); ctx.stroke();
+  ctx.restore();
+
+  const topYs = [];
+  for (let i=0;i<12;i++){
+    const cx = G.dnaX0 + (i + 0.5)*nt;
+    const op = stageIdx === 0 ? smooth(0.15, 2.6, openU*12 - i) : 1;
+    const ty = topBaseY - op*nt*1.15;
+    topYs.push(ty);
+    // rung
+    if (op < 0.92){
+      ctx.save(); ctx.globalAlpha = (1 - op)*0.65;
+      ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(cx, ty + chip/2); ctx.lineTo(cx, botBaseY - chip/2); ctx.stroke();
+      ctx.restore();
+    }
+  }
+  // top strand backbone (follows peeled heights)
+  ctx.save();
+  ctx.strokeStyle = 'rgba(255,255,255,.22)'; ctx.lineWidth = Math.max(2, nt*0.12); ctx.lineCap = 'round';
+  ctx.beginPath();
+  for (let i=0;i<12;i++){
+    const cx = G.dnaX0 + (i + 0.5)*nt;
+    if (i===0) ctx.moveTo(cx, topYs[i]); else ctx.lineTo(cx, topYs[i]);
+  }
+  ctx.stroke(); ctx.restore();
+
+  for (let i=0;i<12;i++){
+    const cx = G.dnaX0 + (i + 0.5)*nt;
+    const op = stageIdx === 0 ? smooth(0.15, 2.6, openU*12 - i) : 1;
+    drawBaseChip(cx, topYs[i], cod[i], chip, { dim: op > 0.5, alpha: 0.42 + 0.58*(1 - op) });
+    drawBaseChip(cx, botBaseY, tpl[i], chip, { stroke: 'rgba(255,255,255,.65)', lw: 2 });
+  }
+
+  if (stageIdx === 0){
+    pill('DNA (이중 가닥)', G.dnaX0 + G.dnaLen*0.5, G.dnaY - G.nry*0.55, { anchor:'center', size: mobileLayout ? 9 : 11, color:'#f0e9ff', border:'rgba(200,162,255,.45)' });
+    ctext('주형 가닥', G.dnaX1 + 6, botBaseY, 'rgba(230,241,228,.85)', 'left', mobileLayout ? 8.5 : 10.5);
+  }
+
+  if (stageIdx === 1){
+    // mRNA being synthesized below template
+    const my = botBaseY + nt*1.28;
+    const mrna = tpl.map(b => DNA_TO_RNA[b]);
+    let builtF = transU*12;
+    // pair rungs + strand
+    ctx.save();
+    ctx.strokeStyle = 'rgba(124,214,255,.55)'; ctx.lineWidth = Math.max(2, nt*0.13); ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(G.dnaX0 + nt*0.5, my); ctx.lineTo(G.dnaX0 + (Math.min(12, builtF) - 0.5)*nt, my); ctx.stroke();
+    ctx.restore();
+    for (let i=0;i<12;i++){
+      const b = clamp((builtF - i)*2.2, 0, 1);
+      if (b <= 0) continue;
+      const cx = G.dnaX0 + (i + 0.5)*nt;
+      ctx.save(); ctx.globalAlpha = 0.55*b;
+      ctx.strokeStyle = 'rgba(255,255,255,.65)'; ctx.lineWidth = 1.4; ctx.setLineDash([3,3]);
+      ctx.beginPath(); ctx.moveTo(cx, botBaseY + chip/2); ctx.lineTo(cx, my - chip/2); ctx.stroke();
+      ctx.restore();
+      drawBaseChip(cx, my, mrna[i], chip, { alpha: b, stroke: 'rgba(124,214,255,.9)', lw: 2 });
+    }
+    // RNA polymerase
+    const polX = G.dnaX0 + clamp(transU, 0, 1)*G.dnaLen;
+    ctx.save();
+    ctx.beginPath(); ctx.ellipse(polX, G.dnaY + nt*0.50, nt*0.98, nt*1.32, 0, 0, 6.283);
+    ctx.fillStyle = 'rgba(183,243,77,.20)'; ctx.fill();
+    ctx.strokeStyle = 'rgba(183,243,77,.9)'; ctx.lineWidth = 2.4; ctx.stroke();
+    ctx.restore();
+    pill('RNA 중합 효소', clamp(polX, G.dnaX0 + 40, G.dnaX1 - 40), my + nt*1.45, { anchor:'center', size: mobileLayout ? 8.6 : 10.5, color:'#e6ffbf', border:'rgba(183,243,77,.5)' });
+    ctext('mRNA 합성 중…', G.dnaX0, G.dnaY - G.nry*0.55, 'rgba(190,235,255,.95)', 'left', mobileLayout ? 9 : 11);
+  }
+}
+
+function drawRibosome(G, alpha){
+  const { rx, ry, rr } = G;
+  ctx.save(); if (alpha != null) ctx.globalAlpha = alpha;
+  ctx.beginPath(); ctx.ellipse(rx, ry - rr*0.46, rr*1.38, rr*0.72, 0, 0, 6.283);
+  ctx.fillStyle = 'rgba(200,162,255,.20)'; ctx.fill(); ctx.strokeStyle = 'rgba(217,194,255,.85)'; ctx.lineWidth = 2.2; ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(rx, ry + rr*0.48, rr*1.15, rr*0.55, 0, 0, 6.283);
+  ctx.fillStyle = 'rgba(124,214,255,.16)'; ctx.fill(); ctx.strokeStyle = 'rgba(150,225,255,.8)'; ctx.lineWidth = 2; ctx.stroke();
+  ctx.restore();
+  pill('리보솜', rx + rr*0.92, ry + rr*0.72, { anchor:'left', size: mobileLayout ? 8.8 : 10.5, color:'#e3d2ff', border:'rgba(200,162,255,.5)' });
+}
+
+/* mRNA moving from nucleus to ribosome (stage 2) */
+function drawMovingMrna(G, u, tm){
+  const nt = G.nt;
+  const my = G.dnaY + nt*0.44 + nt*1.28;
+  const pr = PRESETS[0];
+  const A = { x: (G.dnaX0 + G.dnaX1)/2, y: my };
+  const P = G.pore;
+  const C = { x: G.mx0 + 5.5*G.mRiboNt, y: G.mY };
+  const mNt = G.mRiboNt;
+  let pos;
+  if (u < 0.5){
+    const q = smooth(0, 1, u/0.5);
+    pos = qbez(A, { x: lerp(A.x, P.x, 0.5), y: A.y + 24 }, P, q);
+  } else {
+    const q = smooth(0, 1, (u - 0.5)/0.5);
+    pos = qbez(P, { x: P.x + 30, y: P.y - (P.y - C.y)*0.55 }, C, q);
+  }
+  // route dots
+  ctx.save(); ctx.setLineDash([4,5]); ctx.strokeStyle = 'rgba(124,214,255,.30)'; ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  const c1 = { x: lerp(A.x, P.x, 0.5), y: A.y + 24 };
+  for (let i=0;i<=20;i++){ const p = qbez(A, c1, P, i/20); if (i===0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y); }
+  const c2 = { x: P.x + 30, y: P.y - (P.y - C.y)*0.55 };
+  for (let i=1;i<=20;i++){ const p = qbez(P, c2, C, i/20); ctx.lineTo(p.x, p.y); }
+  ctx.stroke(); ctx.restore();
+
+  // strand
+  const x0 = pos.x - 5.5*mNt;
+  ctx.save();
+  ctx.strokeStyle = 'rgba(124,214,255,.6)'; ctx.lineWidth = Math.max(2, mNt*0.14); ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(x0, pos.y); ctx.lineTo(x0 + 11*mNt, pos.y); ctx.stroke();
+  ctx.restore();
+  for (let i=0;i<12;i++){
+    drawBaseChip(x0 + i*mNt, pos.y, pr.mrnaNts[i], G.mChip, { stroke: 'rgba(124,214,255,.9)', lw: 2 });
+  }
+  pill('mRNA', pos.x, pos.y - G.mChip*0.5 - 15, { anchor:'center', size: mobileLayout ? 9 : 11, color:'#bfeaff', border:'rgba(124,214,255,.5)' });
+}
+
+function drawDockedMrna(G, stageIdx, u){
+  const pr = PRESETS[0];
+  const mNt = G.mRiboNt, chip = G.mChip, y = G.mY;
+  const x0 = G.mx0 + mNt/2;
+  let activeK = -1;
+  if (stageIdx === 3){
+    if (u < 0.84) activeK = Math.min(2, Math.floor(u / 0.28));
+    else activeK = 3;
+  }
+  // backbone
+  ctx.save(); ctx.strokeStyle = 'rgba(124,214,255,.55)'; ctx.lineWidth = Math.max(2, mNt*0.14); ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x0 + 11*mNt, y); ctx.stroke(); ctx.restore();
+  // codon brackets
+  for (let k=0;k<4;k++){
+    const bx = G.mx0 + k*3*mNt + 1, bw = 3*mNt - 2;
+    const on = k === activeK;
+    roundRect(bx, y - chip*0.5 - 4, bw, chip + 8, 7);
+    if (on){ ctx.fillStyle = 'rgba(183,243,77,.20)'; ctx.fill(); ctx.strokeStyle = '#b7f34d'; ctx.lineWidth = 2.4; ctx.stroke(); }
+    else { ctx.strokeStyle = 'rgba(255,255,255,.16)'; ctx.lineWidth = 1.2; ctx.stroke(); }
+  }
+  for (let i=0;i<12;i++){
+    const isStopCodon = i >= 9 && isStop(pr.aas[3]);
+    drawBaseChip(x0 + i*mNt, y, pr.mrnaNts[i], chip, { stroke: isStopCodon ? 'rgba(255,159,107,.9)' : 'rgba(124,214,255,.9)', lw: 2 });
+  }
+}
+
+/* tRNA + translation (stage 3) */
+function drawTrna(x, y, anticodon, abbr, color, alpha, scale){
+  const mNt = mobileLayout ? 12.5 : 18;
+  const G_rr = mobileLayout ? 46 : 75;
+  const bw = mNt*3*0.9, bh = Math.max(22, G_rr*0.56);
+  ctx.save(); ctx.globalAlpha = clamp(alpha, 0, 1); ctx.translate(x, y); ctx.scale(scale || 1, scale || 1);
+  roundRect(-bw/2, 0, bw, bh, bh*0.32);
+  ctx.fillStyle = 'rgba(124,214,255,.24)'; ctx.fill();
+  ctx.strokeStyle = 'rgba(158,228,255,.9)'; ctx.lineWidth = 2; ctx.stroke();
+  for (let i=0;i<3;i++){
+    drawBaseChip((i - 1)*mNt*0.84, 2, anticodon[i], Math.max(12, mNt*0.8), {});
+  }
+  // amino acid ball
+  const br = Math.max(8, mNt*0.62);
+  ctx.beginPath(); ctx.arc(bw*0.42, bh*0.80, br, 0, 6.283);
+  ctx.fillStyle = color; ctx.fill(); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.6; ctx.stroke();
+  ctx.fillStyle = '#12261a'; ctx.font = '900 ' + Math.max(7, Math.round(br*0.72)) + 'px ' + FONT;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(abbr, bw*0.42, bh*0.80 + 0.5);
+  ctx.restore();
+}
+function drawBead(x, y, br, abbr, color, alpha, glow){
+  ctx.save(); if (alpha != null) ctx.globalAlpha = clamp(alpha, 0, 1);
+  if (glow){ ctx.globalAlpha = 0.28; ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x, y, br*1.6, 0, 6.283); ctx.fill(); ctx.globalAlpha = alpha == null ? 1 : clamp(alpha, 0, 1); }
+  ctx.beginPath(); ctx.arc(x, y, br, 0, 6.283); ctx.fillStyle = color; ctx.fill();
+  ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.8; ctx.stroke();
+  ctx.fillStyle = '#12261a'; ctx.font = '900 ' + Math.round(br*0.72) + 'px ' + FONT;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(abbr, x, y + 0.5);
+  ctx.restore();
+}
+
+function drawTranslation(G, u, tm){
+  const pr = PRESETS[0];
+  const mNt = G.mRiboNt;
+  const y = G.mY;
+  const br = beadRadius(G);
+  const rr = G.rr;
+  const trnaTop = y + G.mChip*0.5 + 8;
+  const bmax = Math.max(20, rr*0.56);
+  const codons = pr.mrnaCodons;
+  let delivered = 0;
+  for (let k=0;k<3;k++){
+    const ws = k*0.28, we = ws + 0.28;
+    const lu = (u - ws)/0.28;
+    if (lu <= 0 || lu >= 1){
+      if (lu >= 1) delivered++;
+      continue;
+    }
+    const cx = G.mx0 + (k*3 + 1.5)*mNt;
+    let dy, alpha = 1, scale = 1;
+    if (lu < 0.42){ dy = lerp(rr*2.6, rr*0.34, smooth(0, 1, lu/0.42)); }
+    else if (lu < 0.78){ dy = rr*0.34; scale = 1 + 0.06*Math.sin(tm*8); }
+    else { const q = (lu - 0.78)/0.22; dy = lerp(rr*0.34, rr*2.6, smooth(0, 1, q)); alpha = 1 - smooth(0.5, 1, q); }
+    if (lu > 0.62 && lu < 0.80){ alpha = 1 - smooth(0.62, 0.80, lu)*0.7; delivered++; }
+    const anticodon = codons[k].split('').map(b => RNA_COMP[b]).join('');
+    drawTrna(cx, trnaTop + dy, anticodon, pr.aas[k][0], aaColor(pr.aas[k][0]), alpha, scale);
+    if (lu >= 0.62) delivered = Math.max(delivered, k + 1);
+  }
+  if (delivered > 3) delivered = 3;
+  // polypeptide chain
+  const n = Math.min(3, delivered);
+  if (n > 0){
+    ctx.save(); ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 2.4; ctx.lineCap = 'round';
+    ctx.beginPath();
+    for (let k=0;k<n;k++){ const p = chainPos(G, k); if (k===0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y); }
+    ctx.stroke(); ctx.restore();
+    for (let k=0;k<n;k++){
+      const p = chainPos(G, k);
+      drawBead(p.x, p.y, br, pr.aas[k][0], aaColor(pr.aas[k][0]), 1, k === n-1);
+    }
+  }
+  // stop codon tag
+  if (u >= 0.86 && isStop(pr.aas[3])){
+    const sx = G.mx0 + 10.5*mNt;
+    pill('UAA 종결 코돈 · 번역 끝!', clamp(sx, 60, W - 60), y - G.mChip*0.5 - 34, { anchor:'center', size: mobileLayout ? 8.6 : 10.5, color:'#ffd0b0', border:'rgba(255,159,107,.55)' });
+  }
+}
+
+function drawFolding(G, u, tm){
+  const pr = PRESETS[0];
+  const br = beadRadius(G);
+  // extended -> folded positions
+  const pts = [];
+  for (let k=0;k<3;k++){
+    const a = chainPos(G, k), b = foldPos(G, k);
+    const q = smooth(k*0.10, 0.72 + k*0.09, u);
+    pts.push({ x: lerp(a.x, b.x, q), y: lerp(a.y, b.y, q), q });
+  }
+  ctx.save(); ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 2.4; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y);
+  for (let k=1;k<3;k++) ctx.lineTo(pts[k].x, pts[k].y);
+  ctx.stroke(); ctx.restore();
+  for (let k=0;k<3;k++){
+    drawBead(pts[k].x, pts[k].y, br, pr.aas[k][0], aaColor(pr.aas[k][0]), 1, u > 0.86);
+  }
+  if (u > 0.78){
+    const q = smooth(0.78, 0.96, u);
+    const cx = (foldPos(G,0).x + foldPos(G,1).x + foldPos(G,2).x)/3;
+    const cy = (foldPos(G,0).y + foldPos(G,1).y + foldPos(G,2).y)/3;
+    ctx.save(); ctx.globalAlpha = 0.5*q; ctx.strokeStyle = '#b7f34d'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(cx, cy, br*2.7 + q*6, 0, 6.283); ctx.stroke(); ctx.restore();
+    pill('단백질 완성!', cx, cy - br*3.2, { anchor:'center', size: mobileLayout ? 9.5 : 11.5, color:'#17300f', bg:'rgba(183,243,77,.9)', border:'rgba(210,255,140,.9)' });
+  }
+}
+
+function drawFlow(tm){
+  const G = flowGeom();
+  const t = state.t;
+  const idx = flowStageIndex(t);
+  const stg = FLOW_STAGES[idx];
+  const u = clamp((t - stg.from)/(stg.to - stg.from), 0, 1);
+
+  drawNucleusEnv(G);
+
+  let openU = 0, transU = 0;
+  if (idx === 0){ openU = u; }
+  else if (idx === 1){ openU = 1; transU = u; }
+  else { openU = 1; transU = 1; }
+  drawFlowDNA(G, openU, transU, idx, tm);
+
+  if (idx >= 2){
+    const paso = idx === 2 ? 0.55 : (idx === 4 ? 0.45 : 1);
+    drawRibosome(G, paso);
+    if (idx === 2){
+      drawMovingMrna(G, u, tm);
+    } else if (idx === 3){
+      drawDockedMrna(G, idx, u);
+      drawTranslation(G, u, tm);
+    } else if (idx === 4){
+      drawDockedMrna(G, idx, u);
+      drawFolding(G, u, tm);
+    }
+  }
+  if (idx === 1 && u < 0.06){
+    // fade-in hint at polymerase start
+  }
+}
+
+/* ===================== layout: codon mode ===================== */
+function codonGeom(){
+  const isM = mobileLayout;
+  const top = 46;
+  const ah = H - top - 8;
+  const colW = Math.min((W - (isM ? 24 : 60)) / 12, isM ? 30 : 62);
+  const totalW = colW * 12;
+  const x0 = (W - totalW) / 2;
+  return {
+    top, ah, colW, totalW, x0,
+    yDna: top + ah*0.22, yRna: top + ah*0.50, yAa: top + ah*0.79,
+    chip: Math.min(colW*0.82, isM ? 26 : 44),
+    aaH: isM ? 28 : 42
+  };
+}
+
+function drawCodon(tm){
+  const G = codonGeom();
+  const pr = PRESETS[state.preset];
+  const idx = codonIndex(state.t);
+  const frac = (clamp(state.t, 0, 1000) - idx*250) / 250;
+  const { colW, x0, yDna, yRna, yAa, chip } = G;
+  const cxOf = i => x0 + (i + 0.5)*colW;
+  const isM = mobileLayout;
+
+  // selected codon band (desktop: vertical band through the whole codon column)
+  const bandX = x0 + idx*3*colW;
+  const bandW = 3*colW;
+  if (!isM){
+    roundRect(bandX - 5, yDna - chip*0.5 - 25, bandW + 10, (yAa + G.aaH*0.5 + 10) - (yDna - chip*0.5 - 25), 14);
+    ctx.fillStyle = 'rgba(183,243,77,.07)'; ctx.fill();
+    ctx.strokeStyle = 'rgba(183,243,77,.55)'; ctx.lineWidth = 2; ctx.setLineDash([6,5]); ctx.stroke(); ctx.setLineDash([]);
+  }
+
+  // row labels
+  if (!isM){
+    ctext('DNA 주형 가닥', x0 - 10, yDna, 'rgba(240,233,255,.92)', 'right', 11.5);
+    ctext('mRNA', x0 - 10, yRna, 'rgba(191,234,255,.95)', 'right', 11.5);
+    ctext('아미노산', x0 - 10, yAa, 'rgba(255,236,170,.95)', 'right', 11.5);
+  } else {
+    ctext('DNA 주형', x0, yDna - chip*0.5 - 11, 'rgba(240,233,255,.92)', 'left', 8.8);
+    ctext('mRNA', x0, yRna - chip*0.5 - 11, 'rgba(191,234,255,.95)', 'left', 8.8);
+    ctext('아미노산', x0, yAa - G.aaH*0.5 - 10, 'rgba(255,236,170,.95)', 'left', 8.8);
+  }
+
+  // DNA letters with codon brackets
+  for (let k=0;k<4;k++){
+    const bx = x0 + k*3*colW;
+    const on = k === idx;
+    if (!isM) ctext('코돈 ' + (k+1), bx + 1.5*colW, yDna - chip*0.5 - 13, on ? '#b7f34d' : 'rgba(230,241,228,.6)', 'center', 10);
+    // highlight around DNA triple
+    if (on){
+      roundRect(bx - 3, yDna - chip*0.5 - 4, bandW + 2, chip + 8, 10);
+      ctx.fillStyle = 'rgba(183,243,77,.14)'; ctx.fill(); ctx.strokeStyle = '#b7f34d'; ctx.lineWidth = 2.6; ctx.stroke();
+    }
+    // bracket under DNA
+    ctx.save(); ctx.strokeStyle = on ? '#b7f34d' : 'rgba(255,255,255,.28)'; ctx.lineWidth = on ? 2.6 : 1.4;
+    const by = yDna + chip*0.5 + (isM ? 12 : 14);
+    ctx.beginPath(); ctx.moveTo(bx + 4, by - 5); ctx.lineTo(bx + 4, by); ctx.lineTo(bx + bandW - 4, by); ctx.lineTo(bx + bandW - 4, by - 5); ctx.stroke();
+    ctx.restore();
+  }
+  for (let i=0;i<12;i++){
+    drawBaseChip(cxOf(i), yDna, pr.dnaNts[i], chip, { stroke: 'rgba(255,255,255,.6)', lw: 1.6 });
+  }
+  // pairing arrows DNA -> mRNA
+  for (let i=0;i<12;i++){
+    const inSel = Math.floor(i/3) === idx;
+    const d = pr.dnaNts[i], r = pr.mrnaNts[i];
+    const y1 = yDna + chip*0.5 + (isM ? 16 : 19), y2 = yRna - chip*0.5 - 4;
+    if (y2 - y1 > 8){
+      drawArrow(cxOf(i), y1, cxOf(i), y2, inSel ? BASE_COL[r] : 'rgba(255,255,255,.28)', inSel ? 2.4 : 1.4, inSel ? 6 : 4.5);
+    }
+  }
+  // mRNA letters + codon brackets
+  for (let i=0;i<12;i++){
+    drawBaseChip(cxOf(i), yRna, pr.mrnaNts[i], chip, { stroke: 'rgba(124,214,255,.9)', lw: 2 });
+  }
+  for (let k=0;k<4;k++){
+    const bx = x0 + k*3*colW;
+    const on = k === idx;
+    roundRect(bx + 2, yRna - chip*0.5 - 5, bandW - 4, chip + 10, 9);
+    if (on){ ctx.fillStyle = 'rgba(183,243,77,.16)'; ctx.fill(); ctx.strokeStyle = '#b7f34d'; ctx.lineWidth = 3; ctx.stroke(); }
+    else { ctx.strokeStyle = 'rgba(255,255,255,.20)'; ctx.lineWidth = 1.3; ctx.stroke(); }
+  }
+  // arrows mRNA -> amino acid + amino acid boxes
+  for (let k=0;k<4;k++){
+    const cx = x0 + (k*3 + 1.5)*colW;
+    const on = k === idx;
+    const aa = pr.aas[k];
+    const boxW = bandW - (isM ? 4 : 8);
+    const ay = yAa;
+    drawArrow(cx, yRna + chip*0.5 + 5, cx, ay - G.aaH*0.5 - 3, on ? '#b7f34d' : 'rgba(255,255,255,.25)', on ? 2.4 : 1.3, on ? 6 : 4.5);
+    roundRect(cx - boxW/2, ay - G.aaH/2, boxW, G.aaH, 10);
+    if (isStop(aa)){
+      ctx.fillStyle = on ? 'rgba(255,159,107,.28)' : 'rgba(255,159,107,.12)'; ctx.fill();
+      ctx.strokeStyle = on ? '#ffb48a' : 'rgba(255,159,107,.55)'; ctx.lineWidth = on ? 2.6 : 1.4; ctx.stroke();
+    } else if (on){
+      ctx.fillStyle = 'rgba(183,243,77,.20)'; ctx.fill(); ctx.strokeStyle = '#b7f34d'; ctx.lineWidth = 2.8; ctx.stroke();
+    } else {
+      ctx.fillStyle = 'rgba(255,255,255,.05)'; ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.18)'; ctx.lineWidth = 1.3; ctx.stroke();
+    }
+    ctx.fillStyle = isStop(aa) ? '#ffd0b0' : (on ? '#ffffff' : '#dcead9');
+    if (!isM){
+      ctx.font = '800 14.5px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(aa[1] + (isStop(aa) ? ' · 번역 끝' : ' (' + aa[0] + ')'), cx, ay + 1);
+    } else {
+      ctx.font = '800 10px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(isStop(aa) ? '종결(끝)' : aa[1], cx, ay + 1);
+    }
+  }
+  // bottom hint
+  if (!isM){
+    ctext('DNA ' + pr.dnaCodons[idx] + '  →  mRNA ' + pr.mrnaCodons[idx] + '  →  ' + (isStop(pr.aas[idx]) ? '종결(번역 끝)' : pr.aas[idx][1]), W/2, H - 13, 'rgba(230,241,228,.8)', 'center', 11.5);
+  }
+  // hover outline
+  if (state.hoverCodon >= 0 && state.hoverCodon !== idx){
+    const hx = x0 + state.hoverCodon*3*colW;
+    roundRect(hx + 2, yRna - chip*0.5 - 5, bandW - 4, chip + 10, 9);
+    ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 1.6; ctx.stroke();
+  }
+}
+
+function renderScene(tm){
+  drawBg(tm);
+  mobileLayout = W < 560;
+  if (state.mode === 'flow') drawFlow(tm); else drawCodon(tm);
+}
+
+/* ===================== panel & board ===================== */
+let lastKey = '';
+function buildTicks(){
+  if (state.mode === 'flow'){
+    stageTicks.innerHTML = FLOW_STAGES.map(s =>
+      '<button class="tick" type="button" data-from="' + s.from + '" style="flex:1 1 0" title="' + s.short + '">' + s.short + '</button>'
+    ).join('');
+  } else {
+    const pr = PRESETS[state.preset];
+    stageTicks.innerHTML = pr.dnaCodons.map((c, k) =>
+      '<button class="tick" type="button" data-idx="' + k + '" style="flex:1 1 0">' + (k+1) + ' ' + c + '→' + pr.mrnaCodons[k] + '</button>'
+    ).join('');
+  }
+}
+function codonBoard(pr, idx){
+  const codon = pr.mrnaCodons[idx], dna = pr.dnaCodons[idx], aa = pr.aas[idx];
+  const concept = [
+    '전사: DNA 주형 가닥과 상보적인 염기(A–U, T–A, G–C, C–G)로 mRNA가 합성된다. ' + dna + ' → ' + codon,
+    '유전 암호는 mRNA의 염기 3개(코돈)가 한 단위로 아미노산 하나를 지정한다. ' + codon + ' → ' + (isStop(aa) ? '종결 코돈 (번역 끝)' : aa[1]),
+    'AUG는 개시 코돈(메싸이오닌)이고, UAA·UAG·UGA는 종결 코돈이다.'
+  ];
+  let mis;
+  if (idx === 0) mis = { ox:true, text:'"DNA 주형 가닥 TAC로부터 전사된 mRNA 코돈은 AUG이다"', explain:'T→A, A→U, C→G로 상보 결합해 AUG가 된다.' };
+  else if (isStop(aa)) mis = { ox:false, text:'"종결 코돈 UAA는 아미노산 하나를 지정한다"', explain:'UAA는 아미노산을 지정하지 않고 번역을 끝내는 종결 코돈이다.' };
+  else mis = { ox:false, text:'"mRNA의 염기 1개가 아미노산 1개를 지정한다"', explain:'염기 3개(코돈)가 모여 아미노산 1개를 지정한다.' };
+  return { tag:'② 염기 상보 결합 · 코돈 ' + (idx+1) + ' (' + dna + ' → ' + codon + ')', concept, mis };
+}
+function renderBoard(){
+  let b;
+  if (state.mode === 'flow') b = FLOW_STAGES[flowStageIndex(state.t)].board;
+  else b = codonBoard(PRESETS[state.preset], codonIndex(state.t));
+  summaryTag.textContent = b.tag;
+  conceptList.innerHTML = b.concept.map(c => '<li>' + c + '</li>').join('');
+  const m = b.mis;
+  misconception.innerHTML = '<span class="ox ' + (m.ox ? 'o' : 'x') + '">' + (m.ox ? 'O' : 'X') + '</span>' +
+    '<span class="mis-q">' + m.text + '</span><span class="mis-ex">— ' + m.explain + '</span>';
+}
+
+function renderStatic(){
+  if (state.mode === 'flow'){
+    seqOpts.hidden = true;
+    condBadge.textContent = '중심원리 · DNA → RNA → 단백질';
+    stateTitle.textContent = '중심원리 진행 단계';
+    scaleL.textContent = '① DNA 풀림'; scaleR.textContent = '⑤ 접힘';
+    midTitle.textContent = '단계별 흐름';
+    const idx = flowStageIndex(state.t);
+    midBody.innerHTML =
+      '<div class="flow-steps">' + FLOW_STAGES.map((s, i) =>
+        '<div class="flow-step' + (i === idx ? ' active' : (i < idx ? ' done' : '')) + '">' + s.stepHtml + '</div>'
+      ).join('') + '</div>' +
+      '<div class="note" id="flowStepNote">' + FLOW_STAGES[idx].cardNote + '</div>';
+    sumTitle.textContent = '중심원리 요약';
+    sumBody.innerHTML =
+      '<div class="kv"><span>전사 장소</span><b class="violet">핵 (핵막·핵공)</b></div>' +
+      '<div class="kv"><span>번역 장소</span><b class="sky">세포질의 리보솜</b></div>' +
+      '<div class="kv"><span>유전 암호</span><b>mRNA 염기 3개 = 코돈 1개</b></div>' +
+      '<div class="kv"><span>운반체</span><b class="lime">tRNA (아미노산 운반)</b></div>' +
+      '<div class="note">DNA → mRNA → 단백질 순서로 유전 정보가 전달되는 것이 중심원리예요.</div>';
+  } else {
+    seqOpts.hidden = false;
+    const pr = PRESETS[state.preset];
+    const idx = codonIndex(state.t);
+    const codon = pr.mrnaCodons[idx], dna = pr.dnaCodons[idx], aa = pr.aas[idx];
+    condBadge.textContent = '염기 상보 결합 · 코돈 해독 (' + pr.name + ')';
+    stateTitle.textContent = '선택한 코돈 해독';
+    scaleL.textContent = '① ' + pr.dnaCodons[0]; scaleR.textContent = '④ ' + pr.dnaCodons[3];
+    midTitle.textContent = '코돈 해독 표 (DNA → mRNA → 아미노산)';
+    midBody.innerHTML =
+      '<table class="codon-table" aria-label="코돈별 DNA·mRNA·아미노산 대응">' +
+        '<thead><tr><th>코돈</th><th>DNA 주형</th><th>mRNA</th><th>아미노산</th></tr></thead><tbody>' +
+        pr.dnaCodons.map((c, k) => {
+          const aa2 = pr.aas[k];
+          return '<tr class="' + (k === idx ? 'cur' : '') + '"><th>' + (k+1) + '</th><td>' + c + '</td><td>' + pr.mrnaCodons[k] + '</td><td' + (isStop(aa2) ? ' class="stop"' : '') + '>' + (isStop(aa2) ? '종결(번역 끝)' : aa2[1]) + '</td></tr>';
+        }).join('') +
+        '</tbody></table>';
+    sumTitle.textContent = '염기 상보 결합 규칙';
+    sumBody.innerHTML =
+      '<div class="kv"><span>DNA → mRNA</span><b class="lime">' + dna + ' → ' + codon + '</b></div>' +
+      '<div class="kv"><span>상보 결합</span><b>A–U · T–A · G–C · C–G</b></div>' +
+      '<div class="kv"><span>아미노산</span><b class="' + (isStop(aa) ? 'orange' : '') + '">' + (isStop(aa) ? '종결 코돈 (번역 끝)' : aa[1] + ' (' + aa[0] + ')') + '</b></div>' +
+      '<div class="note">유전 암호는 mRNA의 염기 3개(코돈)가 한 단위가 되어 아미노산 하나를 지정해요.</div>';
+  }
+  renderBoard();
+}
+
+function syncDynamic(){
+  let badge, badgeCls, info;
+  if (state.mode === 'flow'){
+    const stg = FLOW_STAGES[flowStageIndex(state.t)];
+    const pct = Math.round(state.t / 10);
+    progFill.style.width = pct + '%'; progMarker.style.left = pct + '%';
+    if (scaleMid.textContent !== pct + '%') scaleMid.textContent = pct + '%';
+    setText(stateValue, stg.value);
+    stateValue.classList.toggle('long', stg.value.length >= 8);
+    setText(stateSub, stg.sub);
+    setText(stateNote, stg.note);
+    badge = stg.value + ' · ' + stg.sub;
+    badgeCls = 'stage-badge' + (flowStageIndex(state.t) === 4 ? '' : ' warn');
+    info = stg.value + ' · ' + stg.sub;
+    const idx = flowStageIndex(state.t);
+    stageTicks.querySelectorAll('.tick').forEach((b, i) => b.classList.toggle('active', i === idx));
+    timeSlider.style.setProperty('--pct', (state.t / 10).toFixed(1) + '%');
+    timeSlider.value = Math.round(state.t);
+  } else {
+    const pr = PRESETS[state.preset];
+    const idx = codonIndex(state.t);
+    const frac = (clamp(state.t, 0, 1000) - idx*250) / 250;
+    const codon = pr.mrnaCodons[idx], dna = pr.dnaCodons[idx], aa = pr.aas[idx];
+    const pct = ((idx + frac) / 4) * 100;
+    progFill.style.width = pct.toFixed(1) + '%'; progMarker.style.left = pct.toFixed(1) + '%';
+    const midTxt = '코돈 ' + (idx + 1) + ' / 4';
+    if (scaleMid.textContent !== midTxt) scaleMid.textContent = midTxt;
+    setText(stateValue, isStop(aa) ? '종결 코돈' : aa[1]);
+    stateValue.classList.remove('long');
+    setText(stateSub, codon + ' · ' + (codon === 'AUG' ? '개시 코돈' : (isStop(aa) ? '번역 종료' : aa[0])));
+    let note;
+    if (isStop(aa)) note = codon + '는 종결 코돈이에요. 아미노산을 지정하지 않고 번역을 끝내요.';
+    else if (codon === 'AUG') note = 'AUG는 개시 코돈이에요. 번역을 시작하며 메싸이오닌을 지정해요.';
+    else note = 'mRNA ' + codon + ' 코돈은 ' + aa[1] + eulReul(aa[1]) + ' 지정해요. DNA ' + dna + '와 상보 결합했어요.';
+    setText(stateNote, note);
+    badge = dna + ' → ' + codon + ' · ' + (isStop(aa) ? '종결' : aa[1]);
+    badgeCls = 'stage-badge' + (isStop(aa) ? ' off' : ' warn');
+    info = pr.name + ' · 코돈 ' + (idx + 1) + ' ' + dna + '→' + codon + ' · ' + (isStop(aa) ? '종결 코돈' : aa[1]);
+    stageTicks.querySelectorAll('.tick').forEach((b, i) => b.classList.toggle('active', i === idx));
+    timeSlider.style.setProperty('--pct', (state.t / 10).toFixed(1) + '%');
+    timeSlider.value = Math.round(state.t);
+  }
+  setText(stageBadge, badge);
+  if (stageBadge.className !== badgeCls) stageBadge.className = badgeCls;
+  setText(stageInfo, info);
+  playBtn.textContent = state.playing ? '⏸ 멈춤' : '▶ 재생';
+  playBtn.classList.toggle('playing', state.playing);
+  speedBtns.forEach(b => {
+    const on = +b.dataset.speed === state.speed;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+}
+function setText(el, txt){ if (el.textContent !== txt) el.textContent = txt; }
+
+function tickUI(force){
+  const key = state.mode + '|' + state.preset + '|' + (state.mode === 'flow' ? flowStageIndex(state.t) : codonIndex(state.t));
+  if (force || key !== lastKey){
+    lastKey = key;
+    if (force) buildTicks();
+    renderStatic();
+  }
+  syncDynamic();
+}
+
+/* ===================== frame loop ===================== */
+let lastNow = 0, animT = 0;
+function frame(now){
+  if (!lastNow) lastNow = now;
+  let dt = (now - lastNow) / 1000; lastNow = now;
+  dt = Math.min(dt, 0.05);
+  if (state.playing){
+    animT += dt * state.speed;
+    state.t += dt * RATE * state.speed;
+    if (state.t >= 1000){ state.t = 1000; state.playing = false; }
+    if (state.mode === 'flow') state.tFlow = state.t; else state.tCodon = state.t;
+    tickUI(false);
+  }
+  renderScene(animT);
+  requestAnimationFrame(frame);
+}
+
+/* ===================== events ===================== */
+function setMode(mode){
+  if (state.mode === mode) return;
+  state.mode = mode;
+  state.t = mode === 'flow' ? state.tFlow : state.tCodon;
+  if (mode === 'flow' && state.t >= 999) state.t = 0;
+  state.playing = true;
+  modeBtns.forEach(b => { const on = b.dataset.mode === mode; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+  sliderLabel.textContent = mode === 'flow' ? '중심원리 진행' : '코돈 선택 (1~4)';
+  timeSlider.setAttribute('aria-label', mode === 'flow' ? '중심원리 진행 슬라이더' : '코돈 선택 슬라이더');
+  lastKey = '';
+  tickUI(true);
+}
+function setPreset(i){
+  if (state.preset === i) return;
+  state.preset = i;
+  state.t = 125; state.tCodon = 125; state.playing = true;
+  presetBtns.forEach(b => { const on = +b.dataset.preset === i; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+  lastKey = '';
+  tickUI(true);
+}
+function togglePlay(){
+  if (state.t >= 999.5) state.t = 0;
+  state.playing = !state.playing;
+  tickUI(false);
+}
+function seek(t){
+  t = clamp(t, 0, 1000);
+  state.t = t;
+  if (state.mode === 'flow') state.tFlow = t; else state.tCodon = t;
+  tickUI(true);
+}
+
+playBtn.addEventListener('click', togglePlay);
+speedBtns.forEach(b => b.addEventListener('click', () => { state.speed = +b.dataset.speed; tickUI(false); }));
+timeSlider.addEventListener('input', () => { seek(+timeSlider.value); });
+resetBtn.addEventListener('click', () => {
+  if (state.mode === 'flow'){ state.t = 0; state.tFlow = 0; }
+  else { state.t = 125; state.tCodon = 125; }
+  state.playing = true;
+  tickUI(true);
+});
+modeBtns.forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+presetBtns.forEach(b => b.addEventListener('click', () => setPreset(+b.dataset.preset)));
+stageTicks.addEventListener('click', e => {
+  const b = e.target.closest('.tick');
+  if (!b) return;
+  state.playing = false;
+  if (state.mode === 'flow'){
+    seek(Math.min(999, +b.dataset.from + 1));
+  } else {
+    seek(+b.dataset.idx * 250 + 1);
+  }
+});
+
+/* canvas pointer interactions (codon mode) */
+function canvasPos(e){
+  const r = canvas.getBoundingClientRect();
+  return { x: (e.clientX - r.left) * (W / r.width), y: (e.clientY - r.top) * (H / r.height) };
+}
+function codonAtPoint(p){
+  if (state.mode !== 'codon') return -1;
+  const G = codonGeom();
+  const rowTop = G.yDna - G.chip*0.5 - 20, rowBot = G.yAa + G.aaH*0.5 + 6;
+  if (p.y < rowTop || p.y > rowBot) return -1;
+  const k = Math.floor((p.x - G.x0) / (G.colW*3));
+  if (k < 0 || k > 3) return -1;
+  return k;
+}
+canvas.addEventListener('click', e => {
+  const p = canvasPos(e);
+  const k = codonAtPoint(p);
+  if (k >= 0){ state.playing = false; seek(k*250 + 1); }
+});
+canvas.addEventListener('pointermove', e => {
+  if (e.pointerType === 'touch') return;
+  const p = canvasPos(e);
+  const k = codonAtPoint(p);
+  state.hoverCodon = k;
+  canvas.style.cursor = k >= 0 ? 'pointer' : 'default';
+});
+canvas.addEventListener('pointerleave', () => { state.hoverCodon = -1; });
+
+window.addEventListener('keydown', e => {
+  const tag = (e.target && e.target.tagName) || '';
+  if (tag === 'INPUT' || tag === 'BUTTON' || tag === 'TEXTAREA') return;
+  if (e.code === 'Space'){ e.preventDefault(); togglePlay(); }
+  else if (e.code === 'ArrowRight'){ e.preventDefault(); state.playing = false; seek(state.t + 15); }
+  else if (e.code === 'ArrowLeft'){ e.preventDefault(); state.playing = false; seek(state.t - 15); }
+});
+window.addEventListener('resize', resize);
+if (window.ResizeObserver){
+  try { new ResizeObserver(resize).observe(stageWrap); } catch (err) {}
+}
+
+/* ===================== init ===================== */
+sliderLabel.textContent = '중심원리 진행';
+buildTicks();
+resize();
+tickUI(true);
+requestAnimationFrame(frame);
+
+window.__geneSim = { state, setMode, setPreset, seek, tickUI, flowStageIndex, codonIndex, PRESETS, CODON_TABLE };
+
+})();
+</script>
+</body>
+</html>
