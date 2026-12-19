@@ -9035,6 +9035,46 @@ function switchParentTab(tab) {
   window.scrollTo(0, 0);
 }
 
+function renderClassSkipNoticeCard(classId) {
+  if (!classId) return '';
+  const today = todayStr();
+  const dPast = new Date(); dPast.setDate(dPast.getDate() - 7);
+  const cutoff = `${dPast.getFullYear()}-${String(dPast.getMonth() + 1).padStart(2, '0')}-${String(dPast.getDate()).padStart(2, '0')}`;
+  const items = [];
+  lsGetAll('daily:classOv:').forEach(({ key: k, val: obj }) => {
+    const dateStr = k.slice('daily:classOv:'.length);
+    if (dateStr < cutoff) return;
+    const ov = obj && obj[classId];
+    if (!ov || !ov.skipped) return;
+    if (ov.makeupDone && dateStr < today) return;
+    items.push({ date: dateStr, ov });
+  });
+  if (!items.length) return '';
+  items.sort((a, b) => b.date.localeCompare(a.date));
+  return `
+    <div class="card" style="background:#fff7ed; border:1px solid #fed7aa; margin-bottom:12px;">
+      <div class="card-head" style="margin-bottom:8px;">
+        <h2 class="card-title" style="color:#9a3412;">🚫 휴강 · 보강 안내</h2>
+      </div>
+      ${items.map(({ date, ov }) => `
+        <div class="list-row" style="background:#fff; border-color:#fed7aa;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+            <strong style="color:#9a3412;">${formatKorDate(date)} 수업 휴강</strong>
+            ${ov.makeupDone
+              ? `<span class="badge badge-green">✅ 보강 완료${ov.makeupType === 'video' ? ' · 영상 대체' : (ov.makeupDate ? ` · ${formatKorDate(ov.makeupDate)}` : '')}</span>`
+              : (ov.makeupType === 'video'
+                ? `<span class="badge badge-primary">🎬 영상 보강으로 대체</span>`
+                : (ov.makeupDate
+                  ? `<span class="badge badge-purple">📅 보강 예정 · ${formatKorDate(ov.makeupDate)}${ov.makeupTime ? ` ${esc(ov.makeupTime)}` : ''}</span>`
+                  : `<span class="badge badge-amber">⏳ 보강 일정 추후 안내</span>`))}
+          </div>
+          ${ov.skipReason ? `<div class="stu-meta" style="margin-top:4px; color:#7c2d12;">사유: ${esc(ov.skipReason)}</div>` : ''}
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
 function renderStudentHome(stu) {
   const classes = getClasses();
   const clsMap = Object.fromEntries(classes.map(c => [c.id, c]));
@@ -9088,51 +9128,6 @@ function renderStudentHome(stu) {
   const tab = normalizeStudentTab(state.studentTab);
   state.studentTab = tab;
   const el = document.getElementById('studentMain');
-
-function renderClassSkipNoticeCard(classId) {
-  if (!classId) return '';
-  const today = todayStr();
-  const dPast = new Date(); dPast.setDate(dPast.getDate() - 7);
-  const cutoff = `${dPast.getFullYear()}-${String(dPast.getMonth() + 1).padStart(2, '0')}-${String(dPast.getDate()).padStart(2, '0')}`;
-  const items = [];
-  lsKeys('daily:classOv:').forEach(k => {
-    const dateStr = k.slice('daily:classOv:'.length);
-    if (dateStr < cutoff) return;
-    const raw = lsGet(k);
-    if (!raw) return;
-    try {
-      const obj = JSON.parse(raw);
-      const ov = obj && obj[classId];
-      if (!ov || !ov.skipped) return;
-      if (ov.makeupDone && dateStr < today) return;
-      items.push({ date: dateStr, ov });
-    } catch (e) {}
-  });
-  if (!items.length) return '';
-  items.sort((a, b) => b.date.localeCompare(a.date));
-  return `
-    <div class="card" style="background:#fff7ed; border:1px solid #fed7aa; margin-bottom:12px;">
-      <div class="card-head" style="margin-bottom:8px;">
-        <h2 class="card-title" style="color:#9a3412;">🚫 휴강 · 보강 안내</h2>
-      </div>
-      ${items.map(({ date, ov }) => `
-        <div class="list-row" style="background:#fff; border-color:#fed7aa;">
-          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
-            <strong style="color:#9a3412;">${formatKorDate(date)} 수업 휴강</strong>
-            ${ov.makeupDone
-              ? `<span class="badge badge-green">✅ 보강 완료${ov.makeupType === 'video' ? ' · 영상 대체' : (ov.makeupDate ? ` · ${formatKorDate(ov.makeupDate)}` : '')}</span>`
-              : (ov.makeupType === 'video'
-                ? `<span class="badge badge-primary">🎬 영상 보강으로 대체</span>`
-                : (ov.makeupDate
-                  ? `<span class="badge badge-purple">📅 보강 예정 · ${formatKorDate(ov.makeupDate)}${ov.makeupTime ? ` ${esc(ov.makeupTime)}` : ''}</span>`
-                  : `<span class="badge badge-amber">⏳ 보강 일정 추후 안내</span>`))}
-          </div>
-          ${ov.skipReason ? `<div class="stu-meta" style="margin-top:4px; color:#7c2d12;">사유: ${esc(ov.skipReason)}</div>` : ''}
-        </div>
-      `).join('')}
-    </div>
-  `;
-}
 
 // 🏠 홈 — 수강 반 전환 · 수강 종료 · 출석 체크 · 공지 · 새 답변 알림 · 놓친 수업
   const homeHtml = `
