@@ -3430,6 +3430,69 @@ function addDaysToDateStr(dateStr, days) {
   return `${yy}-${mm}-${dd}`;
 }
 
+function previewNoticeDraft() {
+  const box = document.getElementById('ntcPreviewBox');
+  const inner = document.getElementById('ntcPreviewInner');
+  const title = (document.getElementById('ntcTitleInp')?.value || '').trim();
+  const content = (document.getElementById('ntcContentInp')?.value || '').trim();
+  if (!box || !inner) return;
+  box.style.display = 'block';
+  inner.innerHTML = `${title ? `<div style="font-weight:800; font-size:14px; margin-bottom:6px;">${esc(title)}</div>` : ''}${content ? formatNoticeContentHtml(content) : '<div class="stu-meta">내용을 입력하면 여기에 미리보기가 떠요.</div>'}`;
+}
+
+function polishNoticeDraft() {
+  const titleEl = document.getElementById('ntcTitleInp');
+  const contentEl = document.getElementById('ntcContentInp');
+  if (!contentEl) return;
+  const aud = document.getElementById('ntcAudienceInp')?.value || 'all';
+  let title = (titleEl?.value || '').trim();
+  let raw = (contentEl.value || '').trim();
+  if (!raw) {
+    showToast('먼저 공지 내용을 대충이라도 적어 주세요!');
+    return;
+  }
+
+  // 1) 제목에 이모지가 없으면 센스 있게 추가
+  if (title && !/^[\p{Emoji}\u2600-\u27BF]/u.test(title)) {
+    if (/보강|휴강|일정|시간/.test(title)) title = '📅 ' + title;
+    else if (/시험|성적|테스트/.test(title)) title = '📝 ' + title;
+    else if (/과제|숙제/.test(title)) title = '📚 ' + title;
+    else title = '📢 ' + title;
+    if (titleEl) titleEl.value = title;
+  }
+
+  // 2) 줄 단위 정돈: 1) / - / • -> 1. 형태로, 중요/알림 문구 -> 🔔 강조
+  const lines = raw.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+  const out = [];
+  let numIdx = 1;
+  const hasGreeting = /^(안녕하세요|안녕|학부모님|학생)/.test(lines[0] || '');
+  if (!hasGreeting) {
+    out.push(aud === 'parent' ? '안녕하세요, 학부모님. 대치입시앤컨설팅 이건희 강사입니다.\n' : (aud === 'student' ? '안녕! 이건희 쌤이에요 😊\n' : '안녕하세요! 대치입시앤컨설팅 이건희 강사입니다.\n'));
+  }
+
+  for (let i = 0; i < lines.length; i++) {
+    let l = lines[i];
+    if (/^(\d+[\)\.]|[-•·])\s+/.test(l)) {
+      l = l.replace(/^(\d+[\)\.]|[-•·])\s+/, `${numIdx++}. `);
+      out.push(l);
+    } else if (/^(참고|주의|필수|알림|중요|꼭|기한|마감)/.test(l) && !/^[🔔📌⚠️❗🚨💡]/.test(l)) {
+      out.push('\n🔔 ' + l);
+    } else {
+      if (out.length && /^\d+\.\s/.test(out[out.length - 1])) out.push('');
+      out.push(l);
+      if (i === 0 && hasGreeting) out.push('');
+    }
+  }
+
+  const joined = out.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+  const hasEnding = /(감사합니다|부탁드려요|부탁드립니다|화이팅|파이팅)[!.]?$/.test(joined);
+  const finalTxt = hasEnding ? joined : `${joined}\n\n확인 후 아래 「✅ 공지 확인」 버튼을 눌러 주세요. 감사합니다!`;
+
+  contentEl.value = finalTxt;
+  previewNoticeDraft();
+  showToast('가독성 있게 다듬었어요! 미리보기를 확인해 보세요 ✨');
+}
+
 function openNoticeModal(noticeId = '') {
   const existing = noticeId ? getNotices().find(n => n.id === noticeId) : null;
   const classes = getClasses();
@@ -3450,8 +3513,18 @@ function openNoticeModal(noticeId = '') {
       <input type="text" id="ntcTitleInp" class="form-input" placeholder="예: 이번 주 토요일 보강/휴강 안내" value="${esc(existing?.title || '')}">
     </div>
     <div class="form-group">
-      <label class="form-label">공지 내용</label>
-      <textarea id="ntcContentInp" class="form-input" rows="4" placeholder="아이들에게 전달할 내용을 적어 주세요" style="resize:vertical; min-height:92px;">${esc(existing?.content || '')}</textarea>
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px;">
+        <label class="form-label" style="margin:0;">공지 내용</label>
+        <div style="display:flex; gap:5px;">
+          <button type="button" class="btn btn-soft btn-sm" style="min-height:28px; padding:3px 9px; font-size:11.5px;" onclick="polishNoticeDraft()">✨ 센스있게 다듬기</button>
+          <button type="button" class="btn btn-soft btn-sm" style="min-height:28px; padding:3px 9px; font-size:11.5px;" onclick="previewNoticeDraft()">👀 미리보기</button>
+        </div>
+      </div>
+      <textarea id="ntcContentInp" class="form-input" rows="5" placeholder="대충 적고 '✨ 센스있게 다듬기'를 누르면 번호 카드·강조 박스로 깔끔하게 정돈돼요!" style="resize:vertical; min-height:105px;" oninput="if(document.getElementById('ntcPreviewBox')?.style.display==='block') previewNoticeDraft()">${esc(existing?.content || '')}</textarea>
+      <div id="ntcPreviewBox" style="display:none; margin-top:8px; background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:10px 12px;">
+        <div style="font-size:11px; font-weight:800; color:var(--primary); margin-bottom:6px;">👀 학생·학부모 화면 미리보기</div>
+        <div id="ntcPreviewInner"></div>
+      </div>
     </div>
     <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:12px;">
       <div>
