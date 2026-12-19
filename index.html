@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- v163 · 2026-12-19 · 사진 업로드 처리 오류(HEIC/빈 MIME/디코딩 실패/로딩 중 제출) 수정 + 홈 화면 '🎬 영상 시청 · 공부 인증 확인 대기' 카드 추가 -->
+<!-- v164 · 2026-12-19 · 영상 시청 확인 시 한 번에 보강 완료 처리되도록 통합(중복 체크 제거) -->
 <!-- v160 · 2026-12-17 · 강사 홈 활동 카드를 '📝 학생·학부모 최근 변경 내역'으로 바꾸고 학생·학부모 기록만 보이게: 선생님 편집(교재 자료 PDF 올리기/내리기, 진도·공지 등록 등)은 actlog 에 남기지 않고, 예전에 쌓인 선생님 기록도 화면에서만 감춘다(서버 기록 유지). 학부모는 '{이름} 학부모'로 표시 -->
 <!-- v159 · 2026-12-17 · 학생 위치 출석 체크(studentCheckInAttendance) 시 강사 기기로 푸시 알림(📍 이름 학생 출석 체크 · 반 · 시각 · 거리) 추가 — 학생 모드에서만 발송, 출석 체크는 강사 홈 최근 변경·수정 내역에 그대로 기록 -->
 <!-- v158 · 2026-12-17 · 학생 홈 순서 정리: 내 수강 반 → 수강 종료 안내 → 📍 오늘 출석 체크 → 새 공지 배너·📢 학원 공지사항 → 읽지 않은 답변 알림·🚨 내 놓친 수업. 위치 출석은 수강 기간 안 + 그 요일 정규 시간표가 있는 날에만 카드·기능 모두 동작(이미 기록된 날은 상태 배지만) -->
@@ -2968,8 +2968,36 @@ function confirmVideoWatch(fullKey) {
     v.confirmed = true;
     v.confirmedAt = todayStr();
     lsSet(fullKey, v);
-    showToast('영상 시청 인증을 확인했어요');
-    renderHome();
+
+    // 해당 진도의 날짜·반과 연결된 미보강 이력이 있으면 한 번에 보강 완료로 처리한다.
+    let linkedMakeupDone = false;
+    const parts = fullKey.split(':');
+    const stuId = parts[parts.length - 1];
+    const videoKey = parts.slice(1, -1).join(':');
+    if (videoKey.startsWith('prog:')) {
+      const prog = getProgressList().find(p => p.id === videoKey.slice(5));
+      if (prog && prog.date && prog.classId) {
+        const targetIds = new Set([prog.classId, ...(Array.isArray(prog.classIds) ? prog.classIds : [])]);
+        getMakeups().forEach(m => {
+          if (!m.done && m.studentId === stuId && m.date === prog.date && targetIds.has(m.classId)) {
+            m.videoWatched = true;
+            m.videoWatchedDate = v.date || todayStr();
+            m.makeupType = 'video';
+            m.done = true;
+            m.doneDate = m.videoWatchedDate;
+            if (Array.isArray(v.proofImages) && v.proofImages.length && (!Array.isArray(m.proofImages) || !m.proofImages.length)) {
+              m.proofImages = v.proofImages;
+            }
+            if (v.memo && !m.proofMemo) m.proofMemo = v.memo;
+            lsSet(`makeup:${m.id}`, m);
+            linkedMakeupDone = true;
+          }
+        });
+      }
+    }
+
+    showToast(linkedMakeupDone ? '영상 시청 확인 및 보강 완료로 처리했어요' : '영상 시청 인증을 확인했어요');
+    renderAll();
   } catch (e) {}
 }
 
@@ -4258,8 +4286,8 @@ function renderHome() {
           <div style="margin-top:8px; padding:8px 10px; border-radius:10px; background:var(--primary-soft);">
             <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:4px;">
               <div style="font-size:12px; font-weight:700; color:var(--primary);">🎬 보강 영상 (길게 눌러 복사)</div>
-              <button class="btn btn-sm ${m.videoWatched ? 'btn-green' : 'btn-soft'}" onclick="toggleMakeupVideoWatched('${esc(m.id)}')">
-                ${m.videoWatched ? '✓ 시청 완료' : '영상 봤어요'}
+              <button class="btn btn-sm ${m.done ? 'btn-green' : (m.videoWatched ? 'btn-primary' : 'btn-soft')}" onclick="toggleMakeupVideoWatched('${esc(m.id)}')">
+                ${m.done ? '✓ 보강 완료' : (m.videoWatched ? '✓ 확인 · 보강 완료' : '영상 봤어요')}
               </button>
             </div>
             <div style="font-size:12px; color:var(--text); word-break:break-all; user-select:text; -webkit-user-select:text;">${esc(url)}</div>
@@ -4595,28 +4623,29 @@ function toggleMakeupVideoWatched(id, reopenStuId = '') {
   const raw = localStorage.getItem(key);
   if (!raw) return;
   const item = JSON.parse(raw);
-  const nowWatched = !item.videoWatched;
-  item.videoWatched = nowWatched;
-  if (nowWatched) {
-    // 강사가 '영상 봤어요'를 체크하면 확인한 것으로 보고 바로 보강 완료 처리한다.
+  const willComplete = !item.done;
+  if (willComplete) {
+    // 아직 보강 완료 전이면(학생이 사진 인증을 먼저 올린 경우 포함) 클릭 한 번으로 바로 보강 완료 처리한다.
+    item.videoWatched = true;
     item.videoWatchedDate = item.videoWatchedDate || todayStr();
     item.makeupType = 'video';
     item.done = true;
     item.doneDate = item.videoWatchedDate || todayStr();
   } else {
+    item.videoWatched = false;
     item.videoWatchedDate = '';
     item.done = false;
     item.doneDate = '';
     item.makeupType = '';
   }
   lsSet(key, item);
-  showToast(nowWatched ? '영상 시청 확인 · 보강 완료로 처리했어요' : '영상 시청 체크를 해제하고 미보강으로 되돌렸어요');
+  showToast(willComplete ? '영상 시청 확인 · 보강 완료로 처리했어요' : '영상 시청 체크를 해제하고 미보강으로 되돌렸어요');
   const stuId = reopenStuId || window._openStuDetailId || '';
   const modalOpen = document.getElementById('modalBackdrop')?.classList.contains('open');
   renderAll();
   if (stuId && modalOpen) openStudentDetail(stuId);
   // 시청 완료로 바뀔 때만 강사에게 알린다(해제 시는 알리지 않음).
-  if (nowWatched) notifyTeacherMakeupVerified(item);
+  if (willComplete) notifyTeacherMakeupVerified(item);
 }
 
 function goClassAttendance(classId) {
@@ -7391,8 +7420,8 @@ function openStudentDetail(id) {
                 <div style="margin-top:6px; padding:6px 8px; border-radius:8px; background:var(--primary-soft);">
                   <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; margin-bottom:2px;">
                     <span style="font-size:11px; font-weight:700; color:var(--primary);">🎬 보강 영상</span>
-                    <button class="btn btn-sm ${m.videoWatched ? 'btn-green' : 'btn-soft'}" style="padding:3px 8px; font-size:11px;" onclick="toggleMakeupVideoWatched('${esc(m.id)}', '${esc(id)}')">
-                      ${m.videoWatched ? '✓ 시청 확인' : '영상 봤어요'}
+                    <button class="btn btn-sm ${m.done ? 'btn-green' : (m.videoWatched ? 'btn-primary' : 'btn-soft')}" style="padding:3px 8px; font-size:11px;" onclick="toggleMakeupVideoWatched('${esc(m.id)}', '${esc(id)}')">
+                      ${m.done ? '✓ 보강 완료' : (m.videoWatched ? '✓ 확인 · 보강 완료' : '영상 봤어요')}
                     </button>
                   </div>
                   <div style="font-size:12px; color:var(--text); word-break:break-all; user-select:text; -webkit-user-select:text;">${esc(u)}</div>
