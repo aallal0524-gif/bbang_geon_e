@@ -6826,19 +6826,30 @@ function renderHomeworkTab() {
   }
 
   area.innerHTML = targetList.map(({ hw, cls, doneCnt, incCnt, pendCnt, pct }) => {
+    const items = hwGetItems(hw);
+    const itemsHtml = items.length > 1
+      ? `<div style="display:flex; flex-direction:column; gap:2px; margin-top:3px;">
+          ${items.map(it => `<div style="font-size:11.5px; color:var(--text); display:flex; align-items:center; gap:4px; min-width:0;">
+            <span class="badge ${it.type === '암기' ? 'badge-purple' : 'badge-soft'}" style="font-size:9.5px; padding:1px 5px; flex-shrink:0;">${esc(it.type)}</span>
+            <span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(it.text)}</span>
+          </div>`).join('')}
+        </div>`
+      : '';
 
     return `
       <div class="card" style="padding:8px 10px; margin-bottom:6px; border-radius:12px;">
         <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
           <div style="display:flex; align-items:center; gap:5px; min-width:0; flex:1;">
             <span class="badge badge-primary" style="font-size:10px; padding:1px 5px; flex-shrink:0;">${esc(cls.name)}</span>
-            <span style="font-size:13px; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(hw.title)}</span>
+            ${items.length === 1 ? `<span class="badge ${items[0].type === '암기' ? 'badge-purple' : 'badge-soft'}" style="font-size:9.5px; padding:1px 5px; flex-shrink:0;">${esc(items[0].type)}</span>` : ''}
+            <span style="font-size:13px; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(items.length === 1 ? items[0].text : hw.title)}</span>
           </div>
           <div style="display:flex; gap:3px; flex-shrink:0;">
             <button class="btn btn-soft btn-sm" style="padding:1px 6px; font-size:10.5px;" onclick="openEditHomeworkModal('${esc(hw.id)}')">수정</button>
             <button class="btn btn-danger-soft btn-sm" style="padding:1px 6px; font-size:10.5px;" onclick="deleteHomework('${esc(hw.id)}')">삭제</button>
           </div>
         </div>
+        ${itemsHtml}
         ${hw.memo ? `<div style="font-size:11px; color:var(--text-sub); margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(hw.memo)}</div>` : ''}
         <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; margin-top:4px;">
           <div style="font-size:11px; font-weight:700; color:var(--text-sub); min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
@@ -6861,22 +6872,81 @@ function setHwViewMode(mode) {
   renderHomeworkTab();
 }
 
+function hwGetItems(hw) {
+  if (hw && Array.isArray(hw.items) && hw.items.length) return hw.items;
+  return [];
+}
+
+function hwBuildTitle(items) {
+  if (!items || !items.length) return '';
+  if (items.length === 1) return `[${items[0].type}] ${items[0].text}`;
+  return items.map(it => `[${it.type}] ${it.text}`).join(' · ');
+}
+
+function hwItemRowHtml(containerId, item = { id: '', type: '문제풀이', text: '' }) {
+  const rowId = item.id || ('it_' + Math.random().toString(36).slice(2, 8));
+  const t = item.type === '암기' ? '암기' : '문제풀이';
+  return `
+    <div class="hw-item-row" data-item-id="${esc(rowId)}" style="display:flex; gap:6px; align-items:center; margin-bottom:6px;">
+      <select class="hw-item-type" style="width:96px; flex-shrink:0;">
+        <option value="문제풀이" ${t === '문제풀이' ? 'selected' : ''}>문제풀이</option>
+        <option value="암기" ${t === '암기' ? 'selected' : ''}>암기</option>
+      </select>
+      <input type="text" class="input hw-item-text" value="${esc(item.text || '')}" placeholder="예: 완자 p.44-61 / 주기율표 1-20" style="flex:1; min-width:0;">
+      <button type="button" class="btn btn-danger-soft btn-sm" style="padding:6px 8px; flex-shrink:0;" onclick="removeHwItemRow(this, '${esc(containerId)}')">✕</button>
+    </div>
+  `;
+}
+
+function addHwItemRow(containerId) {
+  const box = document.getElementById(containerId);
+  if (!box) return;
+  box.insertAdjacentHTML('beforeend', hwItemRowHtml(containerId, { id: 'it_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), type: '문제풀이', text: '' }));
+}
+
+function removeHwItemRow(btn, containerId) {
+  const box = document.getElementById(containerId);
+  if (!box) return;
+  const rows = box.querySelectorAll('.hw-item-row');
+  if (rows.length <= 1) {
+    const inp = rows[0]?.querySelector('.hw-item-text');
+    if (inp) inp.value = '';
+    return;
+  }
+  btn.closest('.hw-item-row')?.remove();
+}
+
+function collectHwItemsFromEditor(containerId) {
+  const box = document.getElementById(containerId);
+  if (!box) return [];
+  const out = [];
+  box.querySelectorAll('.hw-item-row').forEach((row, idx) => {
+    const type = row.querySelector('.hw-item-type')?.value === '암기' ? '암기' : '문제풀이';
+    const text = (row.querySelector('.hw-item-text')?.value || '').trim();
+    if (!text) return;
+    const id = row.dataset.itemId || ('it_' + Date.now().toString(36) + '_' + idx);
+    out.push({ id, type, text });
+  });
+  return out;
+}
+
 function saveHomework() {
   const classId = document.getElementById('hwClass').value;
   const dueDate = document.getElementById('hwDueDate').value || todayStr();
-  const title = document.getElementById('hwTitle').value.trim();
+  const items = collectHwItemsFromEditor('hwAddItemsBox');
   const memo = document.getElementById('hwMemo').value.trim();
 
-  if (!classId || !title) {
-    showToast('반과 과제 내용을 입력해 주세요');
+  if (!classId || !items.length) {
+    showToast('반과 과제 항목을 최소 1개 입력해 주세요');
     return;
   }
 
+  const title = hwBuildTitle(items);
   const id = uid('hw');
-  lsSet(`hw:${id}`, { id, date: todayStr(), dueDate, classId, title, memo });
+  lsSet(`hw:${id}`, { id, date: todayStr(), dueDate, classId, title, items, memo });
   logActivity('과제 등록', `${title}${attClassName(classId)}`);
   closeModal();
-  showToast('과제를 등록했어요');
+  showToast(`과제 ${items.length}개 항목을 등록했어요`);
   renderAll();
 }
 
@@ -6885,6 +6955,9 @@ function openEditHomeworkModal(id) {
   if (!raw) return;
   const hw = JSON.parse(raw);
   const classes = getClasses();
+  const initItems = hwGetItems(hw).length
+    ? hwGetItems(hw)
+    : [{ id: 'it_' + Date.now().toString(36), type: (hw.title || '').includes('암기') ? '암기' : '문제풀이', text: hw.title || '' }];
   openModal(`
     <div class="modal-head">
       <h3 class="modal-title">✏️ 과제 수정</h3>
@@ -6901,8 +6974,13 @@ function openEditHomeworkModal(id) {
       <input type="date" class="input" id="hwEditDueDate" value="${esc(hw.dueDate || todayStr())}">
     </div>
     <div class="field">
-      <label>과제 내용</label>
-      <input type="text" class="input" id="hwEditTitle" value="${esc(hw.title || '')}" placeholder="예: 개념완성 워크북 p.34 ~ 38">
+      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px;">
+        <label style="margin:0;">과제 항목 (문제풀이 · 암기)</label>
+        <button type="button" class="btn btn-soft btn-sm" style="padding:3px 9px; font-size:11.5px;" onclick="addHwItemRow('hwEditItemsBox')">+ 항목 추가</button>
+      </div>
+      <div id="hwEditItemsBox">
+        ${initItems.map(it => hwItemRowHtml('hwEditItemsBox', it)).join('')}
+      </div>
     </div>
     <div class="field">
       <label>비고 (선택)</label>
@@ -6918,13 +6996,14 @@ function saveEditHomework(id) {
   const hw = JSON.parse(raw);
   const classId = document.getElementById('hwEditClass').value;
   const dueDate = document.getElementById('hwEditDueDate').value || hw.dueDate || todayStr();
-  const title = document.getElementById('hwEditTitle').value.trim();
+  const items = collectHwItemsFromEditor('hwEditItemsBox');
   const memo = document.getElementById('hwEditMemo').value.trim();
-  if (!classId || !title) {
-    showToast('반과 과제 내용을 입력해 주세요');
+  if (!classId || !items.length) {
+    showToast('반과 과제 항목을 최소 1개 입력해 주세요');
     return;
   }
-  lsSet(`hw:${id}`, { ...hw, classId, dueDate, title, memo });
+  const title = hwBuildTitle(items);
+  lsSet(`hw:${id}`, { ...hw, classId, dueDate, title, items, memo });
   logActivity('과제 수정', `${title}${attClassName(classId)}`);
   closeModal();
   showToast('과제를 수정했어요');
@@ -6940,8 +7019,36 @@ function deleteHomework(id) {
   renderAll();
 }
 
+function hwComputeOverallStatus(items, itemStatuses) {
+  if (!items || !items.length) return 'pending';
+  const vals = items.map(it => itemStatuses?.[it.id] || 'pending');
+  if (vals.every(v => v === 'done')) return 'done';
+  if (vals.some(v => v === 'done' || v === 'incomplete')) return 'incomplete';
+  return 'pending';
+}
+
 function setHwSubStatus(hwId, studentId, status) {
-  lsSet(`hwsub:${hwId}:${studentId}`, { hwId, studentId, status, updatedAt: todayStr() });
+  const rawHw = localStorage.getItem(`hw:${hwId}`);
+  const hw = rawHw ? JSON.parse(rawHw) : null;
+  const items = hwGetItems(hw);
+  const itemStatuses = {};
+  items.forEach(it => { itemStatuses[it.id] = status; });
+  lsSet(`hwsub:${hwId}:${studentId}`, { hwId, studentId, status, itemStatuses, updatedAt: todayStr() });
+  renderAll();
+}
+
+function setHwItemStatus(hwId, studentId, itemId, status) {
+  const rawHw = localStorage.getItem(`hw:${hwId}`);
+  const hw = rawHw ? JSON.parse(rawHw) : null;
+  const items = hwGetItems(hw);
+  const prev = getHwSub(hwId, studentId);
+  const itemStatuses = { ...(prev.itemStatuses || {}) };
+  items.forEach(it => {
+    if (!itemStatuses[it.id]) itemStatuses[it.id] = prev.status || 'pending';
+  });
+  itemStatuses[itemId] = status;
+  const overall = hwComputeOverallStatus(items, itemStatuses);
+  lsSet(`hwsub:${hwId}:${studentId}`, { hwId, studentId, status: overall, itemStatuses, updatedAt: todayStr() });
   renderAll();
 }
 
@@ -6949,9 +7056,12 @@ function markAllHwDone(hwId) {
   const raw = localStorage.getItem(`hw:${hwId}`);
   if (!raw) return;
   const hw = JSON.parse(raw);
+  const items = hwGetItems(hw);
   const students = getStudents().filter(s => s.classId === hw.classId && isStudentActiveOn(s, hw.date || todayStr()) && !isStudentEnded(s));
   students.forEach(s => {
-    lsSet(`hwsub:${hwId}:${s.id}`, { hwId, studentId: s.id, status: 'done', updatedAt: todayStr() });
+    const itemStatuses = {};
+    items.forEach(it => { itemStatuses[it.id] = 'done'; });
+    lsSet(`hwsub:${hwId}:${s.id}`, { hwId, studentId: s.id, status: 'done', itemStatuses, updatedAt: todayStr() });
   });
   showToast('전원 과제 완료로 체크했어요');
   openHwCheckModal(hwId);
@@ -6962,6 +7072,7 @@ function openHwCheckModal(hwId) {
   const raw = localStorage.getItem(`hw:${hwId}`);
   if (!raw) return;
   const hw = JSON.parse(raw);
+  const items = hwGetItems(hw);
   const cls = getClasses().find(c => c.id === hw.classId);
   const students = getStudents().filter(s => s.classId === hw.classId && isStudentActiveOn(s, hw.date || todayStr()) && !isStudentEnded(s));
 
@@ -6972,12 +7083,40 @@ function openHwCheckModal(hwId) {
     </div>
     <div style="margin-bottom:10px;">
       <span class="badge badge-primary">${esc(cls?.name || '')}</span>
-      <div style="font-weight:800; font-size:15px; margin-top:6px;">${esc(hw.title)}</div>
+      <div style="font-weight:800; font-size:15px; margin-top:6px;">${esc(items.length === 1 ? items[0].text : hw.title)}</div>
       <div class="stu-meta">마감: ${formatKorDate(hw.dueDate)}</div>
     </div>
     <button class="btn btn-green btn-sm btn-block" style="margin-bottom:12px;" onclick="markAllHwDone('${esc(hwId)}')">전원 완료 처리</button>
     ${students.length ? students.map(s => {
       const sub = getHwSub(hwId, s.id);
+      if (items.length > 1) {
+        return `
+          <div class="list-row">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px;">
+              <span style="font-weight:800;">${esc(s.name)} <span class="stu-meta">${esc(s.grade)}</span></span>
+              <button class="btn btn-green btn-sm" style="padding:2px 8px; font-size:11px;" onclick="setHwSubStatus('${esc(hwId)}','${esc(s.id)}','done'); openHwCheckModal('${esc(hwId)}');">전부 완료</button>
+            </div>
+            <div style="display:flex; flex-direction:column; gap:6px;">
+              ${items.map(it => {
+                const ist = (sub.itemStatuses && sub.itemStatuses[it.id]) || sub.status || 'pending';
+                return `
+                  <div style="background:var(--bg-soft); border-radius:9px; padding:6px 8px;">
+                    <div style="display:flex; align-items:center; gap:5px; margin-bottom:5px; font-size:12px; font-weight:700;">
+                      <span class="badge ${it.type === '암기' ? 'badge-purple' : 'badge-soft'}" style="font-size:10px; padding:1px 5px;">${esc(it.type)}</span>
+                      <span>${esc(it.text)}</span>
+                    </div>
+                    <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:5px;">
+                      <button class="att-btn ${ist === 'done' ? 'sel-present' : ''}" style="padding:4px 0; font-size:11.5px;" onclick="setHwItemStatus('${esc(hwId)}','${esc(s.id)}','${esc(it.id)}','done'); openHwCheckModal('${esc(hwId)}');">완료</button>
+                      <button class="att-btn ${ist === 'incomplete' ? 'sel-late' : ''}" style="padding:4px 0; font-size:11.5px;" onclick="setHwItemStatus('${esc(hwId)}','${esc(s.id)}','${esc(it.id)}','incomplete'); openHwCheckModal('${esc(hwId)}');">미흡</button>
+                      <button class="att-btn ${ist === 'pending' ? 'sel-absent' : ''}" style="padding:4px 0; font-size:11.5px;" onclick="setHwItemStatus('${esc(hwId)}','${esc(s.id)}','${esc(it.id)}','pending'); openHwCheckModal('${esc(hwId)}');">미제출</button>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }
       return `
         <div class="list-row">
           <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px;">
@@ -9527,18 +9666,34 @@ function renderStudentHome(stu) {
       </div>
       ${myHomeworks.length ? myHomeworks.map(h => {
         const sub = getHwSub(h.id, stu.id);
+        const items = hwGetItems(h);
         const badge = sub.status === 'done'
           ? '<span class="badge badge-green">완료</span>'
           : (sub.status === 'incomplete' ? '<span class="badge badge-amber">미흡</span>' : '<span class="badge badge-red">미제출</span>');
+        const subItemsHtml = items.length > 1
+          ? `<div style="display:flex; flex-direction:column; gap:3px; margin-top:5px;">
+              ${items.map(it => {
+                const ist = (sub.itemStatuses && sub.itemStatuses[it.id]) || sub.status || 'pending';
+                const ib = ist === 'done' ? '<span class="badge badge-green" style="font-size:10px; padding:1px 5px;">완료</span>'
+                  : (ist === 'incomplete' ? '<span class="badge badge-amber" style="font-size:10px; padding:1px 5px;">미흡</span>'
+                  : '<span class="badge badge-red" style="font-size:10px; padding:1px 5px;">미제출</span>');
+                return `<div style="display:flex; align-items:center; justify-content:space-between; gap:6px; font-size:12px;">
+                  <span><span class="badge ${it.type === '암기' ? 'badge-purple' : 'badge-soft'}" style="font-size:10px; padding:1px 5px; margin-right:4px;">${esc(it.type)}</span>${esc(it.text)}</span>
+                  ${ib}
+                </div>`;
+              }).join('')}
+            </div>`
+          : '';
         return `
           <div class="list-row">
             <div class="list-row-top">
               <div style="min-width:0; flex:1;">
-                <div style="font-weight:700; font-size:14px;">${esc(h.title)}</div>
+                <div style="font-weight:700; font-size:14px;">${esc(items.length === 1 ? `[${items[0].type}] ${items[0].text}` : h.title)}</div>
                 <div class="stu-meta" style="margin-top:3px;">마감 ${formatKorDate(h.dueDate)}${h.memo ? ` · ${esc(h.memo)}` : ''}</div>
               </div>
               ${badge}
             </div>
+            ${subItemsHtml}
           </div>
         `;
       }).join('') : '<div class="empty-state" style="padding:16px;">현재 등록된 과제가 없어요.</div>'}
@@ -9836,15 +9991,33 @@ function renderParentHome(stu) {
       </div>
       ${st.hws.length ? st.hws.map(h => {
         const sub = getHwSub(h.id, stu.id);
+        const items = hwGetItems(h);
         const badge = sub.status === 'done'
           ? '<span class="badge badge-green">완료</span>'
           : (sub.status === 'incomplete' ? '<span class="badge badge-amber">미흡</span>' : '<span class="badge badge-red">미제출</span>');
-        return `<div class="list-row" style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-          <div style="min-width:0; flex:1;">
-            <div style="font-weight:700;">${esc(h.title)}</div>
-            <div class="stu-meta">마감 ${formatKorDate(h.dueDate)}${h.memo ? ` · ${esc(h.memo)}` : ''}</div>
+        const subItemsHtml = items.length > 1
+          ? `<div style="display:flex; flex-direction:column; gap:3px; margin-top:5px; width:100%;">
+              ${items.map(it => {
+                const ist = (sub.itemStatuses && sub.itemStatuses[it.id]) || sub.status || 'pending';
+                const ib = ist === 'done' ? '<span class="badge badge-green" style="font-size:10px; padding:1px 5px;">완료</span>'
+                  : (ist === 'incomplete' ? '<span class="badge badge-amber" style="font-size:10px; padding:1px 5px;">미흡</span>'
+                  : '<span class="badge badge-red" style="font-size:10px; padding:1px 5px;">미제출</span>');
+                return `<div style="display:flex; align-items:center; justify-content:space-between; gap:6px; font-size:12px;">
+                  <span><span class="badge ${it.type === '암기' ? 'badge-purple' : 'badge-soft'}" style="font-size:10px; padding:1px 5px; margin-right:4px;">${esc(it.type)}</span>${esc(it.text)}</span>
+                  ${ib}
+                </div>`;
+              }).join('')}
+            </div>`
+          : '';
+        return `<div class="list-row">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+            <div style="min-width:0; flex:1;">
+              <div style="font-weight:700;">${esc(items.length === 1 ? `[${items[0].type}] ${items[0].text}` : h.title)}</div>
+              <div class="stu-meta">마감 ${formatKorDate(h.dueDate)}${h.memo ? ` · ${esc(h.memo)}` : ''}</div>
+            </div>
+            ${badge}
           </div>
-          ${badge}
+          ${subItemsHtml}
         </div>`;
       }).join('') : '<div class="empty-state" style="padding:14px;">등록된 과제가 없어요.</div>'}
     </div>
@@ -10634,8 +10807,13 @@ function openNewHomeworkModal() {
       <input type="date" class="input" id="hwDueDate" value="${todayStr()}">
     </div>
     <div class="field">
-      <label>과제 내용</label>
-      <input type="text" class="input" id="hwTitle" placeholder="예: 개념완성 워크북 p.34 ~ 38">
+      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px;">
+        <label style="margin:0;">과제 항목 (문제풀이 · 암기)</label>
+        <button type="button" class="btn btn-soft btn-sm" style="padding:3px 9px; font-size:11.5px;" onclick="addHwItemRow('hwAddItemsBox')">+ 항목 추가</button>
+      </div>
+      <div id="hwAddItemsBox">
+        ${hwItemRowHtml('hwAddItemsBox', { id: 'it_' + Date.now().toString(36), type: '문제풀이', text: '' })}
+      </div>
     </div>
     <div class="field">
       <label>비고 (선택)</label>
