@@ -1691,6 +1691,7 @@ input, select, textarea { font-size: 16px; }
       <div class="card" style="padding:12px 14px; display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
         <div id="attSummaryText" style="font-size:13px; font-weight:700;"></div>
         <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+          <button class="btn btn-soft btn-sm" onclick="openAcademyHolidaysModal()">🏖️ 학원 휴일</button>
           <button class="btn btn-soft btn-sm" id="attSkipClassBtn" style="color:var(--red);" onclick="openAttClassSkipModal()">🚫 휴강 · 보강</button>
           <button class="btn btn-green btn-sm" onclick="markAllPresent()">전체 출석 처리</button>
         </div>
@@ -2018,7 +2019,7 @@ function lsGetAll(prefix) {
 
 const SB_URL = "https://adhhvnlgolndcdpsahex.supabase.co/rest/v1/academy_kv";
 const SB_KEY = "sb_publishable_IkfcRUf4AEI0qYI5SgR8Eg_29CuTpxz";
-const SYNC_PREFIXES = ['cls:', 'stu:', 'att:', 'prog:', 'makeup:', 'hw:', 'hwsub:', 'stuNote:', 'q:', 'seeded:', 'teacherPin', 'rev:', 'customTextbooks', 'vwatch:', 'loginLog:', 'parentLoginLog:', 'scores:', 'scoresByPhone:', 'joinReq:', 'curr:', 'notice:', 'pushsub:', 'daily:schoolExams', 'daily:classOv:', 'feedback:', 'actlog:', 'exampapers:', 'exampaper_img:', 'examan:', 'examanfile:', 'materials:'];
+const SYNC_PREFIXES = ['cls:', 'stu:', 'att:', 'prog:', 'makeup:', 'hw:', 'hwsub:', 'stuNote:', 'q:', 'seeded:', 'teacherPin', 'rev:', 'customTextbooks', 'vwatch:', 'loginLog:', 'parentLoginLog:', 'scores:', 'scoresByPhone:', 'joinReq:', 'curr:', 'notice:', 'pushsub:', 'daily:schoolExams', 'daily:classOv:', 'daily:holidays', 'feedback:', 'actlog:', 'exampapers:', 'exampaper_img:', 'examan:', 'examanfile:', 'materials:'];
 // 교재 PDF 본문(materials:file:<id>)은 몇 MB라서 통째로 동기화하지 않고, 열 때 그때 받아 온다.
 const MAT_FILE_KEY_PREFIX = 'materials:file:';
 
@@ -4792,8 +4793,111 @@ function renderAttendance() {
        </div>`
     : '';
 
+  const curHoliday = getAcademyHolidayForDate(state.attDate);
+  const holidayBannerHtml = curHoliday
+    ? `<div style="margin:4px 0 6px; padding:6px 9px; border-radius:8px; background:#fef2f2; border:1px solid #fecaca; font-size:12px; color:#b91c1c;">
+         🏖️ <strong>학원 휴일</strong> · ${esc(curHoliday.title)} (${formatKorDate(curHoliday.startDate)}${curHoliday.endDate && curHoliday.endDate !== curHoliday.startDate ? ` ~ ${formatKorDate(curHoliday.endDate)}` : ''})
+       </div>`
+    : '';
+
   document.getElementById('attSummaryText').innerHTML =
-    `${timeInfoHtml}${skipBadgeHtml}총 ${students.length}명${inactiveCount ? ` <span class="stu-meta">(수업 전/종료 ${inactiveCount}명 제외)</span>` : ''} · <span style="color:var(--green)">출석 ${counts.present}</span> · <span style="color:var(--red)">결석 ${counts.absent}</span> · <span style="color:var(--amber)">지각 ${counts.late}</span> · <span style="color:var(--purple)">보강 ${counts.makeup}</span>${counts.none ? ` · <span style="color:#64748B; font-weight:700;">미지정 ${counts.none}</span>` : ''}`;
+    `${timeInfoHtml}${holidayBannerHtml}${skipBadgeHtml}총 ${students.length}명${inactiveCount ? ` <span class="stu-meta">(수업 전/종료 ${inactiveCount}명 제외)</span>` : ''} · <span style="color:var(--green)">출석 ${counts.present}</span> · <span style="color:var(--red)">결석 ${counts.absent}</span> · <span style="color:var(--amber)">지각 ${counts.late}</span> · <span style="color:var(--purple)">보강 ${counts.makeup}</span>${counts.none ? ` · <span style="color:#64748B; font-weight:700;">미지정 ${counts.none}</span>` : ''}`;
+}
+
+const KR_HOLIDAYS_BB = {
+  '2026-12-25': '성탄절',
+  '2027-01-01': '신정',
+  '2027-02-16': '설날 연휴',
+  '2027-02-17': '설날',
+  '2027-02-18': '설날 연휴',
+  '2027-03-01': '삼일절',
+  '2027-05-05': '어린이날',
+  '2027-05-13': '부처님오신날',
+  '2027-06-06': '현충일',
+  '2027-08-15': '광복절',
+  '2027-08-16': '대체공휴일(광복절)',
+  '2027-09-14': '추석 연휴',
+  '2027-09-15': '추석',
+  '2027-09-16': '추석 연휴',
+  '2027-10-03': '개천절',
+  '2027-10-04': '대체공휴일(개천절)',
+  '2027-10-09': '한글날',
+  '2027-10-11': '대체공휴일(한글날)',
+  '2027-12-25': '성탄절'
+};
+
+function getAcademyHolidays() {
+  const v = lsGet('daily:holidays', []);
+  return Array.isArray(v) ? v : [];
+}
+
+function getAcademyHolidayForDate(dateStr) {
+  if (!dateStr) return null;
+  const custom = getAcademyHolidays().find(h => h && h.startDate && dateStr >= h.startDate && dateStr <= (h.endDate || h.startDate));
+  if (custom) return custom;
+  if (KR_HOLIDAYS_BB[dateStr]) return { id: 'kr_' + dateStr, title: KR_HOLIDAYS_BB[dateStr], startDate: dateStr, endDate: dateStr, isPublic: true };
+  return null;
+}
+
+function openAcademyHolidaysModal() {
+  const list = getAcademyHolidays().slice().sort((a, b) => (a.startDate || '').localeCompare(b.startDate || ''));
+  openModal(`
+    <div class="modal-head">
+      <h3 class="modal-title">🏖️ 정기 학원 휴일 관리</h3>
+      <button class="modal-close" onclick="closeModal()">닫기</button>
+    </div>
+    <p class="stu-meta" style="margin-bottom:10px;">여기서 등록한 학원 휴일은 <strong>빵돌이 출결·학생·학부모 안내</strong>와 <strong>빵일상 시간표·알림</strong>에 동시에 반영돼요.</p>
+    <div style="margin-bottom:12px;">
+      ${list.length ? list.map(h => `
+        <div class="list-row" style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:8px 10px;">
+          <div>
+            <div style="font-weight:800; font-size:13px;">${esc(h.title || '학원 휴일')}</div>
+            <div class="stu-meta">${formatKorDate(h.startDate)}${h.endDate && h.endDate !== h.startDate ? ` ~ ${formatKorDate(h.endDate)}` : ''}</div>
+          </div>
+          <button type="button" class="btn btn-danger-soft btn-sm" onclick="deleteAcademyHoliday('${esc(h.id)}')">삭제</button>
+        </div>
+      `).join('') : '<div class="empty-state" style="padding:14px;">등록된 정기 학원 휴일이 없어요.</div>'}
+    </div>
+    <div style="border-top:1px solid var(--border); padding-top:10px;">
+      <div class="form-group">
+        <label class="form-label">휴일 이름</label>
+        <input type="text" class="input" id="holTitleInput" placeholder="예: 여름방학 휴원, 정기 휴일">
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+        <div class="form-group">
+          <label class="form-label">시작일</label>
+          <input type="date" class="input" id="holStartInput" value="${esc(state.attDate || todayStr())}">
+        </div>
+        <div class="form-group">
+          <label class="form-label">종료일</label>
+          <input type="date" class="input" id="holEndInput" value="${esc(state.attDate || todayStr())}">
+        </div>
+      </div>
+      <button type="button" class="btn btn-primary btn-block" onclick="addAcademyHoliday()">+ 학원 휴일 등록</button>
+    </div>
+  `);
+}
+
+function addAcademyHoliday() {
+  const title = (document.getElementById('holTitleInput')?.value || '').trim() || '학원 휴일';
+  const startDate = document.getElementById('holStartInput')?.value || '';
+  let endDate = document.getElementById('holEndInput')?.value || startDate;
+  if (!startDate) { showToast('시작일을 입력해 주세요'); return; }
+  if (endDate < startDate) endDate = startDate;
+  const list = getAcademyHolidays();
+  list.push({ id: uid('hol'), title, startDate, endDate });
+  lsSet('daily:holidays', list);
+  showToast('학원 휴일을 등록했어요');
+  openAcademyHolidaysModal();
+  renderAll();
+}
+
+function deleteAcademyHoliday(id) {
+  const list = getAcademyHolidays().filter(h => h && h.id !== id);
+  lsSet('daily:holidays', list);
+  showToast('학원 휴일을 삭제했어요');
+  openAcademyHolidaysModal();
+  renderAll();
 }
 
 function buildAttSkipTimeOpts(selected) {
@@ -9056,13 +9160,24 @@ function renderClassSkipNoticeCard(classId) {
     if (ov.makeupDone && dateStr < today) return;
     items.push({ date: dateStr, ov });
   });
-  if (!items.length) return '';
+  const dFuture = new Date(); dFuture.setDate(dFuture.getDate() + 7);
+  const futureCutoff = `${dFuture.getFullYear()}-${String(dFuture.getMonth() + 1).padStart(2, '0')}-${String(dFuture.getDate()).padStart(2, '0')}`;
+  const upcomingHols = getAcademyHolidays().filter(h => h && (h.endDate || h.startDate) >= today && h.startDate <= futureCutoff);
+  if (!items.length && !upcomingHols.length) return '';
   items.sort((a, b) => b.date.localeCompare(a.date));
   return `
     <div class="card" style="background:#fff7ed; border:1px solid #fed7aa; margin-bottom:12px;">
       <div class="card-head" style="margin-bottom:8px;">
-        <h2 class="card-title" style="color:#9a3412;">🚫 휴강 · 보강 안내</h2>
+        <h2 class="card-title" style="color:#9a3412;">🚫 휴강 · 휴원 · 보강 안내</h2>
       </div>
+      ${upcomingHols.map(h => `
+        <div class="list-row" style="background:#fef2f2; border-color:#fecaca;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+            <strong style="color:#b91c1c;">🏖️ ${esc(h.title || '학원 휴원')}</strong>
+            <span class="badge badge-red">${formatKorDate(h.startDate)}${h.endDate && h.endDate !== h.startDate ? ` ~ ${formatKorDate(h.endDate)}` : ''}</span>
+          </div>
+        </div>
+      `).join('')}
       ${items.map(({ date, ov }) => `
         <div class="list-row" style="background:#fff; border-color:#fed7aa;">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
