@@ -6605,24 +6605,44 @@ function renderHomeworkTab() {
     hwDueEl.value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   }
 
-  const hwViewEl = document.getElementById('hwViewChips');
-  if (hwViewEl) {
-    hwViewEl.innerHTML = [
-      `<button class="chip chip-mode ${state.hwViewMode === 'list' ? 'active' : ''}" onclick="setHwViewMode('list')">과제별</button>`,
-      `<button class="chip chip-mode ${state.hwViewMode === 'missing' ? 'active' : ''}" onclick="setHwViewMode('missing')">🚨 미제출 모아보기</button>`
-    ].join('');
-  }
-  document.getElementById('hwFilterChips').innerHTML = [
-    `<button class="chip chip-class ${state.hwFilterClassId === 'all' ? 'active' : ''}" onclick="setHwFilter('all')">전체 반</button>`,
-    ...classes.map(c => `<button class="chip chip-class ${state.hwFilterClassId === c.id ? 'active' : ''}" onclick="setHwFilter('${esc(c.id)}')">${esc(c.name)}</button>`)
-  ].join('');
-
+  const today = todayStr();
   const clsMap = Object.fromEntries(classes.map(c => [c.id, c]));
   const students = getStudents();
   let homeworks = getHomeworks();
   if (state.hwFilterClassId !== 'all') {
     homeworks = homeworks.filter(h => h.classId === state.hwFilterClassId);
   }
+
+  const enriched = homeworks.map(hw => {
+    const cls = clsMap[hw.classId] || { name: '반 미정' };
+    const clsStudents = students.filter(s => s.classId === hw.classId && isStudentActiveOn(s, hw.date || today) && !isStudentEnded(s));
+    let doneCnt = 0, incCnt = 0, pendCnt = 0;
+    clsStudents.forEach(s => {
+      const st = getHwSub(hw.id, s.id).status;
+      if (st === 'done') doneCnt++;
+      else if (st === 'incomplete') incCnt++;
+      else pendCnt++;
+    });
+    const total = clsStudents.length;
+    const pct = total ? Math.round((doneCnt / total) * 100) : 0;
+    const isArchived = (total > 0 && doneCnt === total) || (!!hw.dueDate && hw.dueDate < today);
+    return { hw, cls, clsStudents, doneCnt, incCnt, pendCnt, total, pct, isArchived };
+  });
+  const activeList = enriched.filter(x => !x.isArchived);
+  const archivedList = enriched.filter(x => x.isArchived);
+
+  const hwViewEl = document.getElementById('hwViewChips');
+  if (hwViewEl) {
+    hwViewEl.innerHTML = [
+      `<button class="chip chip-mode ${state.hwViewMode === 'list' ? 'active' : ''}" onclick="setHwViewMode('list')">진행 중 (${activeList.length})</button>`,
+      `<button class="chip chip-mode ${state.hwViewMode === 'missing' ? 'active' : ''}" onclick="setHwViewMode('missing')">🚨 미제출 모아보기</button>`,
+      `<button class="chip chip-mode ${state.hwViewMode === 'history' ? 'active' : ''}" onclick="setHwViewMode('history')">📦 지난 이력 (${archivedList.length})</button>`
+    ].join('');
+  }
+  document.getElementById('hwFilterChips').innerHTML = [
+    `<button class="chip chip-class ${state.hwFilterClassId === 'all' ? 'active' : ''}" onclick="setHwFilter('all')">전체 반</button>`,
+    ...classes.map(c => `<button class="chip chip-class ${state.hwFilterClassId === c.id ? 'active' : ''}" onclick="setHwFilter('${esc(c.id)}')">${esc(c.name)}</button>`)
+  ].join('');
 
   const area = document.getElementById('hwListArea');
   if (!homeworks.length) {
@@ -6632,12 +6652,11 @@ function renderHomeworkTab() {
 
   if (state.hwViewMode === 'missing') {
     const missingItems = [];
-    homeworks.forEach(hw => {
-      const clsStudents = students.filter(s => s.classId === hw.classId && isStudentActiveOn(s, hw.date || todayStr()) && !isStudentEnded(s));
+    enriched.forEach(({ hw, cls, clsStudents }) => {
       clsStudents.forEach(stu => {
         const sub = getHwSub(hw.id, stu.id);
         if (sub.status !== 'done') {
-          missingItems.push({ hw, stu, sub, cls: clsMap[hw.classId] || { name: '반 미정' } });
+          missingItems.push({ hw, stu, sub, cls });
         }
       });
     });
@@ -6672,18 +6691,13 @@ function renderHomeworkTab() {
     return;
   }
 
-  area.innerHTML = homeworks.map(hw => {
-    const cls = clsMap[hw.classId] || { name: '반 미정' };
-    const clsStudents = students.filter(s => s.classId === hw.classId && isStudentActiveOn(s, hw.date || todayStr()) && !isStudentEnded(s));
-    let doneCnt = 0, incCnt = 0, pendCnt = 0;
-    clsStudents.forEach(s => {
-      const st = getHwSub(hw.id, s.id).status;
-      if (st === 'done') doneCnt++;
-      else if (st === 'incomplete') incCnt++;
-      else pendCnt++;
-    });
-    const total = clsStudents.length;
-    const pct = total ? Math.round((doneCnt / total) * 100) : 0;
+  const targetList = state.hwViewMode === 'history' ? archivedList : activeList;
+  if (!targetList.length) {
+    area.innerHTML = `<div class="card"><div class="empty-state">${state.hwViewMode === 'history' ? '완료·마감된 과제 이력이 아직 없어요.' : '진행 중인 과제가 없어요! 완료·마감된 과제는 📦 지난 이력에 저장돼 있어요.'}</div></div>`;
+    return;
+  }
+
+  area.innerHTML = targetList.map(({ hw, cls, doneCnt, incCnt, pendCnt, pct }) => {
 
     return `
       <div class="card" style="padding:8px 10px; margin-bottom:6px; border-radius:12px;">
