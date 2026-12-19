@@ -2658,14 +2658,40 @@ function getActiveNoticesForClass(classId, forParent = false) {
   });
 }
 
+function expandNoticeReaderKeys(readerKey) {
+  const rk = String(readerKey || '').trim();
+  if (!rk) return [];
+  const students = typeof getStudents === 'function' ? getStudents() : [];
+  if (rk.startsWith('parent:')) {
+    const sid = rk.slice(7);
+    const me = students.find(s => s.id === sid);
+    const pNorm = me && typeof normalizePhone === 'function' ? normalizePhone(me.parentPhone) : '';
+    if (!pNorm) return [rk];
+    const keys = students
+      .filter(s => typeof normalizePhone === 'function' && normalizePhone(s.parentPhone) === pNorm)
+      .map(s => `parent:${s.id}`);
+    return keys.length ? [...new Set(keys)] : [rk];
+  }
+  const me = students.find(s => s.id === rk);
+  const pNorm = me && typeof normalizePhone === 'function' ? normalizePhone(me.parentPhone) : '';
+  const nm = String(me?.name || '').trim();
+  if (!pNorm || !nm) return [rk];
+  const keys = students
+    .filter(s => String(s.name || '').trim() === nm && typeof normalizePhone === 'function' && normalizePhone(s.parentPhone) === pNorm)
+    .map(s => s.id);
+  return keys.length ? [...new Set(keys)] : [rk];
+}
+
 function markNoticeRead(noticeId, readerKey) {
   const raw = localStorage.getItem(`notice:${noticeId}`);
   if (!raw) return;
   try {
     const n = JSON.parse(raw);
     n.readBy = n.readBy && typeof n.readBy === 'object' ? n.readBy : {};
-    const wasRead = !!n.readBy[readerKey];
-    n.readBy[readerKey] = Date.now();
+    const keys = expandNoticeReaderKeys(readerKey);
+    const wasRead = keys.some(k => !!n.readBy[k]);
+    const now = Date.now();
+    keys.forEach(k => { n.readBy[k] = now; });
     lsSet(`notice:${noticeId}`, n);
     renderAll();
     // 새로 읽은 경우에만 강사 기기로 알린다(이미 읽은 걸 다시 누른 경우 제외).
@@ -2675,14 +2701,16 @@ function markNoticeRead(noticeId, readerKey) {
 
 function markAllNoticesRead(noticeIds, readerKey) {
   const newly = [];
+  const keys = expandNoticeReaderKeys(readerKey);
+  const now = Date.now();
   (noticeIds || []).forEach(id => {
     const raw = localStorage.getItem(`notice:${id}`);
     if (!raw) return;
     try {
       const n = JSON.parse(raw);
       n.readBy = n.readBy && typeof n.readBy === 'object' ? n.readBy : {};
-      const wasRead = !!n.readBy[readerKey];
-      n.readBy[readerKey] = Date.now();
+      const wasRead = keys.some(k => !!n.readBy[k]);
+      keys.forEach(k => { n.readBy[k] = now; });
       lsSet(`notice:${id}`, n);
       if (!wasRead) newly.push(n);
     } catch {}
