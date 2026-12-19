@@ -3254,6 +3254,16 @@ function copyNoticeUnreadNames(noticeId) {
 window.openNoticeReadModal = openNoticeReadModal;
 window.copyNoticeUnreadNames = copyNoticeUnreadNames;
 
+function toggleNoticeAccordion(rowEl) {
+  if (!rowEl) return;
+  const body = rowEl.querySelector('.notice-acc-body');
+  const caret = rowEl.querySelector('.notice-acc-caret');
+  if (!body) return;
+  const open = body.style.display === 'none';
+  body.style.display = open ? 'block' : 'none';
+  if (caret) caret.textContent = open ? '▴' : '▾';
+}
+
 function renderHomeNotices() {
   const listEl = document.getElementById('homeNoticeList');
   const countEl = document.getElementById('homeNoticeCount');
@@ -9659,17 +9669,20 @@ function renderStudentHome(stu) {
         ${activeNotices.map(n => {
           const isRead = !!(n.readBy && n.readBy[stu.id]);
           return `
-            <div class="list-row" style="background:#fff;">
-              <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:8px;">
+            <div class="list-row" style="background:#fff; cursor:pointer;" onclick="toggleNoticeAccordion(this)">
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
                 <div style="min-width:0; flex:1;">
-                  <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                  <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
                     ${!isRead ? '<span class="badge badge-red">NEW</span>' : ''}
-                    <span style="font-weight:800; font-size:14px;">${esc(n.title)}</span>
+                    <span style="font-weight:800; font-size:13.5px;">${esc(n.title)}</span>
+                    <span class="notice-acc-caret" style="font-size:11px; color:var(--text-muted);">▾</span>
                   </div>
-                  ${n.content ? `<div style="font-size:13px; color:var(--text-main); margin-top:5px; white-space:pre-line; line-height:1.45;">${esc(n.content)}</div>` : ''}
-                  <div class="stu-meta" style="margin-top:4px;">${formatKorDate(n.endDate)}까지 안내</div>
                 </div>
-                ${!isRead ? `<button class="btn btn-primary btn-sm" style="flex-shrink:0;" onclick="markNoticeRead('${esc(n.id)}', '${esc(stu.id)}')">확인</button>` : '<span class="badge badge-green" style="flex-shrink:0;">확인됨</span>'}
+                ${!isRead ? `<button class="btn btn-primary btn-sm" style="flex-shrink:0;" onclick="event.stopPropagation(); markNoticeRead('${esc(n.id)}', '${esc(stu.id)}')">확인</button>` : '<span class="badge badge-green" style="flex-shrink:0;">확인됨</span>'}
+              </div>
+              <div class="notice-acc-body" style="display:none; margin-top:8px; padding-top:8px; border-top:1px dashed var(--border);">
+                ${n.content ? `<div style="font-size:13px; color:var(--text-main); white-space:pre-line; line-height:1.45;">${esc(n.content)}</div>` : ''}
+                <div class="stu-meta" style="margin-top:4px;">${formatKorDate(n.endDate)}까지 안내</div>
               </div>
             </div>
           `;
@@ -10104,21 +10117,24 @@ function renderParentHome(stu) {
         ${activeParentNotices.map(n => {
           const isRead = !!(n.readBy && n.readBy[`parent:${stu.id}`]);
           return `
-          <div class="list-row" style="background:#fff;">
-            <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:8px;">
+          <div class="list-row" style="background:#fff; cursor:pointer;" onclick="toggleNoticeAccordion(this)">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
               <div style="min-width:0; flex:1;">
-                <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
                   ${!isRead ? '<span class="badge badge-red">NEW</span>' : ''}
                   ${noticeAudienceBadgeHtml(n)}
                   ${n.pinned ? '<span class="badge badge-amber">📌</span>' : ''}
-                  <span style="font-weight:800; font-size:14px;">${esc(n.title)}</span>
+                  <span style="font-weight:800; font-size:13.5px;">${esc(n.title)}</span>
+                  <span class="notice-acc-caret" style="font-size:11px; color:var(--text-muted);">▾</span>
                 </div>
-                ${n.content ? `<div style="font-size:13px; color:var(--text-main); margin-top:5px; white-space:pre-line; line-height:1.45;">${esc(n.content)}</div>` : ''}
-                <div class="stu-meta" style="margin-top:4px;">${formatKorDate(n.endDate)}까지 안내</div>
               </div>
               ${isRead
                 ? '<span class="badge badge-green" style="flex-shrink:0;">확인함</span>'
-                : `<button class="btn btn-primary btn-sm" style="flex-shrink:0;" onclick="markNoticeRead('${esc(n.id)}', 'parent:${esc(stu.id)}')">확인</button>`}
+                : `<button class="btn btn-primary btn-sm" style="flex-shrink:0;" onclick="event.stopPropagation(); markNoticeRead('${esc(n.id)}', 'parent:${esc(stu.id)}')">확인</button>`}
+            </div>
+            <div class="notice-acc-body" style="display:none; margin-top:8px; padding-top:8px; border-top:1px dashed var(--border);">
+              ${n.content ? `<div style="font-size:13px; color:var(--text-main); white-space:pre-line; line-height:1.45;">${esc(n.content)}</div>` : ''}
+              <div class="stu-meta" style="margin-top:4px;">${formatKorDate(n.endDate)}까지 안내</div>
             </div>
           </div>`;
         }).join('')}
