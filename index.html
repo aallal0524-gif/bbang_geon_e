@@ -4233,20 +4233,24 @@ function renderHome() {
       progs.forEach(p => {
         if (p.videoUrl && !videoLinks.includes(p.videoUrl)) videoLinks.push(p.videoUrl);
       });
-      const videoHtml = videoLinks.length
-        ? videoLinks.map(url => `
-          <div style="margin-top:8px; padding:8px 10px; border-radius:10px; background:var(--primary-soft);">
-            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:4px;">
-              <div style="font-size:12px; font-weight:700; color:var(--primary);">🎬 보강 영상 (길게 눌러 복사)</div>
-              <button class="btn btn-sm ${m.done ? 'btn-green' : (m.videoWatched ? 'btn-primary' : 'btn-soft')}" onclick="toggleMakeupVideoWatched('${esc(m.id)}')">
-                ${m.done ? '✓ 보강 완료' : (m.videoWatched ? '✓ 확인 · 보강 완료' : '영상 봤어요')}
-              </button>
-            </div>
-            <div style="font-size:12px; color:var(--text); word-break:break-all; user-select:text; -webkit-user-select:text;">${esc(url)}</div>
-            <div style="font-size:11px; color:var(--text-muted); margin-top:4px;">'영상 봤어요'를 누르면 보강 완료로 바로 처리돼요. (다시 누르면 되돌려요)</div>
+      const videoHtml = videoLinks.length ? `
+        <div style="margin-top:8px; padding:8px 10px; border-radius:10px; background:var(--primary-soft);">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px;">
+            <div style="font-size:12px; font-weight:800; color:var(--primary);">🎬 보강 영상 (${videoLinks.reduce((acc, u) => acc + parseVideoLinks(u).length, 0)}개)</div>
+            <button class="btn btn-sm ${m.done ? 'btn-green' : (m.videoWatched ? 'btn-primary' : 'btn-soft')}" onclick="toggleMakeupVideoWatched('${esc(m.id)}')">
+              ${m.done ? '✓ 보강 완료' : (m.videoWatched ? '✓ 확인 · 보강 완료' : '영상 봤어요')}
+            </button>
           </div>
-        `).join('')
-        : '';
+          <div style="display:flex; flex-direction:column; gap:5px;">
+            ${videoLinks.flatMap(u => parseVideoLinks(u)).map(l => `
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; background:#fff; padding:6px 9px; border-radius:8px; border:1px solid #DBEAFE;">
+                <span style="font-size:12px; font-weight:700; color:var(--text); min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${esc(l.label)}</span>
+                <a href="${esc(l.url)}" target="_blank" rel="noopener" class="btn btn-soft btn-sm" style="text-decoration:none; flex-shrink:0; padding:3px 8px; font-size:11.5px;">▶ 열기</a>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      ` : '';
       const proofImgs = Array.isArray(m.proofImages) ? m.proofImages : [];
       const hasProof = proofImgs.length > 0;
       const doneTxt = m.done ? ` · ${m.makeupType === 'inperson' ? '대면' : '영상'} 보강 완료${m.doneDate ? ` (${formatKorDate(m.doneDate)})` : ''}` : '';
@@ -7504,17 +7508,24 @@ function openStudentDetail(id) {
               <div style="font-weight:700;">${formatKorDate(m.date)} ${m.done ? '<span class="badge badge-green">완료</span>' : '<span class="badge badge-red">미보강</span>'}</div>
               <div class="stu-meta" style="margin-top:3px;">진도: ${pTxt}</div>
               ${hTxt ? `<div class="stu-meta" style="margin-top:2px;">과제: ${hTxt}</div>` : ''}
-              ${vLinks.map(u => `
-                <div style="margin-top:6px; padding:6px 8px; border-radius:8px; background:var(--primary-soft);">
-                  <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; margin-bottom:2px;">
-                    <span style="font-size:11px; font-weight:700; color:var(--primary);">🎬 보강 영상</span>
+              ${vLinks.length ? `
+                <div style="margin-top:6px; padding:7px 9px; border-radius:8px; background:var(--primary-soft);">
+                  <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; margin-bottom:5px;">
+                    <span style="font-size:11.5px; font-weight:800; color:var(--primary);">🎬 보강 영상 (${vLinks.reduce((acc, u) => acc + parseVideoLinks(u).length, 0)}개)</span>
                     <button class="btn btn-sm ${m.done ? 'btn-green' : (m.videoWatched ? 'btn-primary' : 'btn-soft')}" style="padding:3px 8px; font-size:11px;" onclick="toggleMakeupVideoWatched('${esc(m.id)}', '${esc(id)}')">
                       ${m.done ? '✓ 보강 완료' : (m.videoWatched ? '✓ 확인 · 보강 완료' : '영상 봤어요')}
                     </button>
                   </div>
-                  <div style="font-size:12px; color:var(--text); word-break:break-all; user-select:text; -webkit-user-select:text;">${esc(u)}</div>
+                  <div style="display:flex; flex-direction:column; gap:4px;">
+                    ${vLinks.flatMap(u => parseVideoLinks(u)).map(l => `
+                      <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; background:#fff; padding:5px 8px; border-radius:7px; border:1px solid #DBEAFE;">
+                        <span style="font-size:11.5px; font-weight:700; color:var(--text); min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${esc(l.label)}</span>
+                        <a href="${esc(l.url)}" target="_blank" rel="noopener" class="btn btn-soft btn-sm" style="text-decoration:none; flex-shrink:0; padding:2px 7px; font-size:11px;">▶ 열기</a>
+                      </div>
+                    `).join('')}
+                  </div>
                 </div>
-              `).join('')}
+              ` : ''}
               ${(m.videoWatched || hasProof) ? `
                 <div style="margin-top:6px; padding:6px 8px; border-radius:8px; background:${hasProof ? 'var(--green-soft)' : 'var(--amber-soft)'};">
                   <div style="font-size:11.5px; font-weight:700; color:${hasProof ? 'var(--green)' : 'var(--amber)'};">${hasProof ? `📸 사진 제출됨 (${proofImgs.length}장)` : '📷 사진 미제출 · 영상 시청만 확인됨'}${m.videoWatched && m.videoWatchedDate ? ` · 시청 확인 ${formatKorDate(m.videoWatchedDate)}` : ''}</div>
@@ -8759,20 +8770,22 @@ function renderStudentHome(stu) {
             <div style="font-weight:800; font-size:14px;">${formatKorDate(m.date)} 결석</div>
             <div style="font-size:13px; margin-top:4px;"><strong>놓친 진도:</strong> ${progText}</div>
             ${hwText ? `<div style="font-size:13px; margin-top:3px;"><strong>놓친 과제:</strong> ${hwText}</div>` : ''}
-            ${vLinks.length ? vLinks.map(u => `
+            ${vLinks.length ? `
               <div style="margin-top:8px; padding:8px 10px; border-radius:10px; background:var(--primary-soft);">
-                <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap; margin-bottom:4px;">
-                  <span style="font-size:12px; font-weight:700; color:var(--primary);">🎬 보강 영상</span>
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap; margin-bottom:6px;">
+                  <span style="font-size:12px; font-weight:800; color:var(--primary);">🎬 보강 영상 (${vLinks.reduce((acc, u) => acc + parseVideoLinks(u).length, 0)}개)</span>
                   <span class="vid-pw-chip">🔒 비밀번호 0524</span>
                 </div>
-                ${parseVideoLinks(u).map(l => `
-                  <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:4px;">
-                    <span style="font-size:12px; word-break:break-all; user-select:text; -webkit-user-select:text;">${esc(l.url)}</span>
-                    <a href="${esc(l.url)}" target="_blank" rel="noopener" class="btn btn-soft btn-sm" style="text-decoration:none; flex-shrink:0;">▶ 열기</a>
-                  </div>
-                `).join('')}
+                <div style="display:flex; flex-direction:column; gap:5px;">
+                  ${vLinks.flatMap(u => parseVideoLinks(u)).map(l => `
+                    <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; background:#fff; padding:6px 9px; border-radius:8px; border:1px solid #DBEAFE;">
+                      <span style="font-size:12px; font-weight:700; color:var(--text); min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${esc(l.label)}</span>
+                      <a href="${esc(l.url)}" target="_blank" rel="noopener" class="btn btn-soft btn-sm" style="text-decoration:none; flex-shrink:0; padding:3px 8px; font-size:11.5px;">▶ 열기</a>
+                    </div>
+                  `).join('')}
+                </div>
               </div>
-            `).join('') : '<div class="stu-meta" style="margin-top:6px;">보강 영상 링크가 아직 없어요.</div>'}
+            ` : '<div class="stu-meta" style="margin-top:6px;">보강 영상 링크가 아직 없어요.</div>'}
             <div style="margin-top:8px; display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
               ${m.done
                 ? `<span class="badge badge-green">✓ ${m.makeupType === 'inperson' ? '대면' : '영상'} 보강 완료${m.doneDate ? ` (${formatKorDate(m.doneDate)})` : ''}</span>`
