@@ -10242,8 +10242,9 @@ function renderParentHome(stu) {
   const myClass = clsMap[stu.classId] || { name: '반 미배정', subject: '' };
   const pNorm = normalizePhone(stu.parentPhone);
   const siblingStudents = pNorm
-    ? getStudents().filter(s => s.name.trim() === stu.name.trim() && normalizePhone(s.parentPhone) === pNorm)
+    ? getStudents().filter(s => normalizePhone(s.parentPhone) === pNorm)
     : [stu];
+  const hasMultipleNames = new Set(siblingStudents.map(s => (s.name || '').trim()).filter(Boolean)).size > 1;
 
   const st = computeStudentStats(stu, 'all');
   const myAttRecords = getStudentAttendances(stu.id)
@@ -10266,12 +10267,13 @@ function renderParentHome(stu) {
   const homeHtml = `
     ${siblingStudents.length > 1 ? `
       <div class="card" style="padding:7px 10px; margin-bottom:8px; display:flex; align-items:center; gap:6px; overflow-x:auto;">
-        <span style="font-size:11.5px; font-weight:800; color:var(--text-muted); flex-shrink:0;">반</span>
+        <span style="font-size:11.5px; font-weight:800; color:var(--text-muted); flex-shrink:0;">${hasMultipleNames ? '자녀·반' : '반'}</span>
         <div style="display:flex; align-items:center; gap:5px; flex-wrap:nowrap;">
           ${siblingStudents.map(s => {
             const c = clsMap[s.classId] || { name: '반 미배정' };
             const isCur = s.id === stu.id;
-            return `<button class="chip chip-class ${isCur ? 'active' : ''}" style="padding:4px 10px; font-size:12px; white-space:nowrap;" onclick="switchParentStudent('${esc(s.id)}')">${esc(c.name)}</button>`;
+            const label = hasMultipleNames ? `${s.name} · ${c.name.replace(/^\S+\s*/, '')}` : c.name;
+            return `<button class="chip chip-class ${isCur ? 'active' : ''}" style="padding:4px 10px; font-size:12px; white-space:nowrap;" onclick="switchParentStudent('${esc(s.id)}')">${esc(label)}</button>`;
           }).join('')}
         </div>
       </div>
