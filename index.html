@@ -6110,6 +6110,7 @@ function openProgressVideoModal(id) {
   const siblingCids = new Set(siblings.map(x => x.classId));
   window._editVidSiblingMap = Object.fromEntries(siblings.map(x => [x.classId, x.id]));
   window._draftProgVideoNotes = Array.isArray(p.videoNotes) ? p.videoNotes.map(n => ({ ...n })) : [];
+  window._editingProgNoteIdx = -1;
   const classes = getClasses();
   openModal(`
     <div class="modal-head">
@@ -6161,12 +6162,50 @@ function renderProgVideoNotesList() {
     el.innerHTML = '<div class="stu-meta" style="font-size:11.5px; color:#92400E;">아직 달린 정정 · 안내 댓글이 없어요.</div>';
     return;
   }
-  el.innerHTML = list.map((n, idx) => `
-    <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; background:#fff; padding:6px 8px; border-radius:8px; border:1px solid #FDE68A;">
-      <span style="font-size:12px; color:#78350F; line-height:1.4; flex:1;">• ${esc(n.text)}</span>
-      <button type="button" class="btn btn-soft btn-sm" style="padding:2px 6px; font-size:11px; color:var(--red); flex-shrink:0;" onclick="removeProgVideoNote(${idx})">✕</button>
-    </div>
-  `).join('');
+  el.innerHTML = list.map((n, idx) => {
+    if (window._editingProgNoteIdx === idx) {
+      return `
+        <div style="display:flex; align-items:center; gap:5px; background:#fff; padding:5px 7px; border-radius:8px; border:1px solid #F59E0B;">
+          <input type="text" class="input" id="mEditProgNoteInp_${idx}" value="${esc(n.text)}" style="flex:1; padding:5px 8px; font-size:12px;" onkeydown="if(event.key==='Enter'){event.preventDefault();saveEditProgVideoNote(${idx});}">
+          <button type="button" class="btn btn-primary btn-sm" style="padding:3px 8px; font-size:11px; flex-shrink:0;" onclick="saveEditProgVideoNote(${idx})">완료</button>
+          <button type="button" class="btn btn-soft btn-sm" style="padding:3px 7px; font-size:11px; flex-shrink:0;" onclick="cancelEditProgVideoNote()">취소</button>
+        </div>
+      `;
+    }
+    return `
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:5px; background:#fff; padding:6px 8px; border-radius:8px; border:1px solid #FDE68A;">
+        <span style="font-size:12px; color:#78350F; line-height:1.4; flex:1;">• ${esc(n.text)}</span>
+        <button type="button" class="btn btn-soft btn-sm" style="padding:2px 7px; font-size:11px; flex-shrink:0;" onclick="startEditProgVideoNote(${idx})">수정</button>
+        <button type="button" class="btn btn-soft btn-sm" style="padding:2px 6px; font-size:11px; color:var(--red); flex-shrink:0;" onclick="removeProgVideoNote(${idx})">✕</button>
+      </div>
+    `;
+  }).join('');
+}
+
+function startEditProgVideoNote(idx) {
+  window._editingProgNoteIdx = idx;
+  renderProgVideoNotesList();
+  const inp = document.getElementById(`mEditProgNoteInp_${idx}`);
+  if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
+}
+
+function saveEditProgVideoNote(idx) {
+  const inp = document.getElementById(`mEditProgNoteInp_${idx}`);
+  if (!inp) return;
+  const txt = inp.value.trim();
+  if (!txt) {
+    removeProgVideoNote(idx);
+    window._editingProgNoteIdx = -1;
+    return;
+  }
+  window._draftProgVideoNotes[idx].text = txt;
+  window._editingProgNoteIdx = -1;
+  renderProgVideoNotesList();
+}
+
+function cancelEditProgVideoNote() {
+  window._editingProgNoteIdx = -1;
+  renderProgVideoNotesList();
 }
 
 function addProgVideoNote() {
@@ -6196,6 +6235,13 @@ function saveProgressVideo(id, clear) {
     return;
   }
   const pendingInp = document.getElementById('mProgVideoNoteInput');
+  if (window._editingProgNoteIdx >= 0 && !clear) {
+    const editInp = document.getElementById(`mEditProgNoteInp_${window._editingProgNoteIdx}`);
+    if (editInp && editInp.value.trim()) {
+      window._draftProgVideoNotes[window._editingProgNoteIdx].text = editInp.value.trim();
+    }
+    window._editingProgNoteIdx = -1;
+  }
   if (pendingInp && pendingInp.value.trim() && !clear) {
     window._draftProgVideoNotes = window._draftProgVideoNotes || [];
     window._draftProgVideoNotes.push({ id: uid('vn'), text: pendingInp.value.trim(), createdAt: todayStr() });
