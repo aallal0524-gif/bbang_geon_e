@@ -4989,7 +4989,13 @@ function toggleMakeupVideoWatched(id, reopenStuId = '') {
   const raw = localStorage.getItem(key);
   if (!raw) return;
   const item = JSON.parse(raw);
+  const stuName = findStudentName(item.studentId);
+  const dt = formatKorDate(item.date);
   const willComplete = !item.done;
+  const msg = willComplete
+    ? `${stuName} 학생 (${dt}) 보강 영상을 시청 완료 · 보강 완료로 처리할까요?`
+    : `${stuName} 학생 (${dt}) 영상 시청 완료를 해제하고 미보강으로 되돌릴까요?`;
+  if (!confirm(msg)) return;
   if (willComplete) {
     // 아직 보강 완료 전이면(학생이 사진 인증을 먼저 올린 경우 포함) 클릭 한 번으로 바로 보강 완료 처리한다.
     item.videoWatched = true;
@@ -5034,6 +5040,15 @@ function autoPickClassForDate(dateStr) {
 
 
 function deleteMakeupRecord(id) {
+  const raw = localStorage.getItem(`makeup:${id}`);
+  let label = '';
+  if (raw) {
+    try {
+      const m = JSON.parse(raw);
+      label = `${findStudentName(m.studentId)} 학생 (${formatKorDate(m.date)}) `;
+    } catch {}
+  }
+  if (!confirm(`${label}보강 이력을 정말 삭제할까요?`)) return;
   lsDel(`makeup:${id}`);
   showToast('보강 이력을 삭제했어요');
   renderAll();
