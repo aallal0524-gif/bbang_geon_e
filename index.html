@@ -3671,34 +3671,51 @@ function saveNotice(noticeId) {
   if (sendPush) sendNoticePush(obj, showToParent);
 }
 
+function isQuietPushHoursKst() {
+  const kst = new Date(Date.now() + 9 * 3600 * 1000);
+  const h = kst.getUTCHours();
+  return h >= 23 || h < 8;
+}
+
+async function dispatchStudentPushPayload(payload, emptyMsg) {
+  if (isQuietPushHoursKst()) {
+    const qKey = `pushq:${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+    const qVal = { payload, queuedAt: new Date().toISOString() };
+    lsSet(qKey, qVal);
+    if (typeof sbUpsert === 'function') {
+      try { await sbUpsert(qKey, qVal); } catch (e) {}
+    }
+    showToast('🌙 새벽 시간(23:00~08:00)이라 아침 8시에 예약 발송돼요!');
+    return { queued: true, sent: 0 };
+  }
+  const res = await fetch(PUSH_FN_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'apikey': SB_KEY },
+    body: JSON.stringify(payload)
+  });
+  const data = await res.json().catch(() => ({}));
+  if (res.ok && data.ok) {
+    const sent = Number(data.sent || 0);
+    showToast(sent > 0 ? `🔔 ${sent}명에게 기기 알림 전송 완료` : (emptyMsg || '기기 알림을 켠 대상이 아직 없어요'));
+    return { queued: false, sent };
+  }
+  showToast('기기 알림 전송에 실패했어요');
+  return { queued: false, sent: 0, failed: true };
+}
+
 async function sendNoticePush(notice, includeParent) {
   try {
-    showToast('🔔 기기 알림을 보내는 중...');
+    if (!isQuietPushHoursKst()) showToast('🔔 기기 알림을 보내는 중...');
     const aud = getNoticeAudience(notice);
     const withParent = aud === 'student' ? false : (aud === 'parent' ? true : includeParent !== false);
-    const res = await fetch(PUSH_FN_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'apikey': SB_KEY },
-      body: JSON.stringify({
-        title: notice.title || '',
-        body: notice.content || '',
-        targetClassIds: notice.targetClassIds || ['all'],
-        includeParent: withParent,
-        targetRole: aud === 'parent' ? 'parent' : (aud === 'student' ? 'student' : ''),
-        url: location.origin + location.pathname
-      })
-    });
-    const data = await res.json().catch(() => ({}));
-    if (res.ok && data.ok) {
-      const sent = Number(data.sent || 0);
-      if (sent > 0) {
-        showToast(`🔔 ${sent}명에게 기기 알림 전송 완료`);
-      } else {
-        showToast('공지는 올라갔어요 · 기기 알림을 켠 학생이 아직 없어요');
-      }
-    } else {
-      showToast('공지는 올라갔지만 기기 알림 전송에 실패했어요');
-    }
+    await dispatchStudentPushPayload({
+      title: notice.title || '',
+      body: notice.content || '',
+      targetClassIds: notice.targetClassIds || ['all'],
+      includeParent: withParent,
+      targetRole: aud === 'parent' ? 'parent' : (aud === 'student' ? 'student' : ''),
+      url: location.origin + location.pathname
+    }, '공지는 올라갔어요 · 기기 알림을 켠 대상이 아직 없어요');
   } catch (e) {
     showToast('공지는 올라갔지만 기기 알림 전송 중 오류가 났어요');
   }
@@ -3718,30 +3735,15 @@ async function sendProgressPushNotification(opts) {
     : '📘 오늘 수업 진도가 등록됐어요!';
   const body = `${subject ? subject + ' · ' : ''}${unit}`;
   try {
-    showToast('🔔 학생 기기로 알림을 보내는 중...');
-    const res = await fetch(PUSH_FN_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'apikey': SB_KEY },
-      body: JSON.stringify({
-        title,
-        body,
-        targetClassIds: classIds,
-        includeParent: false,
-        rawTitle: true,
-        url: location.origin + location.pathname
-      })
-    });
-    const data = await res.json().catch(() => ({}));
-    if (res.ok && data.ok) {
-      const sent = Number(data.sent || 0);
-      if (sent > 0) {
-        showToast(`🔔 ${sent}명에게 기기 알림 전송 완료`);
-      } else {
-        showToast('저장됐어요 · 기기 알림을 켜 둔 학생이 아직 없어요');
-      }
-    } else {
-      showToast('저장은 됐지만 기기 알림 전송에 실패했어요');
-    }
+    if (!isQuietPushHoursKst()) showToast('🔔 학생 기기로 알림을 보내는 중...');
+    await dispatchStudentPushPayload({
+      title,
+      body,
+      targetClassIds: classIds,
+      includeParent: false,
+      rawTitle: true,
+      url: location.origin + location.pathname
+    }, '저장됐어요 · 기기 알림을 켜 둔 학생이 아직 없어요');
   } catch (e) {
     showToast('저장은 됐지만 기기 알림 전송 중 오류가 났어요');
   }
