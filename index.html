@@ -14189,6 +14189,7 @@ function fbBuildPeople(model) {
   const groups = new Map();
   getStudents().forEach(stu => {
     if (!stu || !includedIds.has(stu.classId)) return;
+    if (isStudentEnded(stu)) return;                      // 수강 종료된 학생 제외
     if (stu.endDate && stu.endDate < weekStart) return;   // 이미 수강 종료
     if (stu.startDate && stu.startDate > weekEnd) return;  // 아직 수강 시작 전
     const phone = String(stu.phone || '').replace(/[^0-9]/g, '');
@@ -14232,6 +14233,7 @@ function fbClassRosterCount(classId, model) {
   const weekEnd = model.weekEnd || fbWeekEndOf(weekStart);
   return getStudents().filter(stu => {
     if (!stu || stu.classId !== classId) return false;
+    if (isStudentEnded(stu)) return false;
     if (stu.endDate && stu.endDate < weekStart) return false;
     if (stu.startDate && stu.startDate > weekEnd) return false;
     return true;
