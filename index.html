@@ -1690,7 +1690,10 @@ input, select, textarea { font-size: 16px; }
 
       <div class="card" style="padding:12px 14px; display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
         <div id="attSummaryText" style="font-size:13px; font-weight:700;"></div>
-        <button class="btn btn-green btn-sm" onclick="markAllPresent()">전체 출석 처리</button>
+        <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+          <button class="btn btn-soft btn-sm" id="attSkipClassBtn" style="color:var(--red);" onclick="openAttClassSkipModal()">🚫 휴강 · 보강</button>
+          <button class="btn btn-green btn-sm" onclick="markAllPresent()">전체 출석 처리</button>
+        </div>
       </div>
 
       <div id="attStudentList"></div>
@@ -4770,8 +4773,110 @@ function renderAttendance() {
        </div>`
     : '';
 
+  const ovAll = (() => { try { return JSON.parse(lsGet(`daily:classOv:${state.attDate}`) || '{}') || {}; } catch { return {}; } })();
+  const curOv = curClass ? (ovAll[curClass.id] || {}) : {};
+  const skipBtn = document.getElementById('attSkipClassBtn');
+  if (skipBtn) {
+    skipBtn.textContent = curOv.skipped ? '🚫 휴강 중 · 수정' : '🚫 휴강 · 보강';
+  }
+  const skipBadgeHtml = curOv.skipped
+    ? `<div style="margin:4px 0 6px; padding:6px 9px; border-radius:8px; background:#fff7ed; border:1px solid #fed7aa; font-size:12px; color:#9a3412;">
+         🚫 <strong>휴강 처리됨</strong>${curOv.skipReason ? ` · 사유: ${esc(curOv.skipReason)}` : ''}${curOv.makeupDone ? ` · <span style="color:#15803d;">✅ 보강 완료${curOv.makeupDate ? ` (${formatKorDate(curOv.makeupDate)})` : ''}</span>` : (curOv.makeupDate ? ` · <span style="color:#6d28d9;">📅 보강 ${formatKorDate(curOv.makeupDate)}${curOv.makeupTime ? ` ${esc(curOv.makeupTime)}` : ''}</span>` : ' · 보강 미정')}
+       </div>`
+    : '';
+
   document.getElementById('attSummaryText').innerHTML =
-    `${timeInfoHtml}총 ${students.length}명${inactiveCount ? ` <span class="stu-meta">(수업 전/종료 ${inactiveCount}명 제외)</span>` : ''} · <span style="color:var(--green)">출석 ${counts.present}</span> · <span style="color:var(--red)">결석 ${counts.absent}</span> · <span style="color:var(--amber)">지각 ${counts.late}</span> · <span style="color:var(--purple)">보강 ${counts.makeup}</span>${counts.none ? ` · <span style="color:#64748B; font-weight:700;">미지정 ${counts.none}</span>` : ''}`;
+    `${timeInfoHtml}${skipBadgeHtml}총 ${students.length}명${inactiveCount ? ` <span class="stu-meta">(수업 전/종료 ${inactiveCount}명 제외)</span>` : ''} · <span style="color:var(--green)">출석 ${counts.present}</span> · <span style="color:var(--red)">결석 ${counts.absent}</span> · <span style="color:var(--amber)">지각 ${counts.late}</span> · <span style="color:var(--purple)">보강 ${counts.makeup}</span>${counts.none ? ` · <span style="color:#64748B; font-weight:700;">미지정 ${counts.none}</span>` : ''}`;
+}
+
+function buildAttSkipTimeOpts(selected) {
+  const out = ['<option value="">시간 선택</option>'];
+  for (let h = 8; h <= 23; h++) {
+    for (const m of ['00', '30']) {
+      if (h === 23 && m === '30') continue;
+      const t = `${String(h).padStart(2, '0')}:${m}`;
+      out.push(`<option value="${t}"${t === selected ? ' selected' : ''}>${t}</option>`);
+    }
+  }
+  return out.join('');
+}
+
+function openAttClassSkipModal() {
+  const cid = state.attClassId;
+  const dateStr = state.attDate;
+  const cls = getClasses().find(c => c.id === cid);
+  if (!cls) return;
+  let ovAll = {};
+  try { ovAll = JSON.parse(lsGet(`daily:classOv:${dateStr}`) || '{}') || {}; } catch {}
+  const ov = ovAll[cid] || {};
+  const parts = (ov.makeupTime || '').split('-');
+  const curStart = (parts[0] || '').trim();
+  const curEnd = (parts[1] || '').trim();
+  openModal(`
+    <div class="modal-head">
+      <h3 class="modal-title">🚫 ${esc(cls.name)} 휴강 · 보강 (${formatKorDate(dateStr)})</h3>
+      <button class="btn btn-soft btn-sm" onclick="closeModal()">닫기</button>
+    </div>
+    <div class="field">
+      <label>휴강 사유</label>
+      <input type="text" class="input" id="mAttSkipReason" value="${esc(ov.skipReason || '')}" placeholder="예: 학생 개인 사정, 시험 기간 등">
+    </div>
+    <div class="field">
+      <label>보강 예정일 · 시간 (선택)</label>
+      <div style="display:grid; grid-template-columns:1.2fr 1fr 1fr; gap:6px;">
+        <input type="date" class="input" id="mAttMakeupDate" value="${esc(ov.makeupDate || '')}">
+        <select class="input" id="mAttMakeupStart">${buildAttSkipTimeOpts(curStart)}</select>
+        <select class="input" id="mAttMakeupEnd">${buildAttSkipTimeOpts(curEnd)}</select>
+      </div>
+    </div>
+    <label style="display:flex; align-items:center; gap:8px; font-size:13px; font-weight:700; margin-bottom:12px; cursor:pointer;">
+      <input type="checkbox" id="mAttMakeupDone" ${ov.makeupDone ? 'checked' : ''} style="width:16px; height:16px;">
+      ✅ 보강 완료 처리
+    </label>
+    <div style="display:flex; gap:8px;">
+      ${ov.skipped ? `<button type="button" class="btn btn-soft" style="flex:1;" onclick="restoreAttClassSkip('${esc(cid)}', '${esc(dateStr)}')">↩️ 휴강 취소</button>` : ''}
+      <button type="button" class="btn btn-primary" style="flex:2;" onclick="saveAttClassSkip('${esc(cid)}', '${esc(dateStr)}')">휴강 · 보강 저장</button>
+    </div>
+  `);
+}
+
+function saveAttClassSkip(cid, dateStr) {
+  const cls = getClasses().find(c => c.id === cid);
+  const reason = (document.getElementById('mAttSkipReason')?.value || '').trim();
+  const mkDate = (document.getElementById('mAttMakeupDate')?.value || '').trim();
+  const sT = (document.getElementById('mAttMakeupStart')?.value || '').trim();
+  const eT = (document.getElementById('mAttMakeupEnd')?.value || '').trim();
+  const mkTime = (sT && eT) ? `${sT}-${eT}` : (sT || eT || '');
+  const mkDone = !!document.getElementById('mAttMakeupDone')?.checked;
+  let ovAll = {};
+  try { ovAll = JSON.parse(lsGet(`daily:classOv:${dateStr}`) || '{}') || {}; } catch {}
+  const prev = ovAll[cid] || {};
+  ovAll[cid] = {
+    ...prev,
+    skipped: true,
+    skipReason: reason,
+    makeupDate: mkDate,
+    makeupTime: mkTime,
+    makeupDone: mkDone,
+    makeupSchedId: mkDate ? (prev.makeupSchedId || `mk_${cid}_${dateStr}`) : ''
+  };
+  lsSet(`daily:classOv:${dateStr}`, ovAll);
+  logActivity('휴강 처리', `${cls ? cls.name : cid} (${formatKorDate(dateStr)})${reason ? ` · ${reason}` : ''}`);
+  closeModal();
+  showToast('휴강 · 보강 정보를 저장했어요 (빵일상·학생/학부모 화면 연동)');
+  renderAll();
+}
+
+function restoreAttClassSkip(cid, dateStr) {
+  let ovAll = {};
+  try { ovAll = JSON.parse(lsGet(`daily:classOv:${dateStr}`) || '{}') || {}; } catch {}
+  if (ovAll[cid]) {
+    ovAll[cid].skipped = false;
+    lsSet(`daily:classOv:${dateStr}`, ovAll);
+  }
+  closeModal();
+  showToast('휴강 처리를 취소했어요');
+  renderAll();
 }
 
 function selectAttClass(id) {
