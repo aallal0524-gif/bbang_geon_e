@@ -10921,19 +10921,41 @@ function openRoleSwitchModal() {
 
     <div style="margin-top:16px; padding-top:14px; border-top:1px dashed var(--border);">
       <div style="font-size:13px; font-weight:700; color:var(--text-muted); margin-bottom:8px;">👩‍🏫 강사용 빠른 화면 체험</div>
-      <div style="display:flex; gap:6px; flex-wrap:wrap;">
-        <select id="mQuickStuSelect" style="flex:1; min-width:160px;">
-          ${students.map(s => `<option value="${esc(s.id)}">${esc(s.name)} (${esc(clsMap[s.classId]?.name || '')})</option>`).join('')}
-        </select>
-        <button class="btn btn-soft btn-sm" onclick="quickSwitchStudent()">👨‍🎓 학생 화면</button>
-        <button class="btn btn-soft btn-sm" onclick="quickSwitchParent()">👨‍👩‍👧 학부모 화면</button>
-      </div>
+      ${(() => {
+        const classes = getClasses();
+        const firstClsId = classes[0]?.id || '';
+        const clsStudents = students.filter(s => s.classId === firstClsId);
+        return `
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+            <select id="mQuickClsSelect" onchange="onQuickPreviewClassChange()" style="min-width:0;">
+              ${classes.map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('')}
+            </select>
+            <select id="mQuickStuSelect" style="min-width:0;">
+              ${clsStudents.length ? clsStudents.map(s => `<option value="${esc(s.id)}">${esc(s.name)} (${esc(s.grade || '')})</option>`).join('') : '<option value="">학생 없음</option>'}
+            </select>
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:6px;">
+            <button class="btn btn-soft btn-sm" style="width:100%;" onclick="quickSwitchStudent()">👨‍🎓 학생 화면</button>
+            <button class="btn btn-soft btn-sm" style="width:100%;" onclick="quickSwitchParent()">👨‍👩‍👧 학부모 화면</button>
+          </div>
+        `;
+      })()}
     </div>
 
     <div style="margin-top:12px;">
       <button class="btn btn-danger-soft btn-block" onclick="logoutSession()">🔒 로그아웃 (초기 로그인 화면으로)</button>
     </div>
   `);
+}
+
+function onQuickPreviewClassChange() {
+  const clsId = document.getElementById('mQuickClsSelect')?.value || '';
+  const stuSel = document.getElementById('mQuickStuSelect');
+  if (!stuSel) return;
+  const list = getStudents().filter(s => s.classId === clsId);
+  stuSel.innerHTML = list.length
+    ? list.map(s => `<option value="${esc(s.id)}">${esc(s.name)} (${esc(s.grade || '')})</option>`).join('')
+    : '<option value="">학생 없음</option>';
 }
 
 function verifyTeacherPin() {
