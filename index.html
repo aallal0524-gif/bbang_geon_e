@@ -11310,49 +11310,30 @@ function openRoleSwitchModal() {
 
   openModal(`
     <div class="modal-head">
-      <h3 class="modal-title">👨‍🎓 학생 계정 로그인 · 가입</h3>
+      <h3 class="modal-title">👩‍🏫 강사용 빠른 화면 체험</h3>
       <button class="btn btn-soft btn-sm" onclick="closeModal()">닫기</button>
     </div>
-    <div class="field">
-      <label>반 코드</label>
-      <input type="text" class="input" id="mJoinCode" placeholder="예: SCI101" style="text-transform:uppercase; font-family:'JetBrains Mono',sans-serif; font-weight:700;">
-    </div>
-    <div class="field">
-      <label>학생 이름</label>
-      <input type="text" class="input" id="mJoinName" placeholder="본인 이름 입력">
-    </div>
-    <div class="field">
-      <label>학년 (처음 가입할 때만 사용)</label>
-      <select id="mJoinGrade">
-        ${['고1', '고2', '고3', '중3', '중2', '중1'].map(g => `<option value="${g}">${g}</option>`).join('')}
-      </select>
-    </div>
-    <button class="btn btn-primary btn-block" onclick="studentJoinWithCode()">반 코드로 입장하기</button>
+    ${(() => {
+      const classes = getClasses();
+      const firstClsId = classes[0]?.id || '';
+      const clsStudents = students.filter(s => s.classId === firstClsId);
+      return `
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+          <select id="mQuickClsSelect" onchange="onQuickPreviewClassChange()" style="min-width:0;">
+            ${classes.map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('')}
+          </select>
+          <select id="mQuickStuSelect" style="min-width:0;">
+            ${clsStudents.length ? clsStudents.map(s => `<option value="${esc(s.id)}">${esc(s.name)} (${esc(s.grade || '')})</option>`).join('') : '<option value="">학생 없음</option>'}
+          </select>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:8px;">
+          <button class="btn btn-primary btn-sm" style="width:100%;" onclick="quickSwitchStudent()">👨‍🎓 학생 화면</button>
+          <button class="btn btn-soft btn-sm" style="width:100%;" onclick="quickSwitchParent()">👨‍👩‍👧 학부모 화면</button>
+        </div>
+      `;
+    })()}
 
-    <div style="margin-top:16px; padding-top:14px; border-top:1px dashed var(--border);">
-      <div style="font-size:13px; font-weight:700; color:var(--text-muted); margin-bottom:8px;">👩‍🏫 강사용 빠른 화면 체험</div>
-      ${(() => {
-        const classes = getClasses();
-        const firstClsId = classes[0]?.id || '';
-        const clsStudents = students.filter(s => s.classId === firstClsId);
-        return `
-          <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
-            <select id="mQuickClsSelect" onchange="onQuickPreviewClassChange()" style="min-width:0;">
-              ${classes.map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('')}
-            </select>
-            <select id="mQuickStuSelect" style="min-width:0;">
-              ${clsStudents.length ? clsStudents.map(s => `<option value="${esc(s.id)}">${esc(s.name)} (${esc(s.grade || '')})</option>`).join('') : '<option value="">학생 없음</option>'}
-            </select>
-          </div>
-          <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:6px;">
-            <button class="btn btn-soft btn-sm" style="width:100%;" onclick="quickSwitchStudent()">👨‍🎓 학생 화면</button>
-            <button class="btn btn-soft btn-sm" style="width:100%;" onclick="quickSwitchParent()">👨‍👩‍👧 학부모 화면</button>
-          </div>
-        `;
-      })()}
-    </div>
-
-    <div style="margin-top:12px;">
+    <div style="margin-top:14px; padding-top:12px; border-top:1px dashed var(--border);">
       <button class="btn btn-danger-soft btn-block" onclick="logoutSession()">🔒 로그아웃 (초기 로그인 화면으로)</button>
     </div>
   `);
