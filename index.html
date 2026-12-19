@@ -3414,7 +3414,7 @@ function renderHomeNotices() {
       : (readCnt ? 'background:var(--amber-soft); color:var(--amber); border:1px solid #FDE68A;'
       : 'background:#F1F5F9; color:#475569; border:1px solid var(--border);');
     return `
-      <div class="list-row" style="border-left:4px solid ${st === 'active' ? 'var(--primary)' : (st === 'upcoming' ? '#93C5FD' : '#CBD5E1')}; ${st === 'expired' ? 'opacity:0.72;' : ''}">
+      <div class="list-row" style="cursor:pointer; border-left:4px solid ${st === 'active' ? 'var(--primary)' : (st === 'upcoming' ? '#93C5FD' : '#CBD5E1')}; ${st === 'expired' ? 'opacity:0.72;' : ''}" onclick="toggleNoticeAccordion(this)">
         <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:8px;">
           <div style="min-width:0; flex:1;">
             <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
@@ -3422,18 +3422,21 @@ function renderHomeNotices() {
               ${noticeAudienceBadgeHtml(n)}
               ${n.pinned ? '<span class="badge badge-amber">📌 상단 고정</span>' : ''}
             </div>
-            <div style="font-weight:800; font-size:14.5px; margin-top:4px; line-height:1.35;">${esc(n.title)}</div>
+            <div style="font-weight:800; font-size:14.5px; margin-top:4px; line-height:1.35; display:flex; align-items:center; gap:6px;">
+              <span>${esc(n.title)}</span>
+              ${n.content ? '<span class="notice-acc-arrow" style="font-size:12px; color:var(--text-muted); flex-shrink:0;">▾</span>' : ''}
+            </div>
             <div class="stu-meta" style="margin-top:3px;">
               ${esc(targetTxt)} · ${formatKorDate(n.startDate)} ~ ${formatKorDate(n.endDate)}${getNoticeAudience(n) === 'parent' ? ' · 👨‍👩‍👧 학부모 화면에만' : (getNoticeAudience(n) === 'student' ? ' · 🎓 학생 화면에만' : (n.showToParent !== false ? ' · 학부모 포함' : ' · 학생 화면에만'))}
             </div>
           </div>
-          <div style="display:flex; gap:5px; flex-shrink:0;">
+          <div style="display:flex; gap:5px; flex-shrink:0;" onclick="event.stopPropagation()">
             <button class="btn btn-soft btn-sm" onclick="openNoticeModal('${esc(n.id)}')">수정</button>
             <button class="btn btn-danger-soft btn-sm" onclick="deleteNotice('${esc(n.id)}')">삭제</button>
           </div>
         </div>
-        ${n.content ? `<div style="margin-top:8px; padding-top:8px; border-top:1px dashed var(--border);">${formatNoticeContentHtml(n.content)}</div>` : ''}
-        <div style="margin-top:8px;">
+        ${n.content ? `<div class="notice-acc-body" style="display:none; margin-top:8px; padding-top:8px; border-top:1px dashed var(--border);">${formatNoticeContentHtml(n.content)}</div>` : ''}
+        <div style="margin-top:8px;" onclick="event.stopPropagation()">
           ${totalCnt
             ? `<button type="button" class="btn btn-sm" style="min-height:30px; padding:4px 11px; font-size:12.5px; font-weight:800; font-family:inherit; border-radius:999px; ${readChipStyle}" onclick="openNoticeReadModal('${esc(n.id)}')">👀 ${readCnt}/${totalCnt}명 읽음${readCnt === totalCnt ? ' · 전원 확인' : ''} ›</button>`
             : '<span class="badge badge-muted" style="padding:5px 11px; font-size:12px;">👀 대상 학생 없음</span>'}
@@ -5121,12 +5124,23 @@ function renderAttendance() {
           const mkId = `${state.attDate}:${state.attClassId}:${s.id}`;
           const mk = JSON.parse(localStorage.getItem(`makeup:${mkId}`) || 'null');
           const hasVid = !!(mk && (mk.videoUrl || mk.customProgress !== undefined));
+          const curRaw = (rec.memo || '').trim();
+          const matched = curRaw.match(/^\[(가정사|개인사|병결)\]\s*(.*)$/);
+          const curCat = rec.absentCategory || (matched ? matched[1] : '');
+          const curDetail = rec.absentDetail || (matched ? matched[2] : curRaw);
+          const catElId = `attCat_${s.id}`;
+          const detElId = `attDet_${s.id}`;
           return `
-          <div class="att-memo-wrap" style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
-            <input type="text" class="input" style="flex:1; min-width:160px;" placeholder="결석 사유 (학생/강사 작성)" value="${esc(rec.memo || '')}"
-              onchange="updateAbsentMemo('${esc(s.id)}', this.value)">
-            <button type="button" class="btn btn-sm ${hasVid ? 'btn-soft' : 'btn-primary'}" onclick="openMakeupVideoModal('${esc(mkId)}')">
-              ${hasVid ? '✏️ 보강 수정' : '🎬 진도·영상 지정'}
+          <div class="att-memo-wrap" style="display:grid; grid-template-columns:88px 1fr auto; gap:6px; align-items:center;">
+            <select id="${catElId}" class="input" style="min-height:36px; padding:4px 6px; font-size:12px; font-weight:700;"
+              onchange="updateAbsentReasonFields('${esc(s.id)}', '${catElId}', '${detElId}')">
+              <option value="">분류</option>
+              ${['가정사', '개인사', '병결'].map(c => `<option value="${c}" ${curCat === c ? 'selected' : ''}>${c}</option>`).join('')}
+            </select>
+            <input type="text" id="${detElId}" class="input" style="min-width:0; min-height:36px; font-size:12.5px;" placeholder="자세한 결석 사유 (학생/강사 수정)" value="${esc(curDetail)}"
+              onchange="updateAbsentReasonFields('${esc(s.id)}', '${catElId}', '${detElId}')">
+            <button type="button" class="btn btn-sm ${hasVid ? 'btn-soft' : 'btn-primary'}" style="min-height:36px;" onclick="openMakeupVideoModal('${esc(mkId)}')">
+              ${hasVid ? '✏️ 보강' : '🎬 진도·영상'}
             </button>
           </div>
           `;
@@ -5457,6 +5471,33 @@ function attStatusLabel(status) {
 function attClassName(classId) {
   const nm = (getClasses().find(c => c.id === classId) || {}).name || '';
   return nm ? ` · ${nm}` : '';
+}
+
+function updateAbsentReasonFields(studentId, catElId, detElId) {
+  const cat = (document.getElementById(catElId)?.value || '').trim();
+  const detail = (document.getElementById(detElId)?.value || '').trim();
+  const memo = (cat && detail) ? `[${cat}] ${detail}` : (cat ? `[${cat}]` : detail);
+  const rec = getAttendance(state.attDate, state.attClassId, studentId);
+  rec.absentCategory = cat;
+  rec.absentDetail = detail;
+  rec.memo = memo;
+  rec.reasonUpdatedAt = Date.now();
+  lsSet(`att:${state.attDate}:${state.attClassId}:${studentId}`, rec);
+
+  const mkKey = `makeup:${state.attDate}:${state.attClassId}:${studentId}`;
+  const raw = localStorage.getItem(mkKey);
+  if (raw) {
+    try {
+      const mk = JSON.parse(raw);
+      mk.absentCategory = cat;
+      mk.absentDetail = detail;
+      mk.reason = memo;
+      mk.reasonUpdatedAt = Date.now();
+      lsSet(mkKey, mk);
+    } catch {}
+  }
+  showToast('결석 사유를 저장했어요');
+  renderHome();
 }
 
 function updateAbsentMemo(studentId, memo) {
@@ -10494,7 +10535,7 @@ function renderParentHome(stu) {
         const hws = findHomeworkFor(m.date, m.classId);
         const hTxt = hws.length ? hws.map(h => esc(h.title)).join(' · ') : '';
         const attRec = getAttendance(m.date, m.classId, stu.id);
-        const reasonTxt = (m.reason || m.memo || attRec?.memo || '').trim();
+        const reasonTxt = (attRec?.memo || m.reason || m.memo || '').trim();
         const doneDt = m.doneDate || m.videoWatchedDate || '';
         return `<div class="list-row">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
