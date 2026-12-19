@@ -4275,8 +4275,8 @@ function renderHome() {
               <button class="btn btn-sm ${m.done ? 'btn-soft' : 'btn-green'}" onclick="toggleMakeupDone('${esc(m.id)}')">
                 ${m.done ? '되돌리기' : '보강 완료'}
               </button>
-              <button class="btn btn-sm btn-soft" onclick="openMakeupVideoModal('${esc(m.id)}')">
-                ${m.videoUrl ? '영상 수정' : '+ 영상 링크'}
+              <button class="btn btn-sm ${m.videoUrl ? 'btn-soft' : 'btn-primary'}" onclick="openMakeupVideoModal('${esc(m.id)}')">
+                ${m.videoUrl ? '🎬 영상 수정' : '🎬 보강 영상 지정'}
               </button>
               <button class="btn btn-sm btn-danger-soft" onclick="deleteMakeupRecord('${esc(m.id)}')">이력 삭제</button>
             </div>
@@ -4731,12 +4731,20 @@ function renderAttendance() {
           <button class="att-btn ${rec.status === 'late' ? 'sel-late' : ''}" onclick="setAttendance('${esc(s.id)}','late')">지각</button>
           <button class="att-btn ${rec.status === 'makeup' ? 'sel-makeup' : ''}" onclick="setAttendance('${esc(s.id)}','makeup')">보강</button>
         </div>
-        ${isAbsent ? `
-          <div class="att-memo-wrap">
-            <input type="text" class="input" placeholder="결석 사유 메모 (예: 감기, 학교 행사)" value="${esc(rec.memo || '')}"
+        ${isAbsent ? (() => {
+          const mkId = `${state.attDate}:${state.attClassId}:${s.id}`;
+          const mk = JSON.parse(localStorage.getItem(`makeup:${mkId}`) || 'null');
+          const hasVid = !!(mk && mk.videoUrl);
+          return `
+          <div class="att-memo-wrap" style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+            <input type="text" class="input" style="flex:1; min-width:160px;" placeholder="결석 사유 메모 (예: 감기, 학교 행사)" value="${esc(rec.memo || '')}"
               onchange="updateAbsentMemo('${esc(s.id)}', this.value)">
+            <button type="button" class="btn btn-sm ${hasVid ? 'btn-soft' : 'btn-primary'}" onclick="openMakeupVideoModal('${esc(mkId)}')">
+              ${hasVid ? '🎬 영상 수정' : '🎬 보강 영상 지정'}
+            </button>
           </div>
-        ` : ''}
+          `;
+        })() : ''}
       </div>
     `;
   }).join('');
@@ -6067,36 +6075,96 @@ function saveProgressVideo(id, clear) {
   if (notify && p.videoUrl) sendProgressPushNotification({ classIds: [p.classId], subject: p.subject, unit: p.unit, hasVideo: true, isOnline: !p.date });
 }
 
-function openMakeupVideoModal(id) {
+function openMakeupVideoModal(id, reopenStuId = '') {
   const raw = localStorage.getItem(`makeup:${id}`);
   if (!raw) return;
   const m = JSON.parse(raw);
+  const stu = JSON.parse(localStorage.getItem(`stu:${m.studentId}`) || 'null');
+  const clsMap = Object.fromEntries(getClasses().map(c => [c.id, c]));
+  const pool = [];
+  const seenUrl = new Set();
+  getProgressList().forEach(p => {
+    const rawUrl = (p.videoUrl || p.reviewVideoUrl || '').trim();
+    if (!rawUrl) return;
+    parseVideoLinks(rawUrl).forEach(l => {
+      if (seenUrl.has(l.url)) return;
+      seenUrl.add(l.url);
+      const cname = clsMap[p.classId]?.name || '';
+      const label = `${p.unit || '수업'}${l.label && l.label !== '복습 영상' ? ` (${l.label})` : ''}`;
+      pool.push({ label, sub: `${cname}${p.date ? ` · ${formatKorDate(p.date)}` : ''}`, url: l.url });
+    });
+  });
+  getReviewLibraryList().forEach(r => {
+    const rawUrl = (r.url || '').trim();
+    if (!rawUrl) return;
+    parseVideoLinks(rawUrl).forEach(l => {
+      if (seenUrl.has(l.url)) return;
+      seenUrl.add(l.url);
+      const cname = r.classId === 'all' ? '전체 반' : (clsMap[r.classId]?.name || '');
+      pool.push({ label: r.title || l.label || '복습 영상', sub: `${cname}${r.date ? ` · ${formatKorDate(r.date)}` : ''}`, url: l.url });
+    });
+  });
+  window._makeupVideoPool = pool;
+  const poolHtml = pool.length ? `
+    <div class="field" style="margin-top:10px;">
+      <label>📚 기존 진도 · 복습 영상에서 골라 넣기 <span class="stu-meta" style="font-weight:500;">(누르면 아래에 추가)</span></label>
+      <div style="max-height:170px; overflow-y:auto; display:flex; flex-direction:column; gap:5px; padding:4px; border:1px solid var(--border); border-radius:10px; background:#F8FAFC;">
+        ${pool.slice(0, 30).map((item, idx) => `
+          <button type="button" class="btn btn-soft btn-sm" style="justify-content:space-between; text-align:left; padding:7px 9px; font-weight:600; background:#fff;" onclick="appendMakeupVideoFromPool(${idx})">
+            <span style="min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">🎬 ${esc(item.label)}</span>
+            <span class="stu-meta" style="flex-shrink:0; font-size:11px; margin-left:6px;">${esc(item.sub)}</span>
+          </button>
+        `).join('')}
+      </div>
+    </div>
+  ` : '';
+
   openModal(`
     <div class="modal-head">
-      <h3 class="modal-title">보강 영상 링크</h3>
+      <h3 class="modal-title">🎬 보강 영상 지정 (${esc(stu?.name || '학생')})</h3>
       <button class="btn btn-soft btn-sm" onclick="closeModal()">닫기</button>
     </div>
-    <div class="stu-meta" style="margin-bottom:10px;">결석일: ${formatKorDate(m.date)} · 해당 날짜 진도에 연결된 영상과 별도로 이 학생용 링크를 지정할 수 있어요.</div>
+    <div class="stu-meta" style="margin-bottom:10px;">결석일: ${formatKorDate(m.date)} · 과외반 등 진도와 별개로 이 학생이 볼 보강 영상을 지정할 수 있어요.</div>
     <div class="field">
-      <label>영상 URL (비메오 등)</label>
-      <input type="url" class="input" id="mMakeupVideoUrl" value="${esc(m.videoUrl || '')}" placeholder="https://vimeo.com/...">
+      <label>보강 영상 링크 (여러 개면 줄바꿈 · <code>제목 | URL</code> 형식도 가능)</label>
+      <textarea id="mMakeupVideoUrl" rows="3" style="min-height:76px;" placeholder="https://vimeo.com/...&#10;또는: 물체 운동 보강 | https://vimeo.com/...">${esc(m.videoUrl || '')}</textarea>
     </div>
+    ${poolHtml}
     <div style="display:flex; gap:8px; margin-top:12px;">
-      ${m.videoUrl ? `<button class="btn btn-danger-soft" onclick="saveMakeupVideo('${esc(id)}', true)">삭제</button>` : ''}
-      <button class="btn btn-primary" style="flex:1;" onclick="saveMakeupVideo('${esc(id)}', false)">저장하기</button>
+      ${m.videoUrl ? `<button class="btn btn-danger-soft" onclick="saveMakeupVideo('${esc(id)}', true, '${esc(reopenStuId)}')">삭제</button>` : ''}
+      <button class="btn btn-primary" style="flex:1;" onclick="saveMakeupVideo('${esc(id)}', false, '${esc(reopenStuId)}')">저장하기</button>
     </div>
   `);
 }
 
-function saveMakeupVideo(id, clear) {
+function appendMakeupVideoFromPool(idx) {
+  const item = (window._makeupVideoPool || [])[idx];
+  const ta = document.getElementById('mMakeupVideoUrl');
+  if (!item || !ta) return;
+  const line = `${item.label} | ${item.url}`;
+  const cur = ta.value.trim();
+  if (cur.includes(item.url)) {
+    showToast('이미 들어가 있는 영상이에요');
+    return;
+  }
+  ta.value = cur ? `${cur}\n${line}` : line;
+  showToast('보강 영상 목록에 넣었어요');
+}
+
+function saveMakeupVideo(id, clear, reopenStuId = '') {
   const raw = localStorage.getItem(`makeup:${id}`);
   if (!raw) return;
   const m = JSON.parse(raw);
   m.videoUrl = clear ? '' : document.getElementById('mMakeupVideoUrl').value.trim();
   lsSet(`makeup:${id}`, m);
   closeModal();
-  showToast(clear ? '영상 링크를 지웠어요' : '보강 영상 링크를 저장했어요');
-  renderAll();
+  showToast(clear ? '영상 링크를 지웠어요' : '보강 영상을 지정했어요');
+  if (reopenStuId) {
+    renderAll();
+    openStudentDetail(reopenStuId);
+  } else {
+    renderAll();
+  }
 }
 
 function deleteProgress(id) {
@@ -7416,6 +7484,9 @@ function openStudentDetail(id) {
             <div style="display:flex; flex-direction:column; gap:4px; flex-shrink:0;">
               <button class="btn btn-sm ${m.done ? 'btn-soft' : 'btn-green'}" onclick="toggleMakeupDone('${esc(m.id)}', '${esc(id)}')">
                 ${m.done ? '되돌리기' : '보강 완료'}
+              </button>
+              <button class="btn btn-sm ${m.videoUrl ? 'btn-soft' : 'btn-primary'}" onclick="openMakeupVideoModal('${esc(m.id)}', '${esc(id)}')">
+                ${m.videoUrl ? '🎬 영상 수정' : '🎬 영상 지정'}
               </button>
               <button class="btn btn-sm btn-danger-soft" onclick="deleteMakeupRecord('${esc(m.id)}'); openStudentDetail('${esc(id)}');">삭제</button>
             </div>
