@@ -7689,18 +7689,32 @@ function renderStuLoginManageCard(allStudents, clsMap) {
   const parPushSet = new Set(pushSubs.filter(p => p.role === 'parent' && p.studentId).map(p => p.studentId));
 
   let stuLogged = 0, parLogged = 0;
-  const stuTiles = active.map(s => {
-    const log = lsGet(`loginLog:${s.id}`, null);
-    const ok = !!(log && log.lastLoginAt);
+  const stuGroupMap = new Map();
+  active.forEach(s => {
+    const pDigits = String(s.parentPhone || '').replace(/\D/g, '');
+    const nm = String(s.name || '').trim();
+    const key = (pDigits.length >= 8 && nm) ? `sp:${nm}|${pDigits}` : `id:${s.id}`;
+    if (!stuGroupMap.has(key)) stuGroupMap.set(key, []);
+    stuGroupMap.get(key).push(s);
+  });
+  const stuGroups = Array.from(stuGroupMap.values());
+
+  const stuTiles = stuGroups.map(members => {
+    const name = members[0].name;
+    const cNames = [...new Set(members.map(m => (clsMap[m.classId]?.name || '').replace(/^\S+\s*/, '').slice(0, 7)).filter(Boolean))].join('·');
+    const logs = members.map(m => lsGet(`loginLog:${m.id}`, null)).filter(l => l && l.lastLoginAt);
+    logs.sort((a, b) => String(b.lastLoginAt).localeCompare(String(a.lastLoginAt)));
+    const topLog = logs[0] || null;
+    const ok = !!topLog;
     if (ok) stuLogged++;
-    const cName = (clsMap[s.classId]?.name || '').replace(/^\S+\s*/, '').slice(0, 8);
-    const hasPush = stuPushSet.has(s.id);
-    const dt = ok ? String(log.lastLoginAt).slice(5, 10).replace('-', '/') : '';
+    const hasPush = members.some(m => stuPushSet.has(m.id));
+    const dt = ok ? String(topLog.lastLoginAt).slice(5, 10).replace('-', '/') : '';
+    const cnt = ok ? Math.max(...logs.map(l => l.loginCount || 1)) : 0;
     return `
       <div style="border-radius:10px; padding:7px 6px; border:1px solid ${ok ? '#86efac' : '#e2e8f0'}; background:${ok ? '#f0fdf4' : '#f8fafc'}; text-align:center;">
-        <div style="font-weight:800; font-size:12.5px; color:${ok ? '#166534' : 'var(--text)'}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(s.name)}${hasPush ? ' 🔔' : ''}</div>
-        <div style="font-size:10px; color:var(--text-sub); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(cName)}</div>
-        <div style="font-size:10px; font-weight:700; margin-top:2px; color:${ok ? '#15803d' : '#94a3b8'};">${ok ? `✓ ${log.loginCount || 1}회 (${dt})` : '미접속'}</div>
+        <div style="font-weight:800; font-size:12.5px; color:${ok ? '#166534' : 'var(--text)'}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(name)}${hasPush ? ' 🔔' : ''}</div>
+        <div style="font-size:10px; color:var(--text-sub); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(cNames)}</div>
+        <div style="font-size:10px; font-weight:700; margin-top:2px; color:${ok ? '#15803d' : '#94a3b8'};">${ok ? `✓ ${cnt}회 (${dt})` : '미접속'}</div>
       </div>
     `;
   }).join('');
@@ -7742,9 +7756,9 @@ function renderStuLoginManageCard(allStudents, clsMap) {
     <div class="card" style="padding:12px; margin-bottom:10px;">
       <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
         <span style="font-size:13.5px; font-weight:800;">🎓 학생 로그인 현황</span>
-        <span class="badge ${stuLogged ? 'badge-green' : 'badge-muted'}">${stuLogged} / ${active.length}명</span>
+        <span class="badge ${stuLogged ? 'badge-green' : 'badge-muted'}">${stuLogged} / ${stuGroups.length}명</span>
       </div>
-      ${active.length ? `<div style="display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:6px;">${stuTiles}</div>` : '<div class="empty-state" style="padding:12px;">수강 중인 학생이 없어요.</div>'}
+      ${stuGroups.length ? `<div style="display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:6px;">${stuTiles}</div>` : '<div class="empty-state" style="padding:12px;">수강 중인 학생이 없어요.</div>'}
     </div>
     <div class="card" style="padding:12px;">
       <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
