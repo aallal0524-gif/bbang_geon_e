@@ -4781,7 +4781,7 @@ function renderAttendance() {
   }
   const skipBadgeHtml = curOv.skipped
     ? `<div style="margin:4px 0 6px; padding:6px 9px; border-radius:8px; background:#fff7ed; border:1px solid #fed7aa; font-size:12px; color:#9a3412;">
-         🚫 <strong>휴강 처리됨</strong>${curOv.skipReason ? ` · 사유: ${esc(curOv.skipReason)}` : ''}${curOv.makeupDone ? ` · <span style="color:#15803d;">✅ 보강 완료${curOv.makeupDate ? ` (${formatKorDate(curOv.makeupDate)})` : ''}</span>` : (curOv.makeupDate ? ` · <span style="color:#6d28d9;">📅 보강 ${formatKorDate(curOv.makeupDate)}${curOv.makeupTime ? ` ${esc(curOv.makeupTime)}` : ''}</span>` : ' · 보강 미정')}
+         🚫 <strong>휴강 처리됨</strong>${curOv.skipReason ? ` · 사유: ${esc(curOv.skipReason)}` : ''}${curOv.makeupDone ? ` · <span style="color:#15803d;">✅ 보강 완료${curOv.makeupType === 'video' ? ' (영상 대체)' : (curOv.makeupDate ? ` (${formatKorDate(curOv.makeupDate)})` : '')}</span>` : (curOv.makeupType === 'video' ? ` · <span style="color:#1d4ed8;">🎬 영상 대체</span>` : (curOv.makeupDate ? ` · <span style="color:#6d28d9;">📅 보강 ${formatKorDate(curOv.makeupDate)}${curOv.makeupTime ? ` ${esc(curOv.makeupTime)}` : ''}</span>` : ' · 보강 미정'))}
        </div>`
     : '';
 
@@ -4812,6 +4812,7 @@ function openAttClassSkipModal() {
   const parts = (ov.makeupTime || '').split('-');
   const curStart = (parts[0] || '').trim();
   const curEnd = (parts[1] || '').trim();
+  const curType = ov.makeupType || (ov.makeupDate ? 'date' : '');
   openModal(`
     <div class="modal-head">
       <h3 class="modal-title">🚫 ${esc(cls.name)} 휴강 · 보강 (${formatKorDate(dateStr)})</h3>
@@ -4822,6 +4823,13 @@ function openAttClassSkipModal() {
       <input type="text" class="input" id="mAttSkipReason" value="${esc(ov.skipReason || '')}" placeholder="예: 학생 개인 사정, 시험 기간 등">
     </div>
     <div class="field">
+      <label>보강 방식</label>
+      <select class="input" id="mAttMakeupType" onchange="document.getElementById('mAttMakeupDateWrap').style.display = this.value === 'video' ? 'none' : 'block';">
+        <option value="date"${curType === 'date' || !curType ? ' selected' : ''}>📅 보강 예정일 잡기</option>
+        <option value="video"${curType === 'video' ? ' selected' : ''}>🎬 영상 대체</option>
+      </select>
+    </div>
+    <div class="field" id="mAttMakeupDateWrap" style="display:${curType === 'video' ? 'none' : 'block'};">
       <label>보강 예정일 · 시간 (선택)</label>
       <div style="display:grid; grid-template-columns:1.2fr 1fr 1fr; gap:6px;">
         <input type="date" class="input" id="mAttMakeupDate" value="${esc(ov.makeupDate || '')}">
@@ -4843,9 +4851,10 @@ function openAttClassSkipModal() {
 function saveAttClassSkip(cid, dateStr) {
   const cls = getClasses().find(c => c.id === cid);
   const reason = (document.getElementById('mAttSkipReason')?.value || '').trim();
-  const mkDate = (document.getElementById('mAttMakeupDate')?.value || '').trim();
-  const sT = (document.getElementById('mAttMakeupStart')?.value || '').trim();
-  const eT = (document.getElementById('mAttMakeupEnd')?.value || '').trim();
+  const mkType = document.getElementById('mAttMakeupType')?.value || 'date';
+  const mkDate = mkType === 'video' ? '' : (document.getElementById('mAttMakeupDate')?.value || '').trim();
+  const sT = mkType === 'video' ? '' : (document.getElementById('mAttMakeupStart')?.value || '').trim();
+  const eT = mkType === 'video' ? '' : (document.getElementById('mAttMakeupEnd')?.value || '').trim();
   const mkTime = (sT && eT) ? `${sT}-${eT}` : (sT || eT || '');
   const mkDone = !!document.getElementById('mAttMakeupDone')?.checked;
   let ovAll = {};
@@ -4855,6 +4864,7 @@ function saveAttClassSkip(cid, dateStr) {
     ...prev,
     skipped: true,
     skipReason: reason,
+    makeupType: mkType === 'video' ? 'video' : (mkDate ? 'date' : ''),
     makeupDate: mkDate,
     makeupTime: mkTime,
     makeupDone: mkDone,
@@ -9046,10 +9056,12 @@ function renderClassSkipNoticeCard(classId) {
           <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
             <strong style="color:#9a3412;">${formatKorDate(date)} 수업 휴강</strong>
             ${ov.makeupDone
-              ? `<span class="badge badge-green">✅ 보강 완료${ov.makeupDate ? ` · ${formatKorDate(ov.makeupDate)}` : ''}</span>`
-              : (ov.makeupDate
-                ? `<span class="badge badge-purple">📅 보강 예정 · ${formatKorDate(ov.makeupDate)}${ov.makeupTime ? ` ${esc(ov.makeupTime)}` : ''}</span>`
-                : `<span class="badge badge-amber">⏳ 보강 일정 추후 안내</span>`)}
+              ? `<span class="badge badge-green">✅ 보강 완료${ov.makeupType === 'video' ? ' · 영상 대체' : (ov.makeupDate ? ` · ${formatKorDate(ov.makeupDate)}` : '')}</span>`
+              : (ov.makeupType === 'video'
+                ? `<span class="badge badge-primary">🎬 영상 보강으로 대체</span>`
+                : (ov.makeupDate
+                  ? `<span class="badge badge-purple">📅 보강 예정 · ${formatKorDate(ov.makeupDate)}${ov.makeupTime ? ` ${esc(ov.makeupTime)}` : ''}</span>`
+                  : `<span class="badge badge-amber">⏳ 보강 일정 추후 안내</span>`))}
           </div>
           ${ov.skipReason ? `<div class="stu-meta" style="margin-top:4px; color:#7c2d12;">사유: ${esc(ov.skipReason)}</div>` : ''}
         </div>
