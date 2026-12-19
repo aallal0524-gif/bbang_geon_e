@@ -6213,7 +6213,7 @@ function saveProgress() {
   const pages = document.getElementById('progPages').value.trim();
   const unit = mergeUnitNumber(document.getElementById('progUnit').value, 'prog');
   const memo = document.getElementById('progMemo').value.trim();
-  const videoUrl = document.getElementById('progVideoUrl').value.trim();
+  const videoUrl = collectVideoLinkRows('progVideoRows');
 
   if (!classIds.length || !unit) {
     showToast('반을 1개 이상 선택하고 단원명을 입력해 주세요');
@@ -6488,19 +6488,19 @@ function openProgressEditModal(id) {
     </div>
     <div class="field">
       <label>단원명</label>
-      ${unitNumberSelectsHtml('mEditProg')}
-      <div style="display:flex; gap:5px; margin-bottom:6px;">
-        <button type="button" class="btn btn-soft btn-sm" style="flex:1; padding:7px 6px; font-size:12px;" onclick="applyUnitNumberToInput('mEditProg', 'mEditProgUnit')">⬇ 단원명 앞에 넣기</button>
-      </div>
-      <input type="text" class="input" id="mEditProgUnit" value="${esc(p.unit || '')}">
+      ${unitNumberSelectsHtml('mEditProg', 'mEditProgUnit')}
+      <input type="text" class="input" id="mEditProgUnit" value="${esc(p.unit || '')}" placeholder="예: 1단원-02-01 화학 결합">
     </div>
     <div class="field">
       <label>수업 내용 메모</label>
       <textarea id="mEditProgMemo">${esc(p.memo || '')}</textarea>
     </div>
     <div class="field">
-      <label>🎬 수업 · 보강 영상 URL (여러 개면 줄바꿈)</label>
-      <textarea id="mEditProgVideoUrl" rows="3" style="min-height:76px;" placeholder="한 줄에 하나씩 입력">${esc(p.videoUrl || p.reviewVideoUrl || '')}</textarea>
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px;">
+        <label style="margin:0;">🎬 수업 · 보강 영상 링크 (선택)</label>
+        <button type="button" class="btn btn-soft btn-sm" style="min-height:28px; padding:3px 9px; font-size:11.5px;" onclick="addVideoLinkRow('mEditProgVideoRows')">+ 영상 링크 추가</button>
+      </div>
+      <div id="mEditProgVideoRows" style="display:flex; flex-direction:column; gap:6px;"></div>
     </div>
     <label style="display:inline-flex; align-items:center; gap:6px; font-size:12.5px; font-weight:700; color:var(--primary); cursor:pointer; margin:10px 0 0;">
       <input type="checkbox" id="mEditProgPushChk" style="width:auto; margin:0;">
@@ -6509,6 +6509,7 @@ function openProgressEditModal(id) {
     <button class="btn btn-primary btn-block" onclick="saveProgressEdit('${esc(id)}')" style="margin-top:10px;">수정 저장하기</button>
   `);
   setUnitNumberSelects('mEditProg', unitNumberFromText(p.unit));
+  initVideoLinkRows('mEditProgVideoRows', p.videoUrl || p.reviewVideoUrl || '');
 }
 
 function saveProgressEdit(id) {
@@ -6535,7 +6536,7 @@ function saveProgressEdit(id) {
   p.pages = document.getElementById('mEditProgPages').value.trim();
   p.unit = unit;
   p.memo = document.getElementById('mEditProgMemo').value.trim();
-  p.videoUrl = document.getElementById('mEditProgVideoUrl').value.trim();
+  p.videoUrl = collectVideoLinkRows('mEditProgVideoRows');
   delete p.reviewVideoUrl;
   lsSet(`prog:${id}`, p);
 
@@ -11178,20 +11179,20 @@ function openNewProgressModal() {
     </div>
     <div class="field">
       <label>단원명</label>
-      ${unitNumberSelectsHtml('prog')}
-      <div style="display:flex; gap:5px; margin-bottom:6px;">
-        <button type="button" class="btn btn-soft btn-sm" style="flex:1; padding:7px 6px; font-size:12px;" onclick="applyUnitNumberToInput('prog', 'progUnit')">⬇ 단원명 앞에 넣기</button>
-      </div>
+      ${unitNumberSelectsHtml('prog', 'progUnit')}
       <input type="text" class="input" id="progUnit" placeholder="예: 1단원-02-01 화학 결합">
-      <div class="stu-meta" style="margin-top:5px; font-size:11px; line-height:1.45;">대단원·중단원·소단원을 고르면 <strong>1단원-02-01</strong> 처럼 앞에 붙어요.</div>
+      <div class="stu-meta" style="margin-top:5px; font-size:11px; line-height:1.45;">대단원·중단원·소단원을 고르면 자동으로 앞에 붙어요. 뒤에 제목만 이어서 적으세요!</div>
     </div>
     <div class="field">
       <label>수업 내용 메모</label>
       <textarea id="progMemo" placeholder="핵심 개념, 학생들 반응, 다음 시간 이어갈 부분 등"></textarea>
     </div>
     <div class="field">
-      <label>🎬 수업 · 보강 영상 링크 (여러 개면 줄바꿈 · 선택)</label>
-      <textarea id="progVideoUrl" rows="2" style="min-height:60px;" placeholder="한 줄에 하나씩 입력&#10;예: https://vimeo.com/...&#10;또는: 1교시 | https://vimeo.com/..."></textarea>
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px;">
+        <label style="margin:0;">🎬 수업 · 보강 영상 링크 (선택)</label>
+        <button type="button" class="btn btn-soft btn-sm" style="min-height:28px; padding:3px 9px; font-size:11.5px;" onclick="addVideoLinkRow('progVideoRows')">+ 영상 링크 추가</button>
+      </div>
+      <div id="progVideoRows" style="display:flex; flex-direction:column; gap:6px;"></div>
     </div>
     <label style="display:flex; align-items:center; gap:7px; font-size:13px; font-weight:700; color:var(--primary); cursor:pointer; margin:4px 0 10px; padding:10px 12px; border-radius:12px; background:#EFF6FF; border:1px solid #BFDBFE;">
       <input type="checkbox" id="progPushChk" checked style="width:auto; margin:0;">
@@ -11199,6 +11200,7 @@ function openNewProgressModal() {
     </label>
     <button class="btn btn-primary btn-block" onclick="saveProgress()">진도 저장하기</button>
   `);
+  initVideoLinkRows('progVideoRows', '');
 }
 
 function openNewHomeworkModal() {
@@ -11944,16 +11946,17 @@ function parseCurrNumber(numStr) {
 }
 
 // 진도표·진도·영상 입력창에서 같이 쓰는 대단원(1단원~9단원)·중단원(01~20)·소단원(01~20) 선택기
-function unitNumberSelectsHtml(prefix) {
+function unitNumberSelectsHtml(prefix, targetId = '') {
   const selStyle = 'min-width:0; width:100%; max-width:100%; box-sizing:border-box; min-height:38px; padding:6px 8px; font-size:13.5px;';
+  const onCh = targetId ? ` onchange="applyUnitNumberToInput('${prefix}', '${targetId}', true)"` : '';
   return `
     <div style="display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:5px; margin-bottom:3px; font-size:10.5px; color:var(--text-sub); font-weight:700; text-align:center; min-width:0;">
       <span>대단원</span><span>중단원</span><span>소단원</span>
     </div>
     <div style="display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:5px; margin-bottom:6px; min-width:0;">
-      <select class="input" id="${prefix}NumA" style="${selStyle}">${currNumOptionsHtml('')}</select>
-      <select class="input" id="${prefix}NumB" style="${selStyle}">${currSubOptionsHtml(20, '')}</select>
-      <select class="input" id="${prefix}NumC" style="${selStyle}">${currSubOptionsHtml(20, '')}</select>
+      <select class="input" id="${prefix}NumA" style="${selStyle}"${onCh}>${currNumOptionsHtml('')}</select>
+      <select class="input" id="${prefix}NumB" style="${selStyle}"${onCh}>${currSubOptionsHtml(20, '')}</select>
+      <select class="input" id="${prefix}NumC" style="${selStyle}"${onCh}>${currSubOptionsHtml(20, '')}</select>
     </div>`;
 }
 
@@ -11978,14 +11981,60 @@ function setUnitNumberSelects(prefix, numStr) {
 }
 
 // 진도·영상 입력창: 고른 번호를 단원명 앞에 붙인다(이미 번호가 있으면 바뀐다).
-function applyUnitNumberToInput(prefix, targetId) {
+function applyUnitNumberToInput(prefix, targetId, silent = false) {
   const inp = document.getElementById(targetId);
   if (!inp) return;
   const num = currentUnitNumber(prefix);
   const stripped = String(inp.value || '').replace(CURR_NUM_PREFIX_RE, '');
   inp.value = num ? `${num} ${stripped}` : stripped;
-  try { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); } catch (e) {}
-  showToast(num ? `${num} 번호를 단원명 앞에 넣었어요` : '번호를 지웠어요');
+  if (!silent) {
+    try { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); } catch (e) {}
+    showToast(num ? `${num} 번호를 단원명 앞에 넣었어요` : '번호를 지웠어요');
+  }
+}
+
+function addVideoLinkRow(containerId, label = '', url = '') {
+  const box = document.getElementById(containerId);
+  if (!box) return;
+  const row = document.createElement('div');
+  row.className = 'vid-link-row';
+  row.style.cssText = 'display:grid; grid-template-columns:92px 1fr auto; gap:5px; align-items:center; background:var(--surface-2); border:1px solid var(--border); border-radius:10px; padding:6px;';
+  row.innerHTML = `
+    <input type="text" class="input vid-lbl-inp" value="${esc(label)}" placeholder="제목(선택)" style="min-height:34px; padding:5px 7px; font-size:12px;">
+    <input type="url" class="input vid-url-inp" value="${esc(url)}" placeholder="https://vimeo.com/..." style="min-height:34px; padding:5px 7px; font-size:12px;">
+    <button type="button" class="btn btn-danger-soft btn-sm" style="min-height:34px; padding:0 9px; font-size:12px;" onclick="this.closest('.vid-link-row').remove()">✕</button>
+  `;
+  box.appendChild(row);
+}
+
+function initVideoLinkRows(containerId, rawText) {
+  const box = document.getElementById(containerId);
+  if (!box) return;
+  box.innerHTML = '';
+  const lines = String(rawText || '').split('\n').map(l => l.trim()).filter(Boolean);
+  if (!lines.length) {
+    addVideoLinkRow(containerId, '', '');
+    return;
+  }
+  lines.forEach(line => {
+    const parts = line.split('|');
+    if (parts.length >= 2) {
+      addVideoLinkRow(containerId, parts[0].trim(), parts.slice(1).join('|').trim());
+    } else {
+      addVideoLinkRow(containerId, '', line);
+    }
+  });
+}
+
+function collectVideoLinkRows(containerId) {
+  const box = document.getElementById(containerId);
+  if (!box) return '';
+  return [...box.querySelectorAll('.vid-link-row')].map(r => {
+    const lbl = (r.querySelector('.vid-lbl-inp')?.value || '').trim();
+    const url = (r.querySelector('.vid-url-inp')?.value || '').trim();
+    if (!url) return '';
+    return lbl ? `${lbl} | ${url}` : url;
+  }).filter(Boolean).join('\n');
 }
 
 function setCurrNumberSelects(numStr) {
