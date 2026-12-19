@@ -9902,21 +9902,53 @@ function renderParentHome(stu) {
   state.parentTab = tab;
   const el = document.getElementById('studentMain');
 
-  // 🏠 홈 — 수강 반 선택 · 공지 · 기기 알림 · 학생 현황
+  // 🏠 홈 — 수강 반 선택(컴팩트) · 기기 알림 · 학생 현황 · 공지 · 휴강 안내
   const homeHtml = `
     ${siblingStudents.length > 1 ? `
-      <div class="card" style="padding:12px 14px; margin-bottom:12px;">
-        <div style="font-size:13px; font-weight:800; margin-bottom:8px;">🏫 수강 반 선택 (${siblingStudents.length}개)</div>
-        <div class="chips" style="margin-bottom:0;">
+      <div class="card" style="padding:7px 10px; margin-bottom:8px; display:flex; align-items:center; gap:6px; overflow-x:auto;">
+        <span style="font-size:11.5px; font-weight:800; color:var(--text-muted); flex-shrink:0;">반</span>
+        <div style="display:flex; align-items:center; gap:5px; flex-wrap:nowrap;">
           ${siblingStudents.map(s => {
             const c = clsMap[s.classId] || { name: '반 미배정' };
             const isCur = s.id === stu.id;
-            return `<button class="chip chip-class ${isCur ? 'active' : ''}" onclick="switchParentStudent('${esc(s.id)}')">${esc(c.name)}</button>`;
+            return `<button class="chip chip-class ${isCur ? 'active' : ''}" style="padding:4px 10px; font-size:12px; white-space:nowrap;" onclick="switchParentStudent('${esc(s.id)}')">${esc(c.name)}</button>`;
           }).join('')}
         </div>
       </div>
     ` : ''}
-    ${renderClassSkipNoticeCard(stu.classId)}
+
+    ${pushBtn ? `
+      <div class="card" style="padding:8px 12px; margin-bottom:10px; display:flex; align-items:center; justify-content:space-between; gap:8px;">
+        <span style="font-size:12px; color:var(--text-muted);">새 공지사항을 <strong>기기 알림</strong>으로 받을 수 있어요.${pushStatus ? `<br>${pushStatus}` : ''}</span>
+        ${pushBtn}
+      </div>
+    ` : ''}
+
+    <div class="card" style="margin-bottom:12px;">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">👨‍👩‍👧 ${esc(stu.name)} 학생 현황</h2>
+          <div class="stu-meta">${esc(myClass.name)}${stu.school ? ` · ${esc(stu.school)}` : ''}</div>
+        </div>
+      </div>
+      <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:8px;">
+        <div class="stat-box" style="padding:10px;">
+          <div class="stat-label">출석률</div>
+          <div class="stat-val" style="font-size:20px; color:var(--primary);">${st.attTotal ? st.attRate + '%' : '-'}</div>
+          <div class="stu-meta">출석 ${st.attCounts.present} · 결석 ${st.attCounts.absent}</div>
+        </div>
+        <div class="stat-box" style="padding:10px;">
+          <div class="stat-label">과제 완료율</div>
+          <div class="stat-val" style="font-size:20px; color:var(--green);">${st.hwTotal ? st.hwRate + '%' : '-'}</div>
+          <div class="stu-meta">${st.hwCounts.done}/${st.hwTotal}</div>
+        </div>
+        <div class="stat-box" style="padding:10px;">
+          <div class="stat-label">미보강</div>
+          <div class="stat-val" style="font-size:20px; color:${st.pendingMakeups ? 'var(--red)' : 'var(--green)'};">${st.pendingMakeups}건</div>
+          <div class="stu-meta">전체 ${st.makeups.length}건</div>
+        </div>
+      </div>
+    </div>
 
     ${activeParentNotices.length ? `
       <div class="card" style="margin-bottom:12px; border-left:4px solid var(--primary); background:#F8FAFF;">
@@ -9947,38 +9979,7 @@ function renderParentHome(stu) {
       </div>
     ` : ''}
 
-    ${pushBtn ? `
-      <div class="card" style="padding:10px 14px; margin-bottom:12px; display:flex; align-items:center; justify-content:space-between; gap:8px;">
-        <span style="font-size:12.5px; color:var(--text-muted);">새 공지사항을 <strong>기기 알림</strong>으로 받을 수 있어요.${pushStatus ? `<br>${pushStatus}` : ''}</span>
-        ${pushBtn}
-      </div>
-    ` : ''}
-
-    <div class="card" style="margin-bottom:12px;">
-      <div class="card-head">
-        <div>
-          <h2 class="card-title">👨‍👩‍👧 ${esc(stu.name)} 학생 현황</h2>
-          <div class="stu-meta">${esc(myClass.name)}${stu.school ? ` · ${esc(stu.school)}` : ''}</div>
-        </div>
-      </div>
-      <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:8px;">
-        <div class="stat-box" style="padding:10px;">
-          <div class="stat-label">출석률</div>
-          <div class="stat-val" style="font-size:20px; color:var(--primary);">${st.attTotal ? st.attRate + '%' : '-'}</div>
-          <div class="stu-meta">출석 ${st.attCounts.present} · 결석 ${st.attCounts.absent}</div>
-        </div>
-        <div class="stat-box" style="padding:10px;">
-          <div class="stat-label">과제 완료율</div>
-          <div class="stat-val" style="font-size:20px; color:var(--green);">${st.hwTotal ? st.hwRate + '%' : '-'}</div>
-          <div class="stu-meta">${st.hwCounts.done}/${st.hwTotal}</div>
-        </div>
-        <div class="stat-box" style="padding:10px;">
-          <div class="stat-label">미보강</div>
-          <div class="stat-val" style="font-size:20px; color:${st.pendingMakeups ? 'var(--red)' : 'var(--green)'};">${st.pendingMakeups}건</div>
-          <div class="stu-meta">전체 ${st.makeups.length}건</div>
-        </div>
-      </div>
-    </div>
+    ${renderClassSkipNoticeCard(stu.classId)}
   `;
 
   // 📅 출결·과제 — 최근 출결 · 보강 · 과제 제출
