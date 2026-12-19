@@ -9919,32 +9919,33 @@ function renderStudentHome(stu) {
     ${renderMaterialsCard(stu)}
   `;
 
-  // 👤 내정보 — 내 정보 + 내 시험 성적(성적 입력·점수 추이 그래프)
+  // 👤 내정보 — 예쁜 프로필 카드 + 010-0000-0000 연락처 타일 + 내 시험 성적
+  const phoneDisp = formatPhoneDisplay(stu.phone) || '미등록';
+  const parentPhoneDisp = formatPhoneDisplay(stu.parentPhone) || '미등록';
   const myinfoHtml = `
-    <div class="card">
-      <div class="card-head">
-        <h2 class="card-title">👤 내 정보</h2>
-        <button class="btn btn-soft btn-sm" onclick="openStudentSelfProfileModal('${esc(stu.id)}')">학년·연락처 수정</button>
+    <div class="card" style="padding:14px;">
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; padding:12px; border-radius:14px; background:linear-gradient(135deg,#EFF6FF 0%,#F0FDF4 100%); border:1px solid #DBEAFE; margin-bottom:10px;">
+        <div style="display:flex; align-items:center; gap:11px; min-width:0; flex:1;">
+          <div style="width:44px; height:44px; border-radius:50%; background:linear-gradient(135deg,#3B82F6,#10B981); color:#fff; font-weight:900; font-size:18px; display:flex; align-items:center; justify-content:center; flex-shrink:0; box-shadow:0 2px 8px rgba(59,130,246,0.22);">${esc((stu.name || '?').slice(0, 1))}</div>
+          <div style="min-width:0; flex:1;">
+            <div style="font-weight:900; font-size:17px; color:var(--text); line-height:1.2;">${esc(stu.name)}</div>
+            <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap; margin-top:4px;">
+              <span class="badge badge-primary" style="font-size:10.5px; padding:2px 7px;">${esc(myClass.name)}</span>
+              <span class="badge badge-green" style="font-size:10.5px; padding:2px 7px;">${esc(normalizeStudentGrade(stu.grade))}${stu.school ? ` · ${esc(stu.school)}` : ''}</span>
+            </div>
+          </div>
+        </div>
+        <button class="btn btn-soft btn-sm" style="background:#fff; flex-shrink:0;" onclick="openStudentSelfProfileModal('${esc(stu.id)}')">수정</button>
       </div>
-      <div class="list-row" style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-        <span class="stu-meta">이름</span>
-        <span style="font-weight:800; font-size:14px;">${esc(stu.name)}</span>
-      </div>
-      <div class="list-row" style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-        <span class="stu-meta">반</span>
-        <span style="font-weight:700;">${esc(myClass.name)}</span>
-      </div>
-      <div class="list-row" style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-        <span class="stu-meta">학년 · 학교</span>
-        <span style="font-weight:700;">${esc(normalizeStudentGrade(stu.grade))}${stu.school ? ` · ${esc(stu.school)}` : ''}</span>
-      </div>
-      <div class="list-row" style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-        <span class="stu-meta">학생 연락처</span>
-        <span style="font-weight:700;">${esc(stu.phone || '미등록')}</span>
-      </div>
-      <div class="list-row" style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-        <span class="stu-meta">학부모 연락처</span>
-        <span style="font-weight:700;">${esc(stu.parentPhone || '미등록')}</span>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+        <div style="background:#F8FAFC; border:1px solid var(--border); border-radius:11px; padding:9px 10px;">
+          <div style="font-size:11px; color:var(--text-muted); font-weight:700;">📱 학생 연락처</div>
+          <div style="font-size:13px; font-weight:800; color:var(--text); margin-top:3px; letter-spacing:0.2px;">${esc(phoneDisp)}</div>
+        </div>
+        <div style="background:#F8FAFC; border:1px solid var(--border); border-radius:11px; padding:9px 10px;">
+          <div style="font-size:11px; color:var(--text-muted); font-weight:700;">👨‍👩‍👧 학부모 연락처</div>
+          <div style="font-size:13px; font-weight:800; color:var(--text); margin-top:3px; letter-spacing:0.2px;">${esc(parentPhoneDisp)}</div>
+        </div>
       </div>
     </div>
 
@@ -10325,9 +10326,39 @@ function submitParentQuestion(studentId) {
   });
 }
 
+function phone3BoxHtml(prefix, onEnterFn = '') {
+  const kd = onEnterFn ? `onkeydown="if(event.key==='Enter') ${onEnterFn}()"` : '';
+  return `
+    <div style="display:flex; align-items:center; gap:6px;">
+      <input type="tel" inputmode="numeric" maxlength="3" class="input" id="${prefix}_1" placeholder="010" style="text-align:center; font-weight:700; flex:0.85; min-width:0;" oninput="onPhone3Input('${prefix}',1,3)">
+      <span style="font-weight:800; color:var(--text-muted);">-</span>
+      <input type="tel" inputmode="numeric" maxlength="4" class="input" id="${prefix}_2" placeholder="0000" style="text-align:center; font-weight:700; flex:1; min-width:0;" oninput="onPhone3Input('${prefix}',2,4)">
+      <span style="font-weight:800; color:var(--text-muted);">-</span>
+      <input type="tel" inputmode="numeric" maxlength="4" class="input" id="${prefix}_3" placeholder="0000" style="text-align:center; font-weight:700; flex:1; min-width:0;" oninput="onPhone3Input('${prefix}',3,4)" ${kd}>
+    </div>
+  `;
+}
+
+function onPhone3Input(prefix, idx, maxLen) {
+  const el = document.getElementById(`${prefix}_${idx}`);
+  if (!el) return;
+  const digits = String(el.value || '').replace(/[^0-9]/g, '').slice(0, maxLen);
+  if (el.value !== digits) el.value = digits;
+  if (digits.length >= maxLen && idx < 3) {
+    document.getElementById(`${prefix}_${idx + 1}`)?.focus();
+  }
+}
+
+function readPhone3Box(prefix) {
+  const p1 = (document.getElementById(`${prefix}_1`)?.value || '').replace(/[^0-9]/g, '');
+  const p2 = (document.getElementById(`${prefix}_2`)?.value || '').replace(/[^0-9]/g, '');
+  const p3 = (document.getElementById(`${prefix}_3`)?.value || '').replace(/[^0-9]/g, '');
+  return normalizePhone(`${p1}${p2}${p3}`);
+}
+
 function gateParentLogin() {
   const name = (document.getElementById('gateParentStuName')?.value || '').trim();
-  const phone = normalizePhone(document.getElementById('gateParentPhone')?.value || '');
+  const phone = readPhone3Box('gateParentPhone');
   if (!name || phone.length < 9) {
     showToast('학생 이름과 학부모 전화번호를 정확히 입력해 주세요');
     return;
@@ -10383,12 +10414,12 @@ function renderAuthGate() {
         </select>
       </div>
       <div class="field">
-        <label>본인 연락처 <span style="color:#dc2626;">(첫 로그인 시 필수)</span></label>
-        <input type="tel" class="input" id="gateJoinPhone" placeholder="이미 등록했다면 비워도 돼요 (010-0000-0000)">
+        <label>본인 연락처 <span style="color:#dc2626;">(첫 로그인 시 필수 · 이미 등록 시 생략)</span></label>
+        ${phone3BoxHtml('gateJoinPhone')}
       </div>
       <div class="field">
-        <label>학부모 연락처 <span style="color:#dc2626;">(첫 로그인 시 필수)</span></label>
-        <input type="tel" class="input" id="gateJoinParentPhone" placeholder="이미 등록했다면 비워도 돼요 (010-0000-0000)">
+        <label>학부모 연락처 <span style="color:#dc2626;">(첫 로그인 시 필수 · 이미 등록 시 생략)</span></label>
+        ${phone3BoxHtml('gateJoinParentPhone')}
       </div>
       <div class="stu-meta" style="margin-bottom:10px;">처음 입장할 때만 본인·학부모 연락처를 입력하면, 다음부턴 반 코드와 이름만으로 바로 입장돼요.</div>
       <button class="btn btn-primary btn-block" onclick="gateStudentJoin()">반 코드로 입장하기</button>
@@ -10403,7 +10434,7 @@ function renderAuthGate() {
         <input type="text" class="input" id="gateParentStuName" placeholder="학생 이름 입력">
       </div>
       <div class="field" style="margin-bottom:8px;">
-        <input type="tel" class="input" id="gateParentPhone" placeholder="학부모 전화번호 (010-0000-0000)" onkeydown="if(event.key==='Enter') gateParentLogin()">
+        ${phone3BoxHtml('gateParentPhone', 'gateParentLogin')}
       </div>
       <button class="btn btn-soft btn-block" onclick="gateParentLogin()">학부모로 입장하기</button>
     </div>
@@ -10687,8 +10718,8 @@ function gateStudentJoin() {
   const code2 = (document.getElementById('gateJoinCode2')?.value || '').trim().toUpperCase();
   const name = (document.getElementById('gateJoinName')?.value || '').trim();
   const grade = document.getElementById('gateJoinGrade')?.value || '고1';
-  const phoneInput = (document.getElementById('gateJoinPhone')?.value || '').trim();
-  const parentPhoneInput = (document.getElementById('gateJoinParentPhone')?.value || '').trim();
+  const phoneInput = readPhone3Box('gateJoinPhone');
+  const parentPhoneInput = readPhone3Box('gateJoinParentPhone');
   if (!code1 || !name) {
     showToast('반 코드와 이름을 모두 입력해 주세요');
     return;
