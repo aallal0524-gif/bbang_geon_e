@@ -7582,18 +7582,31 @@ function renderStuLoginManageCard(allStudents, clsMap) {
     `;
   }).join('');
 
-  const parTiles = active.map(s => {
-    const log = getParentLoginLog(s.id);
-    const ok = !!(log && log.lastLoginAt);
+  const parGroupMap = new Map();
+  active.forEach(s => {
+    const pDigits = String(s.parentPhone || '').replace(/\D/g, '');
+    const key = pDigits.length >= 8 ? `p:${pDigits}` : `id:${s.id}`;
+    if (!parGroupMap.has(key)) parGroupMap.set(key, []);
+    parGroupMap.get(key).push(s);
+  });
+  const parGroups = Array.from(parGroupMap.values());
+
+  const parTiles = parGroups.map(members => {
+    const names = [...new Set(members.map(m => m.name).filter(Boolean))].join('·');
+    const cNames = [...new Set(members.map(m => (clsMap[m.classId]?.name || '').replace(/^\S+\s*/, '').slice(0, 7)).filter(Boolean))].join('·');
+    const logs = members.map(m => getParentLoginLog(m.id)).filter(l => l && l.lastLoginAt);
+    logs.sort((a, b) => String(b.lastLoginAt).localeCompare(String(a.lastLoginAt)));
+    const topLog = logs[0] || null;
+    const ok = !!topLog;
     if (ok) parLogged++;
-    const cName = (clsMap[s.classId]?.name || '').replace(/^\S+\s*/, '').slice(0, 8);
-    const hasPush = parPushSet.has(s.id);
-    const dt = ok ? String(log.lastLoginAt).slice(5, 10).replace('-', '/') : '';
+    const hasPush = members.some(m => parPushSet.has(m.id));
+    const dt = ok ? String(topLog.lastLoginAt).slice(5, 10).replace('-', '/') : '';
+    const cnt = ok ? Math.max(...logs.map(l => l.loginCount || 1)) : 0;
     return `
       <div style="border-radius:10px; padding:7px 6px; border:1px solid ${ok ? '#93c5fd' : '#e2e8f0'}; background:${ok ? '#eff6ff' : '#f8fafc'}; text-align:center;">
-        <div style="font-weight:800; font-size:12.5px; color:${ok ? '#1e40af' : 'var(--text)'}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(s.name)}${hasPush ? ' 🔔' : ''}</div>
-        <div style="font-size:10px; color:var(--text-sub); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(cName)}</div>
-        <div style="font-size:10px; font-weight:700; margin-top:2px; color:${ok ? '#1d4ed8' : '#94a3b8'};">${ok ? `✓ ${log.loginCount || 1}회 (${dt})` : '미접속'}</div>
+        <div style="font-weight:800; font-size:12.5px; color:${ok ? '#1e40af' : 'var(--text)'}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(names)}${hasPush ? ' 🔔' : ''}</div>
+        <div style="font-size:10px; color:var(--text-sub); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(cNames)}</div>
+        <div style="font-size:10px; font-weight:700; margin-top:2px; color:${ok ? '#1d4ed8' : '#94a3b8'};">${ok ? `✓ ${cnt}회 (${dt})` : '미접속'}</div>
       </div>
     `;
   }).join('');
@@ -7613,9 +7626,9 @@ function renderStuLoginManageCard(allStudents, clsMap) {
     <div class="card" style="padding:12px;">
       <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
         <span style="font-size:13.5px; font-weight:800;">👨‍👩‍👧 학부모 로그인 현황</span>
-        <span class="badge ${parLogged ? 'badge-primary' : 'badge-muted'}">${parLogged} / ${active.length}명</span>
+        <span class="badge ${parLogged ? 'badge-primary' : 'badge-muted'}">${parLogged} / ${parGroups.length}명</span>
       </div>
-      ${active.length ? `<div style="display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:6px;">${parTiles}</div>` : '<div class="empty-state" style="padding:12px;">수강 중인 학생이 없어요.</div>'}
+      ${parGroups.length ? `<div style="display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:6px;">${parTiles}</div>` : '<div class="empty-state" style="padding:12px;">수강 중인 학생이 없어요.</div>'}
     </div>
   `;
 }
