@@ -4531,6 +4531,32 @@ function openMakeupVerifyModal(makeupId) {
   renderDraftThumbs('makeupProofThumbs');
 }
 
+function syncMakeupToVideoWatch(m) {
+  if (!m || !m.classId || !m.date || !m.studentId) return;
+  const now = new Date();
+  const hh = String(now.getHours()).padStart(2, '0');
+  const mm = String(now.getMinutes()).padStart(2, '0');
+  const dStr = m.videoWatchedDate || todayStr();
+  const stamp = `${dStr.slice(5).replace('-', '/')} ${hh}:${mm}`;
+  lsGetAll('prog:')
+    .map(x => x.val)
+    .filter(p => p && p.classId === m.classId && p.date === m.date && (p.videoUrl || p.reviewVideoUrl))
+    .forEach(p => {
+      const vKey = `prog:${p.id}`;
+      const prev = getVideoWatch(vKey, m.studentId);
+      if (prev && prev.watched) return;
+      setVideoWatch(vKey, m.studentId, {
+        ...(prev || {}),
+        watched: true,
+        date: dStr,
+        watchedAt: stamp,
+        proofImages: Array.isArray(m.proofImages) ? m.proofImages : [],
+        memo: m.proofMemo || '보강 인증 완료',
+        confirmed: true
+      });
+    });
+}
+
 function submitMakeupVerify(makeupId) {
   if (window._draftImagesLoading) {
     showToast('사진을 불러오는 중이에요. 잠시만 기다려주세요!');
@@ -4550,6 +4576,7 @@ function submitMakeupVerify(makeupId) {
   m.proofImages = images;
   m.proofMemo = (document.getElementById('mProofMemo')?.value || '').trim();
   lsSet(`makeup:${makeupId}`, m);
+  syncMakeupToVideoWatch(m);
   logActivity('보강 인증', `${formatKorDate(m.date)} 수업 공부 사진 ${images.length}장 제출`);
   window._draftImages = [];
   closeModal();
@@ -4591,6 +4618,7 @@ function toggleMakeupVideoWatched(id, reopenStuId = '') {
     item.makeupType = '';
   }
   lsSet(key, item);
+  if (willComplete) syncMakeupToVideoWatch(item);
   showToast(willComplete ? '영상 시청 확인 · 보강 완료로 처리했어요' : '영상 시청 체크를 해제하고 미보강으로 되돌렸어요');
   const stuId = reopenStuId || window._openStuDetailId || '';
   const modalOpen = document.getElementById('modalBackdrop')?.classList.contains('open');
