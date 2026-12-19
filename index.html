@@ -6744,14 +6744,25 @@ function renderHomeworkTab() {
   const enriched = homeworks.map(hw => {
     const cls = clsMap[hw.classId] || { name: '반 미정' };
     const clsStudents = students.filter(s => s.classId === hw.classId && isStudentActiveOn(s, hw.date || today) && !isStudentEnded(s));
+    const items = hwGetItems(hw);
     let doneCnt = 0, incCnt = 0, pendCnt = 0;
     clsStudents.forEach(s => {
-      const st = getHwSub(hw.id, s.id).status;
-      if (st === 'done') doneCnt++;
-      else if (st === 'incomplete') incCnt++;
-      else pendCnt++;
+      const sub = getHwSub(hw.id, s.id);
+      if (items.length > 1) {
+        items.forEach(it => {
+          const ist = (sub.itemStatuses && sub.itemStatuses[it.id]) || sub.status || 'pending';
+          if (ist === 'done') doneCnt++;
+          else if (ist === 'incomplete') incCnt++;
+          else pendCnt++;
+        });
+      } else {
+        const st = sub.status;
+        if (st === 'done') doneCnt++;
+        else if (st === 'incomplete') incCnt++;
+        else pendCnt++;
+      }
     });
-    const total = clsStudents.length;
+    const total = clsStudents.length * (items.length > 1 ? items.length : 1);
     const pct = total ? Math.round((doneCnt / total) * 100) : 0;
     const isArchived = (total > 0 && doneCnt === total) || (!!hw.dueDate && hw.dueDate < today);
     return { hw, cls, clsStudents, doneCnt, incCnt, pendCnt, total, pct, isArchived };
@@ -7159,11 +7170,22 @@ function computeStudentStats(stu, periodDays) {
 
   const hws = getHomeworks().filter(h => h.classId === stu.classId && isStudentActiveOn(stu, h.date || todayStr()) && (!cutoff || h.date >= cutoff));
   let hwCounts = { done: 0, incomplete: 0, pending: 0 };
+  let hwTotal = 0;
   hws.forEach(h => {
-    const st = getHwSub(h.id, stu.id).status;
-    hwCounts[st] = (hwCounts[st] || 0) + 1;
+    const sub = getHwSub(h.id, stu.id);
+    const items = hwGetItems(h);
+    if (items.length > 1) {
+      items.forEach(it => {
+        const ist = (sub.itemStatuses && sub.itemStatuses[it.id]) || sub.status || 'pending';
+        hwCounts[ist] = (hwCounts[ist] || 0) + 1;
+        hwTotal += 1;
+      });
+    } else {
+      const st = sub.status;
+      hwCounts[st] = (hwCounts[st] || 0) + 1;
+      hwTotal += 1;
+    }
   });
-  const hwTotal = hws.length;
   const hwRate = hwTotal ? Math.round((hwCounts.done / hwTotal) * 100) : 100;
   const pendingMakeups = makeups.filter(m => !m.done).length;
 
