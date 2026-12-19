@@ -1965,7 +1965,14 @@ function getDayIndex(dateStr) {
 }
 
 function getClassTimeForDate(cls, dateStr) {
-  if (!cls || !cls.timetable) return '';
+  if (!cls) return '';
+  if (Array.isArray(cls.timetablePhases) && dateStr) {
+    const phase = cls.timetablePhases.find(p => p && (!p.startDate || dateStr >= p.startDate) && (!p.endDate || dateStr <= p.endDate));
+    if (phase && phase.timetable) {
+      return (phase.timetable[getDayIndex(dateStr)] || '').trim();
+    }
+  }
+  if (!cls.timetable) return '';
   return (cls.timetable[getDayIndex(dateStr)] || '').trim();
 }
 
