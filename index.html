@@ -4641,28 +4641,35 @@ function renderHome() {
           ` : ''}
         </div>
       ` : '';
+      const attRec = getAttendance(m.date, m.classId, m.studentId);
+      const reasonTxt = (attRec?.memo || m.reason || '').trim();
+      const shortDate = formatKorDate(m.date);
+      const hasCustomProg = (m.customProgress !== undefined && m.customProgress !== null);
+      const summaryLine = isTutoringClass(m.classId) && !hasCustomProg
+        ? `📅 ${shortDate} · 개별 진도 미지정`
+        : `📅 ${shortDate} ${progs.length || hasCustomProg ? '진도' : '진도 없음'}${hws.length ? ' · 과제' : ''}`;
       return `
         <div class="list-row">
-          <div class="list-row-top">
-            <div style="min-width:0; flex:1;">
-              <div style="font-weight:800; font-size:15px;">${esc(stu.name)} <span class="stu-meta" style="font-weight:600;">${esc(normalizeStudentGrade(stu.grade))}${stu.school ? ` · ${esc(stu.school)}` : ''}</span> <span class="badge badge-primary" style="margin-left:4px;">${esc(cls.name)}</span></div>
-              <div class="stu-meta" style="margin-top:4px;">결석일: ${formatKorDate(m.date)}${m.reason ? ` · 사유: ${esc(m.reason)}` : ''}</div>
-              <div style="font-size:13px; margin-top:6px; color:var(--text);"><strong>놓친 진도:</strong> ${progText}</div>
-              ${hwText ? `<div style="font-size:13px; margin-top:4px; color:var(--text);"><strong>놓친 과제:</strong> ${hwText}</div>` : ''}
-              ${m.done ? `<div class="stu-meta" style="margin-top:4px; color:var(--green);">${m.makeupType === 'video' ? '🎬 영상 보강 완료' : '🤝 대면 보강 완료'} (${formatKorDate(m.doneDate)})</div>` : ''}
+          <div>
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap;">
+              <div style="font-weight:800; font-size:15px;">${esc(stu.name)} <span class="stu-meta" style="font-weight:600;">${esc(normalizeStudentGrade(stu.grade))}${stu.school ? ` · ${esc(stu.school)}` : ''}</span></div>
+              <span class="badge badge-primary">${esc(cls.name)}</span>
             </div>
-            <div style="display:flex; flex-direction:column; gap:6px; align-items:flex-end; flex-shrink:0;">
-              <button class="btn btn-sm ${m.done ? 'btn-soft' : 'btn-green'}" onclick="toggleMakeupDone('${esc(m.id)}')">
-                ${m.done ? '되돌리기' : '보강 완료'}
-              </button>
-              <button class="btn btn-sm ${(m.videoUrl || m.customProgress !== undefined) ? 'btn-soft' : 'btn-primary'}" onclick="openMakeupVideoModal('${esc(m.id)}')">
-                ${(m.videoUrl || m.customProgress !== undefined) ? '✏️ 보강 수정' : '🎬 진도·영상 지정'}
-              </button>
-              <button class="btn btn-sm btn-danger-soft" onclick="deleteMakeupRecord('${esc(m.id)}')">이력 삭제</button>
-            </div>
+            <div class="stu-meta" style="margin-top:4px;">결석일: ${shortDate}${reasonTxt ? ` · 사유: ${esc(reasonTxt)}` : ''}</div>
+            <div style="font-size:12.5px; font-weight:700; margin-top:5px; color:var(--text);">${summaryLine}</div>
+            ${m.done ? `<div class="stu-meta" style="margin-top:4px; color:var(--green);">${m.makeupType === 'video' ? '🎬 영상 보강 완료' : '🤝 대면 보강 완료'} (${formatKorDate(m.doneDate)})</div>` : ''}
+          </div>
+          <div style="display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:6px; margin-top:9px;">
+            <button class="btn btn-sm ${m.done ? 'btn-soft' : 'btn-green'}" style="width:100%; min-height:34px; padding:0 6px; font-size:12px;" onclick="toggleMakeupDone('${esc(m.id)}')">
+              ${m.done ? '↩️ 되돌리기' : '✅ 보강 완료'}
+            </button>
+            <button class="btn btn-sm ${(m.videoUrl || m.customProgress !== undefined) ? 'btn-soft' : 'btn-primary'}" style="width:100%; min-height:34px; padding:0 6px; font-size:12px;" onclick="openMakeupVideoModal('${esc(m.id)}')">
+              ${(m.videoUrl || m.customProgress !== undefined) ? '✏️ 보강 수정' : '🎬 진도·영상'}
+            </button>
+            <button class="btn btn-sm btn-danger-soft" style="width:100%; min-height:34px; padding:0 6px; font-size:12px;" onclick="deleteMakeupRecord('${esc(m.id)}')">🗑 삭제</button>
           </div>
           ${videoHtml}
-              ${proofHtml}
+          ${proofHtml}
         </div>
       `;
     }).join('');
