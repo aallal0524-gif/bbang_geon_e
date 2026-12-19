@@ -4709,13 +4709,22 @@ function renderAttendance() {
   const unscheduled = classes.filter(c => !getClassTimeForDate(c, state.attDate));
   const orderedClasses = [...scheduled, ...unscheduled];
 
+  const ovAll = (() => {
+    const v = lsGet(`daily:classOv:${state.attDate}`);
+    if (!v) return {};
+    if (typeof v === 'object') return v;
+    try { return JSON.parse(v) || {}; } catch { return {}; }
+  })();
+
   document.getElementById('attDateInput').value = state.attDate;
   document.getElementById('attClassChips').innerHTML = orderedClasses.map(c => {
     const tm = getClassTimeForDate(c, state.attDate);
-    return `<button class="chip chip-class ${c.id === state.attClassId ? 'active' : ''}" onclick="selectAttClass('${esc(c.id)}')" style="${!tm && scheduled.length ? 'opacity:0.72;' : ''}">${esc(c.name)}${tm ? ` · ${esc(tm)}` : ''}</button>`;
+    const cSkipped = !!(ovAll[c.id] && ovAll[c.id].skipped);
+    return `<button class="chip chip-class ${c.id === state.attClassId ? 'active' : ''}" onclick="selectAttClass('${esc(c.id)}')" style="${!tm && scheduled.length ? 'opacity:0.72;' : ''}">${cSkipped ? '🚫 ' : ''}${esc(c.name)}${tm ? ` · ${esc(tm)}` : ''}${cSkipped ? ' (휴강)' : ''}</button>`;
   }).join('');
 
   const curClass = classes.find(c => c.id === state.attClassId);
+  const curOv = curClass ? (ovAll[curClass.id] || {}) : {};
   const curTime = getClassTimeForDate(curClass, state.attDate);
   const allClassStudents = getStudents().filter(s => s.classId === state.attClassId);
   const students = allClassStudents.filter(s => isStudentActiveOn(s, state.attDate));
@@ -4740,7 +4749,7 @@ function renderAttendance() {
             <div class="stu-name">${esc(s.name)} <span class="stu-meta">${esc(normalizeStudentGrade(s.grade))}${s.school ? ` · ${esc(s.school)}` : ''}</span></div>
             <div class="stu-meta">${s.parentPhone ? `학부모 ${esc(s.parentPhone)}` : (s.phone ? `학생 ${esc(s.phone)}` : '연락처 미입력')}</div>
           </div>
-          ${isAbsent ? '<span class="badge badge-red">놓친 수업 연동됨</span>' : (rec.status === 'none' ? '<span class="badge" style="background:#F1F5F9; color:#64748B;">미지정</span>' : (rec.memo === '위치 출석' ? `<span class="badge badge-green">📍 ${esc(rec.checkedAt || '위치 출석')}${rec.distanceM != null ? ` · ${rec.distanceM}m` : ''}</span>` : ''))}
+          ${isAbsent ? '<span class="badge badge-red">놓친 수업 연동됨</span>' : (rec.status === 'none' ? (curOv.skipped ? '<span class="badge" style="background:#FFF7ED; color:#9A3412; border:1px solid #FED7AA;">🚫 휴강</span>' : '<span class="badge" style="background:#F1F5F9; color:#64748B;">미지정</span>') : (rec.memo === '위치 출석' ? `<span class="badge badge-green">📍 ${esc(rec.checkedAt || '위치 출석')}${rec.distanceM != null ? ` · ${rec.distanceM}m` : ''}</span>` : ''))}
         </div>
         <div class="att-btns">
           <button class="att-btn ${rec.status === 'present' ? 'sel-present' : ''}" onclick="setAttendance('${esc(s.id)}','present')">출석</button>
@@ -4773,8 +4782,6 @@ function renderAttendance() {
        </div>`
     : '';
 
-  const ovAll = (() => { try { return JSON.parse(lsGet(`daily:classOv:${state.attDate}`) || '{}') || {}; } catch { return {}; } })();
-  const curOv = curClass ? (ovAll[curClass.id] || {}) : {};
   const skipBtn = document.getElementById('attSkipClassBtn');
   if (skipBtn) {
     skipBtn.textContent = curOv.skipped ? '🚫 휴강 중 · 수정' : '🚫 휴강 · 보강';
