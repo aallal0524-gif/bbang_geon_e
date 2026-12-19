@@ -2506,6 +2506,11 @@ function getAttendance(date, classId, studentId) {
   try { return JSON.parse(raw); } catch { return { date, classId, studentId, status: 'none', memo: '' }; }
 }
 
+function isTutoringClass(classId) {
+  const cls = getClasses().find(c => c.id === classId);
+  return !!(cls && cls.name && cls.name.includes('과외'));
+}
+
 function findProgressFor(date, classId) {
   return getProgressList().filter(p => p.date === date && p.classId === classId);
 }
@@ -4220,21 +4225,24 @@ function renderHome() {
     makeupEl.innerHTML = listToRender.map(m => {
       const stu = stuMap[m.studentId] || { name: '삭제된 학생', grade: '' };
       const cls = clsMap[m.classId] || { name: '반 미정' };
-      const progs = findProgressFor(m.date, m.classId);
+      const progs = isTutoringClass(m.classId) ? [] : findProgressFor(m.date, m.classId);
       const progText = (m.customProgress !== undefined && m.customProgress !== null)
         ? (m.customProgress.trim() ? esc(m.customProgress.trim()) : '직접 지정된 진도 없음')
         : (progs.length
           ? progs.map(p => `${esc(p.unit)} (${esc(p.pages || '페이지 미기입')})`).join(' · ')
-          : '해당 날짜 진도 미기록 (진도 탭에서 기록하면 자동 연동)');
+          : (isTutoringClass(m.classId) ? '개별 진도 미지정 (진도·영상 지정으로 선택)' : '해당 날짜 진도 미기록 (진도 탭에서 기록하면 자동 연동)'));
       const hws = findHomeworkFor(m.date, m.classId);
       const hwText = hws.length
         ? hws.map(h => esc(h.title)).join(' · ')
         : '';
       const videoLinks = [];
-      if (m.videoUrl) videoLinks.push(m.videoUrl);
-      progs.forEach(p => {
-        if (p.videoUrl && !videoLinks.includes(p.videoUrl)) videoLinks.push(p.videoUrl);
-      });
+      if (m.videoUrl) {
+        videoLinks.push(m.videoUrl);
+      } else if (!isTutoringClass(m.classId)) {
+        progs.forEach(p => {
+          if (p.videoUrl && !videoLinks.includes(p.videoUrl)) videoLinks.push(p.videoUrl);
+        });
+      }
       const allVidLinks = videoLinks.flatMap(u => parseVideoLinks(u));
       const videoHtml = allVidLinks.length ? `
         <details style="margin-top:6px; padding:6px 9px; border-radius:9px; background:var(--primary-soft);">
@@ -4852,6 +4860,9 @@ function setAttendance(studentId, status) {
   logActivity('출결 변경', `${formatKorDate(state.attDate)} ${attStatusLabel(status)}${attClassName(state.attClassId)}`, findStudentName(studentId));
   renderHome();
   renderAttendance();
+  if ((status === 'absent' || status === 'makeup') && isTutoringClass(state.attClassId)) {
+    openMakeupVideoModal(`${state.attDate}:${state.attClassId}:${studentId}`);
+  }
 }
 
 function attStatusLabel(status) {
@@ -6163,7 +6174,7 @@ function openMakeupVideoModal(id, reopenStuId = '') {
   const m = JSON.parse(raw);
   const stu = JSON.parse(localStorage.getItem(`stu:${m.studentId}`) || 'null');
   const clsMap = Object.fromEntries(getClasses().map(c => [c.id, c]));
-  const autoProgs = findProgressFor(m.date, m.classId);
+  const autoProgs = isTutoringClass(m.classId) ? [] : findProgressFor(m.date, m.classId);
   const initProgText = (m.customProgress !== undefined && m.customProgress !== null)
     ? m.customProgress
     : autoProgs.map(p => `${p.unit}${p.pages ? ` (${p.pages})` : ''}`).join(' · ');
@@ -7628,7 +7639,7 @@ function openStudentDetail(id) {
 
     <h4 style="margin:12px 0 8px; font-size:14px;">🚨 놓친 수업 (보강 내역)</h4>
     ${st.makeups.length ? st.makeups.map(m => {
-      const progs = findProgressFor(m.date, m.classId);
+      const progs = isTutoringClass(m.classId) ? [] : findProgressFor(m.date, m.classId);
       const pTxt = (m.customProgress !== undefined && m.customProgress !== null)
         ? (m.customProgress.trim() ? esc(m.customProgress.trim()) : '직접 지정된 진도 없음')
         : (progs.length ? progs.map(p => `${esc(p.unit)} (${esc(p.pages || '-')})`).join(' · ') : '진도 기록 없음');
@@ -7636,7 +7647,7 @@ function openStudentDetail(id) {
       const hTxt = hws.length ? hws.map(h => esc(h.title)).join(' · ') : '';
       const vLinks = [];
       if (m.videoUrl) vLinks.push(m.videoUrl);
-      progs.forEach(p => { if (p.videoUrl && !vLinks.includes(p.videoUrl)) vLinks.push(p.videoUrl); });
+      else if (!isTutoringClass(m.classId)) progs.forEach(p => { if (p.videoUrl && !vLinks.includes(p.videoUrl)) vLinks.push(p.videoUrl); });
       const proofImgs = Array.isArray(m.proofImages) ? m.proofImages : [];
       const hasProof = proofImgs.length > 0;
       return `
@@ -8897,7 +8908,7 @@ function renderStudentHome(stu) {
         <h2 class="card-title">🚨 내 놓친 수업 <span class="badge ${myMakeups.length ? 'badge-red' : 'badge-green'}">${myMakeups.length}</span></h2>
       </div>
       ${myMakeups.length ? myMakeups.map(m => {
-        const progs = findProgressFor(m.date, m.classId);
+        const progs = isTutoringClass(m.classId) ? [] : findProgressFor(m.date, m.classId);
         const progText = (m.customProgress !== undefined && m.customProgress !== null)
           ? (m.customProgress.trim() ? esc(m.customProgress.trim()) : '지정된 진도 없음')
           : (progs.length
@@ -8907,7 +8918,7 @@ function renderStudentHome(stu) {
         const hwText = hws.length ? hws.map(h => esc(h.title)).join(' · ') : '';
         const vLinks = [];
         if (m.videoUrl) vLinks.push(m.videoUrl);
-        progs.forEach(p => { if (p.videoUrl && !vLinks.includes(p.videoUrl)) vLinks.push(p.videoUrl); });
+        else if (!isTutoringClass(m.classId)) progs.forEach(p => { if (p.videoUrl && !vLinks.includes(p.videoUrl)) vLinks.push(p.videoUrl); });
         return `
           <div class="list-row">
             <div style="font-weight:800; font-size:14px;">${formatKorDate(m.date)} 결석</div>
@@ -9322,7 +9333,7 @@ function renderParentHome(stu) {
         <h2 class="card-title">🩹 보강 내역 <span class="badge ${st.pendingMakeups ? 'badge-red' : 'badge-green'}">${st.makeups.length}</span></h2>
       </div>
       ${st.makeups.length ? st.makeups.map(m => {
-        const progs = findProgressFor(m.date, m.classId);
+        const progs = isTutoringClass(m.classId) ? [] : findProgressFor(m.date, m.classId);
         const pTxt = (m.customProgress !== undefined && m.customProgress !== null)
           ? (m.customProgress.trim() ? esc(m.customProgress.trim()) : '지정된 진도 없음')
           : (progs.length ? progs.map(p => esc(p.unit)).join(' · ') : '진도 기록 없음');
