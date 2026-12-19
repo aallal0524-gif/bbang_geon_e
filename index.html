@@ -6702,6 +6702,7 @@ function renderHomeworkTab() {
           </div>
           <div style="display:flex; flex-direction:column; gap:6px; flex-shrink:0;">
             <button class="btn btn-primary btn-sm" onclick="openHwCheckModal('${esc(hw.id)}')">제출 체크</button>
+            <button class="btn btn-soft btn-sm" onclick="openEditHomeworkModal('${esc(hw.id)}')">✏️ 수정</button>
             <button class="btn btn-danger-soft btn-sm" onclick="deleteHomework('${esc(hw.id)}')">삭제</button>
           </div>
         </div>
@@ -6736,6 +6737,57 @@ function saveHomework() {
   logActivity('과제 등록', `${title}${attClassName(classId)}`);
   closeModal();
   showToast('과제를 등록했어요');
+  renderAll();
+}
+
+function openEditHomeworkModal(id) {
+  const raw = localStorage.getItem(`hw:${id}`);
+  if (!raw) return;
+  const hw = JSON.parse(raw);
+  const classes = getClasses();
+  openModal(`
+    <div class="modal-head">
+      <h3 class="modal-title">✏️ 과제 수정</h3>
+      <button class="btn btn-soft btn-sm" onclick="closeModal()">닫기</button>
+    </div>
+    <div class="field">
+      <label>반 선택</label>
+      <select id="hwEditClass">
+        ${classes.map(c => `<option value="${esc(c.id)}" ${c.id === hw.classId ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}
+      </select>
+    </div>
+    <div class="field">
+      <label>마감일</label>
+      <input type="date" class="input" id="hwEditDueDate" value="${esc(hw.dueDate || todayStr())}">
+    </div>
+    <div class="field">
+      <label>과제 내용</label>
+      <input type="text" class="input" id="hwEditTitle" value="${esc(hw.title || '')}" placeholder="예: 개념완성 워크북 p.34 ~ 38">
+    </div>
+    <div class="field">
+      <label>비고 (선택)</label>
+      <input type="text" class="input" id="hwEditMemo" value="${esc(hw.memo || '')}" placeholder="예: 오답 노트까지 작성해 오기">
+    </div>
+    <button class="btn btn-primary btn-block" onclick="saveEditHomework('${esc(hw.id)}')">수정 저장하기</button>
+  `);
+}
+
+function saveEditHomework(id) {
+  const raw = localStorage.getItem(`hw:${id}`);
+  if (!raw) return;
+  const hw = JSON.parse(raw);
+  const classId = document.getElementById('hwEditClass').value;
+  const dueDate = document.getElementById('hwEditDueDate').value || hw.dueDate || todayStr();
+  const title = document.getElementById('hwEditTitle').value.trim();
+  const memo = document.getElementById('hwEditMemo').value.trim();
+  if (!classId || !title) {
+    showToast('반과 과제 내용을 입력해 주세요');
+    return;
+  }
+  lsSet(`hw:${id}`, { ...hw, classId, dueDate, title, memo });
+  logActivity('과제 수정', `${title}${attClassName(classId)}`);
+  closeModal();
+  showToast('과제를 수정했어요');
   renderAll();
 }
 
