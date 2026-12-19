@@ -11993,16 +11993,25 @@ function applyUnitNumberToInput(prefix, targetId, silent = false) {
   }
 }
 
+function renumberVideoLinkRows(containerId) {
+  const box = document.getElementById(containerId);
+  if (!box) return;
+  [...box.querySelectorAll('.vid-link-row .vid-num-lbl')].forEach((el, idx) => {
+    el.textContent = `${idx + 1})`;
+  });
+}
+
 function addVideoLinkRow(containerId, label = '', url = '') {
   const box = document.getElementById(containerId);
   if (!box) return;
+  const idx = box.querySelectorAll('.vid-link-row').length + 1;
   const row = document.createElement('div');
   row.className = 'vid-link-row';
-  row.style.cssText = 'display:grid; grid-template-columns:92px 1fr auto; gap:5px; align-items:center; background:var(--surface-2); border:1px solid var(--border); border-radius:10px; padding:6px;';
+  row.style.cssText = 'display:grid; grid-template-columns:28px 1fr auto; gap:6px; align-items:center; background:var(--surface-2); border:1px solid var(--border); border-radius:10px; padding:6px 8px;';
   row.innerHTML = `
-    <input type="text" class="input vid-lbl-inp" value="${esc(label)}" placeholder="제목(선택)" style="min-height:34px; padding:5px 7px; font-size:12px;">
-    <input type="url" class="input vid-url-inp" value="${esc(url)}" placeholder="https://vimeo.com/..." style="min-height:34px; padding:5px 7px; font-size:12px;">
-    <button type="button" class="btn btn-danger-soft btn-sm" style="min-height:34px; padding:0 9px; font-size:12px;" onclick="this.closest('.vid-link-row').remove()">✕</button>
+    <span class="vid-num-lbl" style="font-size:12.5px; font-weight:800; color:var(--primary); text-align:center;">${idx})</span>
+    <input type="url" class="input vid-url-inp" value="${esc(url)}" placeholder="https://vimeo.com/..." style="min-height:36px; padding:6px 9px; font-size:13px;">
+    <button type="button" class="btn btn-danger-soft btn-sm" style="min-height:36px; padding:0 10px; font-size:12px;" onclick="const c=this.closest('#${containerId}'); this.closest('.vid-link-row').remove(); renumberVideoLinkRows('${containerId}')">✕</button>
   `;
   box.appendChild(row);
 }
@@ -12019,7 +12028,7 @@ function initVideoLinkRows(containerId, rawText) {
   lines.forEach(line => {
     const parts = line.split('|');
     if (parts.length >= 2) {
-      addVideoLinkRow(containerId, parts[0].trim(), parts.slice(1).join('|').trim());
+      addVideoLinkRow(containerId, '', parts.slice(1).join('|').trim());
     } else {
       addVideoLinkRow(containerId, '', line);
     }
@@ -12029,12 +12038,7 @@ function initVideoLinkRows(containerId, rawText) {
 function collectVideoLinkRows(containerId) {
   const box = document.getElementById(containerId);
   if (!box) return '';
-  return [...box.querySelectorAll('.vid-link-row')].map(r => {
-    const lbl = (r.querySelector('.vid-lbl-inp')?.value || '').trim();
-    const url = (r.querySelector('.vid-url-inp')?.value || '').trim();
-    if (!url) return '';
-    return lbl ? `${lbl} | ${url}` : url;
-  }).filter(Boolean).join('\n');
+  return [...box.querySelectorAll('.vid-link-row')].map(r => (r.querySelector('.vid-url-inp')?.value || '').trim()).filter(Boolean).join('\n');
 }
 
 function setCurrNumberSelects(numStr) {
