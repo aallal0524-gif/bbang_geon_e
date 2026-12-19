@@ -3760,13 +3760,18 @@ async function sendAbsentPushNotification(studentId, dateStr, classId) {
   } catch (e) {}
 }
 
-function submitStudentAbsentReason(dateStr, classId, studentId, inputId) {
-  const inp = document.getElementById(inputId);
-  const reason = (inp?.value || '').trim();
-  if (!reason) {
-    showToast('결석 사유를 입력해 주세요');
+function submitStudentAbsentReason(dateStr, classId, studentId, catSelId, inputId) {
+  const cat = (document.getElementById(catSelId)?.value || '').trim();
+  const detail = (document.getElementById(inputId)?.value || '').trim();
+  if (!cat) {
+    showToast('결석 사유 분류(가정사·개인사·병결)를 선택해 주세요');
     return;
   }
+  if (!detail) {
+    showToast('자세한 결석 사유를 필수로 작성해 주세요');
+    return;
+  }
+  const reason = `[${cat}] ${detail}`;
   const attKey = `att:${dateStr}:${classId}:${studentId}`;
   const mkKey = `makeup:${dateStr}:${classId}:${studentId}`;
   const prevAtt = getAttendance(dateStr, classId, studentId);
@@ -3776,6 +3781,8 @@ function submitStudentAbsentReason(dateStr, classId, studentId, inputId) {
     classId,
     studentId,
     status: prevAtt.status && prevAtt.status !== 'none' ? prevAtt.status : 'absent',
+    absentCategory: cat,
+    absentDetail: detail,
     memo: reason,
     reasonUpdatedAt: Date.now()
   });
@@ -3783,7 +3790,7 @@ function submitStudentAbsentReason(dateStr, classId, studentId, inputId) {
   if (mkRaw) {
     try {
       const mk = JSON.parse(mkRaw);
-      lsSet(mkKey, { ...mk, reason, reasonUpdatedAt: Date.now() });
+      lsSet(mkKey, { ...mk, absentCategory: cat, absentDetail: detail, reason, reasonUpdatedAt: Date.now() });
     } catch {}
   }
   const a = getAuthSession();
@@ -10020,16 +10027,24 @@ function renderStudentHome(stu) {
             <div style="font-weight:800; font-size:14px;">${formatKorDate(m.date)} 결석</div>
             ${(() => {
               const attRec = getAttendance(m.date, m.classId, m.studentId);
-              const curReason = (attRec.memo || m.reason || '').trim();
+              const curRaw = (attRec.memo || m.reason || '').trim();
+              const matched = curRaw.match(/^\[(가정사|개인사|병결)\]\s*(.*)$/);
+              const curCat = attRec.absentCategory || m.absentCategory || (matched ? matched[1] : '');
+              const curDetail = attRec.absentDetail || m.absentDetail || (matched ? matched[2] : curRaw);
+              const catId = `stuAbsCat_${m.date}_${m.classId}_${m.studentId}`.replace(/[^a-zA-Z0-9_]/g, '_');
               const inpId = `stuAbsReason_${m.date}_${m.classId}_${m.studentId}`.replace(/[^a-zA-Z0-9_]/g, '_');
               return `
-                <div style="margin-top:6px; padding:8px 10px; border-radius:10px; background:${curReason ? '#F8FAFC' : '#FEF2F2'}; border:1px solid ${curReason ? 'var(--border)' : '#FECACA'};">
-                  <div style="font-size:11.5px; font-weight:800; color:${curReason ? 'var(--text-muted)' : '#DC2626'}; margin-bottom:5px;">
-                    ${curReason ? '📝 내가 작성한 결석 사유' : '📝 결석 사유를 작성해 주세요!'}
+                <div style="margin-top:6px; padding:9px 10px; border-radius:10px; background:${curRaw ? '#F8FAFC' : '#FEF2F2'}; border:1px solid ${curRaw ? 'var(--border)' : '#FECACA'};">
+                  <div style="font-size:11.5px; font-weight:800; color:${curRaw ? 'var(--text-muted)' : '#DC2626'}; margin-bottom:6px;">
+                    ${curRaw ? '📝 내가 작성한 결석 사유' : '📝 결석 사유를 필수로 작성해 주세요!'}
                   </div>
-                  <div style="display:flex; gap:6px; align-items:center;">
-                    <input type="text" class="input" id="${inpId}" value="${esc(curReason)}" placeholder="예: 감기 몸살, 학교 행사 등" style="flex:1; min-height:34px; padding:5px 9px; font-size:12.5px; background:#fff;" onkeydown="if(event.key==='Enter'){event.preventDefault();submitStudentAbsentReason('${esc(m.date)}','${esc(m.classId)}','${esc(m.studentId)}','${inpId}');}">
-                    <button type="button" class="btn ${curReason ? 'btn-soft' : 'btn-primary'} btn-sm" style="min-height:34px; padding:0 11px; flex-shrink:0;" onclick="submitStudentAbsentReason('${esc(m.date)}','${esc(m.classId)}','${esc(m.studentId)}','${inpId}')">${curReason ? '수정' : '제출'}</button>
+                  <div style="display:grid; grid-template-columns:96px 1fr auto; gap:6px; align-items:center;">
+                    <select id="${catId}" class="input" style="min-height:34px; padding:4px 6px; font-size:12px; font-weight:700; background:#fff;">
+                      <option value="">분류 선택</option>
+                      ${['가정사', '개인사', '병결'].map(c => `<option value="${c}" ${curCat === c ? 'selected' : ''}>${c}</option>`).join('')}
+                    </select>
+                    <input type="text" class="input" id="${inpId}" value="${esc(curDetail)}" placeholder="자세한 사유 필수 입력" style="min-width:0; min-height:34px; padding:5px 8px; font-size:12.5px; background:#fff;" onkeydown="if(event.key==='Enter'){event.preventDefault();submitStudentAbsentReason('${esc(m.date)}','${esc(m.classId)}','${esc(m.studentId)}','${catId}','${inpId}');}">
+                    <button type="button" class="btn ${curRaw ? 'btn-soft' : 'btn-primary'} btn-sm" style="min-height:34px; padding:0 10px; flex-shrink:0;" onclick="submitStudentAbsentReason('${esc(m.date)}','${esc(m.classId)}','${esc(m.studentId)}','${catId}','${inpId}')">${curRaw ? '수정' : '제출'}</button>
                   </div>
                 </div>
               `;
