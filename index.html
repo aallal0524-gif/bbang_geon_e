@@ -7483,6 +7483,9 @@ function renderStuLoginManageCard(allStudents, clsMap) {
   const card = document.getElementById('stuLoginManageCard');
   if (!card) return;
   const active = allStudents.filter(s => !isStudentEnded(s));
+  const activeGrouped = groupStudentsByPhone(active);
+  const loggedInAll = activeGrouped.filter(g => g.members.some(m => isStudentLoginComplete(m))).length;
+  const parentInAll = activeGrouped.filter(g => g.members.some(m => isParentLoginComplete(m))).length;
   const pushSubs = lsGetAll('pushsub:').map(x => x.val).filter(Boolean);
   const stuPushSet = new Set(pushSubs.filter(p => p.role !== 'parent' && p.studentId).map(p => p.studentId));
   const parPushSet = new Set(pushSubs.filter(p => p.role === 'parent' && p.studentId).map(p => p.studentId));
@@ -7525,6 +7528,23 @@ function renderStuLoginManageCard(allStudents, clsMap) {
   card.style.border = 'none';
   card.style.boxShadow = 'none';
   card.innerHTML = `
+    <div class="card" style="padding:11px 14px; margin-bottom:10px;">
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; cursor:pointer;" onclick="openStudentLoginStatusModal('all','student')">
+        <div>
+          <div style="font-size:13px; font-weight:800;">📱 학생 로그인 확인 <span class="badge ${loggedInAll === activeGrouped.length && activeGrouped.length ? 'badge-green' : 'badge-primary'}" style="white-space:nowrap;">${loggedInAll} / ${activeGrouped.length}명</span></div>
+          <div class="stu-meta" style="margin-top:2px;">한 번이라도 로그인했는지 블럭으로 확인</div>
+        </div>
+        <span class="btn btn-soft btn-sm">현황 보기</span>
+      </div>
+      <div style="border-top:1px solid var(--border); margin:9px 0;"></div>
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; cursor:pointer;" onclick="openStudentLoginStatusModal('all','parent')">
+        <div>
+          <div style="font-size:13px; font-weight:800;">👨‍👩‍👧 학부모 로그인 확인 <span class="badge ${parentInAll === activeGrouped.length && activeGrouped.length ? 'badge-green' : 'badge-primary'}" style="white-space:nowrap;">${parentInAll} / ${activeGrouped.length}명</span></div>
+          <div class="stu-meta" style="margin-top:2px;">학부모님이 들어온 학생만 자동 체크</div>
+        </div>
+        <span class="btn btn-soft btn-sm">현황 보기</span>
+      </div>
+    </div>
     <div class="card" style="padding:12px; margin-bottom:10px;">
       <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
         <span style="font-size:13.5px; font-weight:800;">🎓 학생 로그인 현황</span>
@@ -7547,18 +7567,21 @@ function renderStudents() {
   const clsMap = Object.fromEntries(classes.map(c => [c.id, c]));
   const allStudents = getStudents();
 
-  const sub = state.stuSubTab || 'exams';
+  const sub = state.stuSubTab || 'classes';
   state.stuSubTab = sub;
   const subEl = document.getElementById('stuSubTabChips');
   if (subEl) {
+    subEl.style.display = 'grid';
+    subEl.style.gridTemplateColumns = 'repeat(4, minmax(0, 1fr))';
+    subEl.style.gap = '4px';
     const tabs = [
-      ['exams', '📝 시험관리'],
       ['classes', '🏫 반관리'],
       ['students', '👥 학생관리'],
-      ['logins', '🔐 로그인관리']
+      ['exams', '📝 시험관리'],
+      ['logins', '🔐 로그인']
     ];
     subEl.innerHTML = tabs.map(([k, lbl]) =>
-      `<button class="chip chip-mode ${sub === k ? 'active' : ''}" onclick="setStuSubTab('${k}')">${lbl}</button>`
+      `<button class="chip chip-mode ${sub === k ? 'active' : ''}" style="padding:6px 4px; font-size:11.5px; text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" onclick="setStuSubTab('${k}')">${lbl}</button>`
     ).join('');
   }
   ['classes', 'students', 'exams', 'logins'].forEach(k => {
@@ -7633,35 +7656,13 @@ function renderStudents() {
   }
 
   const el = document.getElementById('stuList');
-  const activeGrouped = groupStudentsByPhone(allStudents.filter(s => !isStudentEnded(s)));
-  const loggedInAll = activeGrouped.filter(g => g.members.some(m => isStudentLoginComplete(m))).length;
-  const parentInAll = activeGrouped.filter(g => g.members.some(m => isParentLoginComplete(m))).length;
-  const loginBanner = `
-    <div class="card" style="padding:11px 14px; margin-bottom:10px;">
-      <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; cursor:pointer;" onclick="openStudentLoginStatusModal('${esc(state.stuFilterClassId)}','student')">
-        <div>
-          <div style="font-size:13px; font-weight:800;">📱 학생 로그인 확인 <span class="badge ${loggedInAll === activeGrouped.length && activeGrouped.length ? 'badge-green' : 'badge-primary'}" style="white-space:nowrap;">${loggedInAll} / ${activeGrouped.length}명</span></div>
-          <div class="stu-meta" style="margin-top:2px;">한 번이라도 로그인했는지 블럭으로 확인</div>
-        </div>
-        <span class="btn btn-soft btn-sm">현황 보기</span>
-      </div>
-      <div style="border-top:1px solid var(--border); margin:9px 0;"></div>
-      <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; cursor:pointer;" onclick="openStudentLoginStatusModal('${esc(state.stuFilterClassId)}','parent')">
-        <div>
-          <div style="font-size:13px; font-weight:800;">👨‍👩‍👧 학부모 로그인 확인 <span class="badge ${parentInAll === activeGrouped.length && activeGrouped.length ? 'badge-green' : 'badge-primary'}" style="white-space:nowrap;">${parentInAll} / ${activeGrouped.length}명</span></div>
-          <div class="stu-meta" style="margin-top:2px;">학부모님이 들어온 학생만 자동 체크</div>
-        </div>
-        <span class="btn btn-soft btn-sm">현황 보기</span>
-      </div>
-    </div>
-  `;
   const groupedList = groupStudentsByPhone(list);
   if (!groupedList.length) {
     el.innerHTML = '<div class="card"><div class="empty-state">조건에 맞는 학생이 없어요.</div></div>';
     return;
   }
 
-  el.innerHTML = loginBanner + groupedList.map(g => {
+  el.innerHTML = groupedList.map(g => {
     const s = g.primary;
     const members = g.members;
     const classNamesText = members.map(m => (clsMap[m.classId] || { name: '반 미배정' }).name).join(' · ');
