@@ -6695,11 +6695,20 @@ function computeStudentStats(stu, periodDays) {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   })();
 
+  const makeups = getMakeups().filter(m => m.studentId === stu.id && isStudentActiveOn(stu, m.date) && (!cutoff || m.date >= cutoff));
   const atts = getStudentAttendances(stu.id).filter(a => isStudentActiveOn(stu, a.date) && (!cutoff || a.date >= cutoff));
   let attCounts = { present: 0, late: 0, absent: 0, makeup: 0 };
-  atts.forEach(a => { if (attCounts[a.status] !== undefined) attCounts[a.status] += 1; });
+  let attOk = 0;
+  atts.forEach(a => {
+    if (attCounts[a.status] !== undefined) attCounts[a.status] += 1;
+    if (a.status === 'present' || a.status === 'late') {
+      attOk += 1;
+    } else if (a.status === 'absent' || a.status === 'makeup') {
+      const doneMk = makeups.some(m => m.date === a.date && m.classId === a.classId && m.done);
+      if (doneMk) attOk += 1;
+    }
+  });
   const attTotal = attCounts.present + attCounts.late + attCounts.absent + attCounts.makeup;
-  const attOk = attCounts.present + attCounts.late + attCounts.makeup;
   const attRate = attTotal ? Math.round((attOk / attTotal) * 100) : 100;
 
   const hws = getHomeworks().filter(h => h.classId === stu.classId && isStudentActiveOn(stu, h.date || todayStr()) && (!cutoff || h.date >= cutoff));
@@ -6710,8 +6719,6 @@ function computeStudentStats(stu, periodDays) {
   });
   const hwTotal = hws.length;
   const hwRate = hwTotal ? Math.round((hwCounts.done / hwTotal) * 100) : 100;
-
-  const makeups = getMakeups().filter(m => m.studentId === stu.id && isStudentActiveOn(stu, m.date) && (!cutoff || m.date >= cutoff));
   const pendingMakeups = makeups.filter(m => !m.done).length;
 
   return { attCounts, attTotal, attRate, hws, hwCounts, hwTotal, hwRate, makeups, pendingMakeups };
