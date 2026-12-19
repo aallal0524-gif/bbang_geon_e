@@ -62,6 +62,52 @@
     }
   }
 
+  /* 탭별 파스텔 테마 */
+  :root[data-theme="bread"] {
+    --bg: #FDF8F1; --surface-2: #FAF0E2; --border: #EFE0CA;
+    --primary: #C98A55; --primary-soft: #FBF0E4; --text: #3A291C; --text-muted: #8A7360;
+    --shadow: 0 2px 12px rgba(201, 138, 85, 0.08);
+  }
+  :root[data-theme="sage"] {
+    --bg: #F5F9F5; --surface-2: #EBF3EC; --border: #D9E8DA;
+    --primary: #5A9B78; --primary-soft: #E8F5ED; --text: #1F3025; --text-muted: #687D6F;
+    --shadow: 0 2px 12px rgba(90, 155, 120, 0.08);
+  }
+  :root[data-theme="sky"] {
+    --bg: #F4F8FD; --surface-2: #ECF4FC; --border: #D8E6F5;
+    --primary: #5B9BD5; --primary-soft: #E6F1FC; --text: #1E2D3D; --text-muted: #687A8E;
+    --shadow: 0 2px 12px rgba(91, 155, 213, 0.08);
+  }
+  :root[data-theme="lavender"] {
+    --bg: #F8F6FD; --surface-2: #F2EEFC; --border: #E5DDF7;
+    --primary: #8B72C8; --primary-soft: #EFEAFD; --text: #2A233D; --text-muted: #756C8E;
+    --shadow: 0 2px 12px rgba(139, 114, 200, 0.08);
+  }
+  :root[data-theme="peach"] {
+    --bg: #FDF6F2; --surface-2: #FBF0E8; --border: #F4DFD0;
+    --primary: #D9825B; --primary-soft: #FDEFE6; --text: #3B271E; --text-muted: #8B7062;
+    --shadow: 0 2px 12px rgba(217, 130, 91, 0.08);
+  }
+  :root[data-theme="indigo"] {
+    --bg: #F4F6FD; --surface-2: #ECEFFB; --border: #DCE2F6;
+    --primary: #6685CC; --primary-soft: #EAEEFC; --text: #1F2842; --text-muted: #6B7799;
+    --shadow: 0 2px 12px rgba(102, 133, 204, 0.08);
+  }
+  :root[data-theme="rose"] {
+    --bg: #FDF5F8; --surface-2: #FAECF2; --border: #F3DBE4;
+    --primary: #C96F8C; --primary-soft: #FCEAF0; --text: #3A222C; --text-muted: #8C6B78;
+    --shadow: 0 2px 12px rgba(201, 111, 140, 0.08);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root[data-theme="bread"] { --bg: #1B1611; --surface: #251E17; --surface-2: #30271E; --border: #423528; --primary: #E0A875; --primary-soft: rgba(224,168,117,0.16); --text: #F7EFE7; --text-muted: #B8A492; }
+    :root[data-theme="sage"] { --bg: #121A15; --surface: #1A261E; --surface-2: #223227; --border: #314738; --primary: #7DC49D; --primary-soft: rgba(125,196,157,0.16); --text: #ECF5EF; --text-muted: #98B2A1; }
+    :root[data-theme="sky"] { --bg: #111824; --surface: #192334; --surface-2: #212E42; --border: #2D3D56; --primary: #7CB5EC; --primary-soft: rgba(124,181,236,0.16); --text: #EFF4FA; --text-muted: #98A9BE; }
+    :root[data-theme="lavender"] { --bg: #161422; --surface: #201D30; --surface-2: #2A263F; --border: #3B3557; --primary: #B19CE6; --primary-soft: rgba(177,156,230,0.16); --text: #F2EFFA; --text-muted: #A79EC2; }
+    :root[data-theme="peach"] { --bg: #1D1512; --surface: #281E1A; --surface-2: #352722; --border: #48362F; --primary: #EDA17E; --primary-soft: rgba(237,161,126,0.16); --text: #FAF0EC; --text-muted: #BD9E92; }
+    :root[data-theme="indigo"] { --bg: #121523; --surface: #1A1F33; --surface-2: #222942; --border: #313B5E; --primary: #8FA8E8; --primary-soft: rgba(143,168,232,0.16); --text: #EEF1FA; --text-muted: #9BA5C4; }
+    :root[data-theme="rose"] { --bg: #1D1318; --surface: #291B22; --surface-2: #36232C; --border: #4A313D; --primary: #E495AF; --primary-soft: rgba(228,149,175,0.16); --text: #FAEEF2; --text-muted: #BC99A5; }
+  }
+
   * {
     box-sizing: border-box;
     -webkit-tap-highlight-color: transparent;
@@ -1587,7 +1633,7 @@ input, select, textarea { font-size: 16px; }
 <div class="app-shell">
   <header class="top-header">
     <div class="brand">
-      <div class="brand-mark">수</div>
+      <img class="brand-mark" src="icon-192.png?v=3" alt="빵돌이" style="width:36px;height:36px;border-radius:11px;background:transparent;border:1px solid var(--border);object-fit:cover;padding:0;">
       <div>
         <div class="brand-title" id="headerBrandTitle">빵돌이</div>
         <div class="brand-sub" id="headerDateSub">오늘 수업 및 보강 현황</div>
@@ -3641,8 +3687,27 @@ function switchTab(tab) {
 }
 
 // ---------- Render All ----------
+function applyTabTheme(auth) {
+  let theme = 'bread';
+  if (!auth || auth.role === 'teacher') {
+    const t = sessionStorage.getItem('activeTab') || 'home';
+    const map = { home: 'bread', attendance: 'sage', progress: 'sky', homework: 'lavender', qna: 'peach', students: 'indigo', feedback: 'rose' };
+    theme = map[t] || 'bread';
+  } else if (auth.role === 'student') {
+    const t = state.studentTab || 'home';
+    const map = { home: 'bread', learn: 'sky', data: 'lavender', info: 'sage' };
+    theme = map[t] || 'bread';
+  } else if (auth.role === 'parent') {
+    const t = state.parentTab || 'home';
+    const map = { home: 'bread', learn: 'sky', grade: 'lavender' };
+    theme = map[t] || 'bread';
+  }
+  document.documentElement.setAttribute('data-theme', theme);
+}
+
 function renderAll() {
   const auth = getAuthSession();
+  applyTabTheme(auth);
   const teacherMain = document.getElementById('teacherMain');
   const studentMain = document.getElementById('studentMain');
   const authGate = document.getElementById('authGate');
@@ -7538,23 +7603,6 @@ function renderStuLoginManageCard(allStudents, clsMap) {
   card.style.border = 'none';
   card.style.boxShadow = 'none';
   card.innerHTML = `
-    <div class="card" style="padding:11px 14px; margin-bottom:10px;">
-      <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; cursor:pointer;" onclick="openStudentLoginStatusModal('all','student')">
-        <div>
-          <div style="font-size:13px; font-weight:800;">📱 학생 로그인 확인 <span class="badge ${loggedInAll === activeGrouped.length && activeGrouped.length ? 'badge-green' : 'badge-primary'}" style="white-space:nowrap;">${loggedInAll} / ${activeGrouped.length}명</span></div>
-          <div class="stu-meta" style="margin-top:2px;">한 번이라도 로그인했는지 블럭으로 확인</div>
-        </div>
-        <span class="btn btn-soft btn-sm">현황 보기</span>
-      </div>
-      <div style="border-top:1px solid var(--border); margin:9px 0;"></div>
-      <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; cursor:pointer;" onclick="openStudentLoginStatusModal('all','parent')">
-        <div>
-          <div style="font-size:13px; font-weight:800;">👨‍👩‍👧 학부모 로그인 확인 <span class="badge ${parentInAll === activeGrouped.length && activeGrouped.length ? 'badge-green' : 'badge-primary'}" style="white-space:nowrap;">${parentInAll} / ${activeGrouped.length}명</span></div>
-          <div class="stu-meta" style="margin-top:2px;">학부모님이 들어온 학생만 자동 체크</div>
-        </div>
-        <span class="btn btn-soft btn-sm">현황 보기</span>
-      </div>
-    </div>
     <div class="card" style="padding:12px; margin-bottom:10px;">
       <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
         <span style="font-size:13.5px; font-weight:800;">🎓 학생 로그인 현황</span>
