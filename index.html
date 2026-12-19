@@ -4484,6 +4484,7 @@ function submitMakeupVerify(makeupId) {
   m.proofImages = images;
   m.proofMemo = (document.getElementById('mProofMemo')?.value || '').trim();
   lsSet(`makeup:${makeupId}`, m);
+  logActivity('보강 인증', `${formatKorDate(m.date)} 수업 공부 사진 ${images.length}장 제출`);
   window._draftImages = [];
   closeModal();
   showToast('공부 인증 사진을 제출했어요! 선생님 확인 후 완료 처리돼요');
@@ -5032,10 +5033,19 @@ function submitMyVideoWatch(videoKey) {
     proofImages,
     confirmed: false
   });
+  logActivity('영상 인증', proofImages.length ? `공부 인증 사진 ${proofImages.length}장 제출` : '시청 완료 체크');
   window._draftImages = [];
   closeModal();
   showToast('시청 완료로 체크했어요!');
   renderAll();
+  const stuName = findStudentName(auth.studentId);
+  sendTeacherPushNotification({
+    title: proofImages.length ? `📸 ${stuName} 학생이 영상 공부 인증을 올렸어요!` : `🎬 ${stuName} 학생이 복습 영상 시청을 완료했어요!`,
+    body: proofImages.length
+      ? `사진 ${proofImages.length}장${memo ? ' · ' + memo.slice(0, 40) : ''}`
+      : (memo ? memo.slice(0, 50) : '영상 시청 완료'),
+    tag: `vwatch-${videoKey}-${auth.studentId}`
+  });
 }
 
 function clearMyVideoWatch(videoKey) {
