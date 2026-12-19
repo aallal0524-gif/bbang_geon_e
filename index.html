@@ -4243,7 +4243,8 @@ function renderHome() {
           if (p.videoUrl && !videoLinks.includes(p.videoUrl)) videoLinks.push(p.videoUrl);
         });
       }
-      const allVidLinks = videoLinks.flatMap(u => parseVideoLinks(u));
+      const defVidTitle = (m.customProgress || '').trim() || progs.map(p => p.unit).filter(Boolean).join(' · ') || '보강 영상';
+      const allVidLinks = videoLinks.flatMap(u => parseVideoLinks(u, defVidTitle));
       const videoHtml = allVidLinks.length ? `
         <details style="margin-top:6px; padding:6px 9px; border-radius:9px; background:var(--primary-soft);">
           <summary style="display:flex; align-items:center; justify-content:space-between; gap:8px; cursor:pointer; list-style:none;">
@@ -5063,21 +5064,23 @@ function getSubjectStyle(subject) {
   return { bg: '#f1f5f9', color: '#334155', cat: '기타' };
 }
 
-function parseVideoLinks(raw) {
+function parseVideoLinks(raw, defaultTitle = '') {
   if (!raw) return [];
   if (Array.isArray(raw)) return raw.filter(x => x && x.url);
+  const base = (defaultTitle || '').trim();
   return String(raw)
     .split(/\r?\n/)
     .map(l => l.trim())
     .filter(Boolean)
     .map((line, idx, arr) => {
+      const fallback = base ? (arr.length > 1 ? `${base} (${idx + 1})` : base) : (arr.length > 1 ? `영상 ${idx + 1}` : '복습 영상');
       if (line.includes('|')) {
         const parts = line.split('|');
         const label = parts[0].trim();
         const url = parts.slice(1).join('|').trim();
-        return { label: label || `영상 ${idx + 1}`, url };
+        return { label: label || fallback, url };
       }
-      return { label: arr.length > 1 ? `영상 ${idx + 1}` : '복습 영상', url: line };
+      return { label: fallback, url: line };
     });
 }
 
@@ -5596,8 +5599,8 @@ function renderProgressTab() {
     </div>
   ` : '';
 
-  const renderCompactVideoBtns = (rawUrl) => {
-    const links = parseVideoLinks(rawUrl);
+  const renderCompactVideoBtns = (rawUrl, unitTitle = '') => {
+    const links = parseVideoLinks(rawUrl, unitTitle);
     if (!links.length) return '';
     return links.map((l, i) => `
       <a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer" class="btn btn-sm" style="background:#ECFDF5; color:#047857; border:1px solid #A7F3D0; text-decoration:none; padding:5px 9px; font-size:12px;">▶ ${links.length > 1 ? esc(l.label || `영상 ${i + 1}`) : '영상 열기'}</a>
@@ -5637,7 +5640,7 @@ function renderProgressTab() {
         ${p.memo ? `<div style="font-size:12.5px; margin-top:3px; color:var(--muted); white-space:pre-wrap;">${esc(p.memo)}</div>` : ''}
         <div style="margin-top:7px; display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap;">
           <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
-            ${hasAnyVideo ? renderCompactVideoBtns(p.videoUrl || p.reviewVideoUrl) : `<button class="btn btn-soft btn-sm" style="padding:4px 8px; font-size:12px;" onclick="openProgressVideoModal('${esc(p.id)}')">+ 영상</button>`}
+            ${hasAnyVideo ? renderCompactVideoBtns(p.videoUrl || p.reviewVideoUrl, p.unit) : `<button class="btn btn-soft btn-sm" style="padding:4px 8px; font-size:12px;" onclick="openProgressVideoModal('${esc(p.id)}')">+ 영상</button>`}
           </div>
           ${hasAnyVideo ? `
             <div style="display:flex; align-items:center; gap:5px;">
@@ -5846,7 +5849,7 @@ function renderReviewLibrary() {
                   <div class="stu-meta" style="margin-top:2px;">${esc(clsName)}${v.date ? ` · ${formatKorDate(v.date)}` : ''}</div>
                   ${v.memo ? `<div class="stu-meta" style="margin-top:3px; color:var(--text);">${esc(v.memo)}</div>` : ''}
                   <div style="margin-top:6px; display:flex; flex-direction:column; gap:5px;">
-                    ${parseVideoLinks(v.url).map(l => `
+                    ${parseVideoLinks(v.url, v.title).map(l => `
                       <div style="padding:6px 9px; border-radius:8px; background:var(--bg); display:flex; align-items:center; justify-content:space-between; gap:8px;">
                         <div style="min-width:0; flex:1;">
                           <div style="font-size:12px; font-weight:700; color:var(--text);">${esc(l.label)}</div>
@@ -6186,11 +6189,11 @@ function openMakeupVideoModal(id, reopenStuId = '') {
     if (!rawUrl) return;
     const subj = (p.subject || clsMap[p.classId]?.subject || '기타').trim();
     const unitGroup = typeof getProgUnitGroup === 'function' ? getProgUnitGroup(p) : '기타 단원';
-    parseVideoLinks(rawUrl).forEach(l => {
+    parseVideoLinks(rawUrl, p.unit || '수업').forEach(l => {
       if (seenUrl.has(l.url)) return;
       seenUrl.add(l.url);
       const cname = clsMap[p.classId]?.name || '';
-      const label = `${p.unit || '수업'}${l.label && l.label !== '복습 영상' ? ` (${l.label})` : ''}`;
+      const label = l.label || p.unit || '수업';
       pool.push({ subject: subj, unitGroup, unitTitle: p.unit || label, label, sub: `${cname}${p.date ? ` · ${formatKorDate(p.date)}` : ''}`, url: l.url });
     });
   });
@@ -7658,7 +7661,8 @@ function openStudentDetail(id) {
               <div class="stu-meta" style="margin-top:3px;">진도: ${pTxt}</div>
               ${hTxt ? `<div class="stu-meta" style="margin-top:2px;">과제: ${hTxt}</div>` : ''}
               ${vLinks.length ? (() => {
-                const detailVids = vLinks.flatMap(u => parseVideoLinks(u));
+                const defVidTitle = (m.customProgress || '').trim() || progs.map(p => p.unit).filter(Boolean).join(' · ') || '보강 영상';
+                const detailVids = vLinks.flatMap(u => parseVideoLinks(u, defVidTitle));
                 return `
                 <details style="margin-top:6px; padding:6px 8px; border-radius:8px; background:var(--primary-soft);">
                   <summary style="display:flex; align-items:center; justify-content:space-between; gap:6px; cursor:pointer; list-style:none;">
@@ -8931,7 +8935,7 @@ function renderStudentHome(stu) {
                   <span class="vid-pw-chip">🔒 비밀번호 0524</span>
                 </div>
                 <div style="display:flex; flex-direction:column; gap:5px;">
-                  ${vLinks.flatMap(u => parseVideoLinks(u)).map(l => `
+                  ${(() => { const defT = (m.customProgress || '').trim() || progs.map(p => p.unit).filter(Boolean).join(' · ') || '보강 영상'; return vLinks.flatMap(u => parseVideoLinks(u, defT)); })().map(l => `
                     <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; background:#fff; padding:6px 9px; border-radius:8px; border:1px solid #DBEAFE;">
                       <span style="font-size:12px; font-weight:700; color:var(--text); min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${esc(l.label)}</span>
                       <a href="${esc(l.url)}" target="_blank" rel="noopener" class="btn btn-soft btn-sm" style="text-decoration:none; flex-shrink:0; padding:3px 8px; font-size:11.5px;">▶ 열기</a>
@@ -9024,7 +9028,7 @@ function renderStudentHome(stu) {
               </summary>
               <div style="margin-top:6px;">
                 ${items.map(p => {
-                  const links = parseVideoLinks(p.reviewVideoUrl);
+                  const links = parseVideoLinks(p.reviewVideoUrl, p.unit);
                   const w = getVideoWatch(p.vkey, stu.id);
                   return `
                     <div style="padding:8px 10px; border-radius:10px; background:#fff; border:1px solid var(--border); margin-bottom:6px;">
