@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- v161 · 2026-12-17 · 학생 화면 복습·보강 영상에 🔒 비밀번호 0524 안내 추가: 🎬 수업 · 복습 영상 카드 상단 앰버 배너(영상 있을 때만) + 🚨 내 놓친 수업의 🎬 보강 영상 칩. 학부모 화면은 그대로 -->
+<!-- v163 · 2026-12-19 · 사진 업로드 처리 오류(HEIC/빈 MIME/디코딩 실패/로딩 중 제출) 수정 + 홈 화면 '🎬 영상 시청 · 공부 인증 확인 대기' 카드 추가 -->
 <!-- v160 · 2026-12-17 · 강사 홈 활동 카드를 '📝 학생·학부모 최근 변경 내역'으로 바꾸고 학생·학부모 기록만 보이게: 선생님 편집(교재 자료 PDF 올리기/내리기, 진도·공지 등록 등)은 actlog 에 남기지 않고, 예전에 쌓인 선생님 기록도 화면에서만 감춘다(서버 기록 유지). 학부모는 '{이름} 학부모'로 표시 -->
 <!-- v159 · 2026-12-17 · 학생 위치 출석 체크(studentCheckInAttendance) 시 강사 기기로 푸시 알림(📍 이름 학생 출석 체크 · 반 · 시각 · 거리) 추가 — 학생 모드에서만 발송, 출석 체크는 강사 홈 최근 변경·수정 내역에 그대로 기록 -->
 <!-- v158 · 2026-12-17 · 학생 홈 순서 정리: 내 수강 반 → 수강 종료 안내 → 📍 오늘 출석 체크 → 새 공지 배너·📢 학원 공지사항 → 읽지 않은 답변 알림·🚨 내 놓친 수업. 위치 출석은 수강 기간 안 + 그 요일 정규 시간표가 있는 날에만 카드·기능 모두 동작(이미 기록된 날은 상태 배지만) -->
@@ -2960,6 +2960,85 @@ function notifyTeacherCheckIn(stu, checkCls, hhmm, dist) {
   });
 }
 
+function confirmVideoWatch(fullKey) {
+  const raw = localStorage.getItem(fullKey);
+  if (!raw) return;
+  try {
+    const v = JSON.parse(raw);
+    v.confirmed = true;
+    v.confirmedAt = todayStr();
+    lsSet(fullKey, v);
+    showToast('영상 시청 인증을 확인했어요');
+    renderHome();
+  } catch (e) {}
+}
+
+function renderHomeVideoWatchCard(stuById, classes) {
+  let card = document.getElementById('homeVideoWatchCard');
+  if (!card) {
+    card = document.createElement('div');
+    card.id = 'homeVideoWatchCard';
+    card.className = 'card';
+    card.style.border = '1.5px solid #A7F3D0';
+    card.style.background = '#ECFDF5';
+    const makeupElParent = document.getElementById('homeMakeupList')?.closest('.card');
+    if (makeupElParent && makeupElParent.parentNode) {
+      makeupElParent.parentNode.insertBefore(card, makeupElParent);
+    }
+  }
+  const progsById = Object.fromEntries(getProgressList().map(p => [p.id, p]));
+  const clsMap = Object.fromEntries(classes.map(c => [c.id, c]));
+  const items = lsGetAll('vwatch:')
+    .map(x => {
+      const v = (x.val && typeof x.val === 'object') ? x.val : null;
+      if (!v || !v.watched || v.confirmed) return null;
+      const parts = x.key.split(':');
+      const stuId = parts[parts.length - 1];
+      const videoKey = parts.slice(1, -1).join(':');
+      const stu = stuById[stuId];
+      if (!stu || isStudentEnded(stu)) return null;
+      let title = '복습 영상';
+      if (videoKey.startsWith('prog:')) {
+        const p = progsById[videoKey.slice(5)];
+        if (p) title = `${p.unit || '수업 영상'}${p.date ? ` (${formatKorDate(p.date)})` : ''}`;
+      }
+      return { key: x.key, v, stu, cls: clsMap[stu.classId], title };
+    })
+    .filter(Boolean)
+    .sort((a, b) => (b.v.date || '').localeCompare(a.v.date || ''));
+
+  if (!items.length) {
+    card.style.display = 'none';
+    return;
+  }
+  card.style.display = 'block';
+  card.innerHTML = `
+    <div class="card-head">
+      <h2 class="card-title">🎬 영상 시청 · 공부 인증 <span class="badge badge-green">${items.length}</span></h2>
+    </div>
+    ${items.map(({ key, v, stu, cls, title }) => {
+      const imgs = Array.isArray(v.proofImages) ? v.proofImages : [];
+      return `
+        <div class="list-row" style="background:#fff;">
+          <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:8px;">
+            <div style="min-width:0; flex:1;">
+              <div style="font-weight:800; font-size:14.5px;">${esc(stu.name)} <span class="badge badge-primary">${esc(cls?.name || '')}</span></div>
+              <div class="stu-meta" style="margin-top:3px;">${esc(title)}${v.date ? ` · ${formatKorDate(v.date)}` : ''}</div>
+              ${v.memo ? `<div style="font-size:12.5px; color:var(--text); margin-top:4px;">메모: ${esc(v.memo)}</div>` : ''}
+            </div>
+            <button class="btn btn-green btn-sm" style="flex-shrink:0;" onclick="confirmVideoWatch('${esc(key)}')">✓ 확인 완료</button>
+          </div>
+          ${imgs.length ? `
+            <div class="img-thumb-grid" style="margin-top:6px;">
+              ${imgs.map(src => `<div class="img-thumb-box"><img src="${src}" alt="영상 인증" onclick="openImageViewer(this.src)"></div>`).join('')}
+            </div>
+          ` : `<div class="stu-meta" style="margin-top:4px; color:var(--amber);">📷 사진 미제출 · 시청 체크만 완료</div>`}
+        </div>
+      `;
+    }).join('')}
+  `;
+}
+
 function toggleExpiredNotices() {
   state.showExpiredNotices = !state.showExpiredNotices;
   renderHomeNotices();
@@ -4121,6 +4200,8 @@ function renderHome() {
       makeupElParent.parentNode.insertBefore(joinReqCard, makeupElParent);
     }
   }
+
+  renderHomeVideoWatchCard(stuById, classes);
   if (pendingReqs.length) {
     joinReqCard.style.display = 'block';
     joinReqCard.innerHTML = `
@@ -4448,6 +4529,7 @@ function confirmCompleteMakeup(id, makeupType, reopenStuId = '') {
 function openMakeupVerifyModal(makeupId) {
   const m = JSON.parse(localStorage.getItem(`makeup:${makeupId}`) || 'null');
   if (!m) return;
+  window._draftImagesLoading = false;
   window._draftImages = Array.isArray(m.proofImages) ? [...m.proofImages] : [];
   openModal(`
     <div class="modal-head">
@@ -4470,6 +4552,10 @@ function openMakeupVerifyModal(makeupId) {
 }
 
 function submitMakeupVerify(makeupId) {
+  if (window._draftImagesLoading) {
+    showToast('사진을 불러오는 중이에요. 잠시만 기다려주세요!');
+    return;
+  }
   const images = window._draftImages || [];
   if (!images.length) {
     showToast('공부한 사진을 1장 이상 꼭 올려주세요!');
@@ -4997,6 +5083,7 @@ function openVideoWatchModal(videoKey, title) {
   const auth = getAuthSession();
   if (!auth || !auth.studentId) return;
   const existing = getVideoWatch(videoKey, auth.studentId);
+  window._draftImagesLoading = false;
   window._draftImages = Array.isArray(existing?.proofImages) ? [...existing.proofImages] : [];
   openModal(`
     <div class="modal-head">
@@ -5022,6 +5109,10 @@ function openVideoWatchModal(videoKey, title) {
 }
 
 function submitMyVideoWatch(videoKey) {
+  if (window._draftImagesLoading) {
+    showToast('사진을 불러오는 중이에요. 잠시만 기다려주세요!');
+    return;
+  }
   const auth = getAuthSession();
   if (!auth || !auth.studentId) return;
   const memo = (document.getElementById('mVwatchMemo')?.value || '').trim();
@@ -9935,30 +10026,55 @@ function quickSwitchParent() {
 }
 
 function compressImageFiles(fileList, callback) {
-  const files = Array.from(fileList || []).filter(f => f.type.startsWith('image/'));
-  if (!files.length) return;
+  const files = Array.from(fileList || []).filter(f =>
+    (f.type && f.type.startsWith('image/')) ||
+    !f.type ||
+    /\.(jpe?g|png|gif|webp|heic|heif|bmp)$/i.test(f.name || '')
+  );
+  if (!files.length) {
+    showToast('이미지 파일만 올릴 수 있어요');
+    if (callback) callback([]);
+    return;
+  }
   let done = 0;
+  let failed = 0;
   const results = [];
+  const finishOne = () => {
+    done++;
+    if (done === files.length) {
+      if (failed > 0 && !results.some(Boolean)) {
+        showToast('사진을 불러오지 못했어요. JPG·PNG나 스크린샷으로 다시 올려주세요');
+      } else if (failed > 0) {
+        showToast(`일부 사진(${failed}장)을 불러오지 못했어요`);
+      }
+      callback(results.filter(Boolean));
+    }
+  };
   files.forEach((file, idx) => {
     const reader = new FileReader();
+    reader.onerror = () => { failed++; finishOne(); };
     reader.onload = ev => {
       const img = new Image();
+      img.onerror = () => { failed++; finishOne(); };
       img.onload = () => {
-        const maxSide = 900;
-        let w = img.width;
-        let h = img.height;
-        if (w > maxSide || h > maxSide) {
-          if (w > h) { h = Math.round(h * maxSide / w); w = maxSide; }
-          else { w = Math.round(w * maxSide / h); h = maxSide; }
+        try {
+          const maxSide = 900;
+          let w = img.width;
+          let h = img.height;
+          if (w > maxSide || h > maxSide) {
+            if (w > h) { h = Math.round(h * maxSide / w); w = maxSide; }
+            else { w = Math.round(w * maxSide / h); h = maxSide; }
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+          results[idx] = canvas.toDataURL('image/jpeg', 0.72);
+        } catch (err) {
+          failed++;
         }
-        const canvas = document.createElement('canvas');
-        canvas.width = w;
-        canvas.height = h;
-        const ctx = canvas.getContext('2d');
-        ctx.drawImage(img, 0, 0, w, h);
-        results[idx] = canvas.toDataURL('image/jpeg', 0.72);
-        done++;
-        if (done === files.length) callback(results.filter(Boolean));
+        finishOne();
       };
       img.src = ev.target.result;
     };
@@ -9984,7 +10100,18 @@ function removeDraftImage(idx, containerId) {
 }
 
 function handleDraftImagePick(inputEl, containerId) {
+  window._draftImagesLoading = true;
+  const box = document.getElementById(containerId);
+  if (box) {
+    const loadingEl = document.createElement('div');
+    loadingEl.id = containerId + '_loading';
+    loadingEl.className = 'stu-meta';
+    loadingEl.style.cssText = 'grid-column:1/-1; padding:6px 0; color:var(--primary); font-weight:700;';
+    loadingEl.textContent = '⏳ 사진 불러오는 중...';
+    box.appendChild(loadingEl);
+  }
   compressImageFiles(inputEl.files, imgs => {
+    window._draftImagesLoading = false;
     window._draftImages = [...(window._draftImages || []), ...imgs].slice(0, 5);
     renderDraftThumbs(containerId);
     inputEl.value = '';
