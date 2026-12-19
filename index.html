@@ -6086,36 +6086,39 @@ function openMakeupVideoModal(id, reopenStuId = '') {
   getProgressList().forEach(p => {
     const rawUrl = (p.videoUrl || p.reviewVideoUrl || '').trim();
     if (!rawUrl) return;
+    const subj = (p.subject || clsMap[p.classId]?.subject || '기타').trim();
+    const unitGroup = typeof getProgUnitGroup === 'function' ? getProgUnitGroup(p) : '기타 단원';
     parseVideoLinks(rawUrl).forEach(l => {
       if (seenUrl.has(l.url)) return;
       seenUrl.add(l.url);
       const cname = clsMap[p.classId]?.name || '';
       const label = `${p.unit || '수업'}${l.label && l.label !== '복습 영상' ? ` (${l.label})` : ''}`;
-      pool.push({ label, sub: `${cname}${p.date ? ` · ${formatKorDate(p.date)}` : ''}`, url: l.url });
+      pool.push({ subject: subj, unitGroup, label, sub: `${cname}${p.date ? ` · ${formatKorDate(p.date)}` : ''}`, url: l.url });
     });
   });
   getReviewLibraryList().forEach(r => {
     const rawUrl = (r.url || '').trim();
     if (!rawUrl) return;
+    const subj = (r.subject || (r.classId === 'all' ? '공통' : clsMap[r.classId]?.subject) || '기타').trim();
+    const unitGroup = (r.unitGroup || r.unit || '복습 영상').trim();
     parseVideoLinks(rawUrl).forEach(l => {
       if (seenUrl.has(l.url)) return;
       seenUrl.add(l.url);
       const cname = r.classId === 'all' ? '전체 반' : (clsMap[r.classId]?.name || '');
-      pool.push({ label: r.title || l.label || '복습 영상', sub: `${cname}${r.date ? ` · ${formatKorDate(r.date)}` : ''}`, url: l.url });
+      pool.push({ subject: subj, unitGroup, label: r.title || l.label || '복습 영상', sub: `${cname}${r.date ? ` · ${formatKorDate(r.date)}` : ''}`, url: l.url });
     });
   });
   window._makeupVideoPool = pool;
+  window._makeupPoolSubj = 'all';
+  const subjects = [...new Set(pool.map(x => x.subject))];
   const poolHtml = pool.length ? `
     <div class="field" style="margin-top:10px;">
       <label>📚 기존 진도 · 복습 영상에서 골라 넣기 <span class="stu-meta" style="font-weight:500;">(누르면 아래에 추가)</span></label>
-      <div style="max-height:170px; overflow-y:auto; display:flex; flex-direction:column; gap:5px; padding:4px; border:1px solid var(--border); border-radius:10px; background:#F8FAFC;">
-        ${pool.slice(0, 30).map((item, idx) => `
-          <button type="button" class="btn btn-soft btn-sm" style="justify-content:space-between; text-align:left; padding:7px 9px; font-weight:600; background:#fff;" onclick="appendMakeupVideoFromPool(${idx})">
-            <span style="min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">🎬 ${esc(item.label)}</span>
-            <span class="stu-meta" style="flex-shrink:0; font-size:11px; margin-left:6px;">${esc(item.sub)}</span>
-          </button>
-        `).join('')}
+      <div id="makeupPoolSubjChips" style="display:flex; gap:5px; flex-wrap:wrap; margin-bottom:6px;">
+        <button type="button" class="chip active" style="padding:4px 10px; font-size:11.5px;" onclick="filterMakeupVideoPool('all', this)">전체 (${pool.length})</button>
+        ${subjects.map(s => `<button type="button" class="chip" style="padding:4px 10px; font-size:11.5px;" onclick="filterMakeupVideoPool('${esc(s)}', this)">${esc(s)} (${pool.filter(x => x.subject === s).length})</button>`).join('')}
       </div>
+      <div id="makeupPoolList" style="max-height:200px; overflow-y:auto; display:flex; flex-direction:column; gap:8px; padding:6px; border:1px solid var(--border); border-radius:10px; background:#F8FAFC;"></div>
     </div>
   ` : '';
 
@@ -6135,6 +6138,45 @@ function openMakeupVideoModal(id, reopenStuId = '') {
       <button class="btn btn-primary" style="flex:1;" onclick="saveMakeupVideo('${esc(id)}', false, '${esc(reopenStuId)}')">저장하기</button>
     </div>
   `);
+  if (pool.length) renderMakeupVideoPoolList();
+}
+
+function filterMakeupVideoPool(subj, btn) {
+  window._makeupPoolSubj = subj;
+  document.querySelectorAll('#makeupPoolSubjChips .chip').forEach(el => el.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  renderMakeupVideoPoolList();
+}
+
+function renderMakeupVideoPoolList() {
+  const el = document.getElementById('makeupPoolList');
+  if (!el) return;
+  const pool = window._makeupVideoPool || [];
+  const subj = window._makeupPoolSubj || 'all';
+  const filtered = subj === 'all' ? pool.map((x, idx) => ({ ...x, idx })) : pool.map((x, idx) => ({ ...x, idx })).filter(x => x.subject === subj);
+  if (!filtered.length) {
+    el.innerHTML = '<div class="empty-state" style="padding:10px;">해당 과목 영상이 없어요.</div>';
+    return;
+  }
+  const byGroup = new Map();
+  filtered.forEach(item => {
+    const key = subj === 'all' ? `${item.subject} · ${item.unitGroup}` : item.unitGroup;
+    if (!byGroup.has(key)) byGroup.set(key, []);
+    byGroup.get(key).push(item);
+  });
+  el.innerHTML = [...byGroup.entries()].map(([gName, items]) => `
+    <div>
+      <div style="font-size:11.5px; font-weight:800; color:var(--primary); padding:2px 4px 4px;">📁 ${esc(gName)}</div>
+      <div style="display:flex; flex-direction:column; gap:4px;">
+        ${items.map(item => `
+          <button type="button" class="btn btn-soft btn-sm" style="justify-content:space-between; text-align:left; padding:7px 9px; font-weight:600; background:#fff;" onclick="appendMakeupVideoFromPool(${item.idx})">
+            <span style="min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">🎬 ${esc(item.label)}</span>
+            <span class="stu-meta" style="flex-shrink:0; font-size:11px; margin-left:6px;">${esc(item.sub)}</span>
+          </button>
+        `).join('')}
+      </div>
+    </div>
+  `).join('');
 }
 
 function appendMakeupVideoFromPool(idx) {
