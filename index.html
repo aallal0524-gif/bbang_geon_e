@@ -5638,9 +5638,16 @@ function renderProgressTab() {
         </div>
         <div style="font-size:14.5px; font-weight:800; margin-top:5px; line-height:1.35;">${esc(p.unit)}${p.pages ? ` <span class="stu-meta" style="font-weight:600; font-size:12.5px;">(${esc(p.pages)})</span>` : ''}</div>
         ${p.memo ? `<div style="font-size:12.5px; margin-top:3px; color:var(--muted); white-space:pre-wrap;">${esc(p.memo)}</div>` : ''}
+        ${Array.isArray(p.videoNotes) && p.videoNotes.length ? `
+          <div style="margin-top:6px; padding:6px 9px; border-radius:8px; background:#FFFBEB; border:1px solid #FDE68A;">
+            <div style="font-size:11px; font-weight:800; color:#B45309; margin-bottom:2px;">📌 정정 · 안내 댓글 (${p.videoNotes.length})</div>
+            ${p.videoNotes.map(n => `<div style="font-size:12px; color:#78350F; line-height:1.4;">• ${esc(n.text)}</div>`).join('')}
+          </div>
+        ` : ''}
         <div style="margin-top:7px; display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap;">
           <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
             ${hasAnyVideo ? renderCompactVideoBtns(p.videoUrl || p.reviewVideoUrl, p.unit) : `<button class="btn btn-soft btn-sm" style="padding:4px 8px; font-size:12px;" onclick="openProgressVideoModal('${esc(p.id)}')">+ 영상</button>`}
+            ${hasAnyVideo ? `<button class="btn btn-soft btn-sm" style="padding:4px 8px; font-size:11.5px;" onclick="openProgressVideoModal('${esc(p.id)}')">📌 댓글${Array.isArray(p.videoNotes) && p.videoNotes.length ? ` (${p.videoNotes.length})` : ''}</button>` : ''}
           </div>
           ${hasAnyVideo ? `
             <div style="display:flex; align-items:center; gap:5px;">
@@ -6104,10 +6111,11 @@ function openProgressVideoModal(id) {
   const siblings = findSiblingProgressGroup(p);
   const siblingCids = new Set(siblings.map(x => x.classId));
   window._editVidSiblingMap = Object.fromEntries(siblings.map(x => [x.classId, x.id]));
+  window._draftProgVideoNotes = Array.isArray(p.videoNotes) ? p.videoNotes.map(n => ({ ...n })) : [];
   const classes = getClasses();
   openModal(`
     <div class="modal-head">
-      <h3 class="modal-title">보강 · 복습 영상 링크</h3>
+      <h3 class="modal-title">보강 · 복습 영상 및 댓글</h3>
       <button class="btn btn-soft btn-sm" onclick="closeModal()">닫기</button>
     </div>
     <div class="stu-meta" style="margin-bottom:10px;">${esc(p.unit)}</div>
@@ -6126,6 +6134,14 @@ function openProgressVideoModal(id) {
       <label>🎬 수업 · 보강 영상 URL (여러 개면 줄바꿈)</label>
       <textarea id="mProgVideoUrl" rows="3" style="min-height:76px;" placeholder="한 줄에 하나씩 입력">${esc(p.videoUrl || p.reviewVideoUrl || '')}</textarea>
     </div>
+    <div class="field" style="margin-top:10px; padding:10px; border-radius:10px; background:#FFFBEB; border:1px solid #FDE68A;">
+      <label style="color:#B45309; margin-bottom:6px;">📌 영상 정정 · 안내 댓글 (학생 화면에 바로 보여요)</label>
+      <div id="progVideoNotesList" style="display:flex; flex-direction:column; gap:5px; margin-bottom:6px;"></div>
+      <div style="display:flex; gap:6px;">
+        <input type="text" class="input" id="mProgVideoNoteInput" style="flex:1; background:#fff;" placeholder="예: 12:30 설명은 고온 기체가 아니라 저온 기체예요!" onkeydown="if(event.key==='Enter'){event.preventDefault();addProgVideoNote();}">
+        <button type="button" class="btn btn-soft btn-sm" style="background:#fff; flex-shrink:0;" onclick="addProgVideoNote()">+ 추가</button>
+      </div>
+    </div>
     <label style="display:flex; align-items:center; gap:7px; font-size:12.5px; font-weight:700; color:var(--primary); cursor:pointer; margin:10px 0 0;">
       <input type="checkbox" id="mProgVideoPushChk" checked style="width:auto; margin:0;">
       🔔 학생 기기로 알림 보내기
@@ -6136,6 +6152,40 @@ function openProgressVideoModal(id) {
       <button class="btn btn-primary" style="flex:1;" onclick="saveProgressVideo('${esc(id)}', false)">저장하기</button>
     </div>
   `);
+  renderProgVideoNotesList();
+}
+
+function renderProgVideoNotesList() {
+  const el = document.getElementById('progVideoNotesList');
+  if (!el) return;
+  const list = window._draftProgVideoNotes || [];
+  if (!list.length) {
+    el.innerHTML = '<div class="stu-meta" style="font-size:11.5px; color:#92400E;">아직 달린 정정 · 안내 댓글이 없어요.</div>';
+    return;
+  }
+  el.innerHTML = list.map((n, idx) => `
+    <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; background:#fff; padding:6px 8px; border-radius:8px; border:1px solid #FDE68A;">
+      <span style="font-size:12px; color:#78350F; line-height:1.4; flex:1;">• ${esc(n.text)}</span>
+      <button type="button" class="btn btn-soft btn-sm" style="padding:2px 6px; font-size:11px; color:var(--red); flex-shrink:0;" onclick="removeProgVideoNote(${idx})">✕</button>
+    </div>
+  `).join('');
+}
+
+function addProgVideoNote() {
+  const inp = document.getElementById('mProgVideoNoteInput');
+  if (!inp) return;
+  const txt = inp.value.trim();
+  if (!txt) return;
+  window._draftProgVideoNotes = window._draftProgVideoNotes || [];
+  window._draftProgVideoNotes.push({ id: uid('vn'), text: txt, createdAt: todayStr() });
+  inp.value = '';
+  renderProgVideoNotesList();
+}
+
+function removeProgVideoNote(idx) {
+  window._draftProgVideoNotes = window._draftProgVideoNotes || [];
+  window._draftProgVideoNotes.splice(idx, 1);
+  renderProgVideoNotesList();
 }
 
 function saveProgressVideo(id, clear) {
@@ -6147,6 +6197,12 @@ function saveProgressVideo(id, clear) {
     showToast('적용할 반을 1개 이상 선택해 주세요');
     return;
   }
+  const pendingInp = document.getElementById('mProgVideoNoteInput');
+  if (pendingInp && pendingInp.value.trim() && !clear) {
+    window._draftProgVideoNotes = window._draftProgVideoNotes || [];
+    window._draftProgVideoNotes.push({ id: uid('vn'), text: pendingInp.value.trim(), createdAt: todayStr() });
+  }
+  const newNotes = clear ? [] : (window._draftProgVideoNotes || []);
   const newUrl = clear ? '' : document.getElementById('mProgVideoUrl').value.trim();
   const notify = !clear && !!document.getElementById('mProgVideoPushChk')?.checked;
   const siblingMap = window._editVidSiblingMap || {};
@@ -6156,17 +6212,18 @@ function saveProgressVideo(id, clear) {
     if (targetId && localStorage.getItem(`prog:${targetId}`)) {
       const tp = JSON.parse(localStorage.getItem(`prog:${targetId}`));
       tp.videoUrl = newUrl;
+      tp.videoNotes = newNotes;
       delete tp.reviewVideoUrl;
       lsSet(`prog:${targetId}`, tp);
     } else {
       const newId = uid('p');
-      lsSet(`prog:${newId}`, { ...p, id: newId, classId: cid, videoUrl: newUrl });
+      lsSet(`prog:${newId}`, { ...p, id: newId, classId: cid, videoUrl: newUrl, videoNotes: newNotes });
     }
   });
 
   logActivity(clear ? '복습영상 삭제' : '복습영상 등록', `${p.subject || '수업'} · ${p.unit}`);
   closeModal();
-  showToast(clear ? `영상 링크를 지웠어요 (${selectedClassIds.length}개 반)` : `영상 링크를 저장했어요 (${selectedClassIds.length}개 반)`);
+  showToast(clear ? `영상 링크를 지웠어요 (${selectedClassIds.length}개 반)` : `영상·댓글을 저장했어요 (${selectedClassIds.length}개 반)`);
   renderAll();
   if (notify && newUrl) sendProgressPushNotification({ classIds: selectedClassIds, subject: p.subject, unit: p.unit, hasVideo: true, isOnline: !p.date });
 }
@@ -9042,6 +9099,12 @@ function renderStudentHome(stu) {
                         </div>
                         ${w?.watched ? `<span class="badge badge-green" style="font-size:11px;">🕒 ${esc(formatWatchTimeLabel(w))} 시청</span>` : `<span class="stu-meta" style="font-size:11.5px;">아직 시청 기록 없음</span>`}
                       </div>
+                      ${Array.isArray(p.videoNotes) && p.videoNotes.length ? `
+                        <div style="margin-top:6px; padding:6px 8px; border-radius:8px; background:#FFFBEB; border:1px solid #FDE68A;">
+                          <div style="font-size:11px; font-weight:800; color:#B45309; margin-bottom:2px;">📌 선생님 정정 · 안내</div>
+                          ${p.videoNotes.map(n => `<div style="font-size:12px; color:#78350F; line-height:1.4;">• ${esc(n.text)}</div>`).join('')}
+                        </div>
+                      ` : ''}
                     </div>
                   `;
                 }).join('')}
