@@ -1792,35 +1792,50 @@ input, select, textarea { font-size: 16px; }
 
     <!-- 6. 학생 -->
     <section id="tab-students" class="tab-panel">
-      <div class="card" style="display:flex; gap:8px; flex-wrap:wrap; padding:12px;">
-        <button class="btn btn-primary btn-sm" style="flex:1;" onclick="openStudentModal()">+ 학생 등록</button>
-        <button class="btn btn-soft btn-sm" style="flex:1;" onclick="openClassModal()">+ 반 추가</button>
+      <div class="card" style="padding:8px 10px; margin-bottom:10px;">
+        <div class="chip-strip" id="stuSubTabChips" style="margin:0;"></div>
       </div>
 
-      <div id="stuClassManageCard" class="card" style="padding:12px;"></div>
-
-      <div id="schoolExamCard" class="card" style="padding:12px;"></div>
-
-      <div class="chip-groups">
-        <div class="chip-group">
-          <span class="chip-group-label">상태</span>
-          <div class="chip-strip" id="stuStatusChips"></div>
+      <div id="stuSub_classes">
+        <div style="margin-bottom:10px;">
+          <button class="btn btn-primary btn-sm btn-block" onclick="openClassModal()">+ 반 추가</button>
         </div>
-        <div class="chip-group">
-          <span class="chip-group-label">학년</span>
-          <div class="chip-strip" id="stuGradeChips"></div>
-        </div>
-        <div class="chip-group">
-          <span class="chip-group-label">반</span>
-          <div class="chip-strip" id="stuFilterChips"></div>
-        </div>
+        <div id="stuClassManageCard" class="card" style="padding:12px;"></div>
       </div>
 
-      <div class="field">
-        <input type="search" class="input" id="stuSearch" placeholder="이름 · 학년 · 학교 · 연락처 검색" oninput="renderStudents()">
+      <div id="stuSub_students" style="display:none;">
+        <div style="margin-bottom:10px;">
+          <button class="btn btn-primary btn-sm btn-block" onclick="openStudentModal()">+ 학생 등록</button>
+        </div>
+        <div class="chip-groups">
+          <div class="chip-group">
+            <span class="chip-group-label">상태</span>
+            <div class="chip-strip" id="stuStatusChips"></div>
+          </div>
+          <div class="chip-group">
+            <span class="chip-group-label">학년</span>
+            <div class="chip-strip" id="stuGradeChips"></div>
+          </div>
+          <div class="chip-group">
+            <span class="chip-group-label">반</span>
+            <div class="chip-strip" id="stuFilterChips"></div>
+          </div>
+        </div>
+
+        <div class="field">
+          <input type="search" class="input" id="stuSearch" placeholder="이름 · 학년 · 학교 · 연락처 검색" oninput="renderStudents()">
+        </div>
+
+        <div id="stuList"></div>
       </div>
 
-      <div id="stuList"></div>
+      <div id="stuSub_exams" style="display:none;">
+        <div id="schoolExamCard" class="card" style="padding:12px;"></div>
+      </div>
+
+      <div id="stuSub_logins" style="display:none;">
+        <div id="stuLoginManageCard" class="card" style="padding:12px;"></div>
+      </div>
     </section>
 
     <!-- 7. 피드백 (학부모 주간 피드백) -->
@@ -7420,10 +7435,83 @@ function formatPhoneDisplay(raw) {
   return d;
 }
 
+function setStuSubTab(tab) {
+  state.stuSubTab = tab;
+  renderStudents();
+}
+
+function renderStuLoginManageCard(allStudents, clsMap) {
+  const card = document.getElementById('stuLoginManageCard');
+  if (!card) return;
+  const active = allStudents.filter(s => !isStudentEnded(s));
+  const pushSubs = lsGetAll('pushsub:').map(x => x.val).filter(Boolean);
+  const stuPushSet = new Set(pushSubs.filter(p => p.role !== 'parent' && p.studentId).map(p => p.studentId));
+  const parPushSet = new Set(pushSubs.filter(p => p.role === 'parent' && p.studentId).map(p => p.studentId));
+
+  let stuLogged = 0, parLogged = 0;
+  const rows = active.map(s => {
+    const sLog = lsGet(`loginLog:${s.id}`, null);
+    const pLog = getParentLoginLog(s.id);
+    if (sLog && sLog.lastLoginAt) stuLogged++;
+    if (pLog && pLog.lastLoginAt) parLogged++;
+    const cName = clsMap[s.classId]?.name || '반 미정';
+    const hasStuPush = stuPushSet.has(s.id);
+    const hasParPush = parPushSet.has(s.id);
+    return `
+      <div class="list-row" style="padding:8px 0;">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap;">
+          <div>
+            <span style="font-weight:800; font-size:13.5px;">${esc(s.name)}</span>
+            <span class="badge badge-primary" style="font-size:10px; padding:1px 5px; margin-left:4px;">${esc(cName)}</span>
+          </div>
+          <div style="display:flex; gap:4px; flex-wrap:wrap;">
+            <span class="badge ${sLog?.lastLoginAt ? 'badge-green' : 'badge-muted'}" style="font-size:10px; padding:2px 6px;">🎓 학생 ${sLog?.lastLoginAt ? `${sLog.loginCount || 1}회` : '미접속'}</span>
+            <span class="badge ${pLog?.lastLoginAt ? 'badge-green' : 'badge-muted'}" style="font-size:10px; padding:2px 6px;">👨‍👩‍👧 학부모 ${pLog?.lastLoginAt ? `${pLog.loginCount || 1}회` : '미접속'}</span>
+            ${(hasStuPush || hasParPush) ? `<span class="badge badge-purple" style="font-size:10px; padding:2px 6px;">🔔 ${hasStuPush ? '학' : ''}${hasStuPush && hasParPush ? '·' : ''}${hasParPush ? '부' : ''}</span>` : ''}
+          </div>
+        </div>
+        <div class="stu-meta" style="margin-top:3px;">
+          ${sLog?.lastLoginAt ? `학생 최근 ${esc(String(sLog.lastLoginAt).slice(0, 16).replace('T', ' '))}` : '학생 접속 기록 없음'}
+          · ${pLog?.lastLoginAt ? `학부모 최근 ${esc(String(pLog.lastLoginAt).slice(0, 16).replace('T', ' '))}` : '학부모 접속 기록 없음'}
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  card.innerHTML = `
+    <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; gap:6px; flex-wrap:wrap;">
+      <span style="font-size:13px; font-weight:800; color:var(--text);">🔐 로그인 · 기기 알림 현황</span>
+      <span class="stu-meta">학생 ${stuLogged}/${active.length} · 학부모 ${parLogged}/${active.length}</span>
+    </div>
+    ${active.length ? rows : '<div class="empty-state" style="padding:12px;">수강 중인 학생이 없어요.</div>'}
+  `;
+}
+
 function renderStudents() {
   const classes = getClasses();
   const clsMap = Object.fromEntries(classes.map(c => [c.id, c]));
   const allStudents = getStudents();
+
+  const sub = state.stuSubTab || 'classes';
+  state.stuSubTab = sub;
+  const subEl = document.getElementById('stuSubTabChips');
+  if (subEl) {
+    const tabs = [
+      ['classes', '🏫 반 관리'],
+      ['students', '👥 학생 관리'],
+      ['exams', '📝 시험기간'],
+      ['logins', '🔐 로그인 관리']
+    ];
+    subEl.innerHTML = tabs.map(([k, lbl]) =>
+      `<button class="chip chip-mode ${sub === k ? 'active' : ''}" onclick="setStuSubTab('${k}')">${lbl}</button>`
+    ).join('');
+  }
+  ['classes', 'students', 'exams', 'logins'].forEach(k => {
+    const box = document.getElementById(`stuSub_${k}`);
+    if (box) box.style.display = (sub === k) ? '' : 'none';
+  });
+
+  renderStuLoginManageCard(allStudents, clsMap);
   const clsCard = document.getElementById('stuClassManageCard');
   if (clsCard) {
     clsCard.innerHTML = `
