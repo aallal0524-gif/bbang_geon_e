@@ -3920,6 +3920,16 @@ function shortTermLabel(term) {
     .replace('모의고사', '모의');
 }
 
+function getScoreTrendGroup(subj) {
+  const s = String(subj || '').trim();
+  if (!s) return '전체';
+  if (/통합과학/.test(s)) return '통합과학';
+  if (/물리|역학과\s*에너지|전자기와\s*양자/.test(s)) return '물리 계열';
+  if (/화학|물질과\s*에너지|화학반응의\s*세계/.test(s)) return '화학 계열';
+  if (/생명과학|생명|세포와\s*물질대사|생물의\s*유전/.test(s)) return '생명과학 계열';
+  return s;
+}
+
 function renderScoreTrendChartHtml(stuId, prefix) {
   const rawScores = getStudentScores(stuId).slice().sort((a, b) => getScoreTermOrder(a.term) - getScoreTermOrder(b.term));
   if (!rawScores.length) return '';
@@ -3932,12 +3942,12 @@ function renderScoreTrendChartHtml(stuId, prefix) {
     };
   }
   const st = scoreChartState[prefix];
-  const subjects = [...new Set(rawScores.map(s => (s.subject || '전체').trim() || '전체'))];
+  const subjects = [...new Set(rawScores.map(s => getScoreTrendGroup(s.subject)))];
   if (st.subj !== 'all' && !subjects.includes(st.subj)) st.subj = 'all';
 
   const filtered = st.subj === 'all'
     ? rawScores
-    : rawScores.filter(s => ((s.subject || '전체').trim() || '전체') === st.subj);
+    : rawScores.filter(s => getScoreTrendGroup(s.subject) === st.subj);
 
   if (!filtered.some(s => s.id === st.selectedId)) {
     st.selectedId = filtered[filtered.length - 1]?.id || null;
@@ -3977,7 +3987,7 @@ function renderScoreTrendChartHtml(stuId, prefix) {
   const series = activeSubjects.map(subjName => {
     const color = SCORE_CHART_PALETTE[subjects.indexOf(subjName) % SCORE_CHART_PALETTE.length];
     const pts = filtered
-      .filter(s => ((s.subject || '전체').trim() || '전체') === subjName)
+      .filter(s => getScoreTrendGroup(s.subject) === subjName)
       .map(s => ({
         sc: s,
         x: xForTerm(terms.indexOf(s.term)),
@@ -4045,7 +4055,7 @@ function renderScoreTrendChartHtml(stuId, prefix) {
   }).join('');
 
   const sel = filtered.find(s => s.id === st.selectedId) || filtered[filtered.length - 1];
-  const selSubj = (sel?.subject || '전체').trim() || '전체';
+  const selSubj = getScoreTrendGroup(sel?.subject);
   const selColor = SCORE_CHART_PALETTE[Math.max(0, subjects.indexOf(selSubj)) % SCORE_CHART_PALETTE.length];
 
   return `
