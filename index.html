@@ -2015,7 +2015,7 @@ function lsGetAll(prefix) {
 
 const SB_URL = "https://adhhvnlgolndcdpsahex.supabase.co/rest/v1/academy_kv";
 const SB_KEY = "sb_publishable_IkfcRUf4AEI0qYI5SgR8Eg_29CuTpxz";
-const SYNC_PREFIXES = ['cls:', 'stu:', 'att:', 'prog:', 'makeup:', 'hw:', 'hwsub:', 'stuNote:', 'q:', 'seeded:', 'teacherPin', 'rev:', 'customTextbooks', 'vwatch:', 'loginLog:', 'parentLoginLog:', 'scores:', 'scoresByPhone:', 'joinReq:', 'curr:', 'notice:', 'pushsub:', 'daily:schoolExams', 'feedback:', 'actlog:', 'exampapers:', 'exampaper_img:', 'examan:', 'examanfile:', 'materials:'];
+const SYNC_PREFIXES = ['cls:', 'stu:', 'att:', 'prog:', 'makeup:', 'hw:', 'hwsub:', 'stuNote:', 'q:', 'seeded:', 'teacherPin', 'rev:', 'customTextbooks', 'vwatch:', 'loginLog:', 'parentLoginLog:', 'scores:', 'scoresByPhone:', 'joinReq:', 'curr:', 'notice:', 'pushsub:', 'daily:schoolExams', 'daily:classOv:', 'feedback:', 'actlog:', 'exampapers:', 'exampaper_img:', 'examan:', 'examanfile:', 'materials:'];
 // 교재 PDF 본문(materials:file:<id>)은 몇 MB라서 통째로 동기화하지 않고, 열 때 그때 받아 온다.
 const MAT_FILE_KEY_PREFIX = 'materials:file:';
 
@@ -8910,7 +8910,50 @@ function renderStudentHome(stu) {
   state.studentTab = tab;
   const el = document.getElementById('studentMain');
 
-  // 🏠 홈 — 수강 반 전환 · 수강 종료 · 출석 체크 · 공지 · 새 답변 알림 · 놓친 수업
+function renderClassSkipNoticeCard(classId) {
+  if (!classId) return '';
+  const today = todayStr();
+  const dPast = new Date(); dPast.setDate(dPast.getDate() - 7);
+  const cutoff = `${dPast.getFullYear()}-${String(dPast.getMonth() + 1).padStart(2, '0')}-${String(dPast.getDate()).padStart(2, '0')}`;
+  const items = [];
+  lsKeys('daily:classOv:').forEach(k => {
+    const dateStr = k.slice('daily:classOv:'.length);
+    if (dateStr < cutoff) return;
+    const raw = lsGet(k);
+    if (!raw) return;
+    try {
+      const obj = JSON.parse(raw);
+      const ov = obj && obj[classId];
+      if (!ov || !ov.skipped) return;
+      if (ov.makeupDone && dateStr < today) return;
+      items.push({ date: dateStr, ov });
+    } catch (e) {}
+  });
+  if (!items.length) return '';
+  items.sort((a, b) => b.date.localeCompare(a.date));
+  return `
+    <div class="card" style="background:#fff7ed; border:1px solid #fed7aa; margin-bottom:12px;">
+      <div class="card-head" style="margin-bottom:8px;">
+        <h2 class="card-title" style="color:#9a3412;">🚫 휴강 · 보강 안내</h2>
+      </div>
+      ${items.map(({ date, ov }) => `
+        <div class="list-row" style="background:#fff; border-color:#fed7aa;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+            <strong style="color:#9a3412;">${formatKorDate(date)} 수업 휴강</strong>
+            ${ov.makeupDone
+              ? `<span class="badge badge-green">✅ 보강 완료${ov.makeupDate ? ` · ${formatKorDate(ov.makeupDate)}` : ''}</span>`
+              : (ov.makeupDate
+                ? `<span class="badge badge-purple">📅 보강 예정 · ${formatKorDate(ov.makeupDate)}${ov.makeupTime ? ` ${esc(ov.makeupTime)}` : ''}</span>`
+                : `<span class="badge badge-amber">⏳ 보강 일정 추후 안내</span>`)}
+          </div>
+          ${ov.skipReason ? `<div class="stu-meta" style="margin-top:4px; color:#7c2d12;">사유: ${esc(ov.skipReason)}</div>` : ''}
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+// 🏠 홈 — 수강 반 전환 · 수강 종료 · 출석 체크 · 공지 · 새 답변 알림 · 놓친 수업
   const homeHtml = `
     ${siblingStudents.length > 1 ? `
       <div class="card" style="padding:12px 14px; margin-bottom:12px;">
@@ -8924,6 +8967,7 @@ function renderStudentHome(stu) {
         </div>
       </div>
     ` : ''}
+    ${renderClassSkipNoticeCard(stu.classId)}
 
     ${ended ? `
       <div class="card" style="padding:11px 14px; margin-bottom:12px; background:#FEF2F2; border-color:#FECACA;">
@@ -9363,6 +9407,7 @@ function renderParentHome(stu) {
         </div>
       </div>
     ` : ''}
+    ${renderClassSkipNoticeCard(stu.classId)}
 
     ${activeParentNotices.length ? `
       <div class="card" style="margin-bottom:12px; border-left:4px solid var(--primary); background:#F8FAFF;">
