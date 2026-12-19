@@ -4221,9 +4221,11 @@ function renderHome() {
       const stu = stuMap[m.studentId] || { name: '삭제된 학생', grade: '' };
       const cls = clsMap[m.classId] || { name: '반 미정' };
       const progs = findProgressFor(m.date, m.classId);
-      const progText = progs.length
-        ? progs.map(p => `${esc(p.unit)} (${esc(p.pages || '페이지 미기입')})`).join(' · ')
-        : '해당 날짜 진도 미기록 (진도 탭에서 기록하면 자동 연동)';
+      const progText = (m.customProgress !== undefined && m.customProgress !== null)
+        ? (m.customProgress.trim() ? esc(m.customProgress.trim()) : '직접 지정된 진도 없음')
+        : (progs.length
+          ? progs.map(p => `${esc(p.unit)} (${esc(p.pages || '페이지 미기입')})`).join(' · ')
+          : '해당 날짜 진도 미기록 (진도 탭에서 기록하면 자동 연동)');
       const hws = findHomeworkFor(m.date, m.classId);
       const hwText = hws.length
         ? hws.map(h => esc(h.title)).join(' · ')
@@ -4280,8 +4282,8 @@ function renderHome() {
               <button class="btn btn-sm ${m.done ? 'btn-soft' : 'btn-green'}" onclick="toggleMakeupDone('${esc(m.id)}')">
                 ${m.done ? '되돌리기' : '보강 완료'}
               </button>
-              <button class="btn btn-sm ${m.videoUrl ? 'btn-soft' : 'btn-primary'}" onclick="openMakeupVideoModal('${esc(m.id)}')">
-                ${m.videoUrl ? '🎬 영상 수정' : '🎬 보강 영상 지정'}
+              <button class="btn btn-sm ${(m.videoUrl || m.customProgress !== undefined) ? 'btn-soft' : 'btn-primary'}" onclick="openMakeupVideoModal('${esc(m.id)}')">
+                ${(m.videoUrl || m.customProgress !== undefined) ? '✏️ 보강 수정' : '🎬 진도·영상 지정'}
               </button>
               <button class="btn btn-sm btn-danger-soft" onclick="deleteMakeupRecord('${esc(m.id)}')">이력 삭제</button>
             </div>
@@ -4739,13 +4741,13 @@ function renderAttendance() {
         ${isAbsent ? (() => {
           const mkId = `${state.attDate}:${state.attClassId}:${s.id}`;
           const mk = JSON.parse(localStorage.getItem(`makeup:${mkId}`) || 'null');
-          const hasVid = !!(mk && mk.videoUrl);
+          const hasVid = !!(mk && (mk.videoUrl || mk.customProgress !== undefined));
           return `
           <div class="att-memo-wrap" style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
             <input type="text" class="input" style="flex:1; min-width:160px;" placeholder="결석 사유 메모 (예: 감기, 학교 행사)" value="${esc(rec.memo || '')}"
               onchange="updateAbsentMemo('${esc(s.id)}', this.value)">
             <button type="button" class="btn btn-sm ${hasVid ? 'btn-soft' : 'btn-primary'}" onclick="openMakeupVideoModal('${esc(mkId)}')">
-              ${hasVid ? '🎬 영상 수정' : '🎬 보강 영상 지정'}
+              ${hasVid ? '✏️ 보강 수정' : '🎬 진도·영상 지정'}
             </button>
           </div>
           `;
@@ -6086,6 +6088,11 @@ function openMakeupVideoModal(id, reopenStuId = '') {
   const m = JSON.parse(raw);
   const stu = JSON.parse(localStorage.getItem(`stu:${m.studentId}`) || 'null');
   const clsMap = Object.fromEntries(getClasses().map(c => [c.id, c]));
+  const autoProgs = findProgressFor(m.date, m.classId);
+  const initProgText = (m.customProgress !== undefined && m.customProgress !== null)
+    ? m.customProgress
+    : autoProgs.map(p => `${p.unit}${p.pages ? ` (${p.pages})` : ''}`).join(' · ');
+
   const pool = [];
   const seenUrl = new Set();
   getProgressList().forEach(p => {
@@ -6098,7 +6105,7 @@ function openMakeupVideoModal(id, reopenStuId = '') {
       seenUrl.add(l.url);
       const cname = clsMap[p.classId]?.name || '';
       const label = `${p.unit || '수업'}${l.label && l.label !== '복습 영상' ? ` (${l.label})` : ''}`;
-      pool.push({ subject: subj, unitGroup, label, sub: `${cname}${p.date ? ` · ${formatKorDate(p.date)}` : ''}`, url: l.url });
+      pool.push({ subject: subj, unitGroup, unitTitle: p.unit || label, label, sub: `${cname}${p.date ? ` · ${formatKorDate(p.date)}` : ''}`, url: l.url });
     });
   });
   getReviewLibraryList().forEach(r => {
@@ -6110,7 +6117,7 @@ function openMakeupVideoModal(id, reopenStuId = '') {
       if (seenUrl.has(l.url)) return;
       seenUrl.add(l.url);
       const cname = r.classId === 'all' ? '전체 반' : (clsMap[r.classId]?.name || '');
-      pool.push({ subject: subj, unitGroup, label: r.title || l.label || '복습 영상', sub: `${cname}${r.date ? ` · ${formatKorDate(r.date)}` : ''}`, url: l.url });
+      pool.push({ subject: subj, unitGroup, unitTitle: r.title || l.label || '복습 영상', label: r.title || l.label || '복습 영상', sub: `${cname}${r.date ? ` · ${formatKorDate(r.date)}` : ''}`, url: l.url });
     });
   });
   window._makeupVideoPool = pool;
@@ -6118,32 +6125,70 @@ function openMakeupVideoModal(id, reopenStuId = '') {
   const subjects = [...new Set(pool.map(x => x.subject))];
   const poolHtml = pool.length ? `
     <div class="field" style="margin-top:10px;">
-      <label>📚 기존 진도 · 복습 영상에서 골라 넣기 <span class="stu-meta" style="font-weight:500;">(누르면 아래에 추가)</span></label>
+      <label>📚 기존 수업 · 복습 영상에서 골라 넣기 <span class="stu-meta" style="font-weight:500;">(누르면 위 목록에 추가)</span></label>
       <div id="makeupPoolSubjChips" style="display:flex; gap:5px; flex-wrap:wrap; margin-bottom:6px;">
         <button type="button" class="chip active" style="padding:4px 10px; font-size:11.5px;" onclick="filterMakeupVideoPool('all', this)">전체 (${pool.length})</button>
         ${subjects.map(s => `<button type="button" class="chip" style="padding:4px 10px; font-size:11.5px;" onclick="filterMakeupVideoPool('${esc(s)}', this)">${esc(s)} (${pool.filter(x => x.subject === s).length})</button>`).join('')}
       </div>
-      <div id="makeupPoolList" style="max-height:200px; overflow-y:auto; display:flex; flex-direction:column; gap:8px; padding:6px; border:1px solid var(--border); border-radius:10px; background:#F8FAFC;"></div>
+      <div id="makeupPoolList" style="max-height:180px; overflow-y:auto; display:flex; flex-direction:column; gap:8px; padding:6px; border:1px solid var(--border); border-radius:10px; background:#F8FAFC;"></div>
     </div>
   ` : '';
 
   openModal(`
     <div class="modal-head">
-      <h3 class="modal-title">🎬 보강 영상 지정 (${esc(stu?.name || '학생')})</h3>
+      <h3 class="modal-title">🎬 보강 진도 · 영상 지정 (${esc(stu?.name || '학생')})</h3>
       <button class="btn btn-soft btn-sm" onclick="closeModal()">닫기</button>
     </div>
-    <div class="stu-meta" style="margin-bottom:10px;">결석일: ${formatKorDate(m.date)} · 과외반 등 진도와 별개로 이 학생이 볼 보강 영상을 지정할 수 있어요.</div>
+    <div class="stu-meta" style="margin-bottom:10px;">결석일: ${formatKorDate(m.date)} · 과외반 등 학생별 놓친 진도와 영상을 자유롭게 지정·수정할 수 있어요.</div>
     <div class="field">
-      <label>보강 영상 링크 (여러 개면 줄바꿈 · <code>제목 | URL</code> 형식도 가능)</label>
-      <textarea id="mMakeupVideoUrl" rows="3" style="min-height:76px;" placeholder="https://vimeo.com/...&#10;또는: 물체 운동 보강 | https://vimeo.com/...">${esc(m.videoUrl || '')}</textarea>
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
+        <label style="margin:0;">📘 놓친 진도</label>
+        <button type="button" class="btn btn-soft btn-sm" style="padding:2px 8px; font-size:11px;" onclick="document.getElementById('mMakeupCustomProg').value=''">지우기</button>
+      </div>
+      <input type="text" class="input" id="mMakeupCustomProg" value="${esc(initProgText)}" placeholder="아래에서 영상을 고르면 자동 입력되거나 직접 입력">
+    </div>
+    <div class="field">
+      <label>🎬 지정된 보강 영상 <span class="stu-meta" style="font-weight:500;">(실수했으면 ✕로 바로 빼기)</span></label>
+      <div id="makeupSelectedChips" style="display:flex; flex-direction:column; gap:4px; margin-bottom:6px;"></div>
+      <details style="margin-top:4px;">
+        <summary class="stu-meta" style="cursor:pointer; font-weight:700; color:var(--primary);">+ 링크 직접 입력 · 편집</summary>
+        <textarea id="mMakeupVideoUrl" rows="3" style="min-height:68px; margin-top:6px;" oninput="renderMakeupSelectedChips()" placeholder="https://vimeo.com/...&#10;또는: 물체 운동 보강 | https://vimeo.com/...">${esc(m.videoUrl || '')}</textarea>
+      </details>
     </div>
     ${poolHtml}
     <div style="display:flex; gap:8px; margin-top:12px;">
-      ${m.videoUrl ? `<button class="btn btn-danger-soft" onclick="saveMakeupVideo('${esc(id)}', true, '${esc(reopenStuId)}')">삭제</button>` : ''}
+      ${(m.videoUrl || m.customProgress !== undefined) ? `<button class="btn btn-danger-soft" onclick="saveMakeupVideo('${esc(id)}', true, '${esc(reopenStuId)}')">초기화</button>` : ''}
       <button class="btn btn-primary" style="flex:1;" onclick="saveMakeupVideo('${esc(id)}', false, '${esc(reopenStuId)}')">저장하기</button>
     </div>
   `);
+  renderMakeupSelectedChips();
   if (pool.length) renderMakeupVideoPoolList();
+}
+
+function renderMakeupSelectedChips() {
+  const el = document.getElementById('makeupSelectedChips');
+  const ta = document.getElementById('mMakeupVideoUrl');
+  if (!el || !ta) return;
+  const links = parseVideoLinks(ta.value);
+  if (!links.length) {
+    el.innerHTML = '<div class="stu-meta" style="padding:6px 8px; background:#F8FAFC; border:1px dashed var(--border); border-radius:8px;">아직 지정된 영상이 없어요. 아래에서 고르거나 직접 입력해 주세요.</div>';
+    return;
+  }
+  el.innerHTML = links.map((l, idx) => `
+    <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; padding:5px 8px; border-radius:8px; background:var(--primary-soft); border:1px solid #DBEAFE;">
+      <span style="font-size:12px; font-weight:700; color:var(--text); min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">🎬 ${esc(l.label)}</span>
+      <button type="button" class="btn btn-soft btn-sm" style="padding:2px 7px; font-size:11px; color:var(--red); flex-shrink:0;" onclick="removeMakeupSelectedVideo(${idx})">✕</button>
+    </div>
+  `).join('');
+}
+
+function removeMakeupSelectedVideo(idx) {
+  const ta = document.getElementById('mMakeupVideoUrl');
+  if (!ta) return;
+  const lines = String(ta.value || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+  lines.splice(idx, 1);
+  ta.value = lines.join('\n');
+  renderMakeupSelectedChips();
 }
 
 function filterMakeupVideoPool(subj, btn) {
@@ -6187,6 +6232,7 @@ function renderMakeupVideoPoolList() {
 function appendMakeupVideoFromPool(idx) {
   const item = (window._makeupVideoPool || [])[idx];
   const ta = document.getElementById('mMakeupVideoUrl');
+  const progInp = document.getElementById('mMakeupCustomProg');
   if (!item || !ta) return;
   const line = `${item.label} | ${item.url}`;
   const cur = ta.value.trim();
@@ -6195,17 +6241,31 @@ function appendMakeupVideoFromPool(idx) {
     return;
   }
   ta.value = cur ? `${cur}\n${line}` : line;
-  showToast('보강 영상 목록에 넣었어요');
+  if (progInp) {
+    const pCur = progInp.value.trim();
+    const uTitle = (item.unitTitle || item.label || '').trim();
+    if (uTitle && !pCur.includes(uTitle)) {
+      progInp.value = pCur ? `${pCur} · ${uTitle}` : uTitle;
+    }
+  }
+  renderMakeupSelectedChips();
+  showToast('보강 목록에 추가했어요');
 }
 
 function saveMakeupVideo(id, clear, reopenStuId = '') {
   const raw = localStorage.getItem(`makeup:${id}`);
   if (!raw) return;
   const m = JSON.parse(raw);
-  m.videoUrl = clear ? '' : document.getElementById('mMakeupVideoUrl').value.trim();
+  if (clear) {
+    m.videoUrl = '';
+    delete m.customProgress;
+  } else {
+    m.videoUrl = (document.getElementById('mMakeupVideoUrl')?.value || '').trim();
+    m.customProgress = (document.getElementById('mMakeupCustomProg')?.value || '').trim();
+  }
   lsSet(`makeup:${id}`, m);
   closeModal();
-  showToast(clear ? '영상 링크를 지웠어요' : '보강 영상을 지정했어요');
+  showToast(clear ? '지정한 진도·영상을 초기화했어요' : '보강 진도·영상을 저장했어요');
   if (reopenStuId) {
     renderAll();
     openStudentDetail(reopenStuId);
@@ -7494,7 +7554,9 @@ function openStudentDetail(id) {
     <h4 style="margin:12px 0 8px; font-size:14px;">🚨 놓친 수업 (보강 내역)</h4>
     ${st.makeups.length ? st.makeups.map(m => {
       const progs = findProgressFor(m.date, m.classId);
-      const pTxt = progs.length ? progs.map(p => `${esc(p.unit)} (${esc(p.pages || '-')})`).join(' · ') : '진도 기록 없음';
+      const pTxt = (m.customProgress !== undefined && m.customProgress !== null)
+        ? (m.customProgress.trim() ? esc(m.customProgress.trim()) : '직접 지정된 진도 없음')
+        : (progs.length ? progs.map(p => `${esc(p.unit)} (${esc(p.pages || '-')})`).join(' · ') : '진도 기록 없음');
       const hws = findHomeworkFor(m.date, m.classId);
       const hTxt = hws.length ? hws.map(h => esc(h.title)).join(' · ') : '';
       const vLinks = [];
@@ -7542,8 +7604,8 @@ function openStudentDetail(id) {
               <button class="btn btn-sm ${m.done ? 'btn-soft' : 'btn-green'}" onclick="toggleMakeupDone('${esc(m.id)}', '${esc(id)}')">
                 ${m.done ? '되돌리기' : '보강 완료'}
               </button>
-              <button class="btn btn-sm ${m.videoUrl ? 'btn-soft' : 'btn-primary'}" onclick="openMakeupVideoModal('${esc(m.id)}', '${esc(id)}')">
-                ${m.videoUrl ? '🎬 영상 수정' : '🎬 영상 지정'}
+              <button class="btn btn-sm ${(m.videoUrl || m.customProgress !== undefined) ? 'btn-soft' : 'btn-primary'}" onclick="openMakeupVideoModal('${esc(m.id)}', '${esc(id)}')">
+                ${(m.videoUrl || m.customProgress !== undefined) ? '✏️ 보강 수정' : '🎬 진도·영상 지정'}
               </button>
               <button class="btn btn-sm btn-danger-soft" onclick="deleteMakeupRecord('${esc(m.id)}'); openStudentDetail('${esc(id)}');">삭제</button>
             </div>
@@ -8761,9 +8823,11 @@ function renderStudentHome(stu) {
       </div>
       ${myMakeups.length ? myMakeups.map(m => {
         const progs = findProgressFor(m.date, m.classId);
-        const progText = progs.length
-          ? progs.map(p => `${esc(p.unit)} (${esc(p.pages || '페이지 미기입')})`).join(' · ')
-          : '진도 기록 확인 중';
+        const progText = (m.customProgress !== undefined && m.customProgress !== null)
+          ? (m.customProgress.trim() ? esc(m.customProgress.trim()) : '지정된 진도 없음')
+          : (progs.length
+            ? progs.map(p => `${esc(p.unit)} (${esc(p.pages || '페이지 미기입')})`).join(' · ')
+            : '진도 기록 확인 중');
         const hws = findHomeworkFor(m.date, m.classId);
         const hwText = hws.length ? hws.map(h => esc(h.title)).join(' · ') : '';
         const vLinks = [];
@@ -9184,7 +9248,9 @@ function renderParentHome(stu) {
       </div>
       ${st.makeups.length ? st.makeups.map(m => {
         const progs = findProgressFor(m.date, m.classId);
-        const pTxt = progs.length ? progs.map(p => esc(p.unit)).join(' · ') : '진도 기록 없음';
+        const pTxt = (m.customProgress !== undefined && m.customProgress !== null)
+          ? (m.customProgress.trim() ? esc(m.customProgress.trim()) : '지정된 진도 없음')
+          : (progs.length ? progs.map(p => esc(p.unit)).join(' · ') : '진도 기록 없음');
         const hws = findHomeworkFor(m.date, m.classId);
         const hTxt = hws.length ? hws.map(h => esc(h.title)).join(' · ') : '';
         const attRec = getAttendance(m.date, m.classId, stu.id);
