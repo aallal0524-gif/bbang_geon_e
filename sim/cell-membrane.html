@@ -3,15 +3,17 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="theme-color" content="#143828">
+<meta name="theme-color" content="#f8fafc">
 <title>생명 시스템의 기본 단위와 세포막 — 세포 구조·물질 이동 시뮬레이터</title>
 <style>
 :root{
-  --chalk1:#143828; --chalk2:#1b4733; --chalk3:#0f2e21;
-  --ink:#f0f7ea; --ink-dim:#c2d6c6;
-  --lime:#b7f34d; --yellow:#ffd75e; --sky:#7cd6ff; --orange:#ff9f6b; --pink:#ff86b0; --violet:#c8a2ff;
-  --line:rgba(255,255,255,.16);
-  --card:rgba(6,24,17,.42);
+  --paper:#f8fafc; --card:#ffffff; --ink:#0f172a; --ink-dim:#475569; --muted:#64748b;
+  --line:#e2e8f0; --line2:#cbd5e1; --blue:#2563eb; --blue-d:#1d4ed8; --blue-s:#eff6ff;
+  --emerald:#059669; --em-s:#ecfdf5; --amber:#b45309; --am-s:#fffbeb;
+  --orange:#ea580c; --or-s:#fff7ed; --violet:#7c3aed; --vi-s:#f5f3ff; --pink:#db2777; --sky:#0284c7; --red:#dc2626;
+  --grid:rgba(15,23,42,.05);
+  --chalk1:#f8fafc; --chalk2:#ffffff; --chalk3:#f1f5f9;
+  --lime:#059669; --yellow:#b45309;
   --font:"Jua","Pretendard","Noto Sans CJK KR","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
 }
 *{box-sizing:border-box;}
@@ -22,15 +24,13 @@ body{
   min-height:100vh; min-height:100dvh;
   color:var(--ink); font-family:var(--font);
   -webkit-font-smoothing:antialiased; overflow-x:hidden;
-  background:
-    radial-gradient(1100px 700px at 15% -10%, #22593f 0%, rgba(34,89,63,0) 60%),
-    radial-gradient(900px 600px at 100% 100%, #1d5239 0%, rgba(29,82,57,0) 55%),
-    linear-gradient(160deg,#143828 0%, #1b4733 48%, #143828 100%);
-}
-body::before{
-  content:""; position:fixed; inset:0; pointer-events:none; opacity:.05; mix-blend-mode:overlay; z-index:0;
-  background-image:radial-gradient(rgba(255,255,255,.9) .6px, transparent .7px), radial-gradient(rgba(255,255,255,.6) .5px, transparent .6px);
-  background-size:7px 7px, 11px 11px; background-position:0 0, 3px 4px;
+  background-color:var(--paper);
+  background-image:
+    radial-gradient(1100px 520px at 8% -12%, rgba(219,234,254,.85) 0%, rgba(219,234,254,0) 62%),
+    radial-gradient(900px 520px at 102% 108%, rgba(209,250,229,.55) 0%, rgba(209,250,229,0) 60%),
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size:auto, auto, 24px 24px, 24px 24px;
 }
 #app{
   position:relative; z-index:1; max-width:1680px; margin:0 auto;
@@ -47,134 +47,134 @@ body::before{
   display:inline-flex; align-items:center; gap:3px; width:max-content;
   font-size:11px; font-weight:700; color:var(--ink-dim); text-decoration:none;
   padding:1px 7px 1px 5px; border-radius:99px; border:1px solid var(--line);
-  background:rgba(6,24,17,.32); line-height:1.3;
+  background:#ffffff; line-height:1.3;
   -webkit-tap-highlight-color:transparent; transition:color .15s, border-color .15s, background .15s;
 }
-.back-link:hover{color:var(--lime); border-color:rgba(183,243,77,.5); background:rgba(183,243,77,.10);}
-.back-link:focus-visible{outline:2px solid var(--lime); outline-offset:2px;}
-.kicker{font-size:12px; color:var(--lime); font-weight:700; letter-spacing:.02em;}
-h1{margin:0; font-size:clamp(19px,2vw,26px); line-height:1.15; font-weight:800; letter-spacing:-.01em; text-shadow:0 1px 0 rgba(0,0,0,.28);}
+.back-link:hover{color:var(--blue); border-color:rgba(37,99,235,.45); background:var(--blue-s);}
+.back-link:focus-visible{outline:2px solid var(--blue); outline-offset:2px;}
+.kicker{font-size:12px; color:var(--blue); font-weight:700; letter-spacing:.02em;}
+h1{margin:0; font-size:clamp(19px,2vw,26px); line-height:1.15; font-weight:800; letter-spacing:-.01em; color:var(--ink);}
 .controls{display:flex; flex-wrap:wrap; align-items:center; gap:8px;}
 .btn,.speed,.mode-btn,.opt-btn,.tick{
   font-family:inherit; color:var(--ink); cursor:pointer; -webkit-tap-highlight-color:transparent;
-  background:rgba(255,255,255,.07); border:1.5px solid rgba(255,255,255,.20);
+  background:#ffffff; border:1.5px solid var(--line2);
   border-radius:11px; font-weight:800;
   transition:background .15s, transform .05s, border-color .15s, color .15s;
 }
 .btn:active,.speed:active,.mode-btn:active,.opt-btn:active,.tick:active{transform:translateY(1px) scale(.985);}
-.btn:focus-visible,.speed:focus-visible,.mode-btn:focus-visible,.opt-btn:focus-visible,.tick:focus-visible,#timeSlider:focus-visible,.org-chip:focus-visible{outline:2px solid var(--lime); outline-offset:2px;}
+.btn:focus-visible,.speed:focus-visible,.mode-btn:focus-visible,.opt-btn:focus-visible,.tick:focus-visible,#timeSlider:focus-visible,.org-chip:focus-visible{outline:2px solid var(--blue); outline-offset:2px;}
 .btn{min-height:40px; padding:0 14px; font-size:14.5px; white-space:nowrap;}
-#playBtn{min-width:98px; background:rgba(183,243,77,.16); border-color:rgba(183,243,77,.65); color:var(--lime); font-size:15px;}
-#playBtn.playing{background:rgba(183,243,77,.26);}
+#playBtn{min-width:98px; background:var(--blue); border-color:var(--blue); color:#fff; font-size:15px;}
+#playBtn.playing{background:var(--blue-d);}
 .speed-group{display:inline-flex; gap:4px;}
 .speed{min-height:40px; min-width:46px; padding:0 8px; font-size:13.5px;}
-.speed.active{background:var(--lime); color:#13351f; border-color:var(--lime); box-shadow:0 0 0 3px rgba(183,243,77,.16);}
+.speed.active{background:var(--blue); color:#fff; border-color:var(--blue); box-shadow:0 0 0 3px rgba(37,99,235,.15);}
 .time-box{
   flex:1 1 320px; min-width:0; display:flex; flex-direction:column; gap:1px;
-  padding:4px 12px 4px; border-radius:13px; background:rgba(6,24,17,.36); border:1.5px solid var(--line);
+  padding:4px 12px 4px; border-radius:13px; background:#ffffff; border:1.5px solid var(--line);
 }
 .time-head{display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:0 10px; min-width:0;}
 .time-head label{font-size:11.5px; color:var(--ink-dim); white-space:nowrap; font-weight:700;}
-#stageInfo{font-size:13px; font-weight:800; color:var(--lime); min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1 1 auto; text-align:right;}
+#stageInfo{font-size:13px; font-weight:800; color:var(--blue); min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1 1 auto; text-align:right;}
 input[type=range]#timeSlider{-webkit-appearance:none; appearance:none; width:100%; height:24px; background:transparent; margin:0; cursor:pointer; --pct:0%;}
-#timeSlider::-webkit-slider-runnable-track{height:6px; border-radius:99px; background:linear-gradient(90deg, var(--lime) 0 var(--pct), rgba(255,255,255,.20) var(--pct) 100%);}
-#timeSlider::-webkit-slider-thumb{-webkit-appearance:none; width:20px; height:20px; margin-top:-7px; border-radius:50%; background:var(--lime); border:3px solid #123623; box-shadow:0 0 0 2px rgba(183,243,77,.55), 0 2px 6px rgba(0,0,0,.4);}
-#timeSlider::-moz-range-track{height:6px; border-radius:99px; background:rgba(255,255,255,.20);}
-#timeSlider::-moz-range-progress{height:6px; border-radius:99px; background:var(--lime);}
-#timeSlider::-moz-range-thumb{width:16px; height:16px; border-radius:50%; background:var(--lime); border:3px solid #123623;}
+#timeSlider::-webkit-slider-runnable-track{height:6px; border-radius:99px; background:linear-gradient(90deg, var(--blue) 0 var(--pct), #e2e8f0 var(--pct) 100%);}
+#timeSlider::-webkit-slider-thumb{-webkit-appearance:none; width:20px; height:20px; margin-top:-7px; border-radius:50%; background:var(--blue); border:3px solid #ffffff; box-shadow:0 0 0 1.5px var(--blue), 0 2px 5px rgba(15,23,42,.28);}
+#timeSlider::-moz-range-track{height:6px; border-radius:99px; background:#e2e8f0;}
+#timeSlider::-moz-range-progress{height:6px; border-radius:99px; background:var(--blue);}
+#timeSlider::-moz-range-thumb{width:16px; height:16px; border-radius:50%; background:var(--blue); border:3px solid #ffffff;}
 .stage-ticks{display:flex; gap:3px; width:100%;}
 .tick{flex:1 1 0; min-width:0; height:22px; padding:0 3px; border-radius:7px; border:1px solid transparent; background:transparent; font-size:11px; font-weight:700; color:var(--ink-dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
-.tick:hover{background:rgba(255,255,255,.07);}
-.tick.active{background:rgba(183,243,77,.18); color:var(--lime); border-color:rgba(183,243,77,.45);}
+.tick:hover{background:#f1f5f9;}
+.tick.active{background:var(--blue-s); color:var(--blue); border-color:rgba(37,99,235,.4);}
 .filter-row{display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px;}
-.seg{display:flex; gap:4px; padding:3px; border-radius:13px; background:rgba(6,24,17,.38); border:1.5px solid var(--line); min-width:0;}
+.seg{display:flex; gap:4px; padding:3px; border-radius:13px; background:#f1f5f9; border:1.5px solid var(--line); min-width:0;}
 .mode-btn{min-height:36px; padding:0 14px; font-size:13.5px; border-radius:9px; border:1.5px solid transparent; background:transparent; white-space:nowrap;}
-.mode-btn.active{background:var(--lime); color:#13351f; border-color:var(--lime); box-shadow:0 0 0 3px rgba(183,243,77,.16);}
+.mode-btn.active{background:var(--blue); color:#fff; border-color:var(--blue); box-shadow:0 2px 4px rgba(37,99,235,.25);}
 .opt-btn{min-height:34px; padding:0 11px; font-size:12.5px; border-radius:9px; border:1.5px solid transparent; background:transparent; color:var(--ink-dim); white-space:nowrap; display:inline-flex; align-items:center; gap:4px; justify-content:center;}
 .opt-btn .sub{font-size:.84em; font-weight:700; opacity:.82;}
-.opt-btn.active{background:rgba(183,243,77,.16); border-color:rgba(183,243,77,.55); color:var(--lime);}
+.opt-btn.active{background:var(--blue-s); border-color:rgba(37,99,235,.55); color:var(--blue);}
 .opt-btn.active .sub{opacity:.95;}
-#tonOpts .opt-btn.active{background:var(--yellow); color:#3a2a00; border-color:var(--yellow);}
+#tonOpts .opt-btn.active{background:var(--yellow); color:#ffffff; border-color:var(--yellow);}
 
 /* ---------- main ---------- */
 .main{flex:1 1 auto; min-height:300px; display:grid; grid-template-columns:minmax(0,1fr) 310px; gap:10px; align-items:stretch;}
 .stage-wrap{
   position:relative; min-width:0; border-radius:18px; overflow:hidden;
-  border:1.5px solid rgba(255,255,255,.13); background:#153b2b;
-  box-shadow:inset 0 0 44px rgba(0,0,0,.35), 0 6px 20px rgba(0,0,0,.18);
+  border:1.5px solid var(--line); background:#ffffff;
+  box-shadow:0 2px 8px rgba(15,23,42,.06);
 }
 .stage-wrap canvas{position:absolute; inset:0; width:100%; height:100%; display:block;}
 .stage-overlay{position:absolute; top:9px; left:9px; display:flex; flex-wrap:wrap; gap:5px; pointer-events:none; max-width:calc(100% - 18px); z-index:2;}
 .cond-badge,.stage-badge{padding:4px 10px; border-radius:99px; font-size:12.5px; font-weight:800; white-space:nowrap; border:1px solid; backdrop-filter:blur(3px);}
-.cond-badge{background:rgba(6,24,17,.68); color:#eaf6ff; border-color:rgba(255,255,255,.22);}
-.stage-badge{background:rgba(183,243,77,.20); color:var(--lime); border-color:rgba(183,243,77,.55);}
-.stage-badge.off{background:rgba(255,159,107,.18); color:var(--orange); border-color:rgba(255,159,107,.55);}
-.stage-badge.warn{background:rgba(255,215,94,.18); color:var(--yellow); border-color:rgba(255,215,94,.55);}
+.cond-badge{background:rgba(255,255,255,.92); color:var(--ink); border-color:var(--line2);}
+.stage-badge{background:var(--blue-s); color:var(--blue); border-color:rgba(37,99,235,.4);}
+.stage-badge.off{background:var(--or-s); color:var(--orange); border-color:rgba(234,88,12,.45);}
+.stage-badge.warn{background:var(--am-s); color:var(--amber); border-color:rgba(217,119,6,.45);}
 
-.panel{display:flex; flex-direction:column; gap:4px; min-width:0; overflow-y:auto; padding-right:2px; scrollbar-width:thin; scrollbar-color:rgba(183,243,77,.45) transparent;}
+.panel{display:flex; flex-direction:column; gap:4px; min-width:0; overflow-y:auto; padding-right:2px; scrollbar-width:thin; scrollbar-color:rgba(37,99,235,.4) transparent;}
 .panel::-webkit-scrollbar{width:5px;}
-.panel::-webkit-scrollbar-thumb{background:rgba(183,243,77,.42); border-radius:99px;}
+.panel::-webkit-scrollbar-thumb{background:rgba(37,99,235,.35); border-radius:99px;}
 .panel::-webkit-scrollbar-track{background:transparent;}
 .card{background:var(--card); border:1.5px solid var(--line); border-radius:14px; padding:6px 10px; flex:0 0 auto; min-width:0;}
-.card-title{font-size:12px; font-weight:800; color:var(--lime); letter-spacing:.02em; margin-bottom:4px; display:flex; align-items:center; gap:6px;}
+.card-title{font-size:12px; font-weight:800; color:var(--blue); letter-spacing:.02em; margin-bottom:4px; display:flex; align-items:center; gap:6px;}
 .card-title .legend-inline{margin-left:auto; font-size:10.5px; font-weight:700; color:var(--ink-dim); letter-spacing:0; white-space:nowrap;}
-.card-title::before{content:""; width:7px; height:7px; border-radius:50%; background:var(--lime); box-shadow:0 0 8px rgba(183,243,77,.8); flex:0 0 auto;}
+.card-title::before{content:""; width:7px; height:7px; border-radius:50%; background:var(--blue); flex:0 0 auto;}
 .big-row{display:flex; align-items:baseline; justify-content:space-between; gap:8px;}
-.big-value{font-size:21px; font-weight:800; color:#fff; letter-spacing:-.01em; line-height:1.12; white-space:nowrap;}
+.big-value{font-size:21px; font-weight:800; color:var(--ink); letter-spacing:-.01em; line-height:1.12; white-space:nowrap;}
 .big-sub{font-size:11px; color:var(--ink-dim); font-weight:700; white-space:nowrap; text-align:right;}
-.gauge{position:relative; height:11px; border-radius:99px; background:rgba(255,255,255,.12); margin:6px 0 2px;}
-.gauge-fill{height:100%; border-radius:99px; background:linear-gradient(90deg,#7cd6ff,#b7f34d 60%,#ffd75e); width:0%; transition:width .12s linear;}
-.gauge-marker{position:absolute; top:50%; left:0%; width:16px; height:16px; margin:-8px 0 0 -8px; border-radius:50%; background:#fff; border:3px solid #123623; box-shadow:0 0 0 2px rgba(255,255,255,.75), 0 0 10px rgba(255,255,255,.55); transition:left .12s linear;}
+.gauge{position:relative; height:11px; border-radius:99px; background:#e2e8f0; margin:6px 0 2px;}
+.gauge-fill{height:100%; border-radius:99px; background:linear-gradient(90deg,#60a5fa,#2563eb 60%,#059669); width:0%; transition:width .12s linear;}
+.gauge-marker{position:absolute; top:50%; left:0%; width:16px; height:16px; margin:-8px 0 0 -8px; border-radius:50%; background:#fff; border:3px solid var(--blue); box-shadow:0 2px 5px rgba(15,23,42,.25); transition:left .12s linear;}
 .scale-row{display:flex; justify-content:space-between; align-items:baseline; font-size:10.5px; color:var(--ink-dim); font-weight:700;}
 .scale-row .mid{color:var(--lime); font-size:11.5px;}
-.note{font-size:11.5px; color:#e6f1e4; margin-top:4px; line-height:1.32; min-height:1.32em; word-break:keep-all;}
+.note{font-size:11.5px; color:var(--ink-dim); margin-top:4px; line-height:1.32; min-height:1.32em; word-break:keep-all;}
 
 /* organelle chips */
 .org-grid{display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:4px;}
 .org-chip{
   font-family:inherit; cursor:pointer; -webkit-tap-highlight-color:transparent;
   min-height:27px; padding:0 4px; border-radius:8px; font-size:11.5px; font-weight:800;
-  color:var(--ink-dim); background:rgba(255,255,255,.05); border:1.5px solid rgba(255,255,255,.14);
+  color:var(--ink-dim); background:#ffffff; border:1.5px solid var(--line2);
   white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
   transition:background .15s, color .15s, border-color .15s;
 }
-.org-chip:hover{color:#fff; background:rgba(255,255,255,.10);}
-.org-chip.active{background:rgba(183,243,77,.16); border-color:rgba(183,243,77,.6); color:var(--lime);}
+.org-chip:hover{color:var(--blue); background:var(--blue-s);}
+.org-chip.active{background:rgba(5,150,105,.16); border-color:rgba(5,150,105,.6); color:var(--lime);}
 
 /* summary kv */
-.kv{display:flex; align-items:baseline; justify-content:space-between; gap:8px; font-size:12px; padding:1.5px 0; border-bottom:1px dashed rgba(255,255,255,.10);}
+.kv{display:flex; align-items:baseline; justify-content:space-between; gap:8px; font-size:12px; padding:1.5px 0; border-bottom:1px dashed rgba(15,23,42,.1);}
 .kv:last-of-type{border-bottom:0;}
 .kv span{color:var(--ink-dim); font-weight:700; white-space:nowrap;}
-.kv b{color:#fff; font-weight:800; text-align:right; word-break:keep-all;}
+.kv b{color:var(--ink); font-weight:800; text-align:right; word-break:keep-all;}
 .kv b.lime{color:var(--lime);}
 .kv b.path-kv{font-size:10.4px; letter-spacing:-.01em; white-space:nowrap;}
 
 /* carrier rows */
-.carrier{display:flex; align-items:center; gap:7px; padding:4px 8px; border-radius:9px; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.10); margin-bottom:4px; font-size:12px; line-height:1.22;}
+.carrier{display:flex; align-items:center; gap:7px; padding:4px 8px; border-radius:9px; background:#f8fafc; border:1px solid #e2e8f0; margin-bottom:4px; font-size:12px; line-height:1.22;}
 .carrier:last-child{margin-bottom:0;}
-.carrier.on{background:rgba(183,243,77,.10); border-color:rgba(183,243,77,.30);}
-.carrier .dot{flex:0 0 auto; width:24px; height:24px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-size:10px; font-weight:900; color:#0e2418; background:var(--c);}
+.carrier.on{background:rgba(5,150,105,.10); border-color:rgba(5,150,105,.30);}
+.carrier .dot{flex:0 0 auto; width:24px; height:24px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-size:10px; font-weight:900; color:#ffffff; background:var(--c);}
 .carrier .ctxt{min-width:0; flex:1 1 auto;}
-.carrier .cname{font-weight:800; color:#f4faf0; display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.carrier .cname{font-weight:800; color:var(--ink); display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
 .carrier .cstat{font-size:11px; color:var(--ink-dim); font-weight:700; display:block;}
 .carrier .cbadge{flex:0 0 auto; font-size:10.5px; font-weight:800; padding:2px 7px; border-radius:99px; white-space:nowrap;}
-.carrier .cbadge.yes{background:var(--lime); color:#13351f;}
-.carrier .cbadge.no{background:rgba(255,159,107,.20); color:var(--orange); border:1px solid rgba(255,159,107,.55);}
-.carrier .cbadge.neu{background:rgba(255,215,94,.16); color:var(--yellow); border:1px solid rgba(255,215,94,.5);}
+.carrier .cbadge.yes{background:var(--lime); color:#ffffff;}
+.carrier .cbadge.no{background:rgba(234,88,12,.20); color:var(--orange); border:1px solid rgba(234,88,12,.55);}
+.carrier .cbadge.neu{background:rgba(217,119,6,.16); color:var(--yellow); border:1px solid rgba(217,119,6,.5);}
 
 /* ---------- board ---------- */
-.board{flex:0 0 auto; background:rgba(6,24,17,.42); border:1.5px solid var(--line); border-radius:16px; padding:6px 12px 7px; word-break:keep-all;}
+.board{flex:0 0 auto; background:#ffffff; border:1.5px solid var(--line); border-radius:16px; padding:6px 12px 7px; word-break:keep-all;}
 .board-head{display:flex; flex-wrap:wrap; align-items:center; gap:5px 10px; margin-bottom:4px;}
-.board-label{font-size:12px; font-weight:800; color:var(--lime); letter-spacing:.02em;}
-.board-tag{font-size:12px; font-weight:800; color:#13351f; background:var(--lime); padding:2px 10px; border-radius:99px;}
+.board-label{font-size:12px; font-weight:800; color:var(--blue); letter-spacing:.02em;}
+.board-tag{font-size:12px; font-weight:800; color:#ffffff; background:var(--blue); padding:2px 10px; border-radius:99px;}
 #conceptList{margin:0; padding-left:20px; display:flex; flex-direction:column; gap:2px;}
-#conceptList li{font-size:clamp(12px,1.02vw,14.2px); line-height:1.36; color:#edf5e9;}
-#conceptList li::marker{color:var(--lime);}
-.mis-row{display:flex; flex-wrap:wrap; align-items:center; gap:3px 8px; margin-top:4px; padding-top:4px; border-top:1px dashed rgba(255,255,255,.16); font-size:clamp(11.5px,0.94vw,13.2px); line-height:1.36;}
+#conceptList li{font-size:clamp(12px,1.02vw,14.2px); line-height:1.36; color:var(--ink);}
+#conceptList li::marker{color:var(--blue);}
+.mis-row{display:flex; flex-wrap:wrap; align-items:center; gap:3px 8px; margin-top:4px; padding-top:4px; border-top:1px dashed var(--line2); font-size:clamp(11.5px,0.94vw,13.2px); line-height:1.36;}
 .ox{flex:0 0 auto; width:24px; height:24px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-weight:900; font-size:15px; border:2px solid;}
-.ox.o{color:#13351f; background:var(--lime); border-color:var(--lime);}
-.ox.x{color:#3a1206; background:#ff8a5c; border-color:#ff8a5c;}
-.mis-q{font-weight:800; color:#fff;}
+.ox.o{color:#ffffff; background:var(--lime); border-color:var(--lime);}
+.ox.x{color:#ffffff; background:#ea580c; border-color:#ea580c;}
+.mis-q{font-weight:800; color:var(--ink);}
 .mis-ex{color:var(--ink-dim);}
 
 /* ---------- responsive ---------- */
@@ -321,7 +321,7 @@ const lerp = (a,b,t) => a + (b-a)*t;
 const smooth = (a,b,x) => { const t = clamp((x-a)/(b-a),0,1); return t*t*(3-2*t); };
 function mulberry32(a){ return function(){ a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a>>>15, 1|a); t = t + Math.imul(t ^ t>>>7, 61|t) ^ t; return ((t ^ t>>>14) >>> 0) / 4294967296; }; }
 
-const C = { lime:'#b7f34d', yellow:'#ffd75e', sky:'#7cd6ff', orange:'#ff9f6b', pink:'#ff86b0', violet:'#c8a2ff', green:'#7ef08a' };
+const C = { lime:'#059669', yellow:'#b45309', sky:'#0284c7', orange:'#ea580c', pink:'#db2777', violet:'#7c3aed', green:'#7ef08a' };
 
 /* ===================== data ===================== */
 const ORG = {
@@ -386,21 +386,21 @@ const TRANS = {
     note:'O₂·CO₂ 같은 작은 비극성 분자는 인지질 이중층을 직접 통과해요. ATP를 쓰지 않아요.',
     particles:[
       // O2: 6 left (2 cross) + 2 right
-      {label:'O₂', color:'#7cd6ff', kind:'o2', side:'L', cross:0.12},
-      {label:'O₂', color:'#7cd6ff', kind:'o2', side:'L', cross:0.50},
-      {label:'O₂', color:'#7cd6ff', kind:'o2', side:'L', cross:-1},
-      {label:'O₂', color:'#7cd6ff', kind:'o2', side:'L', cross:-1},
-      {label:'O₂', color:'#7cd6ff', kind:'o2', side:'L', cross:-1},
-      {label:'O₂', color:'#7cd6ff', kind:'o2', side:'L', cross:-1},
-      {label:'O₂', color:'#7cd6ff', kind:'o2', side:'R', cross:-1},
-      {label:'O₂', color:'#7cd6ff', kind:'o2', side:'R', cross:-1},
+      {label:'O₂', color:'#0284c7', kind:'o2', side:'L', cross:0.12},
+      {label:'O₂', color:'#0284c7', kind:'o2', side:'L', cross:0.50},
+      {label:'O₂', color:'#0284c7', kind:'o2', side:'L', cross:-1},
+      {label:'O₂', color:'#0284c7', kind:'o2', side:'L', cross:-1},
+      {label:'O₂', color:'#0284c7', kind:'o2', side:'L', cross:-1},
+      {label:'O₂', color:'#0284c7', kind:'o2', side:'L', cross:-1},
+      {label:'O₂', color:'#0284c7', kind:'o2', side:'R', cross:-1},
+      {label:'O₂', color:'#0284c7', kind:'o2', side:'R', cross:-1},
       // CO2: 5 left (2 cross) + 1 right
-      {label:'CO₂', color:'#ffd75e', kind:'co2', side:'L', cross:0.28},
-      {label:'CO₂', color:'#ffd75e', kind:'co2', side:'L', cross:0.66},
-      {label:'CO₂', color:'#ffd75e', kind:'co2', side:'L', cross:-1},
-      {label:'CO₂', color:'#ffd75e', kind:'co2', side:'L', cross:-1},
-      {label:'CO₂', color:'#ffd75e', kind:'co2', side:'L', cross:-1},
-      {label:'CO₂', color:'#ffd75e', kind:'co2', side:'R', cross:-1}
+      {label:'CO₂', color:'#b45309', kind:'co2', side:'L', cross:0.28},
+      {label:'CO₂', color:'#b45309', kind:'co2', side:'L', cross:0.66},
+      {label:'CO₂', color:'#b45309', kind:'co2', side:'L', cross:-1},
+      {label:'CO₂', color:'#b45309', kind:'co2', side:'L', cross:-1},
+      {label:'CO₂', color:'#b45309', kind:'co2', side:'L', cross:-1},
+      {label:'CO₂', color:'#b45309', kind:'co2', side:'R', cross:-1}
     ],
     board:{
       tag:'② 세포막 · 단순 확산',
@@ -418,19 +418,19 @@ const TRANS = {
     note:'포도당·이온은 통로 단백질을 통해 농도가 높은 곳에서 낮은 곳으로 이동해요. ATP를 쓰지 않아요.',
     particles:[
       // 포도당 6: 3 cross (channel 0) + 3 stay
-      {label:'포도당', color:'#ff86b0', kind:'glucose', hex:true, side:'L', cross:0.14, ch:0},
-      {label:'포도당', color:'#ff86b0', kind:'glucose', hex:true, side:'L', cross:0.40, ch:0},
-      {label:'포도당', color:'#ff86b0', kind:'glucose', hex:true, side:'L', cross:0.66, ch:0},
-      {label:'포도당', color:'#ff86b0', kind:'glucose', hex:true, side:'L', cross:-1},
-      {label:'포도당', color:'#ff86b0', kind:'glucose', hex:true, side:'L', cross:-1},
-      {label:'포도당', color:'#ff86b0', kind:'glucose', hex:true, side:'L', cross:-1},
+      {label:'포도당', color:'#db2777', kind:'glucose', hex:true, side:'L', cross:0.14, ch:0},
+      {label:'포도당', color:'#db2777', kind:'glucose', hex:true, side:'L', cross:0.40, ch:0},
+      {label:'포도당', color:'#db2777', kind:'glucose', hex:true, side:'L', cross:0.66, ch:0},
+      {label:'포도당', color:'#db2777', kind:'glucose', hex:true, side:'L', cross:-1},
+      {label:'포도당', color:'#db2777', kind:'glucose', hex:true, side:'L', cross:-1},
+      {label:'포도당', color:'#db2777', kind:'glucose', hex:true, side:'L', cross:-1},
       // 이온 6: 3 cross (channel 1,2,1) + 3 stay
-      {label:'+', color:'#c8a2ff', kind:'ion', side:'L', cross:0.22, ch:1},
-      {label:'+', color:'#c8a2ff', kind:'ion', side:'L', cross:0.46, ch:2},
-      {label:'+', color:'#c8a2ff', kind:'ion', side:'L', cross:0.66, ch:1},
-      {label:'+', color:'#c8a2ff', kind:'ion', side:'L', cross:-1},
-      {label:'+', color:'#c8a2ff', kind:'ion', side:'L', cross:-1},
-      {label:'+', color:'#c8a2ff', kind:'ion', side:'L', cross:-1}
+      {label:'+', color:'#7c3aed', kind:'ion', side:'L', cross:0.22, ch:1},
+      {label:'+', color:'#7c3aed', kind:'ion', side:'L', cross:0.46, ch:2},
+      {label:'+', color:'#7c3aed', kind:'ion', side:'L', cross:0.66, ch:1},
+      {label:'+', color:'#7c3aed', kind:'ion', side:'L', cross:-1},
+      {label:'+', color:'#7c3aed', kind:'ion', side:'L', cross:-1},
+      {label:'+', color:'#7c3aed', kind:'ion', side:'L', cross:-1}
     ],
     board:{
       tag:'② 세포막 · 촉진 확산',
@@ -574,18 +574,18 @@ function pill(text, x, y, opt){
   x0 = clamp(x0, 4, Math.max(4, W - w - 4));
   const y0 = clamp(y - h / 2, 2, Math.max(2, H - h - 2));
   roundRect(x0, y0, w, h, 8);
-  ctx.fillStyle = opt.bg || 'rgba(7,26,19,0.84)'; ctx.fill();
+  ctx.fillStyle = opt.bg || 'rgba(255,255,255,0.94)'; ctx.fill();
   if (opt.border){ ctx.strokeStyle = opt.border; ctx.lineWidth = 1.3; ctx.stroke(); }
-  ctx.fillStyle = opt.color || '#eef6ea';
+  ctx.fillStyle = opt.color || '#0f172a';
   ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
   ctx.fillText(text, x0 + padX, y0 + h / 2 + 1);
   return { x:x0, y:y0, w:w, h:h };
 }
 function drawBg(tm){
   const g = ctx.createRadialGradient(W*0.5, H*0.46, 10, W*0.5, H*0.5, Math.max(W,H)*0.78);
-  g.addColorStop(0, '#1e523b'); g.addColorStop(0.6, '#173f2e'); g.addColorStop(1, '#113122');
+  g.addColorStop(0, '#ffffff'); g.addColorStop(0.6, '#f8fafc'); g.addColorStop(1, '#f1f5f9');
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = 'rgba(255,255,255,.05)';
+  ctx.fillStyle = 'rgba(15,23,42,.06)';
   for (let i=0;i<70;i++){
     const x = (i * 97.13) % 1 * W, y = (i * 53.77) % 1 * H;
     ctx.beginPath(); ctx.arc(x, y, 0.8 + (i%3)*0.45, 0, 6.283); ctx.fill();
@@ -823,7 +823,7 @@ function drawNucleus(N, nuc, hl){
   const g = ctx.createRadialGradient(N.x - N.r*0.3, N.y - N.r*0.35, N.r*0.1, N.x, N.y, N.r);
   g.addColorStop(0, 'rgba(222,196,255,.88)'); g.addColorStop(1, 'rgba(150,112,225,.82)');
   ctx.beginPath(); ctx.arc(N.x, N.y, N.r, 0, 6.283); ctx.fillStyle = g; ctx.fill();
-  ctx.strokeStyle = hl ? '#f1e4ff' : '#dcc6ff'; ctx.lineWidth = hl ? 3.2 : 2.4; ctx.stroke();
+  ctx.strokeStyle = hl ? '#6d28d9' : '#7c3aed'; ctx.lineWidth = hl ? 3.2 : 2.4; ctx.stroke();
   ctx.beginPath(); ctx.arc(N.x, N.y, N.r - 4, 0, 6.283); ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 1.1; ctx.stroke();
   // nucleolus
   ctx.beginPath(); ctx.arc(nuc.x, nuc.y, nuc.r, 0, 6.283); ctx.fillStyle = 'rgba(84,48,150,.85)'; ctx.fill();
@@ -838,12 +838,12 @@ function drawMito(m, hl){
   ctx.save(); ctx.translate(m.x, m.y); ctx.rotate(m.rot);
   if (hl){ ctx.globalAlpha = hl === 2 ? 0.32 : 0.18; ctx.fillStyle = C.sky; roundRect(-m.rx-7, -m.ry-7, 2*m.rx+14, 2*m.ry+14, m.ry+7); ctx.fill(); ctx.globalAlpha = 1; }
   ctx.beginPath(); ctx.ellipse(0, 0, m.rx, m.ry, 0, 0, 6.283);
-  ctx.fillStyle = 'rgba(124,214,255,.22)'; ctx.fill();
-  ctx.strokeStyle = hl ? '#cdefff' : 'rgba(124,214,255,.92)'; ctx.lineWidth = hl ? 3.2 : 2.2; ctx.stroke();
+  ctx.fillStyle = 'rgba(2,132,199,.22)'; ctx.fill();
+  ctx.strokeStyle = hl ? '#0369a1' : 'rgba(2,132,199,.92)'; ctx.lineWidth = hl ? 3.2 : 2.2; ctx.stroke();
   ctx.beginPath();
   const n = 6;
   for (let i=0;i<=n;i++){ const x = -m.rx*0.8 + (m.rx*1.6)*i/n; const y = (i%2 ? -1 : 1)*m.ry*0.52; if (i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y); }
-  ctx.strokeStyle = 'rgba(124,214,255,.55)'; ctx.lineWidth = 1.4; ctx.lineJoin = 'round'; ctx.stroke();
+  ctx.strokeStyle = 'rgba(2,132,199,.55)'; ctx.lineWidth = 1.4; ctx.lineJoin = 'round'; ctx.stroke();
   ctx.restore();
 }
 function drawChloro(c, hl){
@@ -851,7 +851,7 @@ function drawChloro(c, hl){
   if (hl){ ctx.globalAlpha = hl === 2 ? 0.32 : 0.18; ctx.fillStyle = C.green; roundRect(-c.rx-6, -c.ry-6, 2*c.rx+12, 2*c.ry+12, c.ry+6); ctx.fill(); ctx.globalAlpha = 1; }
   ctx.beginPath(); ctx.ellipse(0, 0, c.rx, c.ry, 0, 0, 6.283);
   ctx.fillStyle = 'rgba(126,240,138,.28)'; ctx.fill();
-  ctx.strokeStyle = hl ? '#d3ffd9' : 'rgba(126,240,138,.95)'; ctx.lineWidth = hl ? 3 : 2; ctx.stroke();
+  ctx.strokeStyle = hl ? '#15803d' : 'rgba(126,240,138,.95)'; ctx.lineWidth = hl ? 3 : 2; ctx.stroke();
   for (let k=-1;k<=1;k++){
     ctx.fillStyle = 'rgba(46,150,84,.92)';
     ctx.beginPath(); ctx.ellipse(k*c.rx*0.44, 0, c.rx*0.15, c.ry*0.55, 0, 0, 6.283); ctx.fill();
@@ -864,12 +864,12 @@ function drawGolgi(G, hl){
   for (let k=0;k<4;k++){
     const R = G.gw*(0.95 - k*0.15);
     ctx.beginPath(); ctx.arc(G.gw*0.5, 0, R, Math.PI*0.74, Math.PI*1.26);
-    ctx.strokeStyle = hl ? '#ffc2d6' : 'rgba(255,134,176,.88)'; ctx.lineWidth = Math.max(4, G.gh*0.16); ctx.lineCap = 'round'; ctx.stroke();
+    ctx.strokeStyle = hl ? '#be185d' : 'rgba(219,39,119,.88)'; ctx.lineWidth = Math.max(4, G.gh*0.16); ctx.lineCap = 'round'; ctx.stroke();
   }
   // vesicles
   for (const v of [[G.gw*0.52, -G.gw*0.5], [G.gw*0.60, G.gw*0.46], [G.gw*0.18, -G.gw*0.66]]){
     ctx.beginPath(); ctx.arc(v[0], v[1], Math.max(3.2, G.gw*0.07), 0, 6.283);
-    ctx.fillStyle = 'rgba(255,134,176,.35)'; ctx.fill(); ctx.strokeStyle = 'rgba(255,134,176,.9)'; ctx.lineWidth = 1.4; ctx.stroke();
+    ctx.fillStyle = 'rgba(219,39,119,.35)'; ctx.fill(); ctx.strokeStyle = 'rgba(219,39,119,.9)'; ctx.lineWidth = 1.4; ctx.stroke();
   }
   ctx.restore();
 }
@@ -886,7 +886,7 @@ function drawER(E, hl){
       if (i===0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
     }
     ctx.globalAlpha = alpha;
-    ctx.strokeStyle = hl === 2 ? '#ffd3b3' : 'rgba(255,159,107,.82)';
+    ctx.strokeStyle = hl === 2 ? '#c2410c' : 'rgba(234,88,12,.82)';
     ctx.lineWidth = hl ? 6 : 4.4; ctx.lineCap = 'round'; ctx.stroke();
     ctx.globalAlpha = 1;
   }
@@ -900,7 +900,7 @@ function drawRibosDots(rList, hl){
   for (const p of rList){
     if (hl){ ctx.save(); ctx.globalAlpha = hl === 2 ? 0.32 : 0.18; ctx.fillStyle = C.yellow; ctx.beginPath(); ctx.arc(p.x, p.y, r + 5, 0, 6.283); ctx.fill(); ctx.restore(); }
     ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, 6.283);
-    ctx.fillStyle = hl ? '#fff0b8' : C.yellow; ctx.fill();
+    ctx.fillStyle = hl ? '#b45309' : C.yellow; ctx.fill();
   }
 }
 
@@ -943,19 +943,19 @@ function strokePoly(pts, color, lw, dash, upto){
 
 function drawProteinPath(L, tm){
   // faint full route
-  for (const seg of L.path) strokePoly(seg, 'rgba(255,255,255,.16)', 1.6, [5,5], null);
+  for (const seg of L.path) strokePoly(seg, 'rgba(15,23,42,.22)', 1.6, [5,5], null);
   const idx = pathStageIndex(state.t);
-  for (let i=0;i<idx;i++) strokePoly(L.path[i], 'rgba(183,243,77,.42)', 3, null, null);
+  for (let i=0;i<idx;i++) strokePoly(L.path[i], 'rgba(5,150,105,.42)', 3, null, null);
   const stg = PATH_STAGES[idx];
   const u = clamp((state.t - stg.from) / (stg.to - stg.from), 0, 1);
   const seg = L.path[idx];
-  strokePoly(seg, 'rgba(183,243,77,.85)', 3.2, null, u);
+  strokePoly(seg, 'rgba(5,150,105,.85)', 3.2, null, u);
   const pos = polyAt(seg, u);
   // translation pulse at ribosome
   if (idx === 1){
     const pulse = 1 + 0.18*Math.sin(tm*6);
     ctx.beginPath(); ctx.arc(L.riboP.x, L.riboP.y, (mobileLayout ? 10 : 14)*pulse, 0, 6.283);
-    ctx.strokeStyle = 'rgba(255,215,94,.85)'; ctx.lineWidth = 2.4; ctx.stroke();
+    ctx.strokeStyle = 'rgba(180,83,9,.85)'; ctx.lineWidth = 2.4; ctx.stroke();
   }
   const isRna = idx <= 1;
   const col = isRna ? C.sky : C.yellow;
@@ -965,7 +965,7 @@ function drawProteinPath(L, tm){
   ctx.beginPath(); ctx.arc(pos.x, pos.y, r, 0, 6.283); ctx.fillStyle = col; ctx.fill();
   ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.stroke();
   ctx.restore();
-  pill(isRna ? 'mRNA' : '단백질', pos.x + r + 6, pos.y - r - 2, { anchor:'left', size: mobileLayout ? 9.5 : 11.5, color: isRna ? '#bfeaff' : '#ffe9a8', border: isRna ? 'rgba(124,214,255,.5)' : 'rgba(255,215,94,.5)' });
+  pill(isRna ? 'mRNA' : '단백질', pos.x + r + 6, pos.y - r - 2, { anchor:'left', size: mobileLayout ? 9.5 : 11.5, color: isRna ? '#0369a1' : '#b45309', border: isRna ? 'rgba(2,132,199,.5)' : 'rgba(180,83,9,.5)' });
   // released protein at end
   if (idx === 4 && u > 0.82){
     const q = smooth(0.82, 1, u);
@@ -973,7 +973,7 @@ function drawProteinPath(L, tm){
     for (let k=0;k<3;k++){
       const a = -0.5 + k*0.5;
       ctx.beginPath(); ctx.arc(end.x + Math.cos(a)*20*q*(k+1)*0.6, end.y + Math.sin(a)*20*q*(k+1)*0.6, 4.5, 0, 6.283);
-      ctx.fillStyle = 'rgba(255,215,94,' + (0.9*q) + ')'; ctx.fill();
+      ctx.fillStyle = 'rgba(180,83,9,' + (0.9*q) + ')'; ctx.fill();
     }
   }
 }
@@ -985,7 +985,7 @@ function drawCellScene(tm){
   const showId = state.hoverOrg || state.org;
   const lb = L.labels[showId];
   if (lb && ORG[showId]){
-    pill(ORG[showId].name, lb.x, lb.y, { anchor: lb.anchor, color:'#f4ffe6', border:'rgba(183,243,77,.55)' });
+    pill(ORG[showId].name, lb.x, lb.y, { anchor: lb.anchor, color:'#0f172a', border:'rgba(5,150,105,.55)' });
   }
 }
 
@@ -999,9 +999,9 @@ function drawAnimalCell(L, tm){
   ctx.fillStyle = cg; ctx.fill();
   const mh = hlOf('membrane');
   if (mh){ ctx.save(); ctx.globalAlpha = mh === 2 ? 0.42 : 0.24; ctx.strokeStyle = C.lime; ctx.lineWidth = 14; ctx.stroke(); ctx.restore(); }
-  ctx.strokeStyle = mh === 2 ? '#e0ffa8' : (mh === 1 ? '#cffa86' : 'rgba(183,243,77,.9)');
+  ctx.strokeStyle = mh === 2 ? '#4d7c0f' : (mh === 1 ? '#4d7c0f' : 'rgba(5,150,105,.9)');
   ctx.lineWidth = mh ? 3.8 : 2.6; ctx.stroke();
-  ctx.beginPath(); ctx.ellipse(cx, cy, rx - 6, ry - 6, 0, 0, 6.283); ctx.strokeStyle = 'rgba(183,243,77,.35)'; ctx.lineWidth = 1.2; ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(cx, cy, rx - 6, ry - 6, 0, 0, 6.283); ctx.strokeStyle = 'rgba(5,150,105,.35)'; ctx.lineWidth = 1.2; ctx.stroke();
   ctx.restore();
 
   drawER(L.er, hlOf('er'));
@@ -1019,7 +1019,7 @@ function drawPlantCell(L, tm){
   ctx.save();
   roundRect(cx - rw, cy - rh, rw*2, rh*2, L.rad);
   ctx.fillStyle = wh ? 'rgba(155,224,122,.42)' : 'rgba(155,224,122,.24)'; ctx.fill();
-  ctx.strokeStyle = wh ? '#d2f8b2' : 'rgba(155,224,122,.92)'; ctx.lineWidth = wh ? 4 : 2.4; ctx.stroke();
+  ctx.strokeStyle = wh ? '#15803d' : 'rgba(155,224,122,.92)'; ctx.lineWidth = wh ? 4 : 2.4; ctx.stroke();
   // inner cytoplasm
   roundRect(cx - L.hw, cy - L.hh, L.hw*2, L.hh*2, Math.max(4, L.rad - wt));
   const cg = ctx.createRadialGradient(cx - rw*0.3, cy - rh*0.3, 8, cx, cy, rw);
@@ -1027,8 +1027,8 @@ function drawPlantCell(L, tm){
   ctx.fillStyle = cg; ctx.fill();
   // membrane
   const mh = hlOf('membrane');
-  if (mh){ ctx.strokeStyle = 'rgba(183,243,77,.35)'; ctx.lineWidth = 11; ctx.stroke(); }
-  ctx.strokeStyle = mh === 2 ? '#e0ffa8' : 'rgba(183,243,77,.92)'; ctx.lineWidth = mh ? 3.4 : 2.2; ctx.stroke();
+  if (mh){ ctx.strokeStyle = 'rgba(5,150,105,.35)'; ctx.lineWidth = 11; ctx.stroke(); }
+  ctx.strokeStyle = mh === 2 ? '#4d7c0f' : 'rgba(5,150,105,.92)'; ctx.lineWidth = mh ? 3.4 : 2.2; ctx.stroke();
   ctx.restore();
 
   // vacuole
@@ -1036,9 +1036,9 @@ function drawPlantCell(L, tm){
   ctx.save();
   if (vh){ ctx.globalAlpha = vh === 2 ? 0.30 : 0.16; ctx.fillStyle = C.sky; ctx.beginPath(); ctx.ellipse(V.x, V.y, V.hw + 8, V.hh + 8, 0, 0, 6.283); ctx.fill(); ctx.globalAlpha = 1; }
   ctx.beginPath(); ctx.ellipse(V.x, V.y, V.hw, V.hh, 0, 0, 6.283);
-  ctx.fillStyle = 'rgba(124,214,255,.16)'; ctx.fill();
-  ctx.strokeStyle = vh === 2 ? '#c8efff' : 'rgba(124,214,255,.82)'; ctx.lineWidth = vh ? 3.2 : 2.2; ctx.stroke();
-  ctx.beginPath(); ctx.ellipse(V.x, V.y, V.hw - 5, V.hh - 5, 0, 0, 6.283); ctx.strokeStyle = 'rgba(124,214,255,.3)'; ctx.lineWidth = 1.2; ctx.stroke();
+  ctx.fillStyle = 'rgba(2,132,199,.16)'; ctx.fill();
+  ctx.strokeStyle = vh === 2 ? '#0369a1' : 'rgba(2,132,199,.82)'; ctx.lineWidth = vh ? 3.2 : 2.2; ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(V.x, V.y, V.hw - 5, V.hh - 5, 0, 0, 6.283); ctx.strokeStyle = 'rgba(2,132,199,.3)'; ctx.lineWidth = 1.2; ctx.stroke();
   ctx.restore();
 
   drawER(L.er, hlOf('er'));
@@ -1067,14 +1067,14 @@ function drawBilayer(mx, yTop, yBot, bw, dim){
     const y = yTop + (i + 0.5)*gap;
     for (const side of [-1, 1]){
       const hx = mx + side*(bw/2 - hr*0.2);
-      ctx.strokeStyle = dim ? 'rgba(255,215,94,.30)' : 'rgba(255,215,94,.55)';
+      ctx.strokeStyle = dim ? 'rgba(180,83,9,.30)' : 'rgba(180,83,9,.55)';
       ctx.lineWidth = 1.6; ctx.lineCap = 'round';
       ctx.beginPath();
       ctx.moveTo(hx - side*0.1, y - 2.4); ctx.quadraticCurveTo(hx - side*tailL*0.5, y - 3.6, hx - side*tailL, y - 1.4);
       ctx.moveTo(hx - side*0.1, y + 2.4); ctx.quadraticCurveTo(hx - side*tailL*0.5, y + 3.6, hx - side*tailL, y + 1.4);
       ctx.stroke();
       ctx.beginPath(); ctx.arc(hx, y, hr, 0, 6.283);
-      ctx.fillStyle = dim ? 'rgba(124,214,255,.45)' : 'rgba(124,214,255,.9)'; ctx.fill();
+      ctx.fillStyle = dim ? 'rgba(2,132,199,.45)' : 'rgba(2,132,199,.9)'; ctx.fill();
       ctx.strokeStyle = 'rgba(10,40,30,.5)'; ctx.lineWidth = 1; ctx.stroke();
     }
   }
@@ -1084,13 +1084,13 @@ function drawChannel(mx, bw, yc, wide, dim, label){
   const x0 = mx - hw;
   ctx.save();
   roundRect(x0, yc - hh, hw*2, hh*2, 10);
-  ctx.fillStyle = dim ? 'rgba(200,162,255,.10)' : 'rgba(200,162,255,.30)'; ctx.fill();
-  ctx.strokeStyle = dim ? 'rgba(200,162,255,.40)' : '#d9c2ff'; ctx.lineWidth = dim ? 1.6 : 2.4; ctx.stroke();
+  ctx.fillStyle = dim ? 'rgba(124,58,237,.10)' : 'rgba(124,58,237,.30)'; ctx.fill();
+  ctx.strokeStyle = dim ? 'rgba(124,58,237,.40)' : '#7c3aed'; ctx.lineWidth = dim ? 1.6 : 2.4; ctx.stroke();
   // pore
   const pw = wide ? (mobileLayout ? 10 : 15) : (mobileLayout ? 5 : 7);
   roundRect(mx - pw/2, yc - hh + 3, pw, hh*2 - 6, pw/2);
-  ctx.fillStyle = '#143828'; ctx.fill();
-  ctx.strokeStyle = dim ? 'rgba(200,162,255,.35)' : 'rgba(217,194,255,.7)'; ctx.lineWidth = 1.2; ctx.stroke();
+  ctx.fillStyle = '#f1f5f9'; ctx.fill();
+  ctx.strokeStyle = dim ? 'rgba(124,58,237,.35)' : 'rgba(124,58,237,.6)'; ctx.lineWidth = 1.2; ctx.stroke();
   ctx.restore();
 }
 function drawParticle(x, y, r, color, label, hex, fs){
@@ -1104,7 +1104,7 @@ function drawParticle(x, y, r, color, label, hex, fs){
   }
   ctx.fillStyle = color; ctx.fill();
   ctx.strokeStyle = 'rgba(10,30,20,.65)'; ctx.lineWidth = 1.3; ctx.stroke();
-  ctx.fillStyle = '#10241a';
+  ctx.fillStyle = '#ffffff';
   ctx.font = '900 ' + (fs || r*0.8) + 'px ' + FONT;
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillText(label, x, y + 0.5);
@@ -1116,14 +1116,14 @@ function drawTransport(tm){
   const facil = state.trans === 'facil';
   const p = state.t / 1000;
   // region tint
-  ctx.fillStyle = 'rgba(124,214,255,.05)'; ctx.fillRect(0, yTop - 12, mx - bw/2, yBot - yTop + 12);
-  ctx.fillStyle = 'rgba(183,243,77,.05)'; ctx.fillRect(mx + bw/2, yTop - 12, W - mx - bw/2, yBot - yTop + 12);
+  ctx.fillStyle = 'rgba(2,132,199,.05)'; ctx.fillRect(0, yTop - 12, mx - bw/2, yBot - yTop + 12);
+  ctx.fillStyle = 'rgba(5,150,105,.05)'; ctx.fillRect(mx + bw/2, yTop - 12, W - mx - bw/2, yBot - yTop + 12);
   // region labels
   ctx.font = '800 ' + (mobileLayout ? 11 : 13) + 'px ' + FONT;
   ctx.textBaseline = 'middle';
-  ctx.textAlign = 'left'; ctx.fillStyle = 'rgba(190,235,255,.95)';
+  ctx.textAlign = 'left'; ctx.fillStyle = '#0369a1';
   ctx.fillText('세포 밖', 12, yTop - 22);
-  ctx.textAlign = 'right'; ctx.fillStyle = 'rgba(220,255,180,.95)';
+  ctx.textAlign = 'right'; ctx.fillStyle = '#15803d';
   ctx.fillText('세포 안', W - 12, yTop - 22);
 
   drawBilayer(mx, yTop, yBot, bw, !facil);
@@ -1132,8 +1132,8 @@ function drawTransport(tm){
   drawChannel(mx, bw, ys[1], false, !facil);
   drawChannel(mx, bw, ys[2], false, !facil);
   // labels
-  pill(facil ? '막단백질 (통로)' : '막단백질 (이용 안 함)', mx, yTop - 22, { anchor:'center', size: mobileLayout ? 9.5 : 11.2, color: facil ? '#e3d2ff' : 'rgba(220,210,240,.7)', border: facil ? 'rgba(200,162,255,.55)' : 'rgba(200,162,255,.25)' });
-  pill('인지질 이중층', mx, yBot + 2, { anchor:'center', size: mobileLayout ? 9 : 10.5, color:'rgba(255,231,160,.9)', border:'rgba(255,215,94,.35)' });
+  pill(facil ? '막단백질 (통로)' : '막단백질 (이용 안 함)', mx, yTop - 22, { anchor:'center', size: mobileLayout ? 9.5 : 11.2, color: facil ? '#6d28d9' : '#94a3b8', border: facil ? 'rgba(124,58,237,.55)' : 'rgba(124,58,237,.25)' });
+  pill('인지질 이중층', mx, yBot + 2, { anchor:'center', size: mobileLayout ? 9 : 10.5, color:'#b45309', border:'rgba(180,83,9,.35)' });
 
   const rng = mulberry32(7);
   const list = TRANS[state.trans].particles;
@@ -1184,12 +1184,12 @@ function drawTransport(tm){
 /* ===================== mode 2: osmosis ===================== */
 function drawWaterArrow(x1, y1, x2, y2, tm, phase, alpha){
   ctx.save(); ctx.globalAlpha = alpha == null ? 0.8 : alpha;
-  drawArrow(x1, y1, x2, y2, 'rgba(124,214,255,.85)', mobileLayout ? 2.4 : 3);
+  drawArrow(x1, y1, x2, y2, 'rgba(2,132,199,.85)', mobileLayout ? 2.4 : 3);
   // moving droplet
   const q = (tm*0.55 + phase) % 1;
   const dx = lerp(x1, x2, q), dy = lerp(y1, y2, q);
   ctx.beginPath(); ctx.arc(dx, dy, mobileLayout ? 4.2 : 5.4, 0, 6.283);
-  ctx.fillStyle = '#bfeaff'; ctx.fill();
+  ctx.fillStyle = '#0369a1'; ctx.fill();
   ctx.strokeStyle = 'rgba(10,50,60,.7)'; ctx.lineWidth = 1.2; ctx.stroke();
   ctx.restore();
 }
@@ -1203,7 +1203,7 @@ function drawRBC(x, y, R, ton, p, tm){
     const gapN = 5, spread = 1 + burst*0.18;
     // faint interior
     ctx.beginPath(); ctx.arc(0, 0, r*spread*0.90, 0, 6.283);
-    ctx.fillStyle = 'rgba(255,134,176,' + (0.16*(1 - burst*0.7)) + ')'; ctx.fill();
+    ctx.fillStyle = 'rgba(219,39,119,' + (0.16*(1 - burst*0.7)) + ')'; ctx.fill();
     for (let k=0;k<gapN;k++){
       const a0 = k*(6.283/gapN) + 0.10 + burst*0.16*k;
       const a1 = a0 + (6.283/gapN) - 0.36 - burst*0.16;
@@ -1230,10 +1230,10 @@ function drawRBC(x, y, R, ton, p, tm){
     } else {
       ctx.arc(0, 0, r, 0, 6.283);
     }
-    ctx.fillStyle = 'rgba(255,134,176,.30)'; ctx.fill();
-    ctx.strokeStyle = '#ffa3c1'; ctx.lineWidth = Math.max(2.4, r*0.052); ctx.stroke();
+    ctx.fillStyle = 'rgba(219,39,119,.30)'; ctx.fill();
+    ctx.strokeStyle = '#be185d'; ctx.lineWidth = Math.max(2.4, r*0.052); ctx.stroke();
     ctx.beginPath(); ctx.arc(0, 0, r*0.48, 0, 6.283);
-    ctx.fillStyle = 'rgba(255,134,176,.14)'; ctx.fill();
+    ctx.fillStyle = 'rgba(219,39,119,.14)'; ctx.fill();
   }
   ctx.restore();
 }
@@ -1256,15 +1256,15 @@ function drawPlantOsm(x, y, pw, ph, ton, p, tm){
   const cw = iw * s, ch = ih * s;
   roundRect(x - cw, y - ch, cw*2, ch*2, Math.max(3, rad - 4 - (1 - s)*rad*0.5));
   ctx.fillStyle = 'rgba(150,220,180,.16)'; ctx.fill();
-  ctx.strokeStyle = '#b7f34d'; ctx.lineWidth = Math.max(2, Math.min(2.8, pw*0.032)); ctx.stroke();
+  ctx.strokeStyle = '#059669'; ctx.lineWidth = Math.max(2, Math.min(2.8, pw*0.032)); ctx.stroke();
   // vacuole
   const vw = cw*0.60, vh = ch*0.58;
   ctx.beginPath(); ctx.ellipse(x + cw*0.02, y, vw, vh, 0, 0, 6.283);
-  ctx.fillStyle = 'rgba(124,214,255,.18)'; ctx.fill();
-  ctx.strokeStyle = 'rgba(124,214,255,.85)'; ctx.lineWidth = 1.8; ctx.stroke();
+  ctx.fillStyle = 'rgba(2,132,199,.18)'; ctx.fill();
+  ctx.strokeStyle = 'rgba(2,132,199,.85)'; ctx.lineWidth = 1.8; ctx.stroke();
   // nucleus + chloroplast hints
   ctx.beginPath(); ctx.arc(x - cw*0.78, y - ch*0.50, Math.max(4, cw*0.14), 0, 6.283);
-  ctx.fillStyle = 'rgba(160,120,230,.85)'; ctx.fill(); ctx.strokeStyle = 'rgba(227,208,255,.85)'; ctx.lineWidth = 1.4; ctx.stroke();
+  ctx.fillStyle = 'rgba(160,120,230,.85)'; ctx.fill(); ctx.strokeStyle = 'rgba(124,58,237,.6)'; ctx.lineWidth = 1.4; ctx.stroke();
   for (const c of [[-0.35, -0.74, 0.2], [0.62, 0.62, -0.3], [0.55, -0.62, 0.3]]){
     ctx.save(); ctx.translate(x + cw*c[0], y + ch*c[1]); ctx.rotate(c[2]);
     ctx.beginPath(); ctx.ellipse(0, 0, cw*0.18, ch*0.085, 0, 0, 6.283);
@@ -1278,7 +1278,7 @@ function drawOsmosis(tm){
   const top = 46, ah = H - top - 8, cy = top + ah/2;
   const ton = state.ton;
   const p = state.t / 1000;
-  const tint = ton === 'hypo' ? 'rgba(124,214,255,.09)' : (ton === 'hyper' ? 'rgba(255,159,107,.11)' : 'rgba(200,220,255,.035)');
+  const tint = ton === 'hypo' ? 'rgba(2,132,199,.09)' : (ton === 'hyper' ? 'rgba(234,88,12,.11)' : 'rgba(200,220,255,.035)');
   ctx.fillStyle = tint; ctx.fillRect(0, top - 6, W, H - top + 6);
 
   // solute dots (density depends on tonicity)
@@ -1292,7 +1292,7 @@ function drawOsmosis(tm){
     const r = (i%4===0) ? 3.4 : 2.4;
     if (i < n){
       ctx.beginPath(); ctx.arc(x, y, r, 0, 6.283);
-      ctx.fillStyle = ton === 'hyper' ? 'rgba(255,159,107,.75)' : 'rgba(255,215,94,.62)'; ctx.fill();
+      ctx.fillStyle = ton === 'hyper' ? 'rgba(234,88,12,.75)' : 'rgba(180,83,9,.62)'; ctx.fill();
     }
   }
 
@@ -1302,8 +1302,8 @@ function drawOsmosis(tm){
   const isMobile = mobileLayout;
 
   // cell labels
-  pill('적혈구 (동물세포)', x1, top + 10, { anchor:'center', size: isMobile ? 9.5 : 11.5, color:'#ffd0e0', border:'rgba(255,134,176,.45)' });
-  pill('식물세포 (세포벽 있음)', x2, top + 10, { anchor:'center', size: isMobile ? 9.5 : 11.5, color:'#d6ffc0', border:'rgba(155,224,122,.45)' });
+  pill('적혈구 (동물세포)', x1, top + 10, { anchor:'center', size: isMobile ? 9.5 : 11.5, color:'#be185d', border:'rgba(219,39,119,.45)' });
+  pill('식물세포 (세포벽 있음)', x2, top + 10, { anchor:'center', size: isMobile ? 9.5 : 11.5, color:'#15803d', border:'rgba(155,224,122,.45)' });
 
   // water arrows (behind cells)
   const len = isMobile ? 26 : 40;
@@ -1343,16 +1343,16 @@ function drawOsmosis(tm){
     const pLab = { hypo:'팽윤', iso:'변화 없음', hyper:'원형질 분리' }[ton];
     const yR = Math.min(H - 16, cy + R*1.55 + (isMobile ? 16 : 20));
     const yP = Math.min(H - 16, cy + ph + (isMobile ? 16 : 20));
-    pill(rLab, x1, yR, { anchor:'center', size: isMobile ? 10 : 12, color:'#fff', bg: ton === 'iso' ? 'rgba(7,26,19,.85)' : (ton === 'hyper' ? 'rgba(255,159,107,.30)' : 'rgba(183,243,77,.26)'), border: ton === 'iso' ? 'rgba(255,255,255,.25)' : (ton === 'hyper' ? 'rgba(255,159,107,.7)' : 'rgba(183,243,77,.7)') });
-    pill(pLab, x2, yP, { anchor:'center', size: isMobile ? 10 : 12, color:'#fff', bg: ton === 'iso' ? 'rgba(7,26,19,.85)' : (ton === 'hyper' ? 'rgba(255,159,47,.30)' : 'rgba(183,243,77,.26)'), border: ton === 'iso' ? 'rgba(255,255,255,.25)' : (ton === 'hyper' ? 'rgba(255,159,107,.7)' : 'rgba(183,243,77,.7)') });
+    pill(rLab, x1, yR, { anchor:'center', size: isMobile ? 10 : 12, color:'#0f172a', bg: ton === 'iso' ? 'rgba(255,255,255,.94)' : (ton === 'hyper' ? 'rgba(234,88,12,.30)' : 'rgba(5,150,105,.26)'), border: ton === 'iso' ? 'rgba(15,23,42,.25)' : (ton === 'hyper' ? 'rgba(234,88,12,.7)' : 'rgba(5,150,105,.7)') });
+    pill(pLab, x2, yP, { anchor:'center', size: isMobile ? 10 : 12, color:'#0f172a', bg: ton === 'iso' ? 'rgba(255,255,255,.94)' : (ton === 'hyper' ? 'rgba(255,159,47,.30)' : 'rgba(5,150,105,.26)'), border: ton === 'iso' ? 'rgba(15,23,42,.25)' : (ton === 'hyper' ? 'rgba(234,88,12,.7)' : 'rgba(5,150,105,.7)') });
     ctx.restore();
   }
   // water legend (desktop)
   if (!isMobile){
     ctx.font = '700 10.5px ' + FONT; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
-    ctx.fillStyle = 'rgba(190,235,255,.85)'; ctx.fillText('물 분자(H₂O)의 순이동 ', W - 22, H - 11);
+    ctx.fillStyle = '#0369a1'; ctx.fillText('물 분자(H₂O)의 순이동 ', W - 22, H - 11);
     const tw = ctx.measureText('물 분자(H₂O)의 순이동 ').width;
-    ctx.beginPath(); ctx.arc(W - 16 - tw, H - 12, 4.4, 0, 6.283); ctx.fillStyle = '#bfeaff'; ctx.fill();
+    ctx.beginPath(); ctx.arc(W - 16 - tw, H - 12, 4.4, 0, 6.283); ctx.fillStyle = '#0369a1'; ctx.fill();
   }
 }
 
@@ -1437,7 +1437,7 @@ function renderStatic(){
         plStat = '세포막이 세포벽에서 떨어짐'; plBadge = '원형질 분리'; plCls = 'no';
       }
       midBody.innerHTML =
-        '<div class="carrier on"><span class="dot" style="--c:#ff86b0">적</span>' +
+        '<div class="carrier on"><span class="dot" style="--c:#db2777">적</span>' +
         '<span class="ctxt"><span class="cname">적혈구 (동물세포)</span><span class="cstat">' + rbcStat + '</span></span>' +
         '<span class="cbadge ' + rbcCls + '">' + rbcBadge + '</span></div>' +
         '<div class="carrier on"><span class="dot" style="--c:#9be07a">식</span>' +
@@ -1459,10 +1459,10 @@ function renderStatic(){
       midTitle.textContent = '이동하는 입자';
       if (state.trans === 'simple'){
         midBody.innerHTML =
-          '<div class="carrier on"><span class="dot" style="--c:#7cd6ff">O₂</span>' +
+          '<div class="carrier on"><span class="dot" style="--c:#0284c7">O₂</span>' +
           '<span class="ctxt"><span class="cname">산소 O₂ · 작은 비극성 분자</span><span class="cstat">인지질 이중층을 직접 통과</span></span>' +
           '<span class="cbadge yes">단순 확산</span></div>' +
-          '<div class="carrier on"><span class="dot" style="--c:#ffd75e">CO₂</span>' +
+          '<div class="carrier on"><span class="dot" style="--c:#b45309">CO₂</span>' +
           '<span class="ctxt"><span class="cname">이산화 탄소 CO₂ · 작은 비극성 분자</span><span class="cstat">인지질 이중층을 직접 통과</span></span>' +
           '<span class="cbadge yes">단순 확산</span></div>';
         sumTitle.textContent = '확산 요약';
@@ -1473,10 +1473,10 @@ function renderStatic(){
           '<div class="note">' + tr.note + '</div>';
       } else {
         midBody.innerHTML =
-          '<div class="carrier on"><span class="dot" style="--c:#ff86b0">당</span>' +
+          '<div class="carrier on"><span class="dot" style="--c:#db2777">당</span>' +
           '<span class="ctxt"><span class="cname">포도당 · 큰 극성 분자</span><span class="cstat">포도당 통로 단백질로 이동</span></span>' +
           '<span class="cbadge yes">촉진 확산</span></div>' +
-          '<div class="carrier on"><span class="dot" style="--c:#c8a2ff">+</span>' +
+          '<div class="carrier on"><span class="dot" style="--c:#7c3aed">+</span>' +
           '<span class="ctxt"><span class="cname">이온 (Na⁺ 등) · 전하를 띤 입자</span><span class="cstat">이온 통로 단백질로 이동</span></span>' +
           '<span class="cbadge yes">촉진 확산</span></div>';
         sumTitle.textContent = '확산 요약';

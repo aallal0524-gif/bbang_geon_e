@@ -3,16 +3,17 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="theme-color" content="#143828">
+<meta name="theme-color" content="#ffffff">
 <title>축전기 — RC 회로의 충전·방전과 전기용량</title>
 <style>
 
 :root{
-  --chalk1:#143828; --chalk2:#1b4733; --chalk3:#0f2e21;
-  --ink:#f0f7ea; --ink-dim:#c2d6c6;
-  --lime:#b7f34d; --yellow:#ffd75e; --sky:#7cd6ff; --orange:#ff9f6b; --pink:#ff86b0; --violet:#c8a2ff;
-  --line:rgba(255,255,255,.16);
-  --card:rgba(6,24,17,.42);
+  --paper:#f8fafc; --card:#ffffff; --ink:#0f172a; --ink-dim:#475569; --muted:#64748b;
+  --line:#e2e8f0; --line2:#cbd5e1; --blue:#2563eb; --blue-d:#1d4ed8; --blue-s:#eff6ff;
+  --emerald:#059669; --em-s:#ecfdf5; --amber:#b45309; --am-s:#fffbeb;
+  --orange:#ea580c; --or-s:#fff7ed; --violet:#7c3aed; --vi-s:#f5f3ff; --pink:#db2777; --sky:#0284c7; --red:#dc2626;
+  --lime:#2563eb; --yellow:#b45309;
+  --grid:rgba(15,23,42,.05);
   --font:"Jua","Pretendard","Noto Sans CJK KR","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
 }
 *{box-sizing:border-box;}
@@ -23,15 +24,13 @@ body{
   min-height:100vh; min-height:100dvh;
   color:var(--ink); font-family:var(--font);
   -webkit-font-smoothing:antialiased; overflow-x:hidden;
-  background:
-    radial-gradient(1100px 700px at 15% -10%, #22593f 0%, rgba(34,89,63,0) 60%),
-    radial-gradient(900px 600px at 100% 100%, #1d5239 0%, rgba(29,82,57,0) 55%),
-    linear-gradient(160deg,#143828 0%, #1b4733 48%, #143828 100%);
-}
-body::before{
-  content:""; position:fixed; inset:0; pointer-events:none; opacity:.05; mix-blend-mode:overlay; z-index:0;
-  background-image:radial-gradient(rgba(255,255,255,.9) .6px, transparent .7px), radial-gradient(rgba(255,255,255,.6) .5px, transparent .6px);
-  background-size:7px 7px, 11px 11px; background-position:0 0, 3px 4px;
+  background-color:var(--paper);
+  background-image:
+    radial-gradient(1100px 520px at 8% -12%, rgba(219,234,254,.85) 0%, rgba(219,234,254,0) 62%),
+    radial-gradient(900px 520px at 102% 108%, rgba(209,250,229,.55) 0%, rgba(209,250,229,0) 60%),
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size:auto, auto, 24px 24px, 24px 24px;
 }
 #app{
   position:relative; z-index:1; max-width:1680px; margin:0 auto;
@@ -48,146 +47,146 @@ body::before{
   display:inline-flex; align-items:center; gap:3px; width:max-content;
   font-size:11px; font-weight:700; color:var(--ink-dim); text-decoration:none;
   padding:1px 7px 1px 5px; border-radius:99px; border:1px solid var(--line);
-  background:rgba(6,24,17,.32); line-height:1.3;
+  background:#ffffff; line-height:1.3;
   -webkit-tap-highlight-color:transparent; transition:color .15s, border-color .15s, background .15s;
 }
-.back-link:hover{color:var(--lime); border-color:rgba(183,243,77,.5); background:rgba(183,243,77,.10);}
+.back-link:hover{color:var(--lime); border-color:rgba(37,99,235,.5); background:rgba(37,99,235,.10);}
 .back-link:focus-visible{outline:2px solid var(--lime); outline-offset:2px;}
 .kicker{font-size:12px; color:var(--lime); font-weight:700; letter-spacing:.02em;}
-h1{margin:0; font-size:clamp(19px,2vw,26px); line-height:1.15; font-weight:800; letter-spacing:-.01em; text-shadow:0 1px 0 rgba(0,0,0,.28);}
+h1{margin:0; font-size:clamp(19px,2vw,26px); line-height:1.15; font-weight:800; letter-spacing:-.01em; }
 .controls{display:flex; flex-wrap:wrap; align-items:center; gap:8px;}
 .btn,.speed,.mode-btn,.opt-btn,.tick{
   font-family:inherit; color:var(--ink); cursor:pointer; -webkit-tap-highlight-color:transparent;
-  background:rgba(255,255,255,.07); border:1.5px solid rgba(255,255,255,.20);
+  background:#ffffff; border:1.5px solid #cbd5e1;
   border-radius:11px; font-weight:800;
   transition:background .15s, transform .05s, border-color .15s, color .15s;
 }
 .btn:active,.speed:active,.mode-btn:active,.opt-btn:active,.tick:active{transform:translateY(1px) scale(.985);}
 .btn:focus-visible,.speed:focus-visible,.mode-btn:focus-visible,.opt-btn:focus-visible,.tick:focus-visible,#timeSlider:focus-visible{outline:2px solid var(--lime); outline-offset:2px;}
 .btn{min-height:40px; padding:0 14px; font-size:14.5px; white-space:nowrap;}
-#playBtn{min-width:98px; background:rgba(183,243,77,.16); border-color:rgba(183,243,77,.65); color:var(--lime); font-size:15px;}
-#playBtn.playing{background:rgba(183,243,77,.26);}
+#playBtn{min-width:98px; background:rgba(37,99,235,.16); border-color:rgba(37,99,235,.65); color:var(--lime); font-size:15px;}
+#playBtn.playing{background:rgba(37,99,235,.26);}
 .speed-group{display:inline-flex; gap:4px;}
-.speed{min-height:40px; min-width:46px; padding:0 8px; font-size:13.5px;}
-.speed.active{background:var(--lime); color:#13351f; border-color:var(--lime); box-shadow:0 0 0 3px rgba(183,243,77,.16);}
+.speed{min-height:40px; min-width:46px; padding:0 8px; font-size:13.5px; color:var(--ink-dim);}
+.speed.active{background:var(--lime); color:#fff; border-color:var(--lime); box-shadow:0 0 0 3px rgba(37,99,235,.16);}
 .time-box{
   flex:1 1 320px; min-width:0; display:flex; flex-direction:column; gap:1px;
-  padding:4px 12px 4px; border-radius:13px; background:rgba(6,24,17,.36); border:1.5px solid var(--line);
+  padding:4px 12px 4px; border-radius:13px; background:#ffffff; border:1.5px solid var(--line);
 }
 .time-head{display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:0 10px; min-width:0;}
 .time-head label{font-size:11.5px; color:var(--ink-dim); white-space:nowrap; font-weight:700;}
 #stageInfo{font-size:13px; font-weight:800; color:var(--lime); min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1 1 auto; text-align:right;}
 input[type=range]#timeSlider{-webkit-appearance:none; appearance:none; width:100%; height:24px; background:transparent; margin:0; cursor:pointer; --pct:0%;}
-#timeSlider::-webkit-slider-runnable-track{height:6px; border-radius:99px; background:linear-gradient(90deg, var(--lime) 0 var(--pct), rgba(255,255,255,.20) var(--pct) 100%);}
-#timeSlider::-webkit-slider-thumb{-webkit-appearance:none; width:20px; height:20px; margin-top:-7px; border-radius:50%; background:var(--lime); border:3px solid #123623; box-shadow:0 0 0 2px rgba(183,243,77,.55), 0 2px 6px rgba(0,0,0,.4);}
-#timeSlider::-moz-range-track{height:6px; border-radius:99px; background:rgba(255,255,255,.20);}
+#timeSlider::-webkit-slider-runnable-track{height:6px; border-radius:99px; background:linear-gradient(90deg, var(--lime) 0 var(--pct), #e2e8f0 var(--pct) 100%);}
+#timeSlider::-webkit-slider-thumb{-webkit-appearance:none; width:20px; height:20px; margin-top:-7px; border-radius:50%; background:var(--lime); border:3px solid #fff; box-shadow:0 0 0 1.5px #2563eb, 0 2px 5px rgba(15,23,42,.25);}
+#timeSlider::-moz-range-track{height:6px; border-radius:99px; background:#e2e8f0;}
 #timeSlider::-moz-range-progress{height:6px; border-radius:99px; background:var(--lime);}
-#timeSlider::-moz-range-thumb{width:16px; height:16px; border-radius:50%; background:var(--lime); border:3px solid #123623;}
+#timeSlider::-moz-range-thumb{width:16px; height:16px; border-radius:50%; background:var(--lime); border:3px solid #fff;}
 .stage-ticks{display:flex; gap:3px; width:100%;}
 .tick{flex:1 1 0; min-width:0; height:22px; padding:0 3px; border-radius:7px; border:1px solid transparent; background:transparent; font-size:11px; font-weight:700; color:var(--ink-dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
-.tick:hover{background:rgba(255,255,255,.07);}
-.tick.active{background:rgba(183,243,77,.18); color:var(--lime); border-color:rgba(183,243,77,.45);}
+.tick:hover{background:#f1f5f9;}
+.tick.active{background:rgba(37,99,235,.18); color:var(--lime); border-color:rgba(37,99,235,.45);}
 .filter-row{display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px;}
-.seg{display:flex; gap:4px; padding:3px; border-radius:13px; background:rgba(6,24,17,.38); border:1.5px solid var(--line); min-width:0;}
-.mode-btn{min-height:36px; padding:0 14px; font-size:13.5px; border-radius:9px; border:1.5px solid transparent; background:transparent; white-space:nowrap;}
-.mode-btn.active{background:var(--lime); color:#13351f; border-color:var(--lime); box-shadow:0 0 0 3px rgba(183,243,77,.16);}
+.seg{display:flex; gap:4px; padding:3px; border-radius:13px; background:#f1f5f9; border:1.5px solid var(--line); min-width:0;}
+.mode-btn{min-height:36px; padding:0 14px; font-size:13.5px; border-radius:9px; border:1.5px solid transparent; background:transparent; white-space:nowrap; color:var(--ink-dim);}
+.mode-btn.active{background:var(--lime); color:#fff; border-color:var(--lime); box-shadow:0 0 0 3px rgba(37,99,235,.16);}
 .opt-btn{min-height:34px; padding:0 11px; font-size:12.5px; border-radius:9px; border:1.5px solid transparent; background:transparent; color:var(--ink-dim); white-space:nowrap; display:inline-flex; align-items:center; gap:4px; justify-content:center;}
 .opt-btn .sub{font-size:.84em; font-weight:700; opacity:.82;}
-.opt-btn.active{background:rgba(183,243,77,.16); border-color:rgba(183,243,77,.55); color:var(--lime);}
+.opt-btn.active{background:rgba(37,99,235,.16); border-color:rgba(37,99,235,.55); color:var(--lime);}
 .opt-btn.active .sub{opacity:.95;}
-#stateOpts .opt-btn.active{background:var(--yellow); color:#3a2a00; border-color:var(--yellow);}
+#stateOpts .opt-btn.active{background:var(--yellow); color:#fff; border-color:var(--yellow);}
 
 /* ---------- main ---------- */
 .main{flex:1 1 auto; min-height:300px; display:grid; grid-template-columns:minmax(0,1fr) 310px; gap:10px; align-items:stretch;}
 .stage-wrap{
   position:relative; min-width:0; border-radius:18px; overflow:hidden;
-  border:1.5px solid rgba(255,255,255,.13); background:#153b2b;
-  box-shadow:inset 0 0 44px rgba(0,0,0,.35), 0 6px 20px rgba(0,0,0,.18);
+  border:1.5px solid var(--line); background:#ffffff;
+  box-shadow:0 2px 8px rgba(15,23,42,.06);
 }
 .stage-wrap canvas{position:absolute; inset:0; width:100%; height:100%; display:block;}
 .stage-overlay{position:absolute; top:9px; left:9px; display:flex; flex-wrap:wrap; gap:5px; pointer-events:none; max-width:calc(100% - 18px); z-index:2;}
 .cond-badge,.stage-badge{padding:4px 10px; border-radius:99px; font-size:12.5px; font-weight:800; white-space:nowrap; border:1px solid; backdrop-filter:blur(3px);}
-.cond-badge{background:rgba(6,24,17,.68); color:#eaf6ff; border-color:rgba(255,255,255,.22);}
-.stage-badge{background:rgba(183,243,77,.20); color:var(--lime); border-color:rgba(183,243,77,.55);}
-.stage-badge.off{background:rgba(255,159,107,.18); color:var(--orange); border-color:rgba(255,159,107,.55);}
-.stage-badge.warn{background:rgba(255,215,94,.18); color:var(--yellow); border-color:rgba(255,215,94,.55);}
+.cond-badge{background:#f1f5f9; color:var(--ink); border-color:#cbd5e1;}
+.stage-badge{background:rgba(37,99,235,.20); color:var(--lime); border-color:rgba(37,99,235,.55);}
+.stage-badge.off{background:rgba(234,88,12,.18); color:var(--orange); border-color:rgba(234,88,12,.55);}
+.stage-badge.warn{background:rgba(180,83,9,0.11); color:var(--yellow); border-color:rgba(180,83,9,0.28);}
 
-.panel{display:flex; flex-direction:column; gap:4px; min-width:0; overflow-y:auto; padding-right:2px; scrollbar-width:thin; scrollbar-color:rgba(183,243,77,.45) transparent;}
+.panel{display:flex; flex-direction:column; gap:4px; min-width:0; overflow-y:auto; padding-right:2px; scrollbar-width:thin; scrollbar-color:rgba(37,99,235,.45) transparent;}
 .panel::-webkit-scrollbar{width:5px;}
-.panel::-webkit-scrollbar-thumb{background:rgba(183,243,77,.42); border-radius:99px;}
+.panel::-webkit-scrollbar-thumb{background:rgba(37,99,235,.42); border-radius:99px;}
 .panel::-webkit-scrollbar-track{background:transparent;}
 .card{background:var(--card); border:1.5px solid var(--line); border-radius:14px; padding:6px 10px; flex:0 0 auto; min-width:0;}
 .card-title{font-size:12px; font-weight:800; color:var(--lime); letter-spacing:.02em; margin-bottom:4px; display:flex; align-items:center; gap:6px;}
 .card-title .legend-inline{margin-left:auto; font-size:10.5px; font-weight:700; color:var(--ink-dim); letter-spacing:0; white-space:nowrap;}
-.card-title::before{content:""; width:7px; height:7px; border-radius:50%; background:var(--lime); box-shadow:0 0 8px rgba(183,243,77,.8); flex:0 0 auto;}
+.card-title::before{content:""; width:7px; height:7px; border-radius:50%; background:var(--lime); flex:0 0 auto;}
 .big-row{display:flex; align-items:baseline; justify-content:space-between; gap:8px;}
-.big-value{font-size:22px; font-weight:800; color:#fff; letter-spacing:-.01em; line-height:1.12;}
+.big-value{font-size:22px; font-weight:800; color:var(--ink); letter-spacing:-.01em; line-height:1.12;}
 .big-sub{font-size:11px; color:var(--ink-dim); font-weight:700; white-space:nowrap; text-align:right;}
-.gauge{position:relative; height:11px; border-radius:99px; background:rgba(255,255,255,.12); margin:6px 0 2px;}
-.gauge-fill{height:100%; border-radius:99px; background:linear-gradient(90deg,#7cd6ff,#b7f34d 60%,#ffd75e); width:0%; transition:width .12s linear;}
-.gauge-marker{position:absolute; top:50%; left:0%; width:16px; height:16px; margin:-8px 0 0 -8px; border-radius:50%; background:#fff; border:3px solid #123623; box-shadow:0 0 0 2px rgba(255,255,255,.75), 0 0 10px rgba(255,255,255,.55); transition:left .12s linear;}
+.gauge{position:relative; height:11px; border-radius:99px; background:#e2e8f0; margin:6px 0 2px;}
+.gauge-fill{height:100%; border-radius:99px; background:linear-gradient(90deg,#60a5fa,#2563eb 60%,#059669); width:0%; transition:width .12s linear;}
+.gauge-marker{position:absolute; top:50%; left:0%; width:16px; height:16px; margin:-8px 0 0 -8px; border-radius:50%; background:#fff; border:3px solid #2563eb; box-shadow:0 2px 5px rgba(15,23,42,.25); transition:left .12s linear;}
 .scale-row{display:flex; justify-content:space-between; align-items:baseline; font-size:10.5px; color:var(--ink-dim); font-weight:700;}
 .scale-row .mid{color:var(--lime); font-size:11.5px;}
-.note{font-size:11.5px; color:#e6f1e4; margin-top:4px; line-height:1.32; min-height:1.32em; word-break:keep-all;}
+.note{font-size:11.5px; color:var(--ink-dim); margin-top:4px; line-height:1.32; min-height:1.32em; word-break:keep-all;}
 
 /* octet rows */
-.octet-row{display:flex; align-items:center; gap:7px; padding:2px 6px; border-radius:9px; background:rgba(255,255,255,.045); border:1px solid transparent; margin-bottom:3px;}
+.octet-row{display:flex; align-items:center; gap:7px; padding:2px 6px; border-radius:9px; background:#f8fafc; border:1px solid transparent; margin-bottom:3px;}
 .octet-row:last-child{margin-bottom:0;}
-.octet-row.done{background:rgba(183,243,77,.10); border-color:rgba(183,243,77,.28);}
-.octet-row.working{background:rgba(255,215,94,.10); border-color:rgba(255,215,94,.30);}
-.atom-chip{flex:0 0 auto; min-width:34px; height:24px; padding:0 6px; border-radius:8px; display:inline-flex; align-items:center; justify-content:center; font-size:13px; font-weight:900; color:#0e2418; background:var(--c,#b7f34d);}
+.octet-row.done{background:rgba(37,99,235,.10); border-color:rgba(37,99,235,.28);}
+.octet-row.working{background:rgba(180,83,9,0.06); border-color:rgba(180,83,9,0.18);}
+.atom-chip{flex:0 0 auto; min-width:34px; height:24px; padding:0 6px; border-radius:8px; display:inline-flex; align-items:center; justify-content:center; font-size:13px; font-weight:900; color:#fff; background:var(--c,#2563eb);}
 .octet-main{display:flex; flex-direction:column; min-width:0; flex:1 1 auto; line-height:1.2;}
-.octet-cfg{font-size:12.5px; font-weight:800; color:#fff; white-space:nowrap;}
+.octet-cfg{font-size:12.5px; font-weight:800; color:var(--ink); white-space:nowrap;}
 .octet-cfg .arr{color:var(--ink-dim); margin:0 2px; font-weight:700;}
 .octet-lbl{font-size:10.5px; color:var(--ink-dim); font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
 .octet-badge{flex:0 0 auto; font-size:10.5px; font-weight:800; padding:2px 7px; border-radius:99px; white-space:nowrap; border:1px solid;}
-.octet-badge.ok{color:#13351f; background:var(--lime); border-color:var(--lime);}
-.octet-badge.wait{color:var(--ink-dim); background:rgba(255,255,255,.07); border-color:rgba(255,255,255,.2);}
-.octet-badge.mid{color:#3a2a00; background:var(--yellow); border-color:var(--yellow);}
+.octet-badge.ok{color:#fff; background:var(--lime); border-color:var(--lime);}
+.octet-badge.wait{color:var(--ink-dim); background:#ffffff; border-color:#cbd5e1;}
+.octet-badge.mid{color:#fff; background:var(--yellow); border-color:var(--yellow);}
 
 /* summary kv */
-.kv{display:flex; align-items:baseline; justify-content:space-between; gap:8px; font-size:12px; padding:1.5px 0; border-bottom:1px dashed rgba(255,255,255,.10);}
+.kv{display:flex; align-items:baseline; justify-content:space-between; gap:8px; font-size:12px; padding:1.5px 0; border-bottom:1px dashed #cbd5e1;}
 .kv:last-of-type{border-bottom:0;}
 .kv span{color:var(--ink-dim); font-weight:700; white-space:nowrap;}
-.kv b{color:#fff; font-weight:800; text-align:right; word-break:keep-all;}
+.kv b{color:var(--ink); font-weight:800; text-align:right; word-break:keep-all;}
 .kv b.lime{color:var(--lime);}
 
 /* carrier rows (mode 2) */
-.carrier{display:flex; align-items:center; gap:7px; padding:4px 8px; border-radius:9px; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.10); margin-bottom:4px; font-size:12px; line-height:1.22;}
+.carrier{display:flex; align-items:center; gap:7px; padding:4px 8px; border-radius:9px; background:#f8fafc; border:1px solid #cbd5e1; margin-bottom:4px; font-size:12px; line-height:1.22;}
 .carrier:last-child{margin-bottom:0;}
-.carrier.on{background:rgba(183,243,77,.10); border-color:rgba(183,243,77,.30);}
-.carrier .dot{flex:0 0 auto; width:22px; height:22px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-size:10.5px; font-weight:900; color:#0e2418; background:var(--c);}
+.carrier.on{background:rgba(37,99,235,.10); border-color:rgba(37,99,235,.30);}
+.carrier .dot{flex:0 0 auto; width:22px; height:22px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-size:10.5px; font-weight:900; color:#fff; background:var(--c);}
 .carrier .ctxt{min-width:0; flex:1 1 auto;}
-.carrier .cname{font-weight:800; color:#f4faf0; display:block;}
+.carrier .cname{font-weight:800; color:var(--ink); display:block;}
 .carrier .cstat{font-size:11px; color:var(--ink-dim); font-weight:700; display:block;}
 .carrier .cbadge{flex:0 0 auto; font-size:10.5px; font-weight:800; padding:2px 7px; border-radius:99px; white-space:nowrap;}
-.carrier .cbadge.yes{background:var(--lime); color:#13351f;}
-.carrier .cbadge.no{background:rgba(255,159,107,.20); color:var(--orange); border:1px solid rgba(255,159,107,.55);}
-.carrier .cbadge.neu{background:rgba(255,215,94,.16); color:var(--yellow); border:1px solid rgba(255,215,94,.5);}
+.carrier .cbadge.yes{background:var(--lime); color:#fff;}
+.carrier .cbadge.no{background:rgba(234,88,12,.20); color:var(--orange); border:1px solid rgba(234,88,12,.55);}
+.carrier .cbadge.neu{background:rgba(180,83,9,0.10); color:var(--yellow); border:1px solid rgba(180,83,9,0.28);}
 
 /* conductivity table */
 .cond-table{width:100%; border-collapse:separate; border-spacing:3px; font-size:12px; text-align:center;}
 .cond-table th{font-weight:800; color:var(--ink-dim); font-size:11px; padding:1px 2px; white-space:nowrap;}
-.cond-table tbody th{text-align:left; color:#eaf4ff;}
-.cond-table td{padding:2px 2px; border-radius:8px; background:rgba(255,255,255,.05); font-weight:900; font-size:13px; color:rgba(240,247,234,.55); border:1px solid transparent;}
+.cond-table tbody th{text-align:left; color:var(--ink);}
+.cond-table td{padding:2px 2px; border-radius:8px; background:#f8fafc; font-weight:900; font-size:13px; color:rgba(71,85,105,0.60); border:1px solid transparent;}
 .cond-table td.yes{color:var(--lime);}
-.cond-table td.no{color:rgba(255,159,107,.78);}
-.cond-table td.cur{background:rgba(183,243,77,.18); border-color:rgba(183,243,77,.62); color:#fff; box-shadow:0 0 0 2px rgba(183,243,77,.12);}
+.cond-table td.no{color:rgba(234,88,12,1);}
+.cond-table td.cur{background:rgba(37,99,235,.18); border-color:rgba(37,99,235,.62); color:var(--ink); box-shadow:0 0 0 2px rgba(37,99,235,.12);}
 .cond-legend{display:flex; justify-content:flex-end; gap:8px; font-size:10.5px; color:var(--ink-dim); margin-top:2px; font-weight:700;}
 
 /* ---------- board ---------- */
-.board{flex:0 0 auto; background:rgba(6,24,17,.42); border:1.5px solid var(--line); border-radius:16px; padding:6px 12px 7px; word-break:keep-all;}
+.board{flex:0 0 auto; background:#ffffff; border:1.5px solid var(--line); border-radius:16px; padding:6px 12px 7px; word-break:keep-all;}
 .board-head{display:flex; flex-wrap:wrap; align-items:center; gap:5px 10px; margin-bottom:4px;}
 .board-label{font-size:12px; font-weight:800; color:var(--lime); letter-spacing:.02em;}
-.board-tag{font-size:12px; font-weight:800; color:#13351f; background:var(--lime); padding:2px 10px; border-radius:99px;}
+.board-tag{font-size:12px; font-weight:800; color:#fff; background:var(--lime); padding:2px 10px; border-radius:99px;}
 #conceptList{margin:0; padding-left:20px; display:flex; flex-direction:column; gap:2px;}
-#conceptList li{font-size:clamp(12px,1.02vw,14.2px); line-height:1.36; color:#edf5e9;}
+#conceptList li{font-size:clamp(12px,1.02vw,14.2px); line-height:1.36; color:var(--ink);}
 #conceptList li::marker{color:var(--lime);}
-.mis-row{display:flex; flex-wrap:wrap; align-items:center; gap:3px 8px; margin-top:4px; padding-top:4px; border-top:1px dashed rgba(255,255,255,.16); font-size:clamp(11.5px,0.94vw,13.2px); line-height:1.36;}
+.mis-row{display:flex; flex-wrap:wrap; align-items:center; gap:3px 8px; margin-top:4px; padding-top:4px; border-top:1px dashed #cbd5e1; font-size:clamp(11.5px,0.94vw,13.2px); line-height:1.36;}
 .ox{flex:0 0 auto; width:24px; height:24px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-weight:900; font-size:15px; border:2px solid;}
-.ox.o{color:#13351f; background:var(--lime); border-color:var(--lime);}
-.ox.x{color:#3a1206; background:#ff8a5c; border-color:#ff8a5c;}
-.mis-q{font-weight:800; color:#fff;}
+.ox.o{color:#fff; background:var(--lime); border-color:var(--lime);}
+.ox.x{color:#fff; background:#ea580c; border-color:#ea580c;}
+.mis-q{font-weight:800; color:var(--ink);}
 .mis-ex{color:var(--ink-dim);}
 
 /* ---------- responsive ---------- */
@@ -234,33 +233,33 @@ input[type=range]#timeSlider{-webkit-appearance:none; appearance:none; width:100
 .rng-row{display:flex; align-items:center; gap:7px; min-width:0; padding:1.5px 0;}
 .rng-row label{font-size:11px; color:var(--ink-dim); font-weight:700; white-space:nowrap; min-width:50px;}
 .rng-row label b{color:var(--lime); font-weight:800;}
-.rng-row .rval{font-size:12px; font-weight:800; color:#fff; white-space:nowrap; min-width:60px; text-align:right; font-variant-numeric:tabular-nums;}
+.rng-row .rval{font-size:12px; font-weight:800; color:var(--ink); white-space:nowrap; min-width:60px; text-align:right; font-variant-numeric:tabular-nums;}
 .rng{flex:1 1 auto; min-width:0; -webkit-appearance:none; appearance:none; height:22px; background:transparent; margin:0; cursor:pointer; --pct:50%;}
-.rng::-webkit-slider-runnable-track{height:6px; border-radius:99px; background:linear-gradient(90deg, var(--lime) 0 var(--pct), rgba(255,255,255,.20) var(--pct) 100%);}
-.rng::-webkit-slider-thumb{-webkit-appearance:none; width:18px; height:18px; margin-top:-6px; border-radius:50%; background:var(--lime); border:3px solid #123623; box-shadow:0 0 0 2px rgba(183,243,77,.55), 0 2px 6px rgba(0,0,0,.4);}
-.rng::-moz-range-track{height:6px; border-radius:99px; background:rgba(255,255,255,.20);}
+.rng::-webkit-slider-runnable-track{height:6px; border-radius:99px; background:linear-gradient(90deg, var(--lime) 0 var(--pct), #e2e8f0 var(--pct) 100%);}
+.rng::-webkit-slider-thumb{-webkit-appearance:none; width:18px; height:18px; margin-top:-6px; border-radius:50%; background:var(--lime); border:3px solid #fff; box-shadow:0 0 0 1.5px #2563eb, 0 2px 5px rgba(15,23,42,.25);}
+.rng::-moz-range-track{height:6px; border-radius:99px; background:#e2e8f0;}
 .rng::-moz-range-progress{height:6px; border-radius:99px; background:var(--lime);}
-.rng::-moz-range-thumb{width:13px; height:13px; border-radius:50%; background:var(--lime); border:3px solid #123623;}
+.rng::-moz-range-thumb{width:13px; height:13px; border-radius:50%; background:var(--lime); border:3px solid #fff;}
 .rng:focus-visible{outline:2px solid var(--lime); outline-offset:2px;}
 .var-note{font-size:10.5px; color:var(--ink-dim); font-weight:700; line-height:1.3; margin-top:2px; word-break:keep-all;}
 .mbar{display:flex; align-items:center; gap:6px; font-size:11px; line-height:1.2; margin:2.5px 0;}
 .mbar .mlbl{flex:0 0 58px; color:var(--ink-dim); font-weight:700; font-size:10.5px; white-space:nowrap;}
-.mbar .mtrack{flex:1 1 auto; height:8px; border-radius:99px; background:rgba(255,255,255,.10); overflow:hidden; min-width:0;}
+.mbar .mtrack{flex:1 1 auto; height:8px; border-radius:99px; background:#e2e8f0; overflow:hidden; min-width:0;}
 .mbar .mtrack i{display:block; height:100%; border-radius:99px; background:var(--c, var(--lime)); width:0%; transition:width .12s linear;}
-.mbar .mval{flex:0 0 auto; font-weight:800; color:#fff; white-space:nowrap; min-width:52px; text-align:right; font-variant-numeric:tabular-nums;}
-.row2{display:flex; align-items:center; gap:7px; padding:3px 7px; border-radius:9px; background:rgba(255,255,255,.05); border:1px solid transparent; margin-bottom:3px;}
+.mbar .mval{flex:0 0 auto; font-weight:800; color:var(--ink); white-space:nowrap; min-width:52px; text-align:right; font-variant-numeric:tabular-nums;}
+.row2{display:flex; align-items:center; gap:7px; padding:3px 7px; border-radius:9px; background:#f8fafc; border:1px solid transparent; margin-bottom:3px;}
 .row2:last-child{margin-bottom:0;}
-.row2.on{background:rgba(183,243,77,.10); border-color:rgba(183,243,77,.30);}
-.row2.warn{background:rgba(255,159,107,.11); border-color:rgba(255,159,107,.35);}
-.chip{flex:0 0 auto; min-width:30px; height:22px; padding:0 6px; border-radius:7px; display:inline-flex; align-items:center; justify-content:center; font-size:12px; font-weight:900; color:#0e2418; background:var(--c,#b7f34d);}
+.row2.on{background:rgba(37,99,235,.10); border-color:rgba(37,99,235,.30);}
+.row2.warn{background:rgba(234,88,12,.11); border-color:rgba(234,88,12,.35);}
+.chip{flex:0 0 auto; min-width:30px; height:22px; padding:0 6px; border-radius:7px; display:inline-flex; align-items:center; justify-content:center; font-size:12px; font-weight:900; color:#fff; background:var(--c,#2563eb);}
 .row2 .rmain{flex:1 1 auto; min-width:0; display:flex; flex-direction:column; line-height:1.2;}
-.row2 .rt{font-size:12px; font-weight:800; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.row2 .rt{font-size:12px; font-weight:800; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
 .row2 .rs{font-size:10.5px; color:var(--ink-dim); font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
 .badge{flex:0 0 auto; font-size:10.5px; font-weight:800; padding:2px 7px; border-radius:99px; white-space:nowrap; border:1px solid;}
-.badge.ok{color:#13351f; background:var(--lime); border-color:var(--lime);}
-.badge.no{color:var(--orange); background:rgba(255,159,107,.16); border-color:rgba(255,159,107,.55);}
-.badge.mid{color:#3a2a00; background:var(--yellow); border-color:var(--yellow);}
-.badge.sky{color:#062a3a; background:var(--sky); border-color:var(--sky);}
+.badge.ok{color:#fff; background:var(--lime); border-color:var(--lime);}
+.badge.no{color:var(--orange); background:rgba(234,88,12,.16); border-color:rgba(234,88,12,.55);}
+.badge.mid{color:#fff; background:var(--yellow); border-color:var(--yellow);}
+.badge.sky{color:#fff; background:var(--sky); border-color:var(--sky);}
 .kv b.num{font-variant-numeric:tabular-nums;}
 @media (pointer:coarse){ .rng{height:44px;} .rng::-webkit-slider-thumb{width:24px; height:24px; margin-top:-9px;} }
 
@@ -279,7 +278,7 @@ input[type=range]#timeSlider{-webkit-appearance:none; appearance:none; width:100
 #vOpts .opt-btn, #connOpts .opt-btn{padding:0 10px; font-size:12.5px;}
 #vOpts .opt-btn{min-width:44px;}
 #dielBtn{padding:0 12px; font-size:12.5px; min-height:36px;}
-#dielBtn.active{background:rgba(200,162,255,.22); border-color:rgba(200,162,255,.75); color:#e3d3ff;}
+#dielBtn.active{background:rgba(124,58,237,.22); border-color:rgba(124,58,237,.75); color:#6d28d9;}
 #dielBtn.active::after{content:" ✓";}
 #stateNote{font-size:11px;}
 #graph{width:100%; height:96px; display:block; border-radius:9px;}
@@ -435,30 +434,30 @@ function pill(text, x, y, opt){
   if (opt.clamp !== false) x0 = clamp(x0, 4, Math.max(4, W - w - 4));
   const y0 = clamp(y - h / 2, 2, Math.max(2, H - h - 2));
   roundRect(x0, y0, w, h, 8);
-  ctx.fillStyle = opt.bg || 'rgba(7,26,19,0.82)'; ctx.fill();
-  if (opt.border){ ctx.strokeStyle = opt.border; ctx.lineWidth = 1.3; ctx.stroke(); }
-  ctx.fillStyle = opt.color || '#eef6ea';
+  ctx.fillStyle = opt.bg || '#ffffff'; ctx.fill();
+  ctx.strokeStyle = opt.border || 'rgba(15,23,42,.22)'; ctx.lineWidth = 1.3; ctx.stroke();
+  ctx.fillStyle = opt.color || '#0f172a';
   ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
   ctx.fillText(text, x0 + padX, y0 + h / 2 + 1);
   return { x:x0, y:y0, w:w, h:h };
 }
 function drawBg(tm){
   const g = ctx.createRadialGradient(W*0.5, H*0.46, 10, W*0.5, H*0.5, Math.max(W,H)*0.78);
-  g.addColorStop(0, '#1e523b'); g.addColorStop(0.6, '#173f2e'); g.addColorStop(1, '#113122');
+  g.addColorStop(0, '#ffffff'); g.addColorStop(0.6, '#f8fafc'); g.addColorStop(1, '#f1f5f9');
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = 'rgba(255,255,255,.05)';
+  ctx.fillStyle = 'rgba(15,23,42,0.04)';
   for (let i=0;i<70;i++){
     const x = (i * 97.13) % 1 * W, y = (i * 53.77) % 1 * H;
     ctx.beginPath(); ctx.arc(x, y, 0.8 + (i%3)*0.45, 0, 6.283); ctx.fill();
   }
-  ctx.strokeStyle = 'rgba(255,255,255,.045)'; ctx.lineWidth = 1;
+  ctx.strokeStyle = 'rgba(15,23,42,0.04)'; ctx.lineWidth = 1;
   const step = 46;
   for (let x = step; x < W; x += step){ ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
   for (let y = step; y < H; y += step){ ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
 }
 function canvasText(text, x, y, color, size, align, weight){
   ctx.font = (weight || 800) + ' ' + (size || (mobileLayout ? 11 : 13)) + 'px ' + FONT;
-  ctx.fillStyle = color || '#eef6ea';
+  ctx.fillStyle = color || '#0f172a';
   ctx.textAlign = align || 'center'; ctx.textBaseline = 'middle';
   ctx.fillText(text, x, y);
 }
@@ -756,11 +755,11 @@ function tickDiel(){
   });
 
   const bars = [
-    { k:'C', lbl:'C 전기용량', v:ds.C, max:CMAX_PF, u:ds.C.toFixed(1) + ' pF', c:'#b7f34d' },
-    { k:'Q', lbl:'Q 전하', v:ds.Q, max:QMAX_NC, u:ds.Q.toFixed(2) + ' nC', c:'#ffd75e' },
-    { k:'V', lbl:'V 전압', v:ds.V, max:V0_DIEL, u:ds.V.toFixed(2) + ' V', c:'#7cd6ff' },
-    { k:'E', lbl:'E 전기장', v:ds.E, max:EMAX_VM, u:(ds.E / 1000).toFixed(2) + ' kV/m', c:'#ff9f6b' },
-    { k:'U', lbl:'U 에너지', v:ds.U, max:UMAX_NJ, u:ds.U.toFixed(1) + ' nJ', c:'#ff86b0' }
+    { k:'C', lbl:'C 전기용량', v:ds.C, max:CMAX_PF, u:ds.C.toFixed(1) + ' pF', c:'#059669' },
+    { k:'Q', lbl:'Q 전하', v:ds.Q, max:QMAX_NC, u:ds.Q.toFixed(2) + ' nC', c:'#b45309' },
+    { k:'V', lbl:'V 전압', v:ds.V, max:V0_DIEL, u:ds.V.toFixed(2) + ' V', c:'#0284c7' },
+    { k:'E', lbl:'E 전기장', v:ds.E, max:EMAX_VM, u:(ds.E / 1000).toFixed(2) + ' kV/m', c:'#ea580c' },
+    { k:'U', lbl:'U 에너지', v:ds.U, max:UMAX_NJ, u:ds.U.toFixed(1) + ' nJ', c:'#db2777' }
   ];
   let rows = '';
   bars.forEach(b => {
@@ -791,21 +790,21 @@ function drawGraph(c){
   if (GW < 10) resizeGraph();
   if (GW < 10) return;
   gctx.clearRect(0, 0, GW, GH);
-  gctx.fillStyle = 'rgba(6,24,17,.42)';
+  gctx.fillStyle = '#f8fafc';
   gctx.fillRect(0, 0, GW, GH);
   const L = 28, R = 8, T = 12, B = 16;
   const pw = GW - L - R, ph = GH - T - B;
   const x0 = L, y0 = T + ph;
   const X = x => x0 + clamp(x / 3, 0, 1) * pw;      // x in τ units 0..3
   const Y = v => y0 - clamp(v, 0, 1) * ph;
-  const txt = (s, x, y, col, align) => { gctx.font = '700 9px ' + FONT; gctx.fillStyle = col || '#c2d6c6'; gctx.textAlign = align || 'center'; gctx.textBaseline = 'middle'; gctx.fillText(s, x, y); };
+  const txt = (s, x, y, col, align) => { gctx.font = '700 9px ' + FONT; gctx.fillStyle = col || '#475569'; gctx.textAlign = align || 'center'; gctx.textBaseline = 'middle'; gctx.fillText(s, x, y); };
   // grid
-  gctx.strokeStyle = 'rgba(255,255,255,.08)'; gctx.lineWidth = 1;
+  gctx.strokeStyle = 'rgba(15,23,42,0.07)'; gctx.lineWidth = 1;
   for (let i = 1; i <= 3; i++){ gctx.beginPath(); gctx.moveTo(X(i), T); gctx.lineTo(X(i), y0); gctx.stroke(); }
   gctx.beginPath(); gctx.moveTo(x0, T + ph / 2); gctx.lineTo(x0 + pw, T + ph / 2); gctx.stroke();
   // axes
-  gLine(x0, T, x0, y0, 'rgba(255,255,255,.35)', 1.2);
-  gLine(x0, y0, x0 + pw, y0, 'rgba(255,255,255,.35)', 1.2);
+  gLine(x0, T, x0, y0, 'rgba(15,23,42,0.30)', 1.2);
+  gLine(x0, y0, x0 + pw, y0, 'rgba(15,23,42,0.30)', 1.2);
   // full curves (faint)
   const funcV = x => c.charging ? 1 - Math.exp(-x) : Math.exp(-x);
   const funcI = x => Math.exp(-x);
@@ -816,28 +815,28 @@ function drawGraph(c){
     // faint full
     gctx.beginPath();
     for (let i = 0; i <= nseg; i++){ const xx = 3 * i / nseg; const yy = Y(f(xx)); if (i === 0) gctx.moveTo(X(xx), yy); else gctx.lineTo(X(xx), yy); }
-    gctx.strokeStyle = pass === 0 ? 'rgba(183,243,77,.35)' : 'rgba(124,214,255,.35)';
+    gctx.strokeStyle = pass === 0 ? 'rgba(5,150,105,0.45)' : 'rgba(2,132,199,0.45)';
     gctx.lineWidth = 1.6; gctx.setLineDash(pass === 0 ? [] : [4, 3]); gctx.stroke(); gctx.setLineDash([]);
     // progress
     const m = Math.max(1, Math.ceil(nseg * cur / 3));
     gctx.beginPath();
     for (let i = 0; i <= m; i++){ const xx = cur * i / m; const yy = Y(f(xx)); if (i === 0) gctx.moveTo(X(xx), yy); else gctx.lineTo(X(xx), yy); }
-    gctx.strokeStyle = pass === 0 ? '#b7f34d' : '#7cd6ff';
+    gctx.strokeStyle = pass === 0 ? '#059669' : '#0284c7';
     gctx.lineWidth = 2.5; gctx.setLineDash(pass === 0 ? [] : [4, 3]); gctx.stroke(); gctx.setLineDash([]);
   }
   // current point on V_C
   const cur = state.t / 1000 * 3;
   gctx.beginPath(); gctx.arc(X(cur), Y(funcV(cur)), 4.2, 0, 6.283);
-  gctx.fillStyle = '#ffd75e'; gctx.fill(); gctx.strokeStyle = '#123623'; gctx.lineWidth = 1.6; gctx.stroke();
+  gctx.fillStyle = '#b45309'; gctx.fill(); gctx.strokeStyle = '#2563eb'; gctx.lineWidth = 1.6; gctx.stroke();
   // labels
-  txt('0', x0 - 4, y0 - 3, 'rgba(194,214,198,.8)', 'right');
-  txt('1', x0 - 4, T + 4, 'rgba(194,214,198,.8)', 'right');
-  txt('τ', X(1), y0 + 9, '#c2d6c6', 'center');
-  txt('2τ', X(2), y0 + 9, '#c2d6c6', 'center');
-  txt('3τ', X(3) - 2, y0 + 9, '#c2d6c6', 'right');
+  txt('0', x0 - 4, y0 - 3, 'rgba(71,85,105,0.90)', 'right');
+  txt('1', x0 - 4, T + 4, 'rgba(71,85,105,0.90)', 'right');
+  txt('τ', X(1), y0 + 9, '#475569', 'center');
+  txt('2τ', X(2), y0 + 9, '#475569', 'center');
+  txt('3τ', X(3) - 2, y0 + 9, '#475569', 'right');
   gctx.font = '700 9.5px ' + FONT; gctx.textAlign = 'right'; gctx.textBaseline = 'middle';
-  gctx.fillStyle = '#b7f34d'; gctx.fillText('— V_C/V₀', x0 + pw - 4, T + 7);
-  gctx.fillStyle = '#7cd6ff'; gctx.fillText('- - I/I₀', x0 + pw - 4, T + 19);
+  gctx.fillStyle = '#059669'; gctx.fillText('— V_C/V₀', x0 + pw - 4, T + 7);
+  gctx.fillStyle = '#0284c7'; gctx.fillText('- - I/I₀', x0 + pw - 4, T + 19);
 }
 
 /* ===================== canvas ===================== */
@@ -854,7 +853,7 @@ function resize(){
 }
 
 function wirePath(pts, color, lw, dash){
-  ctx.strokeStyle = color || 'rgba(240,247,234,.88)';
+  ctx.strokeStyle = color || 'rgba(15,23,42,0.87)';
   ctx.lineWidth = lw || 3; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   ctx.setLineDash(dash || []);
   ctx.beginPath();
@@ -888,20 +887,20 @@ function drawDotsLoop(pts, phase, spacing, r){
     const s = (((phase + k * spacing) % L) + L) % L;
     const p = pointAlong(pts, s);
     ctx.beginPath(); ctx.arc(p[0], p[1], r, 0, 6.283);
-    ctx.fillStyle = 'rgba(255,226,122,.95)'; ctx.fill();
-    ctx.strokeStyle = 'rgba(20,56,40,.7)'; ctx.lineWidth = 1; ctx.stroke();
+    ctx.fillStyle = 'rgba(180,83,9,1.00)'; ctx.fill();
+    ctx.strokeStyle = 'rgba(51,65,85,0.80)'; ctx.lineWidth = 1; ctx.stroke();
   }
 }
 function drawBatterySym(x, y, dim){
   const pw = mobileLayout ? 10 : 14;
-  ctx.fillStyle = '#173f2e'; ctx.fillRect(x - pw - 3, y - 17, (pw + 3) * 2, 34);
+  ctx.fillStyle = '#f8fafc'; ctx.fillRect(x - pw - 3, y - 17, (pw + 3) * 2, 34);
   ctx.globalAlpha = dim ? 0.32 : 1;
-  ctx.strokeStyle = 'rgba(240,247,234,.95)'; ctx.lineWidth = 3.2; ctx.lineCap = 'round';
+  ctx.strokeStyle = 'rgba(15,23,42,0.93)'; ctx.lineWidth = 3.2; ctx.lineCap = 'round';
   ctx.beginPath(); ctx.moveTo(x - pw, y - 9); ctx.lineTo(x + pw, y - 9); ctx.stroke();
   ctx.lineWidth = 6;
   ctx.beginPath(); ctx.moveTo(x - pw * 0.55, y + 9); ctx.lineTo(x + pw * 0.55, y + 9); ctx.stroke();
-  canvasText('+', x + pw + 8, y - 12, '#ffb699', mobileLayout ? 10 : 12, 'left', 800);
-  canvasText('−', x + pw + 8, y + 12, '#9fdcff', mobileLayout ? 10 : 12, 'left', 800);
+  canvasText('+', x + pw + 8, y - 12, '#c2410c', mobileLayout ? 10 : 12, 'left', 800);
+  canvasText('−', x + pw + 8, y + 12, '#0369a1', mobileLayout ? 10 : 12, 'left', 800);
   ctx.globalAlpha = 1;
 }
 
@@ -918,14 +917,14 @@ function drawRC(tSec, c){
   const charging = c.charging;
 
   // switch contacts labels
-  canvasText('충전', xP - (mobileLayout ? 12 : 16), yT + 14, charging ? '#eaffc4' : 'rgba(194,214,198,.45)', mobileLayout ? 9 : 11, 'center', 700);
-  canvasText('방전', xB - (mobileLayout ? 14 : 18), ySwitch - 12, charging ? 'rgba(194,214,198,.45)' : '#c9ecff', mobileLayout ? 9 : 11, 'center', 700);
+  canvasText('충전', xP - (mobileLayout ? 12 : 16), yT + 14, charging ? '#047857' : 'rgba(71,85,105,0.55)', mobileLayout ? 9 : 11, 'center', 700);
+  canvasText('방전', xB - (mobileLayout ? 14 : 18), ySwitch - 12, charging ? 'rgba(71,85,105,0.55)' : '#0369a1', mobileLayout ? 9 : 11, 'center', 700);
 
   // --- inactive path (dim) ---
   if (charging){
-    wirePath([[xP, ySwitch], [xBypass, ySwitch], [xBypass, yB], [xL, yB]], 'rgba(240,247,234,.16)', 2.4, [5, 5]);
+    wirePath([[xP, ySwitch], [xBypass, ySwitch], [xBypass, yB], [xL, yB]], 'rgba(15,23,42,0.22)', 2.4, [5, 5]);
   } else {
-    wirePath([[xL, yM - 15], [xL, yT], [xP, yT]], 'rgba(240,247,234,.16)', 2.4, [5, 5]);
+    wirePath([[xL, yM - 15], [xL, yT], [xP, yT]], 'rgba(15,23,42,0.22)', 2.4, [5, 5]);
   }
 
   // --- active wires ---
@@ -942,30 +941,30 @@ function drawRC(tSec, c){
 
   // battery
   drawBatterySym(xL, yM, !charging);
-  pill('V₀ = ' + c.V0 + ' V', xL + (mobileLayout ? 14 : 18), yM + 34, { size: mobileLayout ? 9 : 11.5, anchor:'center', color:'#ffe9a8', bg:'rgba(7,26,19,.82)', border:'rgba(255,215,94,.4)' });
+  pill('V₀ = ' + c.V0 + ' V', xL + (mobileLayout ? 14 : 18), yM + 34, { size: mobileLayout ? 9 : 11.5, anchor:'center', color:'#b45309', bg:'#ffffff', border:'rgba(180,83,9,0.50)' });
 
   // switch lever (pivot at Q)
-  ctx.strokeStyle = '#b7f34d'; ctx.lineWidth = 3.4; ctx.lineCap = 'round';
+  ctx.strokeStyle = '#059669'; ctx.lineWidth = 3.4; ctx.lineCap = 'round';
   ctx.beginPath(); ctx.moveTo(xQ, yT);
   if (charging) ctx.lineTo(xP + 4, yT); else ctx.lineTo(xB, ySwitch);
   ctx.stroke();
-  ctx.beginPath(); ctx.arc(xQ, yT, 4.2, 0, 6.283); ctx.fillStyle = '#b7f34d'; ctx.fill();
-  ctx.beginPath(); ctx.arc(charging ? xP : xB, charging ? yT : ySwitch, 4.2, 0, 6.283); ctx.fillStyle = '#eaffc4'; ctx.fill();
+  ctx.beginPath(); ctx.arc(xQ, yT, 4.2, 0, 6.283); ctx.fillStyle = '#059669'; ctx.fill();
+  ctx.beginPath(); ctx.arc(charging ? xP : xB, charging ? yT : ySwitch, 4.2, 0, 6.283); ctx.fillStyle = '#047857'; ctx.fill();
 
   // resistor zigzag
-  ctx.strokeStyle = 'rgba(240,247,234,.95)'; ctx.lineWidth = 2.8; ctx.lineJoin = 'round';
+  ctx.strokeStyle = 'rgba(15,23,42,0.93)'; ctx.lineWidth = 2.8; ctx.lineJoin = 'round';
   ctx.beginPath(); ctx.moveTo(xRz - rw, yT);
   for (let k = 1; k <= 6; k++){
     ctx.lineTo(xRz - rw + (2 * rw) * (k - 0.5) / 6, yT + (k % 2 === 1 ? -ra : ra));
   }
   ctx.lineTo(xRz + rw, yT); ctx.stroke();
-  pill('R = ' + c.Rk.toFixed(1) + ' kΩ', xRz, yT + (mobileLayout ? 20 : 24), { size: mobileLayout ? 9 : 11.5, anchor:'center', color:'#eef6ea', bg:'rgba(7,26,19,.82)', border:'rgba(255,255,255,.25)' });
+  pill('R = ' + c.Rk.toFixed(1) + ' kΩ', xRz, yT + (mobileLayout ? 20 : 24), { size: mobileLayout ? 9 : 11.5, anchor:'center', color:'#0f172a', bg:'#ffffff', border:'rgba(15,23,42,0.21)' });
 
   // capacitor plates
   const ratio = clamp(c.Vc / c.V0, 0, 1);
   // field arrows between plates
-  ctx.strokeStyle = 'rgba(183,243,77,' + (0.25 + 0.65 * ratio).toFixed(2) + ')';
-  ctx.fillStyle = 'rgba(183,243,77,' + (0.25 + 0.65 * ratio).toFixed(2) + ')';
+  ctx.strokeStyle = 'rgba(5,150,105,' + (0.45 + 0.55 * ratio).toFixed(2) + ')';
+  ctx.fillStyle = 'rgba(5,150,105,' + (0.45 + 0.55 * ratio).toFixed(2) + ')';
   for (let k = -1; k <= 1; k++){
     const ax = xR + k * (pw * 0.28);
     const y1 = yM - pgap / 2 + 3, y2 = yM + pgap / 2 - 3;
@@ -973,7 +972,7 @@ function drawRC(tSec, c){
     ctx.beginPath(); ctx.moveTo(ax, y2 + 1); ctx.lineTo(ax - 3.5, y2 - 4); ctx.lineTo(ax + 3.5, y2 - 4); ctx.closePath(); ctx.fill();
   }
   // plates bars
-  ctx.strokeStyle = 'rgba(240,247,234,.95)'; ctx.lineWidth = 5; ctx.lineCap = 'butt';
+  ctx.strokeStyle = 'rgba(15,23,42,0.93)'; ctx.lineWidth = 5; ctx.lineCap = 'butt';
   ctx.beginPath(); ctx.moveTo(xR - pw / 2, yM - pgap / 2); ctx.lineTo(xR + pw / 2, yM - pgap / 2); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(xR - pw / 2, yM + pgap / 2); ctx.lineTo(xR + pw / 2, yM + pgap / 2); ctx.stroke();
   // charge beads
@@ -984,15 +983,15 @@ function drawRC(tSec, c){
     const bx = xR - pw / 2 + inset + (k + 0.5) * (pw - 2 * inset) / N;
     // top plate: +
     ctx.beginPath(); ctx.arc(bx, yM - pgap / 2, mobileLayout ? 3.8 : 4.8, 0, 6.283);
-    if (k < filled){ ctx.fillStyle = '#ff8a5c'; ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 1; ctx.stroke(); }
-    else { ctx.strokeStyle = 'rgba(255,138,92,.35)'; ctx.lineWidth = 1.2; ctx.stroke(); }
+    if (k < filled){ ctx.fillStyle = '#ea580c'; ctx.fill(); ctx.strokeStyle = 'rgba(15,23,42,0.72)'; ctx.lineWidth = 1; ctx.stroke(); }
+    else { ctx.strokeStyle = 'rgba(234,88,12,0.45)'; ctx.lineWidth = 1.2; ctx.stroke(); }
     // bottom plate: −
     ctx.beginPath(); ctx.arc(bx, yM + pgap / 2, mobileLayout ? 3.8 : 4.8, 0, 6.283);
-    if (k < filled){ ctx.fillStyle = '#5fc8ff'; ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 1; ctx.stroke(); }
-    else { ctx.strokeStyle = 'rgba(95,200,255,.35)'; ctx.lineWidth = 1.2; ctx.stroke(); }
+    if (k < filled){ ctx.fillStyle = '#5fc8ff'; ctx.fill(); ctx.strokeStyle = 'rgba(15,23,42,0.72)'; ctx.lineWidth = 1; ctx.stroke(); }
+    else { ctx.strokeStyle = 'rgba(2,132,199,0.45)'; ctx.lineWidth = 1.2; ctx.stroke(); }
   }
-  canvasText('+Q', xR + pw / 2 + 8, yM - pgap / 2 - 8, '#ffb699', mobileLayout ? 9 : 11, 'left', 800);
-  canvasText('−Q', xR + pw / 2 + 8, yM + pgap / 2 + 8, '#9fdcff', mobileLayout ? 9 : 11, 'left', 800);
+  canvasText('+Q', xR + pw / 2 + 8, yM - pgap / 2 - 8, '#c2410c', mobileLayout ? 9 : 11, 'left', 800);
+  canvasText('−Q', xR + pw / 2 + 8, yM + pgap / 2 + 8, '#0369a1', mobileLayout ? 9 : 11, 'left', 800);
 
   // flow dots
   const spacing = mobileLayout ? 30 : 40;
@@ -1007,25 +1006,25 @@ function drawRC(tSec, c){
 
   // current direction arrow + pill
   const iM = c.I * 1000;
-  if (charging) drawArrow(xRz - rw - 34, yT - 16, xRz - rw - 8, yT - 16, '#ffd75e', 2.6, 7);
-  else drawArrow(xRz + rw + 34, yT - 16, xRz + rw + 8, yT - 16, '#ffd75e', 2.6, 7);
-  pill('I = ' + iM.toFixed(2) + ' mA', xRz, yT - (mobileLayout ? 30 : 36), { size: mobileLayout ? 9 : 11.5, anchor:'center', color:'#ffe9a8', bg:'rgba(7,26,19,.85)', border:'rgba(255,215,94,.45)' });
+  if (charging) drawArrow(xRz - rw - 34, yT - 16, xRz - rw - 8, yT - 16, '#b45309', 2.6, 7);
+  else drawArrow(xRz + rw + 34, yT - 16, xRz + rw + 8, yT - 16, '#b45309', 2.6, 7);
+  pill('I = ' + iM.toFixed(2) + ' mA', xRz, yT - (mobileLayout ? 30 : 36), { size: mobileLayout ? 9 : 11.5, anchor:'center', color:'#b45309', bg:'#ffffff', border:'rgba(180,83,9,0.55)' });
 
   // readout pills left of capacitor
-  pill('V_C = ' + c.Vc.toFixed(2) + ' V', xR - pw / 2 - 12, yM - 20, { size: mobileLayout ? 9 : 11.5, anchor:'right', color:'#eaffc4', bg:'rgba(7,26,19,.85)', border:'rgba(183,243,77,.5)' });
-  pill('Q = CV = ' + (c.Q * 1000).toFixed(2) + ' mC', xR - pw / 2 - 12, yM + 20, { size: mobileLayout ? 9 : 11.5, anchor:'right', color:'#c9ecff', bg:'rgba(7,26,19,.85)', border:'rgba(124,214,255,.5)' });
+  pill('V_C = ' + c.Vc.toFixed(2) + ' V', xR - pw / 2 - 12, yM - 20, { size: mobileLayout ? 9 : 11.5, anchor:'right', color:'#047857', bg:'#ffffff', border:'rgba(5,150,105,0.60)' });
+  pill('Q = CV = ' + (c.Q * 1000).toFixed(2) + ' mC', xR - pw / 2 - 12, yM + 20, { size: mobileLayout ? 9 : 11.5, anchor:'right', color:'#0369a1', bg:'#ffffff', border:'rgba(2,132,199,0.60)' });
 
   // top formula pill
   const fTxt = charging ? '충전: V_C = V₀(1 − e^(−t/τ)) · I = (V₀/R)e^(−t/τ)' : '방전: V_C = V₀e^(−t/τ) · I = (V₀/R)e^(−t/τ)';
-  pill(fTxt, W * 0.5, mobileLayout ? 76 : 50, { size: mobileLayout ? 10 : 14, anchor:'center', color:'#13351f', bg:'rgba(183,243,77,.92)' });
+  pill(fTxt, W * 0.5, mobileLayout ? 76 : 50, { size: mobileLayout ? 10 : 14, anchor:'center', color:'#ffffff', bg:'rgba(5,150,105,1.00)' });
 
   // bottom U gauge bar
   const uM = c.U * 1000, uMaxM = c.Umax * 1000;
   const bw = Math.min(W * 0.50, 420), bx = W * 0.5 - bw / 2, by = H - (mobileLayout ? 16 : 18);
-  roundRect(bx, by - 5, bw, 10, 5); ctx.fillStyle = 'rgba(255,255,255,.14)'; ctx.fill();
-  if (ratio > 0.005){ roundRect(bx, by - 5, Math.max(10, bw * ratio * ratio), 10, 5); ctx.fillStyle = '#ff86b0'; ctx.fill(); }
-  canvasText('U = ½CV² = ' + uM.toFixed(2) + ' mJ', bx + bw / 2, by - 17, '#ffc6da', mobileLayout ? 9 : 11, 'center', 800);
-  canvasText('/ ' + uMaxM.toFixed(2) + ' mJ', bx + bw + 6, by, '#c2d6c6', mobileLayout ? 8.5 : 10, 'left', 700);
+  roundRect(bx, by - 5, bw, 10, 5); ctx.fillStyle = 'rgba(15,23,42,0.12)'; ctx.fill();
+  if (ratio > 0.005){ roundRect(bx, by - 5, Math.max(10, bw * ratio * ratio), 10, 5); ctx.fillStyle = '#db2777'; ctx.fill(); }
+  canvasText('U = ½CV² = ' + uM.toFixed(2) + ' mJ', bx + bw / 2, by - 17, '#be185d', mobileLayout ? 9 : 11, 'center', 800);
+  canvasText('/ ' + uMaxM.toFixed(2) + ' mJ', bx + bw + 6, by, '#475569', mobileLayout ? 8.5 : 10, 'left', 700);
 }
 
 function drawDiel(tSec, ds){
@@ -1040,78 +1039,78 @@ function drawDiel(tSec, ds){
 
   // dielectric slab region
   ctx.save();
-  ctx.strokeStyle = 'rgba(200,162,255,.35)'; ctx.lineWidth = 1.2; ctx.setLineDash([4, 4]);
+  ctx.strokeStyle = 'rgba(124,58,237,0.45)'; ctx.lineWidth = 1.2; ctx.setLineDash([4, 4]);
   ctx.strokeRect(leftX + pT + 3, topY + 3, gap - 2 * pT - 6, plateH - 6);
   ctx.restore();
   if (ds.x > 0.005){
     const slabW = (gap - 2 * pT - 6) * ds.x;
     const sx = leftX + pT + 3;
     roundRect(sx, topY + 3, Math.max(2, slabW), plateH - 6, 4);
-    ctx.fillStyle = 'rgba(200,162,255,.30)'; ctx.fill();
-    ctx.strokeStyle = 'rgba(200,162,255,.9)'; ctx.lineWidth = 1.6; ctx.stroke();
+    ctx.fillStyle = 'rgba(124,58,237,0.40)'; ctx.fill();
+    ctx.strokeStyle = 'rgba(124,58,237,1.00)'; ctx.lineWidth = 1.6; ctx.stroke();
     if (slabW > (mobileLayout ? 54 : 70)){
-      canvasText('유전체', sx + slabW / 2, cy - 14, '#f0e6ff', mobileLayout ? 9 : 11, 'center', 800);
-      canvasText('κ = 2.0', sx + slabW / 2, cy + 4, '#f0e6ff', mobileLayout ? 9 : 11, 'center', 800);
+      canvasText('유전체', sx + slabW / 2, cy - 14, '#6d28d9', mobileLayout ? 9 : 11, 'center', 800);
+      canvasText('κ = 2.0', sx + slabW / 2, cy + 4, '#6d28d9', mobileLayout ? 9 : 11, 'center', 800);
     }
   }
 
   // field arrows (uniform, left → right), alpha by E
   const eNorm = clamp(ds.E / EMAX_VM, 0, 1);
   const nRows = mobileLayout ? 5 : 7;
-  const eAlpha = 0.28 + 0.62 * eNorm;
+  const eAlpha = 0.5 + 0.5 * eNorm;
   for (let k = 0; k < nRows; k++){
     const y = topY + plateH * (k + 0.5) / nRows;
-    ctx.strokeStyle = 'rgba(183,243,77,' + eAlpha.toFixed(2) + ')'; ctx.lineWidth = 1.7;
+    ctx.strokeStyle = 'rgba(5,150,105,' + eAlpha.toFixed(2) + ')'; ctx.lineWidth = 1.7;
     ctx.beginPath(); ctx.moveTo(leftX + pT + 4, y); ctx.lineTo(rightX - pT - 12, y); ctx.stroke();
     for (let a = 1; a <= 2; a++){
       const ax = leftX + pT + 4 + (rightX - pT - 16 - leftX) * (a / 3) + 8;
       const sz = mobileLayout ? 4.5 : 6;
-      ctx.fillStyle = 'rgba(183,243,77,' + Math.min(1, eAlpha + 0.15).toFixed(2) + ')';
+      ctx.fillStyle = 'rgba(5,150,105,' + Math.min(1, eAlpha + 0.15).toFixed(2) + ')';
       ctx.beginPath(); ctx.moveTo(ax + sz * 1.3, y); ctx.lineTo(ax - sz, y - sz * 0.75); ctx.lineTo(ax - sz, y + sz * 0.75); ctx.closePath(); ctx.fill();
     }
   }
-  canvasText('E', cx, topY + 12, '#d9f9a0', mobileLayout ? 10 : 12, 'center', 800);
+  canvasText('E', cx, topY + 12, '#047857', mobileLayout ? 10 : 12, 'center', 800);
 
   // plates
   roundRect(leftX - pT, topY, pT, plateH, 4);
-  ctx.fillStyle = '#ff8a5c'; ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 1.5; ctx.stroke();
+  ctx.fillStyle = '#ea580c'; ctx.fill(); ctx.strokeStyle = 'rgba(15,23,42,0.59)'; ctx.lineWidth = 1.5; ctx.stroke();
   roundRect(rightX, topY, pT, plateH, 4);
   ctx.fillStyle = '#5fc8ff'; ctx.fill(); ctx.stroke();
   // charge marks on plates ∝ Q
   const qN = 8, qFilled = Math.round(qN * clamp(ds.Q / QMAX_NC, 0, 1));
   for (let k = 0; k < qN; k++){
     const yy = topY + plateH * (k + 0.5) / qN;
-    canvasText('+', leftX - pT - 12, yy, k < qFilled ? '#ffb699' : 'rgba(255,182,153,.25)', mobileLayout ? 12 : 15, 'center', 900);
-    canvasText('−', rightX + pT + 12, yy, k < qFilled ? '#9fdcff' : 'rgba(159,220,255,.25)', mobileLayout ? 12 : 15, 'center', 900);
+    canvasText('+', leftX - pT - 12, yy, k < qFilled ? '#c2410c' : 'rgba(194,65,12,0.34)', mobileLayout ? 12 : 15, 'center', 900);
+    canvasText('−', rightX + pT + 12, yy, k < qFilled ? '#0369a1' : 'rgba(2,132,199,0.34)', mobileLayout ? 12 : 15, 'center', 900);
   }
-  canvasText('+Q', leftX - (mobileLayout ? 20 : 26), topY - 16, '#ffb699', mobileLayout ? 9.5 : 11.5, 'center', 800);
-  canvasText('−Q', rightX + (mobileLayout ? 20 : 26), topY - 16, '#9fdcff', mobileLayout ? 9.5 : 11.5, 'center', 800);
+  canvasText('+Q', leftX - (mobileLayout ? 20 : 26), topY - 16, '#c2410c', mobileLayout ? 9.5 : 11.5, 'center', 800);
+  canvasText('−Q', rightX + (mobileLayout ? 20 : 26), topY - 16, '#0369a1', mobileLayout ? 9.5 : 11.5, 'center', 800);
 
   // dimension d
   const dimY = botY + 22;
-  ctx.strokeStyle = 'rgba(240,247,234,.7)'; ctx.lineWidth = 1.4;
+  ctx.strokeStyle = 'rgba(15,23,42,0.71)'; ctx.lineWidth = 1.4;
   ctx.beginPath(); ctx.moveTo(leftX, dimY); ctx.lineTo(rightX, dimY); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(leftX, dimY - 5); ctx.lineTo(leftX, dimY + 5); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(rightX, dimY - 5); ctx.lineTo(rightX, dimY + 5); ctx.stroke();
-  pill('d = ' + d.toFixed(1) + ' mm', cx, dimY, { size: mobileLayout ? 9.5 : 11.5, anchor:'center', color:'#eef6ea', bg:'rgba(7,26,19,.85)', border:'rgba(255,255,255,.25)' });
+  pill('d = ' + d.toFixed(1) + ' mm', cx, dimY, { size: mobileLayout ? 9.5 : 11.5, anchor:'center', color:'#0f172a', bg:'#ffffff', border:'rgba(15,23,42,0.21)' });
 
   // insertion pill
   if (state.dielectric){
-    pill('유전체 삽입 ' + Math.round(ds.x * 100) + '%', cx, topY + (mobileLayout ? 30 : 34), { size: mobileLayout ? 9.5 : 11.5, anchor:'center', color:'#f0e6ff', bg:'rgba(60,30,90,.82)', border:'rgba(200,162,255,.6)' });
+    pill('유전체 삽입 ' + Math.round(ds.x * 100) + '%', cx, topY + (mobileLayout ? 30 : 34), { size: mobileLayout ? 9.5 : 11.5, anchor:'center', color:'#6d28d9', bg:'#ffffff', border:'rgba(124,58,237,0.71)' });
   }
 
   // status pill (top-left)
   const st = state.conn === 'connected'
     ? '전원 연결 유지 · V = ' + V0_DIEL + ' V 고정'
     : '전원 분리 · Q = ' + ds.Q.toFixed(2) + ' nC 고정';
-  pill(st, mobileLayout ? 10 : 14, mobileLayout ? 78 : 44, { size: mobileLayout ? 9 : 11.5, anchor:'left', color: state.conn === 'connected' ? '#eaffc4' : '#c9ecff', bg:'rgba(7,26,19,.82)', border: state.conn === 'connected' ? 'rgba(183,243,77,.5)' : 'rgba(124,214,255,.5)', clamp:false });
+  pill(st, mobileLayout ? 10 : 14, mobileLayout ? 78 : 44, { size: mobileLayout ? 9 : 11.5, anchor:'left', color: state.conn === 'connected' ? '#047857' : '#0369a1', bg:'#ffffff', border: state.conn === 'connected' ? 'rgba(5,150,105,0.60)' : 'rgba(2,132,199,0.60)', clamp:false });
 
   // top formula pill (right)
-  pill('C = κε₀A/d = ' + ds.C.toFixed(1) + ' pF', W - (mobileLayout ? 10 : 14), mobileLayout ? 78 : 44, { size: mobileLayout ? 9.5 : 13, anchor:'right', color:'#13351f', bg:'rgba(183,243,77,.92)', clamp:false });
+  pill('C = κε₀A/d = ' + ds.C.toFixed(1) + ' pF', W - (mobileLayout ? 10 : 14), mobileLayout ? 78 : 44, { size: mobileLayout ? 9.5 : 13, anchor:'right', color:'#ffffff', bg:'rgba(5,150,105,1.00)', clamp:false });
 
   // bottom summary pill
   const bTxt = 'Q = CV = ' + ds.Q.toFixed(2) + ' nC · V = ' + ds.V.toFixed(2) + ' V · E = ' + (ds.E / 1000).toFixed(2) + ' kV/m · U = ' + ds.U.toFixed(1) + ' nJ';
-  pill(bTxt, W * 0.5, H - (mobileLayout ? 16 : 18), { size: mobileLayout ? 8.8 : 12, anchor:'center', color:'#ffe9a8', bg:'rgba(7,26,19,.85)', border:'rgba(255,215,94,.4)' });
+  pill(bTxt, W * 0.5, H - (mobileLayout ? 16 : 18), { size: mobileLayout ? 8.8 : 12, anchor:'center', color:'#b45309', bg:'#ffffff', border:'rgba(180,83,9,0.50)' });
 }
 
 /* ===================== scene loop ===================== */

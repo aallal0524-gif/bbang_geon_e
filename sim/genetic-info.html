@@ -3,15 +3,17 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="theme-color" content="#143828">
+<meta name="theme-color" content="#f8fafc">
 <title>세포 내 정보의 흐름 — 중심원리·코돈 해독 시뮬레이터</title>
 <style>
 :root{
-  --chalk1:#143828; --chalk2:#1b4733; --chalk3:#0f2e21;
-  --ink:#f0f7ea; --ink-dim:#c2d6c6;
-  --lime:#b7f34d; --yellow:#ffd75e; --sky:#7cd6ff; --orange:#ff9f6b; --pink:#ff86b0; --violet:#c8a2ff;
-  --line:rgba(255,255,255,.16);
-  --card:rgba(6,24,17,.42);
+  --paper:#f8fafc; --card:#ffffff; --ink:#0f172a; --ink-dim:#475569; --muted:#64748b;
+  --line:#e2e8f0; --line2:#cbd5e1; --blue:#2563eb; --blue-d:#1d4ed8; --blue-s:#eff6ff;
+  --emerald:#059669; --em-s:#ecfdf5; --amber:#b45309; --am-s:#fffbeb;
+  --orange:#ea580c; --or-s:#fff7ed; --violet:#7c3aed; --vi-s:#f5f3ff; --pink:#db2777; --sky:#0284c7; --red:#dc2626;
+  --grid:rgba(15,23,42,.05);
+  --chalk1:#f8fafc; --chalk2:#ffffff; --chalk3:#f1f5f9;
+  --lime:#059669; --yellow:#b45309;
   --font:"Jua","Pretendard","Noto Sans CJK KR","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
 }
 *{box-sizing:border-box;}
@@ -22,15 +24,13 @@ body{
   min-height:100vh; min-height:100dvh;
   color:var(--ink); font-family:var(--font);
   -webkit-font-smoothing:antialiased; overflow-x:hidden;
-  background:
-    radial-gradient(1100px 700px at 15% -10%, #22593f 0%, rgba(34,89,63,0) 60%),
-    radial-gradient(900px 600px at 100% 100%, #1d5239 0%, rgba(29,82,57,0) 55%),
-    linear-gradient(160deg,#143828 0%, #1b4733 48%, #143828 100%);
-}
-body::before{
-  content:""; position:fixed; inset:0; pointer-events:none; opacity:.05; mix-blend-mode:overlay; z-index:0;
-  background-image:radial-gradient(rgba(255,255,255,.9) .6px, transparent .7px), radial-gradient(rgba(255,255,255,.6) .5px, transparent .6px);
-  background-size:7px 7px, 11px 11px; background-position:0 0, 3px 4px;
+  background-color:var(--paper);
+  background-image:
+    radial-gradient(1100px 520px at 8% -12%, rgba(219,234,254,.85) 0%, rgba(219,234,254,0) 62%),
+    radial-gradient(900px 520px at 102% 108%, rgba(209,250,229,.55) 0%, rgba(209,250,229,0) 60%),
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size:auto, auto, 24px 24px, 24px 24px;
 }
 #app{
   position:relative; z-index:1; max-width:1680px; margin:0 auto;
@@ -47,137 +47,137 @@ body::before{
   display:inline-flex; align-items:center; gap:3px; width:max-content;
   font-size:11px; font-weight:700; color:var(--ink-dim); text-decoration:none;
   padding:1px 7px 1px 5px; border-radius:99px; border:1px solid var(--line);
-  background:rgba(6,24,17,.32); line-height:1.3;
+  background:#ffffff; line-height:1.3;
   -webkit-tap-highlight-color:transparent; transition:color .15s, border-color .15s, background .15s;
 }
-.back-link:hover{color:var(--lime); border-color:rgba(183,243,77,.5); background:rgba(183,243,77,.10);}
-.back-link:focus-visible{outline:2px solid var(--lime); outline-offset:2px;}
-.kicker{font-size:12px; color:var(--lime); font-weight:700; letter-spacing:.02em;}
-h1{margin:0; font-size:clamp(19px,2vw,26px); line-height:1.15; font-weight:800; letter-spacing:-.01em; text-shadow:0 1px 0 rgba(0,0,0,.28);}
+.back-link:hover{color:var(--blue); border-color:rgba(37,99,235,.45); background:var(--blue-s);}
+.back-link:focus-visible{outline:2px solid var(--blue); outline-offset:2px;}
+.kicker{font-size:12px; color:var(--blue); font-weight:700; letter-spacing:.02em;}
+h1{margin:0; font-size:clamp(19px,2vw,26px); line-height:1.15; font-weight:800; letter-spacing:-.01em; color:var(--ink);}
 .controls{display:flex; flex-wrap:wrap; align-items:center; gap:8px;}
 .btn,.speed,.mode-btn,.opt-btn,.tick{
   font-family:inherit; color:var(--ink); cursor:pointer; -webkit-tap-highlight-color:transparent;
-  background:rgba(255,255,255,.07); border:1.5px solid rgba(255,255,255,.20);
+  background:#ffffff; border:1.5px solid var(--line2);
   border-radius:11px; font-weight:800;
   transition:background .15s, transform .05s, border-color .15s, color .15s;
 }
 .btn:active,.speed:active,.mode-btn:active,.opt-btn:active,.tick:active{transform:translateY(1px) scale(.985);}
-.btn:focus-visible,.speed:focus-visible,.mode-btn:focus-visible,.opt-btn:focus-visible,.tick:focus-visible,#timeSlider:focus-visible{outline:2px solid var(--lime); outline-offset:2px;}
+.btn:focus-visible,.speed:focus-visible,.mode-btn:focus-visible,.opt-btn:focus-visible,.tick:focus-visible,#timeSlider:focus-visible{outline:2px solid var(--blue); outline-offset:2px;}
 .btn{min-height:40px; padding:0 14px; font-size:14.5px; white-space:nowrap;}
-#playBtn{min-width:98px; background:rgba(183,243,77,.16); border-color:rgba(183,243,77,.65); color:var(--lime); font-size:15px;}
-#playBtn.playing{background:rgba(183,243,77,.26);}
+#playBtn{min-width:98px; background:var(--blue); border-color:var(--blue); color:#fff; font-size:15px;}
+#playBtn.playing{background:var(--blue-d);}
 .speed-group{display:inline-flex; gap:4px;}
 .speed{min-height:40px; min-width:46px; padding:0 8px; font-size:13.5px;}
-.speed.active{background:var(--lime); color:#13351f; border-color:var(--lime); box-shadow:0 0 0 3px rgba(183,243,77,.16);}
+.speed.active{background:var(--blue); color:#fff; border-color:var(--blue); box-shadow:0 0 0 3px rgba(37,99,235,.15);}
 .time-box{
   flex:1 1 320px; min-width:0; display:flex; flex-direction:column; gap:1px;
-  padding:4px 12px 4px; border-radius:13px; background:rgba(6,24,17,.36); border:1.5px solid var(--line);
+  padding:4px 12px 4px; border-radius:13px; background:#ffffff; border:1.5px solid var(--line);
 }
 .time-head{display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:0 10px; min-width:0;}
 .time-head label{font-size:11.5px; color:var(--ink-dim); white-space:nowrap; font-weight:700;}
-#stageInfo{font-size:13px; font-weight:800; color:var(--lime); min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1 1 auto; text-align:right;}
+#stageInfo{font-size:13px; font-weight:800; color:var(--blue); min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1 1 auto; text-align:right;}
 input[type=range]#timeSlider{-webkit-appearance:none; appearance:none; width:100%; height:24px; background:transparent; margin:0; cursor:pointer; --pct:0%;}
-#timeSlider::-webkit-slider-runnable-track{height:6px; border-radius:99px; background:linear-gradient(90deg, var(--lime) 0 var(--pct), rgba(255,255,255,.20) var(--pct) 100%);}
-#timeSlider::-webkit-slider-thumb{-webkit-appearance:none; width:20px; height:20px; margin-top:-7px; border-radius:50%; background:var(--lime); border:3px solid #123623; box-shadow:0 0 0 2px rgba(183,243,77,.55), 0 2px 6px rgba(0,0,0,.4);}
-#timeSlider::-moz-range-track{height:6px; border-radius:99px; background:rgba(255,255,255,.20);}
-#timeSlider::-moz-range-progress{height:6px; border-radius:99px; background:var(--lime);}
-#timeSlider::-moz-range-thumb{width:16px; height:16px; border-radius:50%; background:var(--lime); border:3px solid #123623;}
+#timeSlider::-webkit-slider-runnable-track{height:6px; border-radius:99px; background:linear-gradient(90deg, var(--blue) 0 var(--pct), #e2e8f0 var(--pct) 100%);}
+#timeSlider::-webkit-slider-thumb{-webkit-appearance:none; width:20px; height:20px; margin-top:-7px; border-radius:50%; background:var(--blue); border:3px solid #ffffff; box-shadow:0 0 0 1.5px var(--blue), 0 2px 5px rgba(15,23,42,.28);}
+#timeSlider::-moz-range-track{height:6px; border-radius:99px; background:#e2e8f0;}
+#timeSlider::-moz-range-progress{height:6px; border-radius:99px; background:var(--blue);}
+#timeSlider::-moz-range-thumb{width:16px; height:16px; border-radius:50%; background:var(--blue); border:3px solid #ffffff;}
 .stage-ticks{display:flex; gap:3px; width:100%;}
 .tick{flex:1 1 0; min-width:0; height:22px; padding:0 3px; border-radius:7px; border:1px solid transparent; background:transparent; font-size:11px; font-weight:700; color:var(--ink-dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
-.tick:hover{background:rgba(255,255,255,.07);}
-.tick.active{background:rgba(183,243,77,.18); color:var(--lime); border-color:rgba(183,243,77,.45);}
+.tick:hover{background:#f1f5f9;}
+.tick.active{background:var(--blue-s); color:var(--blue); border-color:rgba(37,99,235,.4);}
 .filter-row{display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px;}
-.seg{display:flex; gap:4px; padding:3px; border-radius:13px; background:rgba(6,24,17,.38); border:1.5px solid var(--line); min-width:0;}
+.seg{display:flex; gap:4px; padding:3px; border-radius:13px; background:#f1f5f9; border:1.5px solid var(--line); min-width:0;}
 .mode-btn{min-height:36px; padding:0 14px; font-size:13.5px; border-radius:9px; border:1.5px solid transparent; background:transparent; white-space:nowrap;}
-.mode-btn.active{background:var(--lime); color:#13351f; border-color:var(--lime); box-shadow:0 0 0 3px rgba(183,243,77,.16);}
+.mode-btn.active{background:var(--blue); color:#fff; border-color:var(--blue); box-shadow:0 2px 4px rgba(37,99,235,.25);}
 .opt-btn{min-height:34px; padding:0 11px; font-size:12.5px; border-radius:9px; border:1.5px solid transparent; background:transparent; color:var(--ink-dim); white-space:nowrap; display:inline-flex; align-items:center; gap:4px; justify-content:center;}
 .opt-btn .sub{font-size:.84em; font-weight:700; opacity:.82;}
-.opt-btn.active{background:rgba(183,243,77,.16); border-color:rgba(183,243,77,.55); color:var(--lime);}
+.opt-btn.active{background:var(--blue-s); border-color:rgba(37,99,235,.55); color:var(--blue);}
 .opt-btn.active .sub{opacity:.95;}
 
 /* ---------- main ---------- */
 .main{flex:1 1 auto; min-height:300px; display:grid; grid-template-columns:minmax(0,1fr) 310px; gap:10px; align-items:stretch;}
 .stage-wrap{
   position:relative; min-width:0; border-radius:18px; overflow:hidden;
-  border:1.5px solid rgba(255,255,255,.13); background:#153b2b;
-  box-shadow:inset 0 0 44px rgba(0,0,0,.35), 0 6px 20px rgba(0,0,0,.18);
+  border:1.5px solid var(--line); background:#ffffff;
+  box-shadow:0 2px 8px rgba(15,23,42,.06);
 }
 .stage-wrap canvas{position:absolute; inset:0; width:100%; height:100%; display:block;}
 .stage-overlay{position:absolute; top:9px; left:9px; display:flex; flex-wrap:wrap; gap:5px; pointer-events:none; max-width:calc(100% - 18px); z-index:2;}
 .cond-badge,.stage-badge{padding:4px 10px; border-radius:99px; font-size:12.5px; font-weight:800; white-space:nowrap; border:1px solid; backdrop-filter:blur(3px);}
-.cond-badge{background:rgba(6,24,17,.68); color:#eaf6ff; border-color:rgba(255,255,255,.22);}
-.stage-badge{background:rgba(183,243,77,.20); color:var(--lime); border-color:rgba(183,243,77,.55);}
-.stage-badge.off{background:rgba(255,159,107,.18); color:var(--orange); border-color:rgba(255,159,107,.55);}
-.stage-badge.warn{background:rgba(255,215,94,.18); color:var(--yellow); border-color:rgba(255,215,94,.55);}
+.cond-badge{background:rgba(255,255,255,.92); color:var(--ink); border-color:var(--line2);}
+.stage-badge{background:var(--blue-s); color:var(--blue); border-color:rgba(37,99,235,.4);}
+.stage-badge.off{background:var(--or-s); color:var(--orange); border-color:rgba(234,88,12,.45);}
+.stage-badge.warn{background:var(--am-s); color:var(--amber); border-color:rgba(217,119,6,.45);}
 
-.panel{display:flex; flex-direction:column; gap:4px; min-width:0; overflow-y:auto; padding-right:2px; scrollbar-width:thin; scrollbar-color:rgba(183,243,77,.45) transparent;}
+.panel{display:flex; flex-direction:column; gap:4px; min-width:0; overflow-y:auto; padding-right:2px; scrollbar-width:thin; scrollbar-color:rgba(37,99,235,.4) transparent;}
 .panel::-webkit-scrollbar{width:5px;}
-.panel::-webkit-scrollbar-thumb{background:rgba(183,243,77,.42); border-radius:99px;}
+.panel::-webkit-scrollbar-thumb{background:rgba(37,99,235,.35); border-radius:99px;}
 .panel::-webkit-scrollbar-track{background:transparent;}
 .card{background:var(--card); border:1.5px solid var(--line); border-radius:14px; padding:6px 10px; flex:0 0 auto; min-width:0;}
-.card-title{font-size:12px; font-weight:800; color:var(--lime); letter-spacing:.02em; margin-bottom:4px; display:flex; align-items:center; gap:6px;}
+.card-title{font-size:12px; font-weight:800; color:var(--blue); letter-spacing:.02em; margin-bottom:4px; display:flex; align-items:center; gap:6px;}
 .card-title .legend-inline{margin-left:auto; font-size:10.5px; font-weight:700; color:var(--ink-dim); letter-spacing:0; white-space:nowrap;}
-.card-title::before{content:""; width:7px; height:7px; border-radius:50%; background:var(--lime); box-shadow:0 0 8px rgba(183,243,77,.8); flex:0 0 auto;}
+.card-title::before{content:""; width:7px; height:7px; border-radius:50%; background:var(--blue); flex:0 0 auto;}
 .big-row{display:flex; align-items:baseline; justify-content:space-between; gap:8px;}
-.big-value{font-size:21px; font-weight:800; color:#fff; letter-spacing:-.01em; line-height:1.12; white-space:nowrap;}
+.big-value{font-size:21px; font-weight:800; color:var(--ink); letter-spacing:-.01em; line-height:1.12; white-space:nowrap;}
 .big-value.long{font-size:16px;}
 .big-sub{font-size:11px; color:var(--ink-dim); font-weight:700; white-space:nowrap; text-align:right;}
-.gauge{position:relative; height:11px; border-radius:99px; background:rgba(255,255,255,.12); margin:6px 0 2px;}
-.gauge-fill{height:100%; border-radius:99px; background:linear-gradient(90deg,#7cd6ff,#b7f34d 60%,#ffd75e); width:0%; transition:width .12s linear;}
-.gauge-marker{position:absolute; top:50%; left:0%; width:16px; height:16px; margin:-8px 0 0 -8px; border-radius:50%; background:#fff; border:3px solid #123623; box-shadow:0 0 0 2px rgba(255,255,255,.75), 0 0 10px rgba(255,255,255,.55); transition:left .12s linear;}
+.gauge{position:relative; height:11px; border-radius:99px; background:#e2e8f0; margin:6px 0 2px;}
+.gauge-fill{height:100%; border-radius:99px; background:linear-gradient(90deg,#60a5fa,#2563eb 60%,#059669); width:0%; transition:width .12s linear;}
+.gauge-marker{position:absolute; top:50%; left:0%; width:16px; height:16px; margin:-8px 0 0 -8px; border-radius:50%; background:#fff; border:3px solid var(--blue); box-shadow:0 2px 5px rgba(15,23,42,.25); transition:left .12s linear;}
 .scale-row{display:flex; justify-content:space-between; align-items:baseline; font-size:10.5px; color:var(--ink-dim); font-weight:700;}
 .scale-row .mid{color:var(--lime); font-size:11.5px;}
-.note{font-size:11.5px; color:#e6f1e4; margin-top:4px; line-height:1.32; min-height:1.32em; word-break:keep-all;}
+.note{font-size:11.5px; color:var(--ink-dim); margin-top:4px; line-height:1.32; min-height:1.32em; word-break:keep-all;}
 
 /* flow steps */
 .flow-steps{display:grid; grid-template-columns:repeat(5, minmax(0,1fr)); gap:3px;}
-.flow-step{padding:2px 1px; border-radius:8px; text-align:center; font-size:10px; font-weight:800; line-height:1.18; color:var(--ink-dim); background:rgba(255,255,255,.05); border:1.5px solid transparent; white-space:nowrap; overflow:hidden;}
-.flow-step.active{background:rgba(183,243,77,.18); border-color:rgba(183,243,77,.55); color:var(--lime);}
-.flow-step.done{color:#dff5c0;}
+.flow-step{padding:2px 1px; border-radius:8px; text-align:center; font-size:10px; font-weight:800; line-height:1.18; color:var(--ink-dim); background:#f8fafc; border:1.5px solid transparent; white-space:nowrap; overflow:hidden;}
+.flow-step.active{background:rgba(5,150,105,.18); border-color:rgba(5,150,105,.55); color:var(--lime);}
+.flow-step.done{color:var(--ink-dim);}
 
 /* codon table */
 .codon-table{width:100%; border-collapse:separate; border-spacing:2px; font-size:11px; text-align:center;}
 .codon-table th{font-weight:800; color:var(--ink-dim); font-size:10px; padding:0 1px; white-space:nowrap;}
-.codon-table tbody th{text-align:left; color:#eaf4ff; font-size:10.5px; padding:1px 2px;}
-.codon-table td{padding:1px 2px; border-radius:7px; background:rgba(255,255,255,.05); font-weight:900; font-size:11.5px; color:#e8f2e4; border:1px solid transparent; white-space:nowrap;}
-.codon-table tr.cur td{background:rgba(183,243,77,.18); border-color:rgba(183,243,77,.6); color:#fff;}
+.codon-table tbody th{text-align:left; color:var(--ink); font-size:10.5px; padding:1px 2px;}
+.codon-table td{padding:1px 2px; border-radius:7px; background:#f8fafc; font-weight:900; font-size:11.5px; color:var(--ink); border:1px solid transparent; white-space:nowrap;}
+.codon-table tr.cur td{background:rgba(5,150,105,.18); border-color:rgba(5,150,105,.6); color:var(--ink);}
 .codon-table td.stop{color:var(--orange);}
 
 /* summary kv */
-.kv{display:flex; align-items:baseline; justify-content:space-between; gap:8px; font-size:12px; padding:1.5px 0; border-bottom:1px dashed rgba(255,255,255,.10);}
+.kv{display:flex; align-items:baseline; justify-content:space-between; gap:8px; font-size:12px; padding:1.5px 0; border-bottom:1px dashed rgba(15,23,42,.1);}
 .kv:last-of-type{border-bottom:0;}
 .kv span{color:var(--ink-dim); font-weight:700; white-space:nowrap;}
-.kv b{color:#fff; font-weight:800; text-align:right; word-break:keep-all;}
+.kv b{color:var(--ink); font-weight:800; text-align:right; word-break:keep-all;}
 .kv b.lime{color:var(--lime);}
 .kv b.sky{color:var(--sky);}
 .kv b.orange{color:var(--orange);}
 .kv b.violet{color:var(--violet);}
 
 /* carrier rows */
-.carrier{display:flex; align-items:center; gap:7px; padding:4px 8px; border-radius:9px; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.10); margin-bottom:4px; font-size:12px; line-height:1.22;}
+.carrier{display:flex; align-items:center; gap:7px; padding:4px 8px; border-radius:9px; background:#f8fafc; border:1px solid #e2e8f0; margin-bottom:4px; font-size:12px; line-height:1.22;}
 .carrier:last-child{margin-bottom:0;}
-.carrier .dot{flex:0 0 auto; width:24px; height:24px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-size:10px; font-weight:900; color:#0e2418; background:var(--c);}
+.carrier .dot{flex:0 0 auto; width:24px; height:24px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-size:10px; font-weight:900; color:#ffffff; background:var(--c);}
 .carrier .ctxt{min-width:0; flex:1 1 auto;}
-.carrier .cname{font-weight:800; color:#f4faf0; display:block; white-space:nowrap;}
+.carrier .cname{font-weight:800; color:var(--ink); display:block; white-space:nowrap;}
 .carrier .cstat{font-size:11px; color:var(--ink-dim); font-weight:700; display:block;}
 .carrier .cbadge{flex:0 0 auto; font-size:10.5px; font-weight:800; padding:2px 7px; border-radius:99px; white-space:nowrap;}
-.carrier .cbadge.yes{background:var(--lime); color:#13351f;}
-.carrier .cbadge.no{background:rgba(255,159,107,.20); color:var(--orange); border:1px solid rgba(255,159,107,.55);}
-.carrier .cbadge.neu{background:rgba(255,215,94,.16); color:var(--yellow); border:1px solid rgba(255,215,94,.5);}
+.carrier .cbadge.yes{background:var(--lime); color:#ffffff;}
+.carrier .cbadge.no{background:rgba(234,88,12,.20); color:var(--orange); border:1px solid rgba(234,88,12,.55);}
+.carrier .cbadge.neu{background:rgba(217,119,6,.16); color:var(--yellow); border:1px solid rgba(217,119,6,.5);}
 
 /* ---------- board ---------- */
-.board{flex:0 0 auto; background:rgba(6,24,17,.42); border:1.5px solid var(--line); border-radius:16px; padding:6px 12px 7px; word-break:keep-all;}
+.board{flex:0 0 auto; background:#ffffff; border:1.5px solid var(--line); border-radius:16px; padding:6px 12px 7px; word-break:keep-all;}
 .board-head{display:flex; flex-wrap:wrap; align-items:center; gap:5px 10px; margin-bottom:4px;}
-.board-label{font-size:12px; font-weight:800; color:var(--lime); letter-spacing:.02em;}
-.board-tag{font-size:12px; font-weight:800; color:#13351f; background:var(--lime); padding:2px 10px; border-radius:99px;}
+.board-label{font-size:12px; font-weight:800; color:var(--blue); letter-spacing:.02em;}
+.board-tag{font-size:12px; font-weight:800; color:#ffffff; background:var(--blue); padding:2px 10px; border-radius:99px;}
 #conceptList{margin:0; padding-left:20px; display:flex; flex-direction:column; gap:2px;}
-#conceptList li{font-size:clamp(12px,1.02vw,14.2px); line-height:1.36; color:#edf5e9;}
-#conceptList li::marker{color:var(--lime);}
-.mis-row{display:flex; flex-wrap:wrap; align-items:center; gap:3px 8px; margin-top:4px; padding-top:4px; border-top:1px dashed rgba(255,255,255,.16); font-size:clamp(11.5px,0.94vw,13.2px); line-height:1.36;}
+#conceptList li{font-size:clamp(12px,1.02vw,14.2px); line-height:1.36; color:var(--ink);}
+#conceptList li::marker{color:var(--blue);}
+.mis-row{display:flex; flex-wrap:wrap; align-items:center; gap:3px 8px; margin-top:4px; padding-top:4px; border-top:1px dashed var(--line2); font-size:clamp(11.5px,0.94vw,13.2px); line-height:1.36;}
 .ox{flex:0 0 auto; width:24px; height:24px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-weight:900; font-size:15px; border:2px solid;}
-.ox.o{color:#13351f; background:var(--lime); border-color:var(--lime);}
-.ox.x{color:#3a1206; background:#ff8a5c; border-color:#ff8a5c;}
-.mis-q{font-weight:800; color:#fff;}
+.ox.o{color:#ffffff; background:var(--lime); border-color:var(--lime);}
+.ox.x{color:#ffffff; background:#ea580c; border-color:#ea580c;}
+.mis-q{font-weight:800; color:var(--ink);}
 .mis-ex{color:var(--ink-dim);}
 
 /* ---------- responsive ---------- */
@@ -312,8 +312,8 @@ const lerp = (a,b,t) => a + (b-a)*t;
 const smooth = (a,b,x) => { const t = clamp((x-a)/(b-a),0,1); return t*t*(3-2*t); };
 function eulReul(word){ const c = word.charCodeAt(word.length-1); return ((c-0xAC00)%28===0) ? '를' : '을'; }
 
-const C = { lime:'#b7f34d', yellow:'#ffd75e', sky:'#7cd6ff', orange:'#ff9f6b', pink:'#ff86b0', violet:'#c8a2ff', green:'#7ef08a' };
-const BASE_COL = { A:'#7ef08a', T:'#ff86b0', G:'#c8a2ff', C:'#ffd75e', U:'#7cd6ff' };
+const C = { lime:'#059669', yellow:'#b45309', sky:'#0284c7', orange:'#ea580c', pink:'#db2777', violet:'#7c3aed', green:'#7ef08a' };
+const BASE_COL = { A:'#7ef08a', T:'#db2777', G:'#7c3aed', C:'#b45309', U:'#0284c7' };
 const DNA_TO_RNA = { A:'U', T:'A', G:'C', C:'G' };
 const RNA_COMP = { A:'U', U:'A', G:'C', C:'G' };
 const DNA_COMP = { A:'T', T:'A', G:'C', C:'G' };
@@ -337,7 +337,7 @@ const CODON_TABLE = {
   AGU:['Ser','세린'], AGC:['Ser','세린'], AGA:['Arg','아르기닌'], AGG:['Arg','아르기닌'],
   GGU:['Gly','글리신'], GGC:['Gly','글리신'], GGA:['Gly','글리신'], GGG:['Gly','글리신']
 };
-const AA_COL = { Met:'#c8a2ff', Arg:'#ff86b0', Thr:'#ff9f6b', Leu:'#7cd6ff', Glu:'#ffd75e', Gly:'#7ef08a', Phe:'#ffd75e', Lys:'#7cd6ff', Asp:'#ff86b0', Stop:'#ff9f6b' };
+const AA_COL = { Met:'#7c3aed', Arg:'#db2777', Thr:'#ea580c', Leu:'#0284c7', Glu:'#b45309', Gly:'#7ef08a', Phe:'#b45309', Lys:'#0284c7', Asp:'#db2777', Stop:'#ea580c' };
 
 const RAW_PRESETS = [
   { name:'서열 1', dna:'TAC-GCA-TGG-ATT' },
@@ -496,9 +496,9 @@ function pill(text, x, y, opt){
   x0 = clamp(x0, 4, Math.max(4, W - w - 4));
   const y0 = clamp(y - h / 2, 2, Math.max(2, H - h - 2));
   roundRect(x0, y0, w, h, 8);
-  ctx.fillStyle = opt.bg || 'rgba(7,26,19,0.84)'; ctx.fill();
+  ctx.fillStyle = opt.bg || 'rgba(255,255,255,0.94)'; ctx.fill();
   if (opt.border){ ctx.strokeStyle = opt.border; ctx.lineWidth = 1.3; ctx.stroke(); }
-  ctx.fillStyle = opt.color || '#eef6ea';
+  ctx.fillStyle = opt.color || '#0f172a';
   ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
   ctx.fillText(text, x0 + padX, y0 + h / 2 + 1);
   return { x:x0, y:y0, w:w, h:h };
@@ -510,9 +510,9 @@ function ctext(text, x, y, color, align, size, weight){
 }
 function drawBg(tm){
   const g = ctx.createRadialGradient(W*0.5, H*0.46, 10, W*0.5, H*0.5, Math.max(W,H)*0.78);
-  g.addColorStop(0, '#1e523b'); g.addColorStop(0.6, '#173f2e'); g.addColorStop(1, '#113122');
+  g.addColorStop(0, '#ffffff'); g.addColorStop(0.6, '#f8fafc'); g.addColorStop(1, '#f1f5f9');
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = 'rgba(255,255,255,.05)';
+  ctx.fillStyle = 'rgba(15,23,42,.06)';
   for (let i=0;i<70;i++){
     const x = (i * 97.13) % 1 * W, y = (i * 53.77) % 1 * H;
     ctx.beginPath(); ctx.arc(x, y, 0.8 + (i%3)*0.45, 0, 6.283); ctx.fill();
@@ -528,11 +528,11 @@ function drawBaseChip(x, y, ch, size, opt){
   ctx.save();
   if (opt.alpha != null) ctx.globalAlpha = clamp(opt.alpha, 0, 1);
   roundRect(x - r, y - r, size, size, size*0.28);
-  ctx.fillStyle = opt.dim ? 'rgba(255,255,255,.14)' : BASE_COL[ch];
+  ctx.fillStyle = opt.dim ? 'rgba(15,23,42,.10)' : BASE_COL[ch];
   ctx.fill();
   if (opt.stroke){ ctx.strokeStyle = opt.stroke; ctx.lineWidth = opt.lw || 2; ctx.stroke(); }
   else { ctx.strokeStyle = 'rgba(10,30,20,.5)'; ctx.lineWidth = 1; ctx.stroke(); }
-  ctx.fillStyle = opt.dim ? '#f0f7ea' : '#10241a';
+  ctx.fillStyle = opt.dim ? '#94a3b8' : '#ffffff';
   ctx.font = '900 ' + Math.round(size*0.64) + 'px ' + FONT;
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillText(ch, x, y + size*0.03);
@@ -545,7 +545,7 @@ function flowStageIndex(t){
   return 4;
 }
 function codonIndex(t){ return Math.min(3, Math.floor(clamp(t, 0, 1000) / 250)); }
-function aaColor(en){ return AA_COL[en] || '#ffd75e'; }
+function aaColor(en){ return AA_COL[en] || '#b45309'; }
 function isStop(aa){ return aa && aa[0] === 'Stop'; }
 
 /* ===================== layout: flow ===================== */
@@ -596,9 +596,9 @@ function drawNucleusEnv(G){
   const g = ctx.createRadialGradient(G.nx - G.nrx*0.3, G.ny - G.nry*0.3, 10, G.nx, G.ny, G.nrx);
   g.addColorStop(0, 'rgba(160,130,230,.18)'); g.addColorStop(1, 'rgba(120,90,200,.10)');
   ctx.fillStyle = g; ctx.fill();
-  ctx.strokeStyle = 'rgba(200,162,255,.85)'; ctx.lineWidth = 2.4; ctx.stroke();
+  ctx.strokeStyle = 'rgba(124,58,237,.85)'; ctx.lineWidth = 2.4; ctx.stroke();
   ctx.beginPath(); ctx.ellipse(G.nx, G.ny, G.nrx - 6, G.nry - 6, 0, 0, 6.283);
-  ctx.strokeStyle = 'rgba(200,162,255,.38)'; ctx.lineWidth = 1.4; ctx.stroke();
+  ctx.strokeStyle = 'rgba(124,58,237,.38)'; ctx.lineWidth = 1.4; ctx.stroke();
   ctx.restore();
   // nuclear pores
   const pores = [0.12, -0.42, 0.62, 1.1];
@@ -607,11 +607,11 @@ function drawNucleusEnv(G){
     const tang = Math.atan2(G.nry*Math.cos(a), -G.nrx*Math.sin(a));
     ctx.save(); ctx.translate(px, py); ctx.rotate(tang);
     roundRect(-G.nrx*0.055 - 3, -5, G.nrx*0.11 + 6, 10, 5);
-    ctx.fillStyle = '#173a2b'; ctx.fill(); ctx.strokeStyle = 'rgba(220,200,255,.9)'; ctx.lineWidth = 1.6; ctx.stroke();
+    ctx.fillStyle = '#ede9fe'; ctx.fill(); ctx.strokeStyle = '#7c3aed'; ctx.lineWidth = 1.6; ctx.stroke();
     ctx.restore();
   }
-  pill('핵 (전사 장소)', G.nx, G.ny - G.nry + 15, { anchor:'center', size: mobileLayout ? 9 : 11, color:'#eadfff', border:'rgba(200,162,255,.5)' });
-  if (!mobileLayout) ctext('세포질', W - 14, 24, 'rgba(230,241,228,.8)', 'right', 12);
+  pill('핵 (전사 장소)', G.nx, G.ny - G.nry + 15, { anchor:'center', size: mobileLayout ? 9 : 11, color:'#6d28d9', border:'rgba(124,58,237,.5)' });
+  if (!mobileLayout) ctext('세포질', W - 14, 24, 'rgba(15,23,42,.7)', 'right', 12);
 }
 
 /* DNA drawing in nucleus (stages 0/1) */
@@ -624,7 +624,7 @@ function drawFlowDNA(G, openU, transU, stageIdx, tm){
 
   // template strand backbone
   ctx.save();
-  ctx.strokeStyle = 'rgba(255,255,255,.22)'; ctx.lineWidth = Math.max(2, nt*0.12); ctx.lineCap = 'round';
+  ctx.strokeStyle = 'rgba(15,23,42,.45)'; ctx.lineWidth = Math.max(2, nt*0.12); ctx.lineCap = 'round';
   ctx.beginPath(); ctx.moveTo(G.dnaX0 + nt*0.5, botBaseY); ctx.lineTo(G.dnaX1 - nt*0.5, botBaseY); ctx.stroke();
   ctx.restore();
 
@@ -637,14 +637,14 @@ function drawFlowDNA(G, openU, transU, stageIdx, tm){
     // rung
     if (op < 0.92){
       ctx.save(); ctx.globalAlpha = (1 - op)*0.65;
-      ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.lineWidth = 1.6;
+      ctx.strokeStyle = 'rgba(15,23,42,.5)'; ctx.lineWidth = 1.6;
       ctx.beginPath(); ctx.moveTo(cx, ty + chip/2); ctx.lineTo(cx, botBaseY - chip/2); ctx.stroke();
       ctx.restore();
     }
   }
   // top strand backbone (follows peeled heights)
   ctx.save();
-  ctx.strokeStyle = 'rgba(255,255,255,.22)'; ctx.lineWidth = Math.max(2, nt*0.12); ctx.lineCap = 'round';
+  ctx.strokeStyle = 'rgba(15,23,42,.45)'; ctx.lineWidth = Math.max(2, nt*0.12); ctx.lineCap = 'round';
   ctx.beginPath();
   for (let i=0;i<12;i++){
     const cx = G.dnaX0 + (i + 0.5)*nt;
@@ -656,12 +656,12 @@ function drawFlowDNA(G, openU, transU, stageIdx, tm){
     const cx = G.dnaX0 + (i + 0.5)*nt;
     const op = stageIdx === 0 ? smooth(0.15, 2.6, openU*12 - i) : 1;
     drawBaseChip(cx, topYs[i], cod[i], chip, { dim: op > 0.5, alpha: 0.42 + 0.58*(1 - op) });
-    drawBaseChip(cx, botBaseY, tpl[i], chip, { stroke: 'rgba(255,255,255,.65)', lw: 2 });
+    drawBaseChip(cx, botBaseY, tpl[i], chip, { stroke: 'rgba(15,23,42,.55)', lw: 2 });
   }
 
   if (stageIdx === 0){
-    pill('DNA (이중 가닥)', G.dnaX0 + G.dnaLen*0.5, G.dnaY - G.nry*0.55, { anchor:'center', size: mobileLayout ? 9 : 11, color:'#f0e9ff', border:'rgba(200,162,255,.45)' });
-    ctext('주형 가닥', G.dnaX1 + 6, botBaseY, 'rgba(230,241,228,.85)', 'left', mobileLayout ? 8.5 : 10.5);
+    pill('DNA (이중 가닥)', G.dnaX0 + G.dnaLen*0.5, G.dnaY - G.nry*0.55, { anchor:'center', size: mobileLayout ? 9 : 11, color:'#0f172a', border:'rgba(124,58,237,.45)' });
+    ctext('주형 가닥', G.dnaX1 + 6, botBaseY, 'rgba(15,23,42,.72)', 'left', mobileLayout ? 8.5 : 10.5);
   }
 
   if (stageIdx === 1){
@@ -671,7 +671,7 @@ function drawFlowDNA(G, openU, transU, stageIdx, tm){
     let builtF = transU*12;
     // pair rungs + strand
     ctx.save();
-    ctx.strokeStyle = 'rgba(124,214,255,.55)'; ctx.lineWidth = Math.max(2, nt*0.13); ctx.lineCap = 'round';
+    ctx.strokeStyle = 'rgba(2,132,199,.55)'; ctx.lineWidth = Math.max(2, nt*0.13); ctx.lineCap = 'round';
     ctx.beginPath(); ctx.moveTo(G.dnaX0 + nt*0.5, my); ctx.lineTo(G.dnaX0 + (Math.min(12, builtF) - 0.5)*nt, my); ctx.stroke();
     ctx.restore();
     for (let i=0;i<12;i++){
@@ -679,20 +679,20 @@ function drawFlowDNA(G, openU, transU, stageIdx, tm){
       if (b <= 0) continue;
       const cx = G.dnaX0 + (i + 0.5)*nt;
       ctx.save(); ctx.globalAlpha = 0.55*b;
-      ctx.strokeStyle = 'rgba(255,255,255,.65)'; ctx.lineWidth = 1.4; ctx.setLineDash([3,3]);
+      ctx.strokeStyle = 'rgba(15,23,42,.55)'; ctx.lineWidth = 1.4; ctx.setLineDash([3,3]);
       ctx.beginPath(); ctx.moveTo(cx, botBaseY + chip/2); ctx.lineTo(cx, my - chip/2); ctx.stroke();
       ctx.restore();
-      drawBaseChip(cx, my, mrna[i], chip, { alpha: b, stroke: 'rgba(124,214,255,.9)', lw: 2 });
+      drawBaseChip(cx, my, mrna[i], chip, { alpha: b, stroke: 'rgba(2,132,199,.9)', lw: 2 });
     }
     // RNA polymerase
     const polX = G.dnaX0 + clamp(transU, 0, 1)*G.dnaLen;
     ctx.save();
     ctx.beginPath(); ctx.ellipse(polX, G.dnaY + nt*0.50, nt*0.98, nt*1.32, 0, 0, 6.283);
-    ctx.fillStyle = 'rgba(183,243,77,.20)'; ctx.fill();
-    ctx.strokeStyle = 'rgba(183,243,77,.9)'; ctx.lineWidth = 2.4; ctx.stroke();
+    ctx.fillStyle = 'rgba(5,150,105,.20)'; ctx.fill();
+    ctx.strokeStyle = 'rgba(5,150,105,.9)'; ctx.lineWidth = 2.4; ctx.stroke();
     ctx.restore();
-    pill('RNA 중합 효소', clamp(polX, G.dnaX0 + 40, G.dnaX1 - 40), my + nt*1.45, { anchor:'center', size: mobileLayout ? 8.6 : 10.5, color:'#e6ffbf', border:'rgba(183,243,77,.5)' });
-    ctext('mRNA 합성 중…', G.dnaX0, G.dnaY - G.nry*0.55, 'rgba(190,235,255,.95)', 'left', mobileLayout ? 9 : 11);
+    pill('RNA 중합 효소', clamp(polX, G.dnaX0 + 40, G.dnaX1 - 40), my + nt*1.45, { anchor:'center', size: mobileLayout ? 8.6 : 10.5, color:'#065f46', border:'rgba(5,150,105,.5)' });
+    ctext('mRNA 합성 중…', G.dnaX0, G.dnaY - G.nry*0.55, '#0369a1', 'left', mobileLayout ? 9 : 11);
   }
 }
 
@@ -700,11 +700,11 @@ function drawRibosome(G, alpha){
   const { rx, ry, rr } = G;
   ctx.save(); if (alpha != null) ctx.globalAlpha = alpha;
   ctx.beginPath(); ctx.ellipse(rx, ry - rr*0.46, rr*1.38, rr*0.72, 0, 0, 6.283);
-  ctx.fillStyle = 'rgba(200,162,255,.20)'; ctx.fill(); ctx.strokeStyle = 'rgba(217,194,255,.85)'; ctx.lineWidth = 2.2; ctx.stroke();
+  ctx.fillStyle = 'rgba(124,58,237,.20)'; ctx.fill(); ctx.strokeStyle = 'rgba(124,58,237,.7)'; ctx.lineWidth = 2.2; ctx.stroke();
   ctx.beginPath(); ctx.ellipse(rx, ry + rr*0.48, rr*1.15, rr*0.55, 0, 0, 6.283);
-  ctx.fillStyle = 'rgba(124,214,255,.16)'; ctx.fill(); ctx.strokeStyle = 'rgba(150,225,255,.8)'; ctx.lineWidth = 2; ctx.stroke();
+  ctx.fillStyle = 'rgba(2,132,199,.16)'; ctx.fill(); ctx.strokeStyle = 'rgba(2,132,199,.7)'; ctx.lineWidth = 2; ctx.stroke();
   ctx.restore();
-  pill('리보솜', rx + rr*0.92, ry + rr*0.72, { anchor:'left', size: mobileLayout ? 8.8 : 10.5, color:'#e3d2ff', border:'rgba(200,162,255,.5)' });
+  pill('리보솜', rx + rr*0.92, ry + rr*0.72, { anchor:'left', size: mobileLayout ? 8.8 : 10.5, color:'#6d28d9', border:'rgba(124,58,237,.5)' });
 }
 
 /* mRNA moving from nucleus to ribosome (stage 2) */
@@ -725,7 +725,7 @@ function drawMovingMrna(G, u, tm){
     pos = qbez(P, { x: P.x + 30, y: P.y - (P.y - C.y)*0.55 }, C, q);
   }
   // route dots
-  ctx.save(); ctx.setLineDash([4,5]); ctx.strokeStyle = 'rgba(124,214,255,.30)'; ctx.lineWidth = 1.6;
+  ctx.save(); ctx.setLineDash([4,5]); ctx.strokeStyle = 'rgba(2,132,199,.30)'; ctx.lineWidth = 1.6;
   ctx.beginPath();
   const c1 = { x: lerp(A.x, P.x, 0.5), y: A.y + 24 };
   for (let i=0;i<=20;i++){ const p = qbez(A, c1, P, i/20); if (i===0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y); }
@@ -736,13 +736,13 @@ function drawMovingMrna(G, u, tm){
   // strand
   const x0 = pos.x - 5.5*mNt;
   ctx.save();
-  ctx.strokeStyle = 'rgba(124,214,255,.6)'; ctx.lineWidth = Math.max(2, mNt*0.14); ctx.lineCap = 'round';
+  ctx.strokeStyle = 'rgba(2,132,199,.6)'; ctx.lineWidth = Math.max(2, mNt*0.14); ctx.lineCap = 'round';
   ctx.beginPath(); ctx.moveTo(x0, pos.y); ctx.lineTo(x0 + 11*mNt, pos.y); ctx.stroke();
   ctx.restore();
   for (let i=0;i<12;i++){
-    drawBaseChip(x0 + i*mNt, pos.y, pr.mrnaNts[i], G.mChip, { stroke: 'rgba(124,214,255,.9)', lw: 2 });
+    drawBaseChip(x0 + i*mNt, pos.y, pr.mrnaNts[i], G.mChip, { stroke: 'rgba(2,132,199,.9)', lw: 2 });
   }
-  pill('mRNA', pos.x, pos.y - G.mChip*0.5 - 15, { anchor:'center', size: mobileLayout ? 9 : 11, color:'#bfeaff', border:'rgba(124,214,255,.5)' });
+  pill('mRNA', pos.x, pos.y - G.mChip*0.5 - 15, { anchor:'center', size: mobileLayout ? 9 : 11, color:'#0369a1', border:'rgba(2,132,199,.5)' });
 }
 
 function drawDockedMrna(G, stageIdx, u){
@@ -755,19 +755,19 @@ function drawDockedMrna(G, stageIdx, u){
     else activeK = 3;
   }
   // backbone
-  ctx.save(); ctx.strokeStyle = 'rgba(124,214,255,.55)'; ctx.lineWidth = Math.max(2, mNt*0.14); ctx.lineCap = 'round';
+  ctx.save(); ctx.strokeStyle = 'rgba(2,132,199,.55)'; ctx.lineWidth = Math.max(2, mNt*0.14); ctx.lineCap = 'round';
   ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x0 + 11*mNt, y); ctx.stroke(); ctx.restore();
   // codon brackets
   for (let k=0;k<4;k++){
     const bx = G.mx0 + k*3*mNt + 1, bw = 3*mNt - 2;
     const on = k === activeK;
     roundRect(bx, y - chip*0.5 - 4, bw, chip + 8, 7);
-    if (on){ ctx.fillStyle = 'rgba(183,243,77,.20)'; ctx.fill(); ctx.strokeStyle = '#b7f34d'; ctx.lineWidth = 2.4; ctx.stroke(); }
-    else { ctx.strokeStyle = 'rgba(255,255,255,.16)'; ctx.lineWidth = 1.2; ctx.stroke(); }
+    if (on){ ctx.fillStyle = 'rgba(5,150,105,.20)'; ctx.fill(); ctx.strokeStyle = '#059669'; ctx.lineWidth = 2.4; ctx.stroke(); }
+    else { ctx.strokeStyle = 'rgba(15,23,42,.16)'; ctx.lineWidth = 1.2; ctx.stroke(); }
   }
   for (let i=0;i<12;i++){
     const isStopCodon = i >= 9 && isStop(pr.aas[3]);
-    drawBaseChip(x0 + i*mNt, y, pr.mrnaNts[i], chip, { stroke: isStopCodon ? 'rgba(255,159,107,.9)' : 'rgba(124,214,255,.9)', lw: 2 });
+    drawBaseChip(x0 + i*mNt, y, pr.mrnaNts[i], chip, { stroke: isStopCodon ? 'rgba(234,88,12,.9)' : 'rgba(2,132,199,.9)', lw: 2 });
   }
 }
 
@@ -778,8 +778,8 @@ function drawTrna(x, y, anticodon, abbr, color, alpha, scale){
   const bw = mNt*3*0.9, bh = Math.max(22, G_rr*0.56);
   ctx.save(); ctx.globalAlpha = clamp(alpha, 0, 1); ctx.translate(x, y); ctx.scale(scale || 1, scale || 1);
   roundRect(-bw/2, 0, bw, bh, bh*0.32);
-  ctx.fillStyle = 'rgba(124,214,255,.24)'; ctx.fill();
-  ctx.strokeStyle = 'rgba(158,228,255,.9)'; ctx.lineWidth = 2; ctx.stroke();
+  ctx.fillStyle = 'rgba(2,132,199,.24)'; ctx.fill();
+  ctx.strokeStyle = 'rgba(2,132,199,.7)'; ctx.lineWidth = 2; ctx.stroke();
   for (let i=0;i<3;i++){
     drawBaseChip((i - 1)*mNt*0.84, 2, anticodon[i], Math.max(12, mNt*0.8), {});
   }
@@ -787,7 +787,7 @@ function drawTrna(x, y, anticodon, abbr, color, alpha, scale){
   const br = Math.max(8, mNt*0.62);
   ctx.beginPath(); ctx.arc(bw*0.42, bh*0.80, br, 0, 6.283);
   ctx.fillStyle = color; ctx.fill(); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.6; ctx.stroke();
-  ctx.fillStyle = '#12261a'; ctx.font = '900 ' + Math.max(7, Math.round(br*0.72)) + 'px ' + FONT;
+  ctx.fillStyle = '#ffffff'; ctx.font = '900 ' + Math.max(7, Math.round(br*0.72)) + 'px ' + FONT;
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(abbr, bw*0.42, bh*0.80 + 0.5);
   ctx.restore();
 }
@@ -796,7 +796,7 @@ function drawBead(x, y, br, abbr, color, alpha, glow){
   if (glow){ ctx.globalAlpha = 0.28; ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x, y, br*1.6, 0, 6.283); ctx.fill(); ctx.globalAlpha = alpha == null ? 1 : clamp(alpha, 0, 1); }
   ctx.beginPath(); ctx.arc(x, y, br, 0, 6.283); ctx.fillStyle = color; ctx.fill();
   ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.8; ctx.stroke();
-  ctx.fillStyle = '#12261a'; ctx.font = '900 ' + Math.round(br*0.72) + 'px ' + FONT;
+  ctx.fillStyle = '#ffffff'; ctx.font = '900 ' + Math.round(br*0.72) + 'px ' + FONT;
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(abbr, x, y + 0.5);
   ctx.restore();
 }
@@ -832,7 +832,7 @@ function drawTranslation(G, u, tm){
   // polypeptide chain
   const n = Math.min(3, delivered);
   if (n > 0){
-    ctx.save(); ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 2.4; ctx.lineCap = 'round';
+    ctx.save(); ctx.strokeStyle = '#334155'; ctx.lineWidth = 2.4; ctx.lineCap = 'round';
     ctx.beginPath();
     for (let k=0;k<n;k++){ const p = chainPos(G, k); if (k===0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y); }
     ctx.stroke(); ctx.restore();
@@ -844,7 +844,7 @@ function drawTranslation(G, u, tm){
   // stop codon tag
   if (u >= 0.86 && isStop(pr.aas[3])){
     const sx = G.mx0 + 10.5*mNt;
-    pill('UAA 종결 코돈 · 번역 끝!', clamp(sx, 60, W - 60), y - G.mChip*0.5 - 34, { anchor:'center', size: mobileLayout ? 8.6 : 10.5, color:'#ffd0b0', border:'rgba(255,159,107,.55)' });
+    pill('UAA 종결 코돈 · 번역 끝!', clamp(sx, 60, W - 60), y - G.mChip*0.5 - 34, { anchor:'center', size: mobileLayout ? 8.6 : 10.5, color:'#c2410c', border:'rgba(234,88,12,.55)' });
   }
 }
 
@@ -858,7 +858,7 @@ function drawFolding(G, u, tm){
     const q = smooth(k*0.10, 0.72 + k*0.09, u);
     pts.push({ x: lerp(a.x, b.x, q), y: lerp(a.y, b.y, q), q });
   }
-  ctx.save(); ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 2.4; ctx.lineCap = 'round';
+  ctx.save(); ctx.strokeStyle = '#334155'; ctx.lineWidth = 2.4; ctx.lineCap = 'round';
   ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y);
   for (let k=1;k<3;k++) ctx.lineTo(pts[k].x, pts[k].y);
   ctx.stroke(); ctx.restore();
@@ -869,9 +869,9 @@ function drawFolding(G, u, tm){
     const q = smooth(0.78, 0.96, u);
     const cx = (foldPos(G,0).x + foldPos(G,1).x + foldPos(G,2).x)/3;
     const cy = (foldPos(G,0).y + foldPos(G,1).y + foldPos(G,2).y)/3;
-    ctx.save(); ctx.globalAlpha = 0.5*q; ctx.strokeStyle = '#b7f34d'; ctx.lineWidth = 3;
+    ctx.save(); ctx.globalAlpha = 0.5*q; ctx.strokeStyle = '#059669'; ctx.lineWidth = 3;
     ctx.beginPath(); ctx.arc(cx, cy, br*2.7 + q*6, 0, 6.283); ctx.stroke(); ctx.restore();
-    pill('단백질 완성!', cx, cy - br*3.2, { anchor:'center', size: mobileLayout ? 9.5 : 11.5, color:'#17300f', bg:'rgba(183,243,77,.9)', border:'rgba(210,255,140,.9)' });
+    pill('단백질 완성!', cx, cy - br*3.2, { anchor:'center', size: mobileLayout ? 9.5 : 11.5, color:'#ffffff', bg:'rgba(5,150,105,.9)', border:'rgba(16,185,129,.7)' });
   }
 }
 
@@ -938,39 +938,39 @@ function drawCodon(tm){
   const bandW = 3*colW;
   if (!isM){
     roundRect(bandX - 5, yDna - chip*0.5 - 25, bandW + 10, (yAa + G.aaH*0.5 + 10) - (yDna - chip*0.5 - 25), 14);
-    ctx.fillStyle = 'rgba(183,243,77,.07)'; ctx.fill();
-    ctx.strokeStyle = 'rgba(183,243,77,.55)'; ctx.lineWidth = 2; ctx.setLineDash([6,5]); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = 'rgba(5,150,105,.07)'; ctx.fill();
+    ctx.strokeStyle = 'rgba(5,150,105,.55)'; ctx.lineWidth = 2; ctx.setLineDash([6,5]); ctx.stroke(); ctx.setLineDash([]);
   }
 
   // row labels
   if (!isM){
-    ctext('DNA 주형 가닥', x0 - 10, yDna, 'rgba(240,233,255,.92)', 'right', 11.5);
-    ctext('mRNA', x0 - 10, yRna, 'rgba(191,234,255,.95)', 'right', 11.5);
-    ctext('아미노산', x0 - 10, yAa, 'rgba(255,236,170,.95)', 'right', 11.5);
+    ctext('DNA 주형 가닥', x0 - 10, yDna, 'rgba(15,23,42,.8)', 'right', 11.5);
+    ctext('mRNA', x0 - 10, yRna, '#0369a1', 'right', 11.5);
+    ctext('아미노산', x0 - 10, yAa, '#b45309', 'right', 11.5);
   } else {
-    ctext('DNA 주형', x0, yDna - chip*0.5 - 11, 'rgba(240,233,255,.92)', 'left', 8.8);
-    ctext('mRNA', x0, yRna - chip*0.5 - 11, 'rgba(191,234,255,.95)', 'left', 8.8);
-    ctext('아미노산', x0, yAa - G.aaH*0.5 - 10, 'rgba(255,236,170,.95)', 'left', 8.8);
+    ctext('DNA 주형', x0, yDna - chip*0.5 - 11, 'rgba(15,23,42,.8)', 'left', 8.8);
+    ctext('mRNA', x0, yRna - chip*0.5 - 11, '#0369a1', 'left', 8.8);
+    ctext('아미노산', x0, yAa - G.aaH*0.5 - 10, '#b45309', 'left', 8.8);
   }
 
   // DNA letters with codon brackets
   for (let k=0;k<4;k++){
     const bx = x0 + k*3*colW;
     const on = k === idx;
-    if (!isM) ctext('코돈 ' + (k+1), bx + 1.5*colW, yDna - chip*0.5 - 13, on ? '#b7f34d' : 'rgba(230,241,228,.6)', 'center', 10);
+    if (!isM) ctext('코돈 ' + (k+1), bx + 1.5*colW, yDna - chip*0.5 - 13, on ? '#059669' : 'rgba(15,23,42,.55)', 'center', 10);
     // highlight around DNA triple
     if (on){
       roundRect(bx - 3, yDna - chip*0.5 - 4, bandW + 2, chip + 8, 10);
-      ctx.fillStyle = 'rgba(183,243,77,.14)'; ctx.fill(); ctx.strokeStyle = '#b7f34d'; ctx.lineWidth = 2.6; ctx.stroke();
+      ctx.fillStyle = 'rgba(5,150,105,.14)'; ctx.fill(); ctx.strokeStyle = '#059669'; ctx.lineWidth = 2.6; ctx.stroke();
     }
     // bracket under DNA
-    ctx.save(); ctx.strokeStyle = on ? '#b7f34d' : 'rgba(255,255,255,.28)'; ctx.lineWidth = on ? 2.6 : 1.4;
+    ctx.save(); ctx.strokeStyle = on ? '#059669' : 'rgba(15,23,42,.22)'; ctx.lineWidth = on ? 2.6 : 1.4;
     const by = yDna + chip*0.5 + (isM ? 12 : 14);
     ctx.beginPath(); ctx.moveTo(bx + 4, by - 5); ctx.lineTo(bx + 4, by); ctx.lineTo(bx + bandW - 4, by); ctx.lineTo(bx + bandW - 4, by - 5); ctx.stroke();
     ctx.restore();
   }
   for (let i=0;i<12;i++){
-    drawBaseChip(cxOf(i), yDna, pr.dnaNts[i], chip, { stroke: 'rgba(255,255,255,.6)', lw: 1.6 });
+    drawBaseChip(cxOf(i), yDna, pr.dnaNts[i], chip, { stroke: 'rgba(15,23,42,.5)', lw: 1.6 });
   }
   // pairing arrows DNA -> mRNA
   for (let i=0;i<12;i++){
@@ -978,19 +978,19 @@ function drawCodon(tm){
     const d = pr.dnaNts[i], r = pr.mrnaNts[i];
     const y1 = yDna + chip*0.5 + (isM ? 16 : 19), y2 = yRna - chip*0.5 - 4;
     if (y2 - y1 > 8){
-      drawArrow(cxOf(i), y1, cxOf(i), y2, inSel ? BASE_COL[r] : 'rgba(255,255,255,.28)', inSel ? 2.4 : 1.4, inSel ? 6 : 4.5);
+      drawArrow(cxOf(i), y1, cxOf(i), y2, inSel ? BASE_COL[r] : 'rgba(15,23,42,.22)', inSel ? 2.4 : 1.4, inSel ? 6 : 4.5);
     }
   }
   // mRNA letters + codon brackets
   for (let i=0;i<12;i++){
-    drawBaseChip(cxOf(i), yRna, pr.mrnaNts[i], chip, { stroke: 'rgba(124,214,255,.9)', lw: 2 });
+    drawBaseChip(cxOf(i), yRna, pr.mrnaNts[i], chip, { stroke: 'rgba(2,132,199,.9)', lw: 2 });
   }
   for (let k=0;k<4;k++){
     const bx = x0 + k*3*colW;
     const on = k === idx;
     roundRect(bx + 2, yRna - chip*0.5 - 5, bandW - 4, chip + 10, 9);
-    if (on){ ctx.fillStyle = 'rgba(183,243,77,.16)'; ctx.fill(); ctx.strokeStyle = '#b7f34d'; ctx.lineWidth = 3; ctx.stroke(); }
-    else { ctx.strokeStyle = 'rgba(255,255,255,.20)'; ctx.lineWidth = 1.3; ctx.stroke(); }
+    if (on){ ctx.fillStyle = 'rgba(5,150,105,.16)'; ctx.fill(); ctx.strokeStyle = '#059669'; ctx.lineWidth = 3; ctx.stroke(); }
+    else { ctx.strokeStyle = 'rgba(15,23,42,.2)'; ctx.lineWidth = 1.3; ctx.stroke(); }
   }
   // arrows mRNA -> amino acid + amino acid boxes
   for (let k=0;k<4;k++){
@@ -999,17 +999,17 @@ function drawCodon(tm){
     const aa = pr.aas[k];
     const boxW = bandW - (isM ? 4 : 8);
     const ay = yAa;
-    drawArrow(cx, yRna + chip*0.5 + 5, cx, ay - G.aaH*0.5 - 3, on ? '#b7f34d' : 'rgba(255,255,255,.25)', on ? 2.4 : 1.3, on ? 6 : 4.5);
+    drawArrow(cx, yRna + chip*0.5 + 5, cx, ay - G.aaH*0.5 - 3, on ? '#059669' : 'rgba(15,23,42,.22)', on ? 2.4 : 1.3, on ? 6 : 4.5);
     roundRect(cx - boxW/2, ay - G.aaH/2, boxW, G.aaH, 10);
     if (isStop(aa)){
-      ctx.fillStyle = on ? 'rgba(255,159,107,.28)' : 'rgba(255,159,107,.12)'; ctx.fill();
-      ctx.strokeStyle = on ? '#ffb48a' : 'rgba(255,159,107,.55)'; ctx.lineWidth = on ? 2.6 : 1.4; ctx.stroke();
+      ctx.fillStyle = on ? 'rgba(234,88,12,.28)' : 'rgba(234,88,12,.12)'; ctx.fill();
+      ctx.strokeStyle = on ? '#c2410c' : 'rgba(234,88,12,.55)'; ctx.lineWidth = on ? 2.6 : 1.4; ctx.stroke();
     } else if (on){
-      ctx.fillStyle = 'rgba(183,243,77,.20)'; ctx.fill(); ctx.strokeStyle = '#b7f34d'; ctx.lineWidth = 2.8; ctx.stroke();
+      ctx.fillStyle = 'rgba(5,150,105,.20)'; ctx.fill(); ctx.strokeStyle = '#059669'; ctx.lineWidth = 2.8; ctx.stroke();
     } else {
-      ctx.fillStyle = 'rgba(255,255,255,.05)'; ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.18)'; ctx.lineWidth = 1.3; ctx.stroke();
+      ctx.fillStyle = 'rgba(15,23,42,.06)'; ctx.fill(); ctx.strokeStyle = 'rgba(15,23,42,.18)'; ctx.lineWidth = 1.3; ctx.stroke();
     }
-    ctx.fillStyle = isStop(aa) ? '#ffd0b0' : (on ? '#ffffff' : '#dcead9');
+    ctx.fillStyle = isStop(aa) ? '#c2410c' : (on ? '#ffffff' : '#94a3b8');
     if (!isM){
       ctx.font = '800 14.5px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText(aa[1] + (isStop(aa) ? ' · 번역 끝' : ' (' + aa[0] + ')'), cx, ay + 1);
@@ -1020,13 +1020,13 @@ function drawCodon(tm){
   }
   // bottom hint
   if (!isM){
-    ctext('DNA ' + pr.dnaCodons[idx] + '  →  mRNA ' + pr.mrnaCodons[idx] + '  →  ' + (isStop(pr.aas[idx]) ? '종결(번역 끝)' : pr.aas[idx][1]), W/2, H - 13, 'rgba(230,241,228,.8)', 'center', 11.5);
+    ctext('DNA ' + pr.dnaCodons[idx] + '  →  mRNA ' + pr.mrnaCodons[idx] + '  →  ' + (isStop(pr.aas[idx]) ? '종결(번역 끝)' : pr.aas[idx][1]), W/2, H - 13, 'rgba(15,23,42,.7)', 'center', 11.5);
   }
   // hover outline
   if (state.hoverCodon >= 0 && state.hoverCodon !== idx){
     const hx = x0 + state.hoverCodon*3*colW;
     roundRect(hx + 2, yRna - chip*0.5 - 5, bandW - 4, chip + 10, 9);
-    ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 1.6; ctx.stroke();
+    ctx.strokeStyle = 'rgba(15,23,42,.4)'; ctx.lineWidth = 1.6; ctx.stroke();
   }
 }
 
