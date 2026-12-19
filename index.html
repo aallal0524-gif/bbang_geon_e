@@ -2940,15 +2940,20 @@ async function requestNoticeNotificationPermission() {
   }
 }
 
-// 학생·학부모 홈에서 쓰는 기기 알림 버튼
+// 학생·학부모 홈에서 쓰는 기기 알림 버튼 (학생은 한 번 켜면 앱 내에서 끌 수 없다)
 function noticePushButtonHtml() {
   if (!('Notification' in window)) return '';
+  const auth = getAuthSession();
+  const isStudent = auth && auth.role === 'student';
   const perm = Notification.permission;
   if (perm === 'denied') return '<span class="stu-meta">🔕 브라우저에서 알림이 차단돼 있어요</span>';
   if (perm === 'granted') {
-    return hasLocalPushSub()
-      ? '<button class="btn btn-soft btn-sm" onclick="disableNoticePush()">🔕 알림 끄기</button>'
-      : '<button class="btn btn-soft btn-sm" onclick="requestNoticeNotificationPermission()">🔔 기기 알림 켜기</button>';
+    if (hasLocalPushSub()) {
+      return isStudent
+        ? '<span class="badge badge-green">🔔 알림 켜짐</span>'
+        : '<button class="btn btn-soft btn-sm" onclick="disableNoticePush()">🔕 알림 끄기</button>';
+    }
+    return '<button class="btn btn-soft btn-sm" onclick="requestNoticeNotificationPermission()">🔔 기기 알림 켜기</button>';
   }
   return '<button class="btn btn-soft btn-sm" onclick="requestNoticeNotificationPermission()">🔔 기기 알림 켜기</button>';
 }
