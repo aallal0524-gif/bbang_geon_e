@@ -3743,7 +3743,62 @@ async function dispatchStudentPushPayload(payload, emptyMsg) {
   return { queued: false, sent: 0, failed: true };
 }
 
-async function sendNoticePush(notice, includeParent) {
+async function sendAbsentPushNotification(studentId, dateStr, classId) {
+  if (!studentId) return;
+  try {
+    const cls = getClasses().find(c => c.id === classId);
+    const cName = cls ? cls.name : '수업';
+    await dispatchStudentPushPayload({
+      title: `📋 ${formatKorDate(dateStr)} 결석이에요!`,
+      body: `${cName} · 수업/과제 탭에서 결석 사유를 작성해 주세요.`,
+      targetStudentIds: [studentId],
+      targetRole: 'student',
+      includeParent: false,
+      rawTitle: true,
+      url: location.origin + location.pathname
+    }, '결석 처리됐어요 · 기기 알림을 켠 학생에게만 울려요');
+  } catch (e) {}
+}
+
+function submitStudentAbsentReason(dateStr, classId, studentId, inputId) {
+  const inp = document.getElementById(inputId);
+  const reason = (inp?.value || '').trim();
+  if (!reason) {
+    showToast('결석 사유를 입력해 주세요');
+    return;
+  }
+  const attKey = `att:${dateStr}:${classId}:${studentId}`;
+  const mkKey = `makeup:${dateStr}:${classId}:${studentId}`;
+  const prevAtt = getAttendance(dateStr, classId, studentId);
+  lsSet(attKey, {
+    ...prevAtt,
+    date: dateStr,
+    classId,
+    studentId,
+    status: prevAtt.status && prevAtt.status !== 'none' ? prevAtt.status : 'absent',
+    memo: reason,
+    reasonUpdatedAt: Date.now()
+  });
+  const mkRaw = localStorage.getItem(mkKey);
+  if (mkRaw) {
+    try {
+      const mk = JSON.parse(mkRaw);
+      lsSet(mkKey, { ...mk, reason, reasonUpdatedAt: Date.now() });
+    } catch {}
+  }
+  const a = getAuthSession();
+  if (!a || a.preview !== true) {
+    sendTeacherPushNotification({
+      title: `📝 ${findStudentName(studentId)} 학생 결석 사유 제출`,
+      body: `${formatKorDate(dateStr)} · ${reason}`,
+      tag: `abs-reason-${dateStr}-${studentId}`
+    });
+  }
+  showToast('결석 사유를 제출했어요! 선생님께 알림이 갔어요');
+  renderAll();
+}
+
+function sendNoticePush(notice, includeParent) {
   try {
     if (!isQuietPushHoursKst()) showToast('🔔 기기 알림을 보내는 중...');
     const aud = getNoticeAudience(notice);
@@ -5061,7 +5116,7 @@ function renderAttendance() {
           const hasVid = !!(mk && (mk.videoUrl || mk.customProgress !== undefined));
           return `
           <div class="att-memo-wrap" style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
-            <input type="text" class="input" style="flex:1; min-width:160px;" placeholder="결석 사유 메모 (예: 감기, 학교 행사)" value="${esc(rec.memo || '')}"
+            <input type="text" class="input" style="flex:1; min-width:160px;" placeholder="결석 사유 (학생/강사 작성)" value="${esc(rec.memo || '')}"
               onchange="updateAbsentMemo('${esc(s.id)}', this.value)">
             <button type="button" class="btn btn-sm ${hasVid ? 'btn-soft' : 'btn-primary'}" onclick="openMakeupVideoModal('${esc(mkId)}')">
               ${hasVid ? '✏️ 보강 수정' : '🎬 진도·영상 지정'}
@@ -5358,6 +5413,7 @@ function setAttendance(studentId, status) {
       });
     }
     showToast('결석 처리 · 놓친 수업에 자동 추가됐어요');
+    sendAbsentPushNotification(studentId, state.attDate, state.attClassId);
   } else if (status === 'makeup') {
     const existingRaw = localStorage.getItem(mkKey);
     const existing = existingRaw ? JSON.parse(existingRaw) : null;
@@ -9962,6 +10018,22 @@ function renderStudentHome(stu) {
         return `
           <div class="list-row">
             <div style="font-weight:800; font-size:14px;">${formatKorDate(m.date)} 결석</div>
+            ${(() => {
+              const attRec = getAttendance(m.date, m.classId, m.studentId);
+              const curReason = (attRec.memo || m.reason || '').trim();
+              const inpId = `stuAbsReason_${m.date}_${m.classId}_${m.studentId}`.replace(/[^a-zA-Z0-9_]/g, '_');
+              return `
+                <div style="margin-top:6px; padding:8px 10px; border-radius:10px; background:${curReason ? '#F8FAFC' : '#FEF2F2'}; border:1px solid ${curReason ? 'var(--border)' : '#FECACA'};">
+                  <div style="font-size:11.5px; font-weight:800; color:${curReason ? 'var(--text-muted)' : '#DC2626'}; margin-bottom:5px;">
+                    ${curReason ? '📝 내가 작성한 결석 사유' : '📝 결석 사유를 작성해 주세요!'}
+                  </div>
+                  <div style="display:flex; gap:6px; align-items:center;">
+                    <input type="text" class="input" id="${inpId}" value="${esc(curReason)}" placeholder="예: 감기 몸살, 학교 행사 등" style="flex:1; min-height:34px; padding:5px 9px; font-size:12.5px; background:#fff;" onkeydown="if(event.key==='Enter'){event.preventDefault();submitStudentAbsentReason('${esc(m.date)}','${esc(m.classId)}','${esc(m.studentId)}','${inpId}');}">
+                    <button type="button" class="btn ${curReason ? 'btn-soft' : 'btn-primary'} btn-sm" style="min-height:34px; padding:0 11px; flex-shrink:0;" onclick="submitStudentAbsentReason('${esc(m.date)}','${esc(m.classId)}','${esc(m.studentId)}','${inpId}')">${curReason ? '수정' : '제출'}</button>
+                  </div>
+                </div>
+              `;
+            })()}
             <div style="font-size:13px; margin-top:4px;"><strong>놓친 진도:</strong> ${progText}</div>
             ${hwText ? `<div style="font-size:13px; margin-top:3px;"><strong>놓친 과제:</strong> ${hwText}</div>` : ''}
             ${stuVids.length ? `
