@@ -7170,9 +7170,10 @@ function renderHomeworkTab() {
     const cls = clsMap[hw.classId] || { name: '반 미정' };
     const clsStudents = students.filter(s => s.classId === hw.classId && isStudentActiveOn(s, hw.date || today) && !isStudentEnded(s));
     const items = hwGetItems(hw);
-    let doneCnt = 0, incCnt = 0, pendCnt = 0;
+    let doneCnt = 0, incCnt = 0, pendCnt = 0, lateStuCnt = 0;
     clsStudents.forEach(s => {
       const sub = getHwSub(hw.id, s.id);
+      if (isHwLateSub(hw, sub)) lateStuCnt++;
       if (items.length > 1) {
         items.forEach(it => {
           const ist = (sub.itemStatuses && sub.itemStatuses[it.id]) || sub.status || 'pending';
@@ -7190,7 +7191,7 @@ function renderHomeworkTab() {
     const total = clsStudents.length * (items.length > 1 ? items.length : 1);
     const pct = total ? Math.round((doneCnt / total) * 100) : 0;
     const isArchived = (total > 0 && doneCnt === total) || (!!hw.dueDate && hw.dueDate < today);
-    return { hw, cls, clsStudents, doneCnt, incCnt, pendCnt, total, pct, isArchived };
+    return { hw, cls, clsStudents, doneCnt, incCnt, pendCnt, lateStuCnt, total, pct, isArchived };
   });
   const activeList = enriched.filter(x => !x.isArchived);
   const archivedList = enriched.filter(x => x.isArchived);
@@ -7261,7 +7262,7 @@ function renderHomeworkTab() {
     return;
   }
 
-  area.innerHTML = targetList.map(({ hw, cls, doneCnt, incCnt, pendCnt, pct }) => {
+  area.innerHTML = targetList.map(({ hw, cls, doneCnt, incCnt, pendCnt, lateStuCnt, pct }) => {
     const items = hwGetItems(hw);
     const itemsHtml = items.length > 1
       ? `<div style="display:flex; flex-direction:column; gap:2px; margin-top:3px;">
@@ -7289,7 +7290,7 @@ function renderHomeworkTab() {
         ${hw.memo ? `<div style="font-size:11px; color:var(--text-sub); margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(hw.memo)}</div>` : ''}
         <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; margin-top:4px;">
           <div style="font-size:11.5px; font-weight:800; color:#b91c1c; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
-            마감‼️ ${formatKorDate(hw.dueDate)} <span style="color:var(--text-sub); font-weight:700;">· ${pct}% (<span style="color:var(--green)">완${doneCnt}</span>${incCnt ? ` <span style="color:var(--amber)">미흡${incCnt}</span>` : ''}${pendCnt ? ` <span style="color:var(--red)">미제출${pendCnt}</span>` : ''})</span>
+            마감‼️ ${formatKorDate(hw.dueDate)}${hw.dueTime && hw.dueTime !== '23:59' ? ` ${esc(hw.dueTime)}` : ''} <span style="color:var(--text-sub); font-weight:700;">· ${pct}% (<span style="color:var(--green)">완${doneCnt}</span>${incCnt ? ` <span style="color:var(--amber)">미흡${incCnt}</span>` : ''}${pendCnt ? ` <span style="color:var(--red)">미제출${pendCnt}</span>` : ''}${lateStuCnt ? ` <span style="color:#c2410c">⏰지각${lateStuCnt}</span>` : ''})</span>
           </div>
           <button class="btn btn-primary btn-sm" style="padding:2px 8px; font-size:11px; flex-shrink:0;" onclick="openHwCheckModal('${esc(hw.id)}')">제출체크</button>
         </div>
@@ -7369,6 +7370,7 @@ function collectHwItemsFromEditor(containerId) {
 function saveHomework() {
   const classId = document.getElementById('hwClass').value;
   const dueDate = document.getElementById('hwDueDate').value || todayStr();
+  const dueTime = document.getElementById('hwDueTime')?.value || '23:59';
   const items = collectHwItemsFromEditor('hwAddItemsBox');
   const memo = document.getElementById('hwMemo').value.trim();
 
@@ -7379,7 +7381,7 @@ function saveHomework() {
 
   const title = hwBuildTitle(items);
   const id = uid('hw');
-  lsSet(`hw:${id}`, { id, date: todayStr(), dueDate, classId, title, items, memo });
+  lsSet(`hw:${id}`, { id, date: todayStr(), dueDate, dueTime, classId, title, items, memo });
   logActivity('과제 등록', `${title}${attClassName(classId)}`);
   closeModal();
   showToast(`과제 ${items.length}개 항목을 등록했어요`);
@@ -7405,9 +7407,15 @@ function openEditHomeworkModal(id) {
         ${classes.map(c => `<option value="${esc(c.id)}" ${c.id === hw.classId ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}
       </select>
     </div>
-    <div class="field">
-      <label>마감일</label>
-      <input type="date" class="input" id="hwEditDueDate" value="${esc(hw.dueDate || todayStr())}">
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+      <div class="field">
+        <label>마감일</label>
+        <input type="date" class="input" id="hwEditDueDate" value="${esc(hw.dueDate || todayStr())}">
+      </div>
+      <div class="field">
+        <label>마감 시간</label>
+        <input type="time" class="input" id="hwEditDueTime" value="${esc(hw.dueTime || '23:59')}">
+      </div>
     </div>
     <div class="field">
       <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px;">
@@ -7432,6 +7440,7 @@ function saveEditHomework(id) {
   const hw = JSON.parse(raw);
   const classId = document.getElementById('hwEditClass').value;
   const dueDate = document.getElementById('hwEditDueDate').value || hw.dueDate || todayStr();
+  const dueTime = document.getElementById('hwEditDueTime')?.value || hw.dueTime || '23:59';
   const items = collectHwItemsFromEditor('hwEditItemsBox');
   const memo = document.getElementById('hwEditMemo').value.trim();
   if (!classId || !items.length) {
@@ -7439,7 +7448,7 @@ function saveEditHomework(id) {
     return;
   }
   const title = hwBuildTitle(items);
-  lsSet(`hw:${id}`, { ...hw, classId, dueDate, title, items, memo });
+  lsSet(`hw:${id}`, { ...hw, classId, dueDate, dueTime, title, items, memo });
   logActivity('과제 수정', `${title}${attClassName(classId)}`);
   closeModal();
   showToast('과제를 수정했어요');
@@ -7463,13 +7472,58 @@ function hwComputeOverallStatus(items, itemStatuses) {
   return 'pending';
 }
 
+function hwDeadlineMs(hw) {
+  if (!hw || !hw.dueDate) return 0;
+  const tm = (hw.dueTime && /^\d{2}:\d{2}$/.test(hw.dueTime)) ? hw.dueTime : '23:59';
+  const ms = new Date(`${hw.dueDate}T${tm}:59+09:00`).getTime();
+  return Number.isFinite(ms) ? ms : 0;
+}
+
+function isHwLateSub(hw, sub) {
+  if (!hw || !sub || sub.status === 'pending') return false;
+  if (sub.lateOverride === true) return true;
+  if (sub.lateOverride === false) return false;
+  if (sub.submittedAt) {
+    const dl = hwDeadlineMs(hw);
+    return dl ? Number(sub.submittedAt) > dl : false;
+  }
+  if (sub.updatedAt && hw.dueDate) {
+    return String(sub.updatedAt) > String(hw.dueDate);
+  }
+  return false;
+}
+
+function formatHwSubTime(sub) {
+  if (!sub || !sub.submittedAt) return '';
+  const d = new Date(Number(sub.submittedAt));
+  if (Number.isNaN(d.getTime())) return '';
+  const mm = d.getMonth() + 1;
+  const dd = d.getDate();
+  const hh = String(d.getHours()).padStart(2, '0');
+  const mi = String(d.getMinutes()).padStart(2, '0');
+  return `${mm}/${dd} ${hh}:${mi}`;
+}
+
+function toggleHwLate(hwId, studentId) {
+  const rawHw = localStorage.getItem(`hw:${hwId}`);
+  const hw = rawHw ? JSON.parse(rawHw) : null;
+  const prev = getHwSub(hwId, studentId);
+  const nextLate = !isHwLateSub(hw, prev);
+  lsSet(`hwsub:${hwId}:${studentId}`, { ...prev, hwId, studentId, lateOverride: nextLate });
+  openHwCheckModal(hwId);
+  renderAll();
+}
+
 function setHwSubStatus(hwId, studentId, status) {
   const rawHw = localStorage.getItem(`hw:${hwId}`);
   const hw = rawHw ? JSON.parse(rawHw) : null;
   const items = hwGetItems(hw);
+  const prev = getHwSub(hwId, studentId);
   const itemStatuses = {};
   items.forEach(it => { itemStatuses[it.id] = status; });
-  lsSet(`hwsub:${hwId}:${studentId}`, { hwId, studentId, status, itemStatuses, updatedAt: todayStr() });
+  const submittedAt = status === 'pending' ? null : (prev.submittedAt || Date.now());
+  const lateOverride = status === 'pending' ? undefined : prev.lateOverride;
+  lsSet(`hwsub:${hwId}:${studentId}`, { hwId, studentId, status, itemStatuses, submittedAt, lateOverride, updatedAt: todayStr() });
   renderAll();
 }
 
@@ -7484,7 +7538,9 @@ function setHwItemStatus(hwId, studentId, itemId, status) {
   });
   itemStatuses[itemId] = status;
   const overall = hwComputeOverallStatus(items, itemStatuses);
-  lsSet(`hwsub:${hwId}:${studentId}`, { hwId, studentId, status: overall, itemStatuses, updatedAt: todayStr() });
+  const submittedAt = overall === 'pending' ? null : (prev.submittedAt || Date.now());
+  const lateOverride = overall === 'pending' ? undefined : prev.lateOverride;
+  lsSet(`hwsub:${hwId}:${studentId}`, { hwId, studentId, status: overall, itemStatuses, submittedAt, lateOverride, updatedAt: todayStr() });
   renderAll();
 }
 
@@ -7495,9 +7551,10 @@ function markAllHwDone(hwId) {
   const items = hwGetItems(hw);
   const students = getStudents().filter(s => s.classId === hw.classId && isStudentActiveOn(s, hw.date || todayStr()) && !isStudentEnded(s));
   students.forEach(s => {
+    const prev = getHwSub(hwId, s.id);
     const itemStatuses = {};
     items.forEach(it => { itemStatuses[it.id] = 'done'; });
-    lsSet(`hwsub:${hwId}:${s.id}`, { hwId, studentId: s.id, status: 'done', itemStatuses, updatedAt: todayStr() });
+    lsSet(`hwsub:${hwId}:${s.id}`, { hwId, studentId: s.id, status: 'done', itemStatuses, submittedAt: prev.submittedAt || Date.now(), lateOverride: prev.lateOverride, updatedAt: todayStr() });
   });
   showToast('전원 과제 완료로 체크했어요');
   openHwCheckModal(hwId);
@@ -7520,17 +7577,25 @@ function openHwCheckModal(hwId) {
     <div style="margin-bottom:10px;">
       <span class="badge badge-primary">${esc(cls?.name || '')}</span>
       <div style="font-weight:800; font-size:15px; margin-top:6px;">${esc(hwDisplayHeading(hw))}</div>
-      <div class="stu-meta">마감: ${formatKorDate(hw.dueDate)}</div>
+      <div class="stu-meta">마감: ${formatKorDate(hw.dueDate)} ${esc(hw.dueTime || '23:59')}</div>
     </div>
     <button class="btn btn-green btn-sm btn-block" style="margin-bottom:12px;" onclick="markAllHwDone('${esc(hwId)}')">전원 완료 처리</button>
     ${students.length ? students.map(s => {
       const sub = getHwSub(hwId, s.id);
+      const isLate = isHwLateSub(hw, sub);
+      const subTm = formatHwSubTime(sub);
+      const lateBtn = sub.status !== 'pending'
+        ? `<button class="btn btn-sm ${isLate ? 'btn-danger-soft' : 'btn-soft'}" style="padding:2px 7px; font-size:11px;" onclick="toggleHwLate('${esc(hwId)}','${esc(s.id)}')">${isLate ? '⏰ 지각' : '정시'}</button>`
+        : '';
       if (items.length > 1) {
         return `
           <div class="list-row">
             <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px;">
-              <span style="font-weight:800;">${esc(s.name)} <span class="stu-meta">${esc(s.grade)}</span></span>
-              <button class="btn btn-green btn-sm" style="padding:2px 8px; font-size:11px;" onclick="setHwSubStatus('${esc(hwId)}','${esc(s.id)}','done'); openHwCheckModal('${esc(hwId)}');">전부 완료</button>
+              <span style="font-weight:800;">${esc(s.name)} <span class="stu-meta">${esc(s.grade)}</span> ${isLate ? `<span class="badge" style="background:#FFF7ED; color:#C2410C; border:1px solid #FDBA74; font-size:10px; padding:1px 6px;">⏰ 지각${subTm ? ` ${esc(subTm)}` : ''}</span>` : (subTm ? `<span class="stu-meta" style="font-size:10.5px;">(${esc(subTm)})</span>` : '')}</span>
+              <div style="display:flex; gap:4px; align-items:center;">
+                ${lateBtn}
+                <button class="btn btn-green btn-sm" style="padding:2px 8px; font-size:11px;" onclick="setHwSubStatus('${esc(hwId)}','${esc(s.id)}','done'); openHwCheckModal('${esc(hwId)}');">전부 완료</button>
+              </div>
             </div>
             <div style="display:flex; flex-direction:column; gap:6px;">
               ${items.map(it => {
@@ -7556,7 +7621,8 @@ function openHwCheckModal(hwId) {
       return `
         <div class="list-row">
           <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px;">
-            <span style="font-weight:700;">${esc(s.name)} <span class="stu-meta">${esc(s.grade)}</span></span>
+            <span style="font-weight:700;">${esc(s.name)} <span class="stu-meta">${esc(s.grade)}</span> ${isLate ? `<span class="badge" style="background:#FFF7ED; color:#C2410C; border:1px solid #FDBA74; font-size:10px; padding:1px 6px;">⏰ 지각${subTm ? ` ${esc(subTm)}` : ''}</span>` : (subTm ? `<span class="stu-meta" style="font-size:10.5px;">(${esc(subTm)})</span>` : '')}</span>
+            ${lateBtn}
           </div>
           <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:6px;">
             <button class="att-btn ${sub.status === 'done' ? 'sel-present' : ''}" onclick="setHwSubStatus('${esc(hwId)}','${esc(s.id)}','done'); openHwCheckModal('${esc(hwId)}');">완료</button>
@@ -10251,9 +10317,12 @@ function renderStudentHome(stu) {
       ${myHomeworks.length ? myHomeworks.map(h => {
         const sub = getHwSub(h.id, stu.id);
         const items = hwGetItems(h);
+        const isLate = isHwLateSub(h, sub);
+        const subTm = formatHwSubTime(sub);
+        const lateTag = isLate ? ` <span class="badge" style="background:#FFF7ED; color:#C2410C; border:1px solid #FDBA74;">⏰ 지각 제출${subTm ? ` (${esc(subTm)})` : ''}</span>` : '';
         const badge = sub.status === 'done'
-          ? '<span class="badge badge-green">완료</span>'
-          : (sub.status === 'incomplete' ? '<span class="badge badge-amber">미흡</span>' : '<span class="badge badge-red">미제출</span>');
+          ? `<span class="badge badge-green">완료</span>${lateTag}`
+          : (sub.status === 'incomplete' ? `<span class="badge badge-amber">미흡</span>${lateTag}` : '<span class="badge badge-red">미제출</span>');
         const subItemsHtml = items.length > 1
           ? `<div style="display:flex; flex-direction:column; gap:3px; margin-top:5px;">
               ${items.map(it => {
@@ -10672,9 +10741,12 @@ function renderParentHome(stu) {
       ${st.hws.length ? st.hws.map(h => {
         const sub = getHwSub(h.id, stu.id);
         const items = hwGetItems(h);
+        const isLate = isHwLateSub(h, sub);
+        const subTm = formatHwSubTime(sub);
+        const lateTag = isLate ? ` <span class="badge" style="background:#FFF7ED; color:#C2410C; border:1px solid #FDBA74;">⏰ 지각 제출${subTm ? ` (${esc(subTm)})` : ''}</span>` : '';
         const badge = sub.status === 'done'
-          ? '<span class="badge badge-green">완료</span>'
-          : (sub.status === 'incomplete' ? '<span class="badge badge-amber">미흡</span>' : '<span class="badge badge-red">미제출</span>');
+          ? `<span class="badge badge-green">완료</span>${lateTag}`
+          : (sub.status === 'incomplete' ? `<span class="badge badge-amber">미흡</span>${lateTag}` : '<span class="badge badge-red">미제출</span>');
         const subItemsHtml = items.length > 1
           ? `<div style="display:flex; flex-direction:column; gap:3px; margin-top:5px; width:100%;">
               ${items.map(it => {
@@ -11518,9 +11590,15 @@ function openNewHomeworkModal() {
         ${classes.map(c => `<option value="${esc(c.id)}" ${c.id === defClassId ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}
       </select>
     </div>
-    <div class="field">
-      <label>마감일</label>
-      <input type="date" class="input" id="hwDueDate" value="${todayStr()}">
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+      <div class="field">
+        <label>마감일</label>
+        <input type="date" class="input" id="hwDueDate" value="${todayStr()}">
+      </div>
+      <div class="field">
+        <label>마감 시간</label>
+        <input type="time" class="input" id="hwDueTime" value="23:59">
+      </div>
     </div>
     <div class="field">
       <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px;">
