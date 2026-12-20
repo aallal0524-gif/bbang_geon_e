@@ -7504,6 +7504,40 @@ function formatHwSubTime(sub) {
   return `${mm}/${dd} ${hh}:${mi}`;
 }
 
+function toDatetimeLocalValue(ms) {
+  if (!ms) return '';
+  const d = new Date(Number(ms));
+  if (Number.isNaN(d.getTime())) return '';
+  const yyyy = d.getFullYear();
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const dd = String(d.getDate()).padStart(2, '0');
+  const hh = String(d.getHours()).padStart(2, '0');
+  const mi = String(d.getMinutes()).padStart(2, '0');
+  return `${yyyy}-${mm}-${dd}T${hh}:${mi}`;
+}
+
+function updateHwSubmittedAt(hwId, studentId, val) {
+  if (!val) return;
+  const ms = new Date(val).getTime();
+  if (!Number.isFinite(ms)) return;
+  const prev = getHwSub(hwId, studentId);
+  const d = new Date(ms);
+  const yyyy = d.getFullYear();
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const dd = String(d.getDate()).padStart(2, '0');
+  lsSet(`hwsub:${hwId}:${studentId}`, {
+    ...prev,
+    hwId,
+    studentId,
+    submittedAt: ms,
+    lateOverride: undefined,
+    updatedAt: `${yyyy}-${mm}-${dd}`
+  });
+  showToast('제출 시각을 수정했어요');
+  openHwCheckModal(hwId);
+  renderAll();
+}
+
 function toggleHwLate(hwId, studentId) {
   const rawHw = localStorage.getItem(`hw:${hwId}`);
   const hw = rawHw ? JSON.parse(rawHw) : null;
@@ -7587,6 +7621,12 @@ function openHwCheckModal(hwId) {
       const lateBtn = sub.status !== 'pending'
         ? `<button class="btn btn-sm ${isLate ? 'btn-danger-soft' : 'btn-soft'}" style="padding:2px 7px; font-size:11px;" onclick="toggleHwLate('${esc(hwId)}','${esc(s.id)}')">${isLate ? '⏰ 지각' : '정시'}</button>`
         : '';
+      const subTimeEditHtml = sub.status !== 'pending'
+        ? `<div style="display:flex; align-items:center; justify-content:space-between; gap:6px; margin-top:7px; padding-top:6px; border-top:1px dashed var(--border);">
+             <span class="stu-meta" style="font-size:11px; flex-shrink:0;">🕒 제출 시각</span>
+             <input type="datetime-local" class="input" style="padding:3px 7px; font-size:11.5px; max-width:195px;" value="${esc(toDatetimeLocalValue(sub.submittedAt))}" onchange="updateHwSubmittedAt('${esc(hwId)}','${esc(s.id)}',this.value)">
+           </div>`
+        : '';
       if (items.length > 1) {
         return `
           <div class="list-row">
@@ -7615,6 +7655,7 @@ function openHwCheckModal(hwId) {
                 `;
               }).join('')}
             </div>
+            ${subTimeEditHtml}
           </div>
         `;
       }
@@ -7629,6 +7670,7 @@ function openHwCheckModal(hwId) {
             <button class="att-btn ${sub.status === 'incomplete' ? 'sel-late' : ''}" onclick="setHwSubStatus('${esc(hwId)}','${esc(s.id)}','incomplete'); openHwCheckModal('${esc(hwId)}');">미흡</button>
             <button class="att-btn ${sub.status === 'pending' ? 'sel-absent' : ''}" onclick="setHwSubStatus('${esc(hwId)}','${esc(s.id)}','pending'); openHwCheckModal('${esc(hwId)}');">미제출</button>
           </div>
+          ${subTimeEditHtml}
         </div>
       `;
     }).join('') : '<div class="empty-state">이 반에 등록된 학생이 없어요.</div>'}
