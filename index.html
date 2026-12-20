@@ -7971,7 +7971,10 @@ function renderStudents() {
               <div class="stu-meta">${esc(formatClassSchedule(c))}</div>
               <div class="stu-meta" style="margin-top:2px;">📅 ${esc(period)}</div>
             </div>
-            <button class="btn btn-soft btn-sm" onclick="openClassModal('${esc(c.id)}')">수정</button>
+            <div style="display:flex; gap:5px; flex-shrink:0;">
+              <button class="btn btn-soft btn-sm" onclick="openClassQrModal('${esc(c.id)}')">📱 QR</button>
+              <button class="btn btn-soft btn-sm" onclick="openClassModal('${esc(c.id)}')">수정</button>
+            </div>
           </div>
         `;
       }).join('') : '<div class="empty-state" style="padding:8px;">등록된 반이 없어요.</div>'}
@@ -8114,6 +8117,101 @@ document.addEventListener('keydown', e => {
   e.stopPropagation();
   closeModal();
 });
+
+function openClassQrModal(classId) {
+  const classes = getClasses();
+  const c = classes.find(x => x.id === classId) || classes[0];
+  if (!c) return showToast('등록된 반이 없어요');
+  const code = getClassCode(c);
+  const baseUrl = `${window.location.origin}${window.location.pathname}`.replace(/\/index\.html$/, '/');
+  const qrUrl = `${baseUrl}?code=${encodeURIComponent(code)}`;
+  const qrImgSrc = `https://api.qrserver.com/v1/create-qr-code/?size=360x360&margin=12&data=${encodeURIComponent(qrUrl)}`;
+
+  openModal(`
+    <div class="modal-head">
+      <h3 class="modal-title">📱 반별 학생 입장 QR</h3>
+      <button class="btn btn-soft btn-sm" onclick="closeModal()">닫기</button>
+    </div>
+    <div style="display:flex; gap:5px; flex-wrap:wrap; margin-bottom:12px;">
+      ${classes.map(item => `
+        <button class="chip ${item.id === c.id ? 'active' : ''}" style="font-size:11.5px; padding:5px 9px;" onclick="openClassQrModal('${esc(item.id)}')">${esc(item.name)}</button>
+      `).join('')}
+    </div>
+    <div style="background:linear-gradient(180deg, #FFFDF7 0%, #F8FAFC 100%); border:1.5px solid var(--border); border-radius:18px; padding:18px 14px; text-align:center;">
+      <div style="font-size:17px; font-weight:800; color:var(--text); margin-bottom:4px;">${esc(c.name)}</div>
+      <div class="stu-meta" style="margin-bottom:12px;">QR을 찍으면 반 코드가 자동으로 입력돼요</div>
+      <div style="display:inline-block; background:#fff; padding:10px; border-radius:16px; border:1px solid #E2E8F0; box-shadow:0 4px 12px rgba(15,23,42,0.06);">
+        <img id="classQrImg" src="${esc(qrImgSrc)}" crossorigin="anonymous" alt="${esc(c.name)} QR" style="width:220px; height:220px; display:block; border-radius:8px;">
+      </div>
+      <div style="margin-top:12px;">
+        <span class="badge badge-primary" style="font-size:13px; padding:5px 12px; font-family:'JetBrains Mono',sans-serif;">반 코드: ${esc(code)}</span>
+      </div>
+      <div class="stu-meta" style="margin-top:8px; font-size:11px; word-break:break-all;">${esc(qrUrl)}</div>
+    </div>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:12px;">
+      <button class="btn btn-soft" onclick="copyClassQrUrl('${esc(qrUrl)}')">🔗 링크 복사</button>
+      <button class="btn btn-primary" onclick="downloadClassQrCard('${esc(c.name)}', '${esc(code)}', '${esc(qrImgSrc)}')">📥 이미지 저장</button>
+    </div>
+  `);
+}
+
+function copyClassQrUrl(url) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(url).then(() => showToast('반 QR 링크를 복사했어요')).catch(() => showToast(url));
+  } else {
+    showToast(url);
+  }
+}
+
+function downloadClassQrCard(className, code, qrImgSrc) {
+  const img = new Image();
+  img.crossOrigin = 'anonymous';
+  img.onload = () => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 640;
+    canvas.height = 820;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#FFFDF7';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    ctx.strokeStyle = '#E2E8F0';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(20, 20, canvas.width - 40, canvas.height - 40);
+
+    ctx.fillStyle = '#1E293B';
+    ctx.font = 'bold 34px "Pretendard", "Apple SD Gothic Neo", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(className, canvas.width / 2, 92);
+
+    ctx.fillStyle = '#64748B';
+    ctx.font = '22px "Pretendard", "Apple SD Gothic Neo", sans-serif';
+    ctx.fillText('카메라로 QR을 찍으면 반 코드가 자동 입력돼요', canvas.width / 2, 138);
+
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(120, 175, 400, 400);
+    ctx.drawImage(img, 140, 195, 360, 360);
+
+    ctx.fillStyle = '#EFF6FF';
+    ctx.fillRect(150, 615, 340, 58);
+    ctx.fillStyle = '#1D4ED8';
+    ctx.font = 'bold 28px monospace';
+    ctx.fillText(`반 코드: ${code}`, canvas.width / 2, 654);
+
+    ctx.fillStyle = '#94A3B8';
+    ctx.font = '20px "Pretendard", "Apple SD Gothic Neo", sans-serif';
+    ctx.fillText('빵돌이 · 대치입시앤컨설팅', canvas.width / 2, 742);
+
+    const a = document.createElement('a');
+    a.href = canvas.toDataURL('image/png');
+    a.download = `빵돌이_QR_${code}.png`;
+    a.click();
+    showToast('QR 이미지를 저장했어요');
+  };
+  img.onerror = () => {
+    window.open(qrImgSrc, '_blank');
+  };
+  img.src = qrImgSrc;
+}
 
 function setDateFieldNoEnd(chk, dateId) {
   const inp = document.getElementById(dateId);
@@ -10761,6 +10859,8 @@ function renderAuthGate() {
   // 입력된 칸이 하나라도 있으면 다시 그리지 않고 그대로 둔다.
   const hasTypedValue = Array.from(gate.querySelectorAll('input')).some(i => String(i.value || '').trim());
   if (hasTypedValue) return;
+  const urlParams = new URLSearchParams(window.location.search);
+  const prefillCode = (urlParams.get('code') || urlParams.get('classCode') || '').trim().toUpperCase();
   gate.innerHTML = `
     <div class="card" style="margin-top:10px;">
       <div style="text-align:center; margin-bottom:12px;">
@@ -10768,6 +10868,11 @@ function renderAuthGate() {
         <h2 class="card-title" style="justify-content:center; font-size:18px;">학생 입장하기</h2>
         <p class="stu-meta" style="margin:4px 0 0;">안내받은 반 코드와 본인 정보를 입력해 주세요</p>
       </div>
+      ${prefillCode ? `
+      <div style="background:#ECFDF5; border:1px solid #A7F3D0; border-radius:12px; padding:9px 12px; margin-bottom:10px; font-size:12.5px; color:#065F46; font-weight:700;">
+        ✅ QR로 반 코드(${esc(prefillCode)})가 자동 입력됐어요! 이름과 연락처만 입력하면 입장됩니다.
+      </div>
+      ` : ''}
       <div style="background:#EFF6FF; border:1px solid #BFDBFE; border-radius:12px; padding:10px 12px; margin-bottom:12px; font-size:12.5px; color:#1E40AF; line-height:1.45;">
         <strong>📌 반 코드 안내</strong><br>
         · 수강 중인 반이 <strong>1개</strong>면 <strong>1번 반 코드</strong>만 입력해요.<br>
@@ -10776,7 +10881,7 @@ function renderAuthGate() {
       </div>
       <div class="field">
         <label>반 코드 1 <span style="color:#dc2626;">(필수)</span></label>
-        <input type="text" class="input" id="gateJoinCode" placeholder="예: ALP101 또는 SCI101" style="text-transform:uppercase; font-family:'JetBrains Mono',sans-serif; font-weight:700;">
+        <input type="text" class="input" id="gateJoinCode" value="${esc(prefillCode)}" placeholder="예: ALP101 또는 SCI101" style="text-transform:uppercase; font-family:'JetBrains Mono',sans-serif; font-weight:700;">
       </div>
       <div class="field">
         <label>반 코드 2 <span class="stu-meta">(2개 반 수강 시 입력 · 선택)</span></label>
