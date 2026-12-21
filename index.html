@@ -2155,11 +2155,41 @@ const _openDetailsKeys = new Set();
 function isDetailOpen(key) {
   return _openDetailsKeys.has(String(key || ''));
 }
-function syncDetailOpenState(el) {
-  const key = el?.dataset?.openKey;
-  if (!key) return;
-  if (el.open) _openDetailsKeys.add(key);
-  else _openDetailsKeys.delete(key);
+function toggleDetailKey(ev, key) {
+  if (ev) ev.preventDefault();
+  const k = String(key || '');
+  if (!k) return;
+  const det = ev?.currentTarget?.closest('details');
+  if (_openDetailsKeys.has(k)) {
+    _openDetailsKeys.delete(k);
+    if (det) det.open = false;
+  } else {
+    _openDetailsKeys.add(k);
+    if (det) det.open = true;
+  }
+}
+function cmpUnitTitleAsc(a, b) {
+  const sa = String(a || '').trim();
+  const sb = String(b || '').trim();
+  const isEtcA = sa === '기타 · 일반' || sa === '기타';
+  const isEtcB = sb === '기타 · 일반' || sb === '기타';
+  if (isEtcA !== isEtcB) return isEtcA ? 1 : -1;
+  const pa = sa.match(/\d+|[^\d]+/g) || [];
+  const pb = sb.match(/\d+|[^\d]+/g) || [];
+  const len = Math.max(pa.length, pb.length);
+  for (let i = 0; i < len; i++) {
+    if (i >= pa.length) return -1;
+    if (i >= pb.length) return 1;
+    const xa = pa[i], xb = pb[i];
+    const na = /^\d+$/.test(xa), nb = /^\d+$/.test(xb);
+    if (na && nb) {
+      const diff = Number(xa) - Number(xb);
+      if (diff !== 0) return diff;
+    } else if (xa !== xb) {
+      return xa.localeCompare(xb, 'ko');
+    }
+  }
+  return 0;
 }
 
 async function sbSyncAll(silent = true) {
@@ -6323,15 +6353,17 @@ function renderProgressTab() {
     if (!unitBuckets.has(mu)) unitBuckets.set(mu, []);
     unitBuckets.get(mu).push(g);
   });
-  const unitEntries = [...unitBuckets.entries()];
+  const unitEntries = [...unitBuckets.entries()]
+    .map(([mu, items]) => [mu, [...items].sort((a, b) => cmpUnitTitleAsc(a.rep?.unit, b.rep?.unit))])
+    .sort((a, b) => cmpUnitTitleAsc(a[0], b[0]));
   // 폴더 ✏️ 버튼이 참조하는 목록 (이름을 onclick 문자열에 직접 넣지 않기 위해 인덱스로 넘긴다)
   _progUnitFolders = unitEntries.map(([mu]) => ({ name: mu, subject: state.progFilterSubject }));
 
   timelineEl.innerHTML = backBarHtml + unitEntries.map(([mu, items], idx) => {
     const dk = `prog:${state.progReviewOnly ? 'rev' : 'all'}:${state.progFilterSubject || 'all'}:${mu}`;
     return `
-    <details data-open-key="${esc(dk)}" ontoggle="syncDetailOpenState(this)" ${isDetailOpen(dk) ? 'open' : ''} style="margin-bottom:10px; background:#F8FAFC; border:1px solid var(--border); border-radius:14px; padding:8px 10px;">
-      <summary style="cursor:pointer; font-size:14px; font-weight:800; color:var(--text); list-style:none; display:flex; align-items:center; justify-content:space-between; gap:6px; padding:2px 2px 4px;">
+    <details data-open-key="${esc(dk)}" ${isDetailOpen(dk) ? 'open' : ''} style="margin-bottom:10px; background:#F8FAFC; border:1px solid var(--border); border-radius:14px; padding:8px 10px;">
+      <summary onclick="toggleDetailKey(event, this.parentElement?.dataset?.openKey)" style="cursor:pointer; font-size:14px; font-weight:800; color:var(--text); list-style:none; display:flex; align-items:center; justify-content:space-between; gap:6px; padding:2px 2px 4px;">
         <span style="min-width:0; overflow:hidden; text-overflow:ellipsis;">📁 ${esc(mu)}</span>
         <span style="display:flex; align-items:center; gap:5px; flex-shrink:0;">
           <button type="button" class="btn btn-soft btn-sm" title="단원 폴더 이름 바꾸기" style="padding:3px 8px; font-size:11.5px;" onclick="event.preventDefault(); event.stopPropagation(); openUnitRenameFolder(${idx});">✏️</button>
@@ -10384,8 +10416,8 @@ function renderStudentHome(stu) {
         `;
       }).join('') : '<div class="empty-state" style="padding:16px;">미보강 수업이 없어요!</div>'}
       ${myDoneMakeups.length ? `
-        <details data-open-key="stuDoneMakeups" ontoggle="syncDetailOpenState(this)" ${isDetailOpen('stuDoneMakeups') ? 'open' : ''} style="margin-top:10px; border-top:1px dashed var(--border); padding-top:8px;">
-          <summary style="cursor:pointer; font-size:13px; font-weight:800; color:var(--green); list-style:none; display:flex; align-items:center; justify-content:space-between;">
+        <details data-open-key="stuDoneMakeups" ${isDetailOpen('stuDoneMakeups') ? 'open' : ''} style="margin-top:10px; border-top:1px dashed var(--border); padding-top:8px;">
+          <summary onclick="toggleDetailKey(event, 'stuDoneMakeups')" style="cursor:pointer; font-size:13px; font-weight:800; color:var(--green); list-style:none; display:flex; align-items:center; justify-content:space-between;">
             <span>✅ 보강 완료 내역 (${myDoneMakeups.length}건)</span>
             <span class="stu-meta">눌러서 보기 ▾</span>
           </summary>
@@ -10495,14 +10527,16 @@ function renderStudentHome(stu) {
           if (!stuBuckets.has(mu)) stuBuckets.set(mu, []);
           stuBuckets.get(mu).push(p);
         });
-        const stuEntries = [...stuBuckets.entries()];
+        const stuEntries = [...stuBuckets.entries()]
+          .map(([mu, items]) => [mu, [...items].sort((a, b) => cmpUnitTitleAsc(a.unit, b.unit))])
+          .sort((a, b) => cmpUnitTitleAsc(a[0], b[0]));
         return `
           ${dynamicSubjs.length >= 1 ? `<div style="font-size:13px; font-weight:800; color:var(--primary); margin-bottom:8px;">📂 ${esc(activeVidSubj)} (${filteredReviewProgs.length}개)</div>` : ''}
           ${stuEntries.map(([mu, items], idx) => {
             const dk = `stuVid:${activeVidSubj || 'all'}:${mu}`;
             return `
-            <details data-open-key="${esc(dk)}" ontoggle="syncDetailOpenState(this)" ${isDetailOpen(dk) ? 'open' : ''} style="margin-bottom:8px; background:#F8FAFC; border:1px solid var(--border); border-radius:12px; padding:7px 9px;">
-              <summary style="cursor:pointer; font-size:13.5px; font-weight:800; color:var(--text); list-style:none; display:flex; align-items:center; justify-content:space-between;">
+            <details data-open-key="${esc(dk)}" ${isDetailOpen(dk) ? 'open' : ''} style="margin-bottom:8px; background:#F8FAFC; border:1px solid var(--border); border-radius:12px; padding:7px 9px;">
+              <summary onclick="toggleDetailKey(event, this.parentElement?.dataset?.openKey)" style="cursor:pointer; font-size:13.5px; font-weight:800; color:var(--text); list-style:none; display:flex; align-items:center; justify-content:space-between;">
                 <span>📁 ${esc(mu)}</span>
                 <span class="badge badge-primary">${items.length}개 ▾</span>
               </summary>
