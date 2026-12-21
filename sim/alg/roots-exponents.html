@@ -1122,6 +1122,11 @@ window.__algSim = { state, setMode, setN, setExpA, seek, tickUI, curA, rootsOf, 
   const pctEl = bar.querySelector('#mzPct');
 
   let rafPending = false;
+  cv.style.touchAction = 'pan-y';
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach(ev => {
+    cv.addEventListener(ev, (e) => { e.preventDefault(); }, { passive: false });
+  });
+
   function redraw(){
     pctEl.textContent = Math.round(zoom * 100) + '%';
     cv.style.touchAction = zoom > 1 ? 'none' : 'pan-y';
@@ -1198,6 +1203,7 @@ window.__algSim = { state, setMode, setN, setExpA, seek, tickUI, curA, rootsOf, 
   let tMode = '', tDist = 0, tMidX = 0, tMidY = 0, tLastX = 0, tLastY = 0;
   cv.addEventListener('touchstart', (e) => {
     if (e.touches.length === 2){
+      e.preventDefault();
       tMode = 'pinch';
       const [a, b] = e.touches;
       tDist = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
@@ -1211,7 +1217,7 @@ window.__algSim = { state, setMode, setN, setExpA, seek, tickUI, curA, rootsOf, 
     } else {
       tMode = '';
     }
-  }, { passive: true });
+  }, { passive: false });
   cv.addEventListener('touchmove', (e) => {
     if (tMode === 'pinch' && e.touches.length === 2){
       e.preventDefault();
