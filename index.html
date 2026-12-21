@@ -7941,16 +7941,33 @@ function setStuSubTab(tab) {
   renderStudents();
 }
 
+function setStuLoginClass(cid) {
+  state.stuLoginClassId = cid || 'all';
+  renderStudents();
+}
+
 function renderStuLoginManageCard(allStudents, clsMap) {
   const card = document.getElementById('stuLoginManageCard');
   if (!card) return;
-  const active = allStudents.filter(s => !isStudentEnded(s));
-  const activeGrouped = groupStudentsByPhone(active);
-  const loggedInAll = activeGrouped.filter(g => g.members.some(m => isStudentLoginComplete(m))).length;
-  const parentInAll = activeGrouped.filter(g => g.members.some(m => isParentLoginComplete(m))).length;
+  const classes = getClasses();
+  const selCid = state.stuLoginClassId && clsMap[state.stuLoginClassId] ? state.stuLoginClassId : 'all';
+  const allActive = allStudents.filter(s => !isStudentEnded(s));
+  const active = selCid === 'all' ? allActive : allActive.filter(s => s.classId === selCid);
   const pushSubs = lsGetAll('pushsub:').map(x => x.val).filter(Boolean);
   const stuPushSet = new Set(pushSubs.filter(p => p.role !== 'parent' && p.studentId).map(p => p.studentId));
   const parPushSet = new Set(pushSubs.filter(p => p.role === 'parent' && p.studentId).map(p => p.studentId));
+
+  const classChipsHtml = `
+    <div class="card" style="padding:10px 12px; margin-bottom:10px;">
+      <div class="chip-strip" style="margin:0;">
+        <button class="chip ${selCid === 'all' ? 'active' : ''}" onclick="setStuLoginClass('all')">전체 (${groupStudentsByPhone(allActive).length})</button>
+        ${classes.map(c => {
+          const cnt = allActive.filter(s => s.classId === c.id).length;
+          return `<button class="chip ${selCid === c.id ? 'active' : ''}" onclick="setStuLoginClass('${esc(c.id)}')">${esc(c.name)} (${cnt})</button>`;
+        }).join('')}
+      </div>
+    </div>
+  `;
 
   let stuLogged = 0, parLogged = 0;
   const stuGroupMap = new Map();
@@ -8017,6 +8034,7 @@ function renderStuLoginManageCard(allStudents, clsMap) {
   card.style.border = 'none';
   card.style.boxShadow = 'none';
   card.innerHTML = `
+    ${classChipsHtml}
     <div class="card" style="padding:12px; margin-bottom:10px;">
       <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
         <span style="font-size:13.5px; font-weight:800;">🎓 학생 로그인 현황</span>
