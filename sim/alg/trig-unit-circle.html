@@ -243,10 +243,10 @@ input[type=range]#timeSlider{-webkit-appearance:none; appearance:none; width:100
         <button class="mode-btn" type="button" data-mode="wave" aria-pressed="false">② 진폭·주기·평행이동</button>
       </div>
       <div class="seg fn-seg" id="fnSeg" role="group" aria-label="삼각함수 선택">
-        <button class="mode-btn fn-btn active" type="button" data-fn="all" aria-pressed="true">전체</button>
-        <button class="mode-btn fn-btn" type="button" data-fn="sin" aria-pressed="false">sin θ</button>
+        <button class="mode-btn fn-btn active" type="button" data-fn="sin" aria-pressed="true">sin θ</button>
         <button class="mode-btn fn-btn" type="button" data-fn="cos" aria-pressed="false">cos θ</button>
         <button class="mode-btn fn-btn" type="button" data-fn="tan" aria-pressed="false">tan θ</button>
+        <button class="mode-btn fn-btn" type="button" data-fn="all" aria-pressed="false">전체</button>
       </div>
     </div>
   </header>
@@ -398,7 +398,7 @@ function degToPi(deg){ return piFrac(deg * DEG); }
 /* ===================== state ===================== */
 const state = {
   mode: 'unit',              // unit | wave
-  fn: 'all',                 // all | sin | cos | tan
+  fn: 'sin',                 // sin | cos | tan | all
   t: 0, tUnit: 0, tWave: 0,
   playing: true, speed: 1,
   theta: 0,                  // degrees 0..360 (unit circle)
@@ -748,11 +748,17 @@ function drawUnit(deg){
     canvasText(degToPi(d), lx, ly, '#94a3b8', m ? 8 : 10, 'center', 700);
   });
 
-  // tangent line x = 1
+  const showSin = state.fn === 'all' || state.fn === 'sin';
+  const showCos = state.fn === 'all' || state.fn === 'cos';
+  const showTan = state.fn === 'all' || state.fn === 'tan';
+
+  // tangent line x = 1 (only when tan is shown)
   const tx = cx + R;
   const tanMax = 1.18;
-  line(tx, cy - R * tanMax, tx, cy + R * tanMax, '#ddd6fe', 1.6);
-  canvasText('x = 1', tx, cy - R * tanMax - (m ? 8 : 10), '#a78bfa', m ? 7.5 : 9.5, 'center', 700);
+  if (showTan){
+    line(tx, cy - R * tanMax, tx, cy + R * tanMax, '#ddd6fe', 1.6);
+    canvasText('x = 1', tx, cy - R * tanMax - (m ? 8 : 10), '#a78bfa', m ? 7.5 : 9.5, 'center', 700);
+  }
 
   // angle arc
   if (deg > 0.5){
@@ -761,30 +767,35 @@ function drawUnit(deg){
   }
 
   // tan segment
-  const cosUndef = Math.abs(cv) < 0.045;
-  if (!cosUndef){
-    const tv = sv / cv;
-    const tc = clamp(tv, -tanMax, tanMax);
-    const TY = cy - R * tc;
-    // extended ray O -> T (dashed light)
-    line(cx, cy, tx, TY, '#c4b5fd', 1.4, [4, 4]);
-    line(tx, cy, tx, TY, '#7c3aed', 3.2);
-    if (Math.abs(tv) > tanMax) arrowAt(tx, TY, 0, tv > 0 ? -1 : 1, '#7c3aed', 9);
-    ctx.beginPath(); ctx.arc(tx, TY, m ? 4 : 5, 0, 2 * PI); ctx.fillStyle = '#fff'; ctx.fill();
-    ctx.strokeStyle = '#7c3aed'; ctx.lineWidth = 2.4; ctx.stroke();
-    if (m) pill('tan θ', tx - 5, cy + R * 0.78, { size: 8.5, anchor: 'right', color: '#6d28d9', border: 'rgba(124,58,237,.4)', bg: 'rgba(245,243,255,.95)', padX: 5 });
-    else pill('tan θ', tx + 8, (cy + TY) / 2, { size: 11, anchor: 'left', color: '#6d28d9', border: 'rgba(124,58,237,.4)', bg: 'rgba(245,243,255,.95)', padX: 5 });
-  } else {
-    pill('tan θ 정의 안 됨', tx - 4, cy - R * 0.75, { size: m ? 8.5 : 11, anchor: 'right', color: '#6d28d9', border: 'rgba(124,58,237,.4)', bg: 'rgba(245,243,255,.95)' });
+  if (showTan){
+    const cosUndef = Math.abs(cv) < 0.045;
+    if (!cosUndef){
+      const tv = sv / cv;
+      const tc = clamp(tv, -tanMax, tanMax);
+      const TY = cy - R * tc;
+      line(cx, cy, tx, TY, '#c4b5fd', 1.4, [4, 4]);
+      line(tx, cy, tx, TY, '#7c3aed', 3.2);
+      if (Math.abs(tv) > tanMax) arrowAt(tx, TY, 0, tv > 0 ? -1 : 1, '#7c3aed', 9);
+      ctx.beginPath(); ctx.arc(tx, TY, m ? 4 : 5, 0, 2 * PI); ctx.fillStyle = '#fff'; ctx.fill();
+      ctx.strokeStyle = '#7c3aed'; ctx.lineWidth = 2.4; ctx.stroke();
+      if (m) pill('tan θ', tx - 5, cy + R * 0.78, { size: 8.5, anchor: 'right', color: '#6d28d9', border: 'rgba(124,58,237,.4)', bg: 'rgba(245,243,255,.95)', padX: 5 });
+      else pill('tan θ', tx + 8, (cy + TY) / 2, { size: 11, anchor: 'left', color: '#6d28d9', border: 'rgba(124,58,237,.4)', bg: 'rgba(245,243,255,.95)', padX: 5 });
+    } else {
+      pill('tan θ 정의 안 됨', tx - 4, cy - R * 0.75, { size: m ? 8.5 : 11, anchor: 'right', color: '#6d28d9', border: 'rgba(124,58,237,.4)', bg: 'rgba(245,243,255,.95)' });
+    }
   }
 
   // cos projection (x-axis) & sin projection (y-axis)
-  line(cx, cy, cx + R * cv, cy, '#059669', 4.2);
-  line(cx, cy, cx, cy - R * sv, '#ea580c', 4.2);
-  line(px, py, px, cy, 'rgba(5,150,105,.55)', 1.4, [4, 4]);
-  line(px, py, cx, py, 'rgba(234,88,12,.55)', 1.4, [4, 4]);
-  if (Math.abs(cv) > 0.22) canvasText('cos θ', cx + R * cv * 0.5, cy + (m ? 12 : 15), '#047857', m ? 9 : 11.5, 'center', 800);
-  if (Math.abs(sv) > 0.22) canvasText('sin θ', cx + (m ? 19 : 23) * (cv >= 0 ? -1 : 1), cy - R * sv * 0.5, '#c2410c', m ? 9 : 11.5, 'center', 800);
+  if (showCos){
+    line(cx, cy, cx + R * cv, cy, '#059669', 4.2);
+    line(px, py, px, cy, 'rgba(5,150,105,.55)', 1.4, [4, 4]);
+    if (Math.abs(cv) > 0.22) canvasText('cos θ', cx + R * cv * 0.5, cy + (m ? 12 : 15), '#047857', m ? 9 : 11.5, 'center', 800);
+  }
+  if (showSin){
+    line(cx, cy, cx, cy - R * sv, '#ea580c', 4.2);
+    line(px, py, cx, py, 'rgba(234,88,12,.55)', 1.4, [4, 4]);
+    if (Math.abs(sv) > 0.22) canvasText('sin θ', cx + (m ? 19 : 23) * (cv >= 0 ? -1 : 1), cy - R * sv * 0.5, '#c2410c', m ? 9 : 11.5, 'center', 800);
+  }
 
   // ray O -> P
   line(cx, cy, px, py, '#2563eb', 3.2);
