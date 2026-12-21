@@ -10144,7 +10144,9 @@ function renderStudentHome(stu) {
     return itemDate <= cutoffDate;
   };
 
-  const myMakeups = getMakeups().filter(m => m.studentId === stu.id && !m.done && isStudentActiveOn(stu, m.date) && canViewByEndDate(m.date));
+  const allMyMakeups = getMakeups().filter(m => m.studentId === stu.id && isStudentActiveOn(stu, m.date) && canViewByEndDate(m.date));
+  const myMakeups = allMyMakeups.filter(m => !m.done);
+  const myDoneMakeups = allMyMakeups.filter(m => m.done);
   const myHomeworks = getHomeworks().filter(h => h.classId === stu.classId && canViewByEndDate(h.dueDate || h.date));
   const myReviewProgs = [
     ...getReviewLibraryList().filter(r => (r.classId === 'all' || r.classId === stu.classId) && canViewByEndDate(r.date)).map(r => {
@@ -10367,7 +10369,39 @@ function renderStudentHome(stu) {
             ` : ''}
           </div>
         `;
-      }).join('') : '<div class="empty-state" style="padding:16px;">놓친 수업이 없어요!</div>'}
+      }).join('') : '<div class="empty-state" style="padding:16px;">미보강 수업이 없어요!</div>'}
+      ${myDoneMakeups.length ? `
+        <details style="margin-top:10px; border-top:1px dashed var(--border); padding-top:8px;">
+          <summary style="cursor:pointer; font-size:13px; font-weight:800; color:var(--green); list-style:none; display:flex; align-items:center; justify-content:space-between;">
+            <span>✅ 보강 완료 내역 (${myDoneMakeups.length}건)</span>
+            <span class="stu-meta">눌러서 보기 ▾</span>
+          </summary>
+          <div style="margin-top:8px;">
+            ${myDoneMakeups.map(m => {
+              const progs = isTutoringClass(m.classId) ? [] : findProgressFor(m.date, m.classId);
+              const progText = (m.customProgress !== undefined && m.customProgress !== null)
+                ? (m.customProgress.trim() ? esc(m.customProgress.trim()) : '지정된 진도 없음')
+                : (progs.length ? progs.map(p => `${esc(p.unit)} (${esc(p.pages || '페이지 미기입')})`).join(' · ') : '진도 기록 없음');
+              const doneDt = m.doneDate || m.videoWatchedDate || '';
+              return `
+                <div class="list-row" style="background:#F0FDF4; border-radius:10px; padding:10px 12px; margin-bottom:6px;">
+                  <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+                    <span style="font-weight:800; font-size:13.5px;">${formatKorDate(m.date)} 결석</span>
+                    <span class="badge badge-green">✓ ${m.makeupType === 'inperson' ? '대면' : '영상'} 보강 완료${doneDt ? ` · ${formatKorDate(doneDt)}` : ''}</span>
+                  </div>
+                  <div class="stu-meta" style="margin-top:4px;">진도: ${progText}</div>
+                  ${m.proofMemo ? `<div class="stu-meta" style="margin-top:3px;">메모: ${esc(m.proofMemo)}</div>` : ''}
+                  ${Array.isArray(m.proofImages) && m.proofImages.length ? `
+                    <div class="img-thumb-grid" style="margin-top:6px;">
+                      ${m.proofImages.map(src => `<div class="img-thumb-box"><img src="${src}" alt="공부 인증" onclick="openImageViewer(this.src)"></div>`).join('')}
+                    </div>
+                  ` : ''}
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </details>
+      ` : ''}
     </div>
 
     <div class="card">
@@ -10792,9 +10826,57 @@ function renderParentHome(stu) {
           ${m.done && doneDt ? `<div style="font-size:12px; font-weight:700; color:var(--green); margin-top:4px;">✅ 보강 완료일: ${formatKorDate(doneDt)}</div>` : ''}
           <div class="stu-meta" style="margin-top:4px;">놓친 진도: ${pTxt}</div>
           ${hTxt ? `<div class="stu-meta" style="margin-top:2px;">놓친 과제: ${hTxt}</div>` : ''}
+          ${m.proofMemo ? `<div class="stu-meta" style="margin-top:3px;">공부 메모: ${esc(m.proofMemo)}</div>` : ''}
+          ${Array.isArray(m.proofImages) && m.proofImages.length ? `
+            <div style="margin-top:6px;">
+              <div style="font-size:11.5px; font-weight:800; color:var(--green); margin-bottom:4px;">📷 제출한 공부 인증 사진 (${m.proofImages.length}장 · 눌러서 크게 보기)</div>
+              <div class="img-thumb-grid">
+                ${m.proofImages.map(src => `<div class="img-thumb-box"><img src="${src}" alt="보강 인증 사진" onclick="openImageViewer(this.src)"></div>`).join('')}
+              </div>
+            </div>
+          ` : ''}
         </div>`;
       }).join('') : '<div class="empty-state" style="padding:14px;">보강 내역이 없어요.</div>'}
     </div>
+
+    ${(() => {
+      const parentVidItems = [
+        ...getProgressList().filter(p => p.classId === stu.classId && (p.videoUrl || p.reviewVideoUrl)).map(p => ({
+          vkey: `prog:${p.id}`, title: p.unit || '수업 영상', date: p.date || ''
+        })),
+        ...getReviewLibraryList().filter(r => r.classId === 'all' || r.classId === stu.classId).map(r => ({
+          vkey: `rev:${r.id}`, title: r.title || '복습 영상', date: r.date || ''
+        }))
+      ].map(item => ({ ...item, w: getEffectiveVideoWatch(item.vkey, stu.id) }))
+       .filter(item => item.w && (item.w.watched || (Array.isArray(item.w.proofImages) && item.w.proofImages.length)));
+      return `
+        <div class="card" style="margin-bottom:12px;">
+          <div class="card-head">
+            <h2 class="card-title">🎬 복습 영상 시청 · 인증 내역 <span class="badge badge-primary">${parentVidItems.length}</span></h2>
+          </div>
+          ${parentVidItems.length ? parentVidItems.map(({ title, date, w }) => {
+            const imgs = Array.isArray(w.proofImages) ? w.proofImages : [];
+            const timeTxt = formatWatchTimeLabel(w);
+            return `<div class="list-row">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+                <span><strong>${esc(title)}</strong>${date ? ` <span class="stu-meta">(${formatKorDate(date)})</span>` : ''}</span>
+                ${w.confirmed ? '<span class="badge badge-green">✓ 선생님 확인</span>' : (w.watched ? '<span class="badge badge-primary">시청 완료</span>' : '<span class="badge badge-amber">인증 확인 중</span>')}
+              </div>
+              ${timeTxt ? `<div class="stu-meta" style="margin-top:3px;">${esc(timeTxt)}</div>` : ''}
+              ${w.memo ? `<div class="stu-meta" style="margin-top:2px;">메모: ${esc(w.memo)}</div>` : ''}
+              ${imgs.length ? `
+                <div style="margin-top:6px;">
+                  <div style="font-size:11.5px; font-weight:800; color:var(--primary); margin-bottom:4px;">📷 제출한 인증 사진 (${imgs.length}장 · 눌러서 크게 보기)</div>
+                  <div class="img-thumb-grid">
+                    ${imgs.map(src => `<div class="img-thumb-box"><img src="${src}" alt="복습 영상 인증" onclick="openImageViewer(this.src)"></div>`).join('')}
+                  </div>
+                </div>
+              ` : ''}
+            </div>`;
+          }).join('') : '<div class="empty-state" style="padding:14px;">아직 복습 영상 시청·인증 내역이 없어요.</div>'}
+        </div>
+      `;
+    })()}
 
     <div class="card" style="margin-bottom:12px;">
       <div class="card-head">
