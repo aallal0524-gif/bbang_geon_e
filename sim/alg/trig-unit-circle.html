@@ -1119,5 +1119,194 @@ requestAnimationFrame(frame);
 window.__algSim = { state, setMode, seek, tickUI, restart, waveFormula, periodRad, applyWavePreset };
 })();
 </script>
+<!-- math-zoom -->
+<style>
+  .mz-bar{position:absolute;right:10px;bottom:10px;z-index:20;display:flex;align-items:center;gap:4px;background:rgba(255,255,255,.92);backdrop-filter:blur(6px);border:1px solid #cbd5e1;border-radius:999px;padding:3px 6px;box-shadow:0 2px 8px rgba(15,23,42,.10);font-family:inherit;user-select:none}
+  .mz-btn{border:none;background:transparent;color:#0f172a;font-size:14px;font-weight:800;width:26px;height:26px;border-radius:50%;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;line-height:1}
+  .mz-btn:hover{background:#e2e8f0}
+  .mz-btn:active{background:#cbd5e1}
+  .mz-pct{font-size:11.5px;font-weight:700;color:#334155;min-width:38px;text-align:center;font-variant-numeric:tabular-nums}
+</style>
+<script>
+(function(){
+  const cv = document.getElementById('cv') || document.querySelector('canvas');
+  if (!cv) return;
+  const wrap = cv.parentElement;
+  if (!wrap) return;
+  if (getComputedStyle(wrap).position === 'static') wrap.style.position = 'relative';
+
+  const ctx = cv.getContext('2d');
+  if (!ctx) return;
+
+  let zoom = 1, panX = 0, panY = 0, baseDPR = Math.min(window.devicePixelRatio || 1, 2.5);
+  const MIN_Z = 1, MAX_Z = 12;
+
+  const origSetTransform = ctx.setTransform.bind(ctx);
+  const origClearRect = ctx.clearRect.bind(ctx);
+  const origFillRect = ctx.fillRect.bind(ctx);
+
+  function applyZoomTransform(){
+    origSetTransform(baseDPR * zoom, 0, 0, baseDPR * zoom, panX * baseDPR, panY * baseDPR);
+  }
+
+  ctx.setTransform = function(a, b, c, d, e, f){
+    if (arguments.length === 6 && Math.abs(b) < 1e-6 && Math.abs(c) < 1e-6 && Math.abs(e) < 1e-6 && Math.abs(f) < 1e-6 && Math.abs(a - d) < 1e-6 && a >= 1 && a <= 4){
+      baseDPR = a;
+      applyZoomTransform();
+      return;
+    }
+    return origSetTransform.apply(ctx, arguments);
+  };
+
+  function isFullRect(x, y, w, h){
+    const cw = cv.clientWidth || (cv.width / baseDPR);
+    const ch = cv.clientHeight || (cv.height / baseDPR);
+    return x <= 1 && y <= 1 && w >= cw - 2 && h >= ch - 2;
+  }
+
+  ctx.clearRect = function(x, y, w, h){
+    if (zoom !== 1 && isFullRect(x, y, w, h)){
+      origSetTransform(baseDPR, 0, 0, baseDPR, 0, 0);
+      origClearRect(0, 0, w + 4, h + 4);
+      applyZoomTransform();
+      return;
+    }
+    return origClearRect.call(ctx, x, y, w, h);
+  };
+
+  ctx.fillRect = function(x, y, w, h){
+    if (zoom !== 1 && isFullRect(x, y, w, h)){
+      origSetTransform(baseDPR, 0, 0, baseDPR, 0, 0);
+      origFillRect(0, 0, w + 4, h + 4);
+      applyZoomTransform();
+      return;
+    }
+    return origFillRect.call(ctx, x, y, w, h);
+  };
+
+  const bar = document.createElement('div');
+  bar.className = 'mz-bar';
+  bar.innerHTML = '<button type="button" class="mz-btn" data-mz="out" title="축소">−</button><span class="mz-pct" id="mzPct">100%</span><button type="button" class="mz-btn" data-mz="in" title="확대">+</button><button type="button" class="mz-btn" data-mz="reset" title="원래 크기">↺</button>';
+  wrap.appendChild(bar);
+  const pctEl = bar.querySelector('#mzPct');
+
+  let rafPending = false;
+  function redraw(){
+    pctEl.textContent = Math.round(zoom * 100) + '%';
+    cv.style.touchAction = zoom > 1 ? 'none' : 'pan-y';
+    cv.style.cursor = zoom > 1 ? 'grab' : '';
+    if (rafPending) return;
+    rafPending = true;
+    requestAnimationFrame(() => {
+      rafPending = false;
+      applyZoomTransform();
+      const sim = window.__algSim || window.__calcSim;
+      if (sim && typeof sim.tickUI === 'function'){
+        sim.tickUI(true);
+      } else {
+        window.dispatchEvent(new Event('resize'));
+      }
+    });
+  }
+
+  function clampPan(){
+    const cw = cv.clientWidth || 600, ch = cv.clientHeight || 400;
+    if (zoom <= 1){ panX = 0; panY = 0; return; }
+    const minX = cw * (1 - zoom) - 40, maxX = 40;
+    const minY = ch * (1 - zoom) - 40, maxY = 40;
+    panX = Math.max(minX, Math.min(maxX, panX));
+    panY = Math.max(minY, Math.min(maxY, panY));
+  }
+
+  function zoomAt(factor, cx, cy){
+    const prev = zoom;
+    const next = Math.max(MIN_Z, Math.min(MAX_Z, prev * factor));
+    if (Math.abs(next - prev) < 1e-4) return;
+    const ratio = next / prev;
+    panX = cx - (cx - panX) * ratio;
+    panY = cy - (cy - panY) * ratio;
+    zoom = next;
+    clampPan();
+    redraw();
+  }
+
+  bar.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-mz]');
+    if (!b) return;
+    const cw = cv.clientWidth || 600, ch = cv.clientHeight || 400;
+    const act = b.dataset.mz;
+    if (act === 'in') zoomAt(1.4, cw * 0.35, ch * 0.55);
+    else if (act === 'out') zoomAt(1 / 1.4, cw * 0.5, ch * 0.5);
+    else if (act === 'reset'){ zoom = 1; panX = 0; panY = 0; redraw(); }
+  });
+
+  cv.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    const r = cv.getBoundingClientRect();
+    const factor = e.deltaY < 0 ? 1.18 : 1 / 1.18;
+    zoomAt(factor, e.clientX - r.left, e.clientY - r.top);
+  }, { passive: false });
+
+  let dragging = false, lx = 0, ly = 0;
+  cv.addEventListener('pointerdown', (e) => {
+    if (zoom <= 1 || e.pointerType === 'touch') return;
+    dragging = true; lx = e.clientX; ly = e.clientY;
+    cv.style.cursor = 'grabbing';
+    cv.setPointerCapture && cv.setPointerCapture(e.pointerId);
+  });
+  cv.addEventListener('pointermove', (e) => {
+    if (!dragging) return;
+    panX += e.clientX - lx; panY += e.clientY - ly;
+    lx = e.clientX; ly = e.clientY;
+    clampPan(); redraw();
+  });
+  cv.addEventListener('pointerup', () => { dragging = false; cv.style.cursor = zoom > 1 ? 'grab' : ''; });
+  cv.addEventListener('pointercancel', () => { dragging = false; });
+
+  // Touch pan (when zoomed) + 2-finger pinch zoom
+  let tMode = '', tDist = 0, tMidX = 0, tMidY = 0, tLastX = 0, tLastY = 0;
+  cv.addEventListener('touchstart', (e) => {
+    if (e.touches.length === 2){
+      tMode = 'pinch';
+      const [a, b] = e.touches;
+      tDist = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+      const r = cv.getBoundingClientRect();
+      tMidX = (a.clientX + b.clientX) / 2 - r.left;
+      tMidY = (a.clientY + b.clientY) / 2 - r.top;
+    } else if (e.touches.length === 1 && zoom > 1){
+      tMode = 'pan';
+      tLastX = e.touches[0].clientX;
+      tLastY = e.touches[0].clientY;
+    } else {
+      tMode = '';
+    }
+  }, { passive: true });
+  cv.addEventListener('touchmove', (e) => {
+    if (tMode === 'pinch' && e.touches.length === 2){
+      e.preventDefault();
+      const [a, b] = e.touches;
+      const dist = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+      const r = cv.getBoundingClientRect();
+      const midX = (a.clientX + b.clientX) / 2 - r.left;
+      const midY = (a.clientY + b.clientY) / 2 - r.top;
+      if (tDist > 5){
+        panX += midX - tMidX;
+        panY += midY - tMidY;
+        zoomAt(dist / tDist, midX, midY);
+      }
+      tDist = dist; tMidX = midX; tMidY = midY;
+    } else if (tMode === 'pan' && e.touches.length === 1 && zoom > 1){
+      e.preventDefault();
+      const t = e.touches[0];
+      panX += t.clientX - tLastX;
+      panY += t.clientY - tLastY;
+      tLastX = t.clientX; tLastY = t.clientY;
+      clampPan(); redraw();
+    }
+  }, { passive: false });
+  cv.addEventListener('touchend', () => { tMode = ''; });
+  cv.addEventListener('dblclick', () => { zoom = 1; panX = 0; panY = 0; redraw(); });
+})();
+</script>
 </body>
 </html>
