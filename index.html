@@ -15170,6 +15170,26 @@ async function fbRequestSend() {
   showToast(`${filled.length}명 전송 요청을 저장했어요. 채팅방에 요청 문구를 보내 주세요!`);
 }
 
+async function fbResetAll() {
+  if (!fbModel) return;
+  if (!confirm('이번 주 피드백의 공동 멘트·반 공통 멘트·학생별 메모·결석 체크·만든 본문을 모두 비울까요?\n(목표 Byte와 반 제외 설정은 유지돼요)')) return;
+  fbModel.commonComment = '';
+  fbModel.classComments = {};
+  fbModel.studentMemos = {};
+  fbModel.studentAbsent = {};
+  fbModel.generated = {};
+  fbModel.people = [];
+  fbModel.status = 'draft';
+  delete fbModel.requestedAt;
+  delete fbModel.sendRequestedAt;
+  delete fbModel.sentAt;
+  fbPersistLocal();
+  await fbFlush();
+  fbLastSig = '';
+  renderFeedback(true);
+  showToast('이번 주 피드백 내용을 모두 초기화했어요');
+}
+
 // ---------- 화면 ----------
 function fbSummaryValues() {
   const people = fbBuildPeople(fbModel);
@@ -15533,8 +15553,9 @@ function fbHtmlStep3Card(model, people) {
 function fbHtmlActionBar(model, people, madeN) {
   return `
   <div class="fb-action-bar">
-    <button class="btn btn-soft" style="flex:1;min-width:0;" onclick="fbShowVerify()">📊 검증표 보기</button>
-    <button class="btn btn-green" id="fbSendBtn" style="flex:1.5;min-width:0;${madeN ? '' : 'opacity:.45;'}" ${madeN ? '' : 'disabled'} onclick="fbRequestSend()">📤 문자 전송 요청 (${madeN}명)</button>
+    <button class="btn btn-soft" style="flex:1;min-width:0;" onclick="fbShowVerify()">📊 검증표</button>
+    <button class="btn btn-danger-soft" style="flex:0 0 auto;padding:0 12px;" onclick="fbResetAll()">🗑️ 초기화</button>
+    <button class="btn btn-green" id="fbSendBtn" style="flex:1.4;min-width:0;${madeN ? '' : 'opacity:.45;'}" ${madeN ? '' : 'disabled'} onclick="fbRequestSend()">📤 문자 전송 요청 (${madeN}명)</button>
   </div>`;
 }
 
@@ -15583,6 +15604,7 @@ window.fbFocusIn = fbFocusIn;
 window.fbFocusOut = fbFocusOut;
 window.fbRequestGenerate = fbRequestGenerate;
 window.fbRequestSend = fbRequestSend;
+window.fbResetAll = fbResetAll;
 window.fbCopyRequestMessage = fbCopyRequestMessage;
 window.fbCopySendMessage = fbCopySendMessage;
 window.fbCopyPerson = fbCopyPerson;
