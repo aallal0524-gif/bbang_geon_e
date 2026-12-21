@@ -305,10 +305,10 @@ input[type=range]#timeSlider{-webkit-appearance:none; appearance:none; width:100
       </div>
 
       <div class="card" id="aCard">
-        <div class="card-title">밑 a 조절 <span class="legend-inline">0.02 ~ 4.0 (a ≠ 1)</span></div>
+        <div class="card-title">밑 a 조절 <span class="legend-inline">0.001 ~ 4.0 (a ≠ 1)</span></div>
         <div class="rng-row">
           <label for="rA">밑 <b>a</b></label>
-          <input class="rng" id="rA" type="range" min="0.02" max="4" step="0.01" value="2" aria-label="밑 a 조절">
+          <input class="rng" id="rA" type="range" min="0.001" max="4" step="0.001" value="2" aria-label="밑 a 조절">
           <span class="rval" id="vA">a = 2.00</span>
         </div>
         <div class="var-note">a를 바꾸면 y = aˣ와 y = log_a x가 <b>동시에</b> 움직이며 y = x에 대하여 대칭을 이룬다.</div>
@@ -376,6 +376,7 @@ function fmtNum(v){
   return (r < 0 ? '−' : '') + String(Math.abs(r));
 }
 function fmt2(v){ const r = Math.round(v * 100) / 100; return (r < 0 ? '−' : '') + Math.abs(r).toFixed(2); }
+function fmtA(v){ const r = Math.round(v * 1000) / 1000; return r < 0.1 ? r.toFixed(3) : r.toFixed(2); }
 
 function roundRect(x, y, w, h, r){
   r = Math.min(r, Math.abs(w)/2, Math.abs(h)/2);
@@ -775,7 +776,7 @@ function setRangePct(inp){
 }
 
 function tickInv(){
-  const a = state.a, aStr = fmt2(a);
+  const a = state.a, aStr = fmtA(a);
   const p = curP(), ap = Math.pow(a, p);
   setHTML(c1Value, 'a = <span class="acc">' + aStr + '</span>');
   setText(c1Sub, a > 1 ? 'a > 1 · 증가' : '0 < a < 1 · 감소');
@@ -859,7 +860,7 @@ function tickMove(){
 /* ===================== board ===================== */
 function getBoard(){
   if (state.mode === 'inv'){
-    const aStr = fmt2(state.a);
+    const aStr = fmtA(state.a);
     return {
       tag: '① 역함수 관계와 y = x 대칭 · a = ' + aStr + ' (' + (state.a > 1 ? 'a > 1' : '0 < a < 1') + ')',
       concept: [
@@ -965,9 +966,9 @@ function setMode(mode){
   tickUI(true);
 }
 function setA(a){
-  a = clamp(a, 0.02, 4);
+  a = clamp(a, 0.001, 4);
   if (Math.abs(a - 1) < 0.03) a = a >= state.a ? 1.05 : 0.95;
-  a = Math.round(a * 100) / 100;
+  a = Math.round(a * 1000) / 1000;
   if (state.mode === 'inv'){
     const pNow = curP();
     state.a = a;
