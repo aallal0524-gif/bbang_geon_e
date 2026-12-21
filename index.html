@@ -11300,8 +11300,11 @@ function saveStudentSelfProfile(stuId) {
 
 function switchStudentClassSession(targetStudentId) {
   if (!targetStudentId) return;
-  recordStudentLogin(targetStudentId, 60000);
-  setAuthSession({ role: 'student', studentId: targetStudentId });
+  const curAuth = getAuthSession();
+  if (!curAuth || !curAuth.preview) {
+    recordStudentLogin(targetStudentId, 60000);
+  }
+  setAuthSession({ role: 'student', studentId: targetStudentId, ...(curAuth?.preview ? { preview: true } : {}) });
   renderAll();
 }
 
@@ -15605,7 +15608,7 @@ window.fbJumpToCard = fbJumpToCard;
   }
   await sbSyncAll(true);
   const bootAuth = getAuthSession();
-  if (bootAuth && bootAuth.role === 'student' && bootAuth.studentId) {
+  if (bootAuth && bootAuth.role === 'student' && bootAuth.studentId && !bootAuth.preview) {
     recordStudentLogin(bootAuth.studentId, 10 * 60 * 1000);
   }
   if (bootAuth && bootAuth.role === 'parent' && bootAuth.studentId && !bootAuth.preview) {
