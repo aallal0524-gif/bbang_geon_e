@@ -5486,7 +5486,7 @@ function openAttendanceSheetModal(targetClassId) {
 
   const iconOf = (st, mkDone) => {
     if (st === 'present') return { sym: '✅', title: '출석', bg: '#ECFDF5', color: '#065F46' };
-    if ((st === 'absent' || st === 'makeup') && mkDone) return { sym: '🔄', title: '보강완료', bg: '#EEF2FF', color: '#3730A3' };
+    if ((st === 'absent' || st === 'makeup') && mkDone) return { sym: '✅', title: '보강완료', bg: '#ECFDF5', color: '#065F46' };
     if (st === 'absent') return { sym: '❌', title: '결석', bg: '#FEF2F2', color: '#991B1B' };
     if (st === 'late') return { sym: '⏰', title: '지각', bg: '#FFFBEB', color: '#92400E' };
     if (st === 'makeup') return { sym: '⏳', title: '보강대기', bg: '#F5F3FF', color: '#6D28D9' };
@@ -5545,7 +5545,7 @@ function openAttendanceSheetModal(targetClassId) {
 
     bodyHtml = `
       <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:10px; font-size:11.5px; color:var(--text-muted); font-weight:700;">
-        <span>✅ 출석 · ❌ 결석 · ⏰ 지각 · 🔄 보강완료 · ⏳ 보강대기</span>
+        <span>✅ 출석(보강완료 포함) · ❌ 결석 · ⏰ 지각 · ⏳ 보강대기</span>
         <span>${students.length}명 · ${dates.length}회차 (${esc(shortDate(dates[0]))}~${esc(shortDate(dates[dates.length - 1]))})</span>
       </div>
       <div style="overflow-x:auto; border:1px solid var(--border); border-radius:14px; background:#fff;">
@@ -10593,7 +10593,9 @@ function renderStudentHome(stu) {
         .filter(a => a && a.status && a.status !== 'none' && a.status !== 'unmarked' && isStudentActiveOn(stu, a.date));
       if (!myAttList.length) return '';
       const myMakeups = getMakeups().filter(m => m && m.studentId === stu.id && m.done);
-      const doneMkSet = new Set(myMakeups.map(m => `${m.classId}__${m.date}`));
+      const doneMkByKey = {};
+      myMakeups.forEach(m => { doneMkByKey[`${m.classId}__${m.date}`] = m; });
+      const doneMkSet = new Set(Object.keys(doneMkByKey));
       const cnt = { present: 0, late: 0, absent: 0, makeup: 0 };
       let attOk = 0, mkDoneCnt = 0;
       myAttList.forEach(a => {
@@ -10614,14 +10616,17 @@ function renderStudentHome(stu) {
             <div class="stu-meta" style="margin-bottom:8px; font-weight:700;">출석 ${cnt.present} · 지각 ${cnt.late} · 결석 ${cnt.absent} · 보강 ${cnt.makeup}${mkDoneCnt ? ` (완료 ${mkDoneCnt})` : ''}</div>
             <div style="display:flex; flex-direction:column; gap:5px;">
               ${myAttList.map(a => {
-                const isMkDone = (a.status === 'absent' || a.status === 'makeup') && doneMkSet.has(`${a.classId}__${a.date}`);
+                const mkRec = doneMkByKey[`${a.classId}__${a.date}`];
+                const isMkDone = (a.status === 'absent' || a.status === 'makeup') && !!mkRec;
                 const [lbl, cls] = isMkDone ? ['보강완료', 'badge-purple'] : (lMap[a.status] || [a.status, 'badge-primary']);
+                const doneDateTxt = isMkDone && (mkRec.doneDate || mkRec.videoWatchedDate) ? formatKorDate(mkRec.doneDate || mkRec.videoWatchedDate) : '';
                 const note = a.checkedAt ? `${a.memo === '위치 출석' ? '위치 출석 ' : ''}${a.checkedAt}` : (a.memo || '');
                 return `
                   <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:6px 9px; border-radius:10px; background:#F8FAFC; font-size:12.5px;">
                     <div style="min-width:0;">
                       <strong style="color:var(--text);">${esc(formatKorDate(a.date))}</strong>
                       ${note ? `<span class="stu-meta" style="margin-left:6px;">${esc(note)}</span>` : ''}
+                      ${doneDateTxt ? `<div class="stu-meta" style="margin-top:2px; color:#5B21B6; font-weight:700;">보강 완료일: ${esc(doneDateTxt)}</div>` : ''}
                     </div>
                     <span class="badge ${cls}" style="flex-shrink:0;">${lbl}</span>
                   </div>
