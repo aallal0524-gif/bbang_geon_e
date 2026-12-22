@@ -527,31 +527,62 @@
   }
   .att-cal-dow.sun { color: #DC2626; }
   .att-cal-dow.sat { color: #2563EB; }
+  .att-cal-summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 8px;
+    padding: 7px 9px;
+    border-radius: 10px;
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--text-sub);
+  }
+  .att-cal-summary .kpi-rate { font-weight: 900; color: #059669; }
+  .att-cal-summary .kpi-warn { color: #B45309; }
+  .att-cal-summary .kpi-bad { color: #DC2626; }
   .att-cal-cell {
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
+    justify-content: flex-start;
     gap: 2px;
-    min-height: 38px;
-    border: 1px solid transparent;
+    min-height: 54px;
+    border: 1px solid #F1F5F9;
     border-radius: 10px;
-    background: transparent;
+    background: #FFFFFF;
     color: var(--text);
-    font-size: 12px;
-    font-weight: 700;
+    font-size: 11.5px;
+    font-weight: 800;
     cursor: pointer;
-    padding: 3px 1px;
+    padding: 4px 2px;
     position: relative;
   }
-  .att-cal-cell.other { opacity: 0.25; }
+  .att-cal-cell .cal-day { line-height: 1.1; }
+  .att-cal-cell.other { opacity: 0.25; background: transparent; border-color: transparent; }
   .att-cal-cell.sun { color: #DC2626; }
   .att-cal-cell.sat { color: #2563EB; }
-  .att-cal-cell.has-class { background: #F0F6FF; border-color: #BFDBFE; }
+  .att-cal-cell.has-class { background: #F0F7FF; border-color: #BFDBFE; }
   .att-cal-cell.is-holiday { background: #FEF2F2; border-color: #FECACA; }
   .att-cal-cell.is-skipped { background: #FFF7ED; border-color: #FED7AA; }
-  .att-cal-cell.is-today { box-shadow: inset 0 0 0 1.5px #94A3B8; }
+  .att-cal-cell.is-today { box-shadow: inset 0 0 0 1.5px #64748B; }
   .att-cal-cell.is-selected { background: #DBEAFE !important; border-color: #2563EB !important; color: #1E3A8A !important; font-weight: 900; }
+  .att-cal-stat {
+    font-size: 9.5px;
+    font-weight: 800;
+    line-height: 1.15;
+    padding: 1px 4px;
+    border-radius: 6px;
+    white-space: nowrap;
+  }
+  .att-cal-stat.ok { background: #D1FAE5; color: #065F46; }
+  .att-cal-stat.warn { background: #FEF3C7; color: #92400E; }
+  .att-cal-stat.bad { background: #FEE2E2; color: #991B1B; }
+  .att-cal-stat.plan { background: #E0F2FE; color: #0369A1; }
+  .att-cal-stat.sub { font-size: 8.5px; padding: 0 3px; }
   .att-cal-dots { display: flex; gap: 2px; align-items: center; justify-content: center; min-height: 6px; }
   .att-cal-dot { width: 5px; height: 5px; border-radius: 50%; display: inline-block; }
 
@@ -5588,21 +5619,37 @@ function renderAttMonthCalendar(curClass) {
   }
 
   const dowHtml = ['일', '월', '화', '수', '목', '금', '토'].map((w, i) => `<div class="att-cal-dow ${i === 0 ? 'sun' : (i === 6 ? 'sat' : '')}">${w}</div>`).join('');
+  let mClassDays = 0, mPresent = 0, mLate = 0, mMkPending = 0, mTotalRec = 0;
   const cellsHtml = cells.map((c, idx) => {
     const dow = idx % 7;
-    if (c.other) return `<div class="att-cal-cell other ${dow === 0 ? 'sun' : (dow === 6 ? 'sat' : '')}">${c.day}</div>`;
+    if (c.other) return `<div class="att-cal-cell other ${dow === 0 ? 'sun' : (dow === 6 ? 'sat' : '')}"><span class="cal-day">${c.day}</span></div>`;
     const isSel = c.ds === selDate;
     const isToday = c.ds === today;
     const hasCls = curClass ? !!getClassTimeForDate(curClass, c.ds) : false;
     const hol = getAcademyHolidayForDate(c.ds);
     const ov = clsId ? (getClassDayOverrides(c.ds)[clsId] || {}) : {};
     const st = dayStats[c.ds];
-    const dots = [];
-    if (st) {
-      if (st.mkPending > 0) dots.push(`<span class="att-cal-dot" style="background:#EF4444;"></span>`);
-      if (st.late > 0) dots.push(`<span class="att-cal-dot" style="background:#F59E0B;"></span>`);
-      if (st.present > 0 && st.mkPending === 0 && st.late === 0) dots.push(`<span class="att-cal-dot" style="background:#10B981;"></span>`);
-      else if (st.present > 0) dots.push(`<span class="att-cal-dot" style="background:#10B981;"></span>`);
+    if (hasCls && !hol && !ov.skipped) mClassDays++;
+    let innerHtml = '';
+    if (ov.skipped) {
+      innerHtml = `<span class="att-cal-stat warn">휴강</span>`;
+    } else if (hol) {
+      innerHtml = `<span class="att-cal-stat bad">휴</span>`;
+    } else if (st) {
+      const total = st.present + st.late + st.mkPending;
+      mPresent += st.present;
+      mLate += st.late;
+      mMkPending += st.mkPending;
+      mTotalRec += total;
+      const done = st.present + st.late;
+      const tone = st.mkPending > 0 ? 'bad' : (st.late > 0 ? 'warn' : 'ok');
+      innerHtml = `<span class="att-cal-stat ${tone}">${done}/${total}</span>`;
+      if (st.mkPending > 0) innerHtml += `<span class="att-cal-stat sub bad">미보강 ${st.mkPending}</span>`;
+      else if (st.late > 0) innerHtml += `<span class="att-cal-stat sub warn">지각 ${st.late}</span>`;
+    } else if (hasCls) {
+      innerHtml = c.ds <= today
+        ? `<span class="att-cal-stat plan">미체크</span>`
+        : `<span class="att-cal-stat plan">예정</span>`;
     }
     const clsNames = [
       'att-cal-cell',
@@ -5613,11 +5660,17 @@ function renderAttMonthCalendar(curClass) {
       isToday ? 'is-today' : '',
       isSel ? 'is-selected' : ''
     ].filter(Boolean).join(' ');
-    const tag = ov.skipped ? `<span style="font-size:8.5px; color:#9A3412; font-weight:800; line-height:1;">휴강</span>` : (hol ? `<span style="font-size:8.5px; color:#DC2626; font-weight:800; line-height:1;">휴</span>` : `<div class="att-cal-dots">${dots.join('')}</div>`);
-    return `<button type="button" class="${clsNames}" onclick="selectAttCalDate('${esc(c.ds)}')"><span>${c.day}</span>${tag}</button>`;
+    return `<button type="button" class="${clsNames}" onclick="selectAttCalDate('${esc(c.ds)}')"><span class="cal-day">${c.day}</span>${innerHtml}</button>`;
   }).join('');
 
-  calEl.innerHTML = `<div class="att-cal-grid">${dowHtml}${cellsHtml}</div>`;
+  const mDone = mPresent + mLate;
+  const mRate = mTotalRec > 0 ? Math.round((mDone / mTotalRec) * 100) : null;
+  const summaryHtml = `<div class="att-cal-summary">
+    <span>${curClass ? esc(curClass.name) : '전체'} · 수업 ${mClassDays}일</span>
+    ${mRate !== null ? `<span class="kpi-rate">출석률 ${mRate}%</span><span>출석 ${mPresent}</span>${mLate > 0 ? `<span class="kpi-warn">지각 ${mLate}</span>` : ''}${mMkPending > 0 ? `<span class="kpi-bad">결석/미보강 ${mMkPending}</span>` : ''}` : `<span style="color:var(--text-muted);">이 달 기록 없음</span>`}
+  </div>`;
+
+  calEl.innerHTML = `${summaryHtml}<div class="att-cal-grid">${dowHtml}${cellsHtml}</div>`;
 }
 
 function jumpToAttDate(dateStr) {
