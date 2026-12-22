@@ -7323,12 +7323,21 @@ function openMakeupVideoModal(id, reopenStuId = '') {
     </div>
   ` : '';
 
+  const attRecForInit = getAttendance(m.date, m.classId, m.studentId);
+  const initReasonText = ((attRecForInit && attRecForInit.memo) || m.reason || m.memo || '').trim();
   openModal(`
     <div class="modal-head">
-      <h3 class="modal-title">🎬 보강 진도 · 영상 지정 (${esc(stu?.name || '학생')})</h3>
+      <h3 class="modal-title">✏️ 보강 사유 · 진도 · 영상 (${esc(stu?.name || '학생')})</h3>
       <button class="btn btn-soft btn-sm" onclick="closeModal()">닫기</button>
     </div>
-    <div class="stu-meta" style="margin-bottom:10px;">결석일: ${formatKorDate(m.date)} · 과외반 등 학생별 놓친 진도와 영상을 자유롭게 지정·수정할 수 있어요.</div>
+    <div class="stu-meta" style="margin-bottom:10px;">결석일: ${formatKorDate(m.date)} · 사유, 놓친 진도, 영상을 자유롭게 지정·수정할 수 있어요.</div>
+    <div class="field">
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
+        <label style="margin:0;">📝 결석 · 보강 사유</label>
+        <button type="button" class="btn btn-soft btn-sm" style="padding:2px 8px; font-size:11px;" onclick="document.getElementById('mMakeupReason').value=''">지우기</button>
+      </div>
+      <input type="text" class="input" id="mMakeupReason" value="${esc(initReasonText)}" placeholder="예: 가족여행, 학교 행사, 병원 진료 등">
+    </div>
     <div class="field">
       <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
         <label style="margin:0;">📘 놓친 진도</label>
@@ -7451,6 +7460,19 @@ function saveMakeupVideo(id, clear, reopenStuId = '') {
   } else {
     m.videoUrl = (document.getElementById('mMakeupVideoUrl')?.value || '').trim();
     m.customProgress = (document.getElementById('mMakeupCustomProg')?.value || '').trim();
+    const reasonEl = document.getElementById('mMakeupReason');
+    if (reasonEl) {
+      const newReason = reasonEl.value.trim();
+      m.reason = newReason;
+      const attKey = `att:${m.date}:${m.classId}:${m.studentId}`;
+      const attRaw = localStorage.getItem(attKey);
+      if (attRaw) {
+        const attObj = JSON.parse(attRaw);
+        attObj.memo = newReason;
+        attObj.reasonUpdatedAt = Date.now();
+        lsSet(attKey, attObj);
+      }
+    }
   }
   lsSet(`makeup:${id}`, m);
   closeModal();
