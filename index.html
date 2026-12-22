@@ -500,10 +500,60 @@
   .att-item {
     background: var(--surface);
     border: 1px solid var(--border);
-    border-radius: 14px;
-    padding: 14px;
-    margin-bottom: 10px;
+    border-left: 4px solid #CBD5E1;
+    border-radius: 12px;
+    padding: 9px 11px;
+    margin-bottom: 6px;
+    transition: background 0.12s, border-color 0.12s;
   }
+  .att-item.st-present { border-left-color: #10B981; background: #F7FFFA; }
+  .att-item.st-absent  { border-left-color: #EF4444; background: #FFF7F7; }
+  .att-item.st-late    { border-left-color: #F59E0B; background: #FFFDF4; }
+  .att-item.st-makeup  { border-left-color: #8B5CF6; background: #FAF7FF; }
+  .att-item .att-top { margin-bottom: 6px; align-items: center; }
+  .att-item .att-btns .att-btn { min-height: 34px; padding: 5px 4px; font-size: 12.5px; border-radius: 9px; }
+
+  .att-cal-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 3px;
+  }
+  .att-cal-dow {
+    text-align: center;
+    font-size: 10.5px;
+    font-weight: 800;
+    color: var(--text-muted);
+    padding: 2px 0 4px;
+  }
+  .att-cal-dow.sun { color: #DC2626; }
+  .att-cal-dow.sat { color: #2563EB; }
+  .att-cal-cell {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-height: 38px;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    padding: 3px 1px;
+    position: relative;
+  }
+  .att-cal-cell.other { opacity: 0.25; }
+  .att-cal-cell.sun { color: #DC2626; }
+  .att-cal-cell.sat { color: #2563EB; }
+  .att-cal-cell.has-class { background: #F0F6FF; border-color: #BFDBFE; }
+  .att-cal-cell.is-holiday { background: #FEF2F2; border-color: #FECACA; }
+  .att-cal-cell.is-skipped { background: #FFF7ED; border-color: #FED7AA; }
+  .att-cal-cell.is-today { box-shadow: inset 0 0 0 1.5px #94A3B8; }
+  .att-cal-cell.is-selected { background: #DBEAFE !important; border-color: #2563EB !important; color: #1E3A8A !important; font-weight: 900; }
+  .att-cal-dots { display: flex; gap: 2px; align-items: center; justify-content: center; min-height: 6px; }
+  .att-cal-dot { width: 5px; height: 5px; border-radius: 50%; display: inline-block; }
 
   .att-top {
     display: flex;
@@ -1731,27 +1781,41 @@ input, select, textarea { font-size: 16px; }
 
     <!-- 2. 출결 -->
     <section id="tab-attendance" class="tab-panel">
-      <div class="date-bar">
-        <button class="btn btn-soft btn-sm" onclick="shiftAttDate(-1)">◀</button>
-        <input type="date" id="attDateInput" onchange="onAttDateChange()">
-        <button class="btn btn-soft btn-sm" onclick="shiftAttDate(1)">▶</button>
-        <button class="btn btn-soft btn-sm" onclick="setAttToday()">오늘</button>
-      </div>
-
-      <div class="chip-groups">
+      <div class="chip-groups" style="margin-bottom:8px;">
         <div class="chip-group">
           <span class="chip-group-label">반</span>
           <div class="chip-strip" id="attClassChips"></div>
         </div>
       </div>
 
-      <div class="card" style="padding:12px 14px; display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
-        <div id="attSummaryText" style="font-size:13px; font-weight:700;"></div>
-        <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-          <button class="btn btn-soft btn-sm" onclick="openAttendanceSheetModal()">📊 출석부</button>
-          <button class="btn btn-soft btn-sm" onclick="openAcademyHolidaysModal()">🏖️ 학원 휴일</button>
-          <button class="btn btn-soft btn-sm" id="attSkipClassBtn" style="color:var(--red);" onclick="openAttClassSkipModal()">🚫 휴강 · 보강</button>
-          <button class="btn btn-green btn-sm" onclick="markAllPresent()">전체 출석 처리</button>
+      <div class="card" style="padding:10px 12px; margin-bottom:8px;">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; margin-bottom:6px;">
+          <div style="display:flex; align-items:center; gap:6px;">
+            <button type="button" class="btn btn-soft btn-sm" style="padding:4px 9px;" onclick="shiftAttCalMonth(-1)">◀</button>
+            <strong id="attCalTitle" style="font-size:14px; font-weight:900; min-width:88px; text-align:center;"></strong>
+            <button type="button" class="btn btn-soft btn-sm" style="padding:4px 9px;" onclick="shiftAttCalMonth(1)">▶</button>
+          </div>
+          <div style="display:flex; align-items:center; gap:4px;">
+            <input type="date" id="attDateInput" onchange="onAttDateChange()" style="display:none;">
+            <button type="button" class="btn btn-soft btn-sm" style="padding:4px 9px; font-size:11.5px;" onclick="setAttToday()">오늘</button>
+          </div>
+        </div>
+        <div id="attMonthCalendar"></div>
+        <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:6px; font-size:10.5px; color:var(--text-muted); font-weight:700; justify-content:center;">
+          <span><span class="att-cal-dot" style="background:#10B981;"></span> 전원 출석</span>
+          <span><span class="att-cal-dot" style="background:#EF4444;"></span> 결석/미보강</span>
+          <span><span class="att-cal-dot" style="background:#F59E0B;"></span> 지각</span>
+          <span><span style="display:inline-block; width:8px; height:8px; border-radius:2px; background:#F0F6FF; border:1px solid #93C5FD; vertical-align:-1px;"></span> 수업일</span>
+        </div>
+      </div>
+
+      <div class="card" style="padding:10px 12px; margin-bottom:8px; display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+        <div id="attSummaryText" style="font-size:12.5px; font-weight:700;"></div>
+        <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
+          <button class="btn btn-soft btn-sm" style="padding:5px 9px; font-size:11.5px;" onclick="openAttendanceSheetModal()">📊 출석부</button>
+          <button class="btn btn-soft btn-sm" style="padding:5px 9px; font-size:11.5px;" onclick="openAcademyHolidaysModal()">🏖️ 휴일</button>
+          <button class="btn btn-soft btn-sm" id="attSkipClassBtn" style="padding:5px 9px; font-size:11.5px; color:var(--red);" onclick="openAttClassSkipModal()">🚫 휴강</button>
+          <button class="btn btn-green btn-sm" style="padding:5px 9px; font-size:11.5px;" onclick="markAllPresent()">전체 출석</button>
         </div>
       </div>
 
@@ -5326,6 +5390,7 @@ function renderAttendance() {
 
   const curClass = classes.find(c => c.id === state.attClassId);
   const curOv = curClass ? (ovAll[curClass.id] || {}) : {};
+  renderAttMonthCalendar(curClass);
   const curTime = getClassTimeForDate(curClass, state.attDate);
   const allClassStudents = getStudents().filter(s => s.classId === state.attClassId);
   const students = allClassStudents.filter(s => isStudentActiveOn(s, state.attDate));
@@ -5343,14 +5408,15 @@ function renderAttendance() {
     const rec = getAttendance(state.attDate, state.attClassId, s.id);
     counts[rec.status] = (counts[rec.status] || 0) + 1;
     const isAbsent = rec.status === 'absent';
+    const stCls = rec.status === 'present' ? 'st-present' : (rec.status === 'absent' ? 'st-absent' : (rec.status === 'late' ? 'st-late' : (rec.status === 'makeup' ? 'st-makeup' : '')));
     return `
-      <div class="att-item">
+      <div class="att-item ${stCls}">
         <div class="att-top">
-          <div>
-            <div class="stu-name">${esc(s.name)} <span class="stu-meta">${esc(normalizeStudentGrade(s.grade))}${s.school ? ` · ${esc(s.school)}` : ''}</span></div>
-            <div class="stu-meta">${s.parentPhone ? `학부모 ${esc(s.parentPhone)}` : (s.phone ? `학생 ${esc(s.phone)}` : '연락처 미입력')}</div>
+          <div style="min-width:0; display:flex; align-items:baseline; gap:6px; flex-wrap:wrap;">
+            <span class="stu-name" style="font-size:14.5px;">${esc(s.name)}</span>
+            <span class="stu-meta" style="font-size:11.5px;">${esc(normalizeStudentGrade(s.grade))}${s.school ? ` · ${esc(s.school)}` : ''}</span>
           </div>
-          ${isAbsent ? '<span class="badge badge-red">놓친 수업 연동됨</span>' : (rec.status === 'none' ? (curOv.skipped ? '<span class="badge" style="background:#FFF7ED; color:#9A3412; border:1px solid #FED7AA;">🚫 휴강</span>' : '<span class="badge" style="background:#F1F5F9; color:#64748B;">미지정</span>') : (rec.memo === '위치 출석' ? `<span class="badge badge-green">📍 ${esc(rec.checkedAt || '위치 출석')}${rec.distanceM != null ? ` · ${rec.distanceM}m` : ''}</span>` : ''))}
+          ${isAbsent ? '<span class="badge badge-red">결석 · 보강연동</span>' : (rec.status === 'none' ? (curOv.skipped ? '<span class="badge" style="background:#FFF7ED; color:#9A3412; border:1px solid #FED7AA;">🚫 휴강</span>' : '<span class="badge" style="background:#F1F5F9; color:#64748B;">미지정</span>') : (rec.memo === '위치 출석' ? `<span class="badge badge-green">📍 ${esc(rec.checkedAt || '위치')}${rec.distanceM != null ? ` ${rec.distanceM}m` : ''}</span>` : (rec.status === 'present' ? '<span class="badge badge-green">출석</span>' : (rec.status === 'late' ? '<span class="badge badge-amber">지각</span>' : (rec.status === 'makeup' ? '<span class="badge badge-purple">보강</span>' : '')))))}
         </div>
         <div class="att-btns">
           <button class="att-btn ${rec.status === 'present' ? 'sel-present' : ''}" onclick="setAttendance('${esc(s.id)}','present')">출석</button>
@@ -5450,9 +5516,100 @@ function getAcademyHolidayForDate(dateStr) {
   return null;
 }
 
+function shiftAttCalMonth(delta) {
+  const base = state.attCalYm || String(state.attDate || todayStr()).slice(0, 7);
+  const [y, m] = base.split('-').map(n => parseInt(n, 10));
+  const d = new Date(y, (m - 1) + delta, 1);
+  state.attCalYm = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+  const curClass = getClasses().find(c => c.id === state.attClassId);
+  renderAttMonthCalendar(curClass);
+}
+
+function selectAttCalDate(ds) {
+  if (!ds) return;
+  state.attDate = ds;
+  state.attCalYm = ds.slice(0, 7);
+  const inp = document.getElementById('attDateInput');
+  if (inp) inp.value = ds;
+  renderAttendance();
+}
+
+function renderAttMonthCalendar(curClass) {
+  const calEl = document.getElementById('attMonthCalendar');
+  const titleEl = document.getElementById('attCalTitle');
+  if (!calEl || !titleEl) return;
+  const selDate = state.attDate || todayStr();
+  if (!state.attCalYm) state.attCalYm = selDate.slice(0, 7);
+  const ym = state.attCalYm;
+  const [year, month] = ym.split('-').map(n => parseInt(n, 10));
+  titleEl.textContent = `${year}년 ${month}월`;
+
+  const today = todayStr();
+  const clsId = curClass ? curClass.id : '';
+  const allAtt = clsId ? lsGetAll('att:').map(x => x.val).filter(a => a && a.classId === clsId && a.date && a.status && a.status !== 'none' && a.status !== 'unmarked') : [];
+  const mkDoneSet = new Set(clsId ? getMakeups().filter(m => m && m.classId === clsId && m.done).map(m => `${m.studentId}__${m.date}`) : []);
+  const dayStats = {};
+  allAtt.forEach(a => {
+    if (!dayStats[a.date]) dayStats[a.date] = { present: 0, late: 0, absent: 0, mkPending: 0 };
+    if (a.status === 'present') dayStats[a.date].present++;
+    else if (a.status === 'late') dayStats[a.date].late++;
+    else if (a.status === 'absent' || a.status === 'makeup') {
+      if (mkDoneSet.has(`${a.studentId}__${a.date}`)) dayStats[a.date].present++;
+      else dayStats[a.date].mkPending++;
+    }
+  });
+
+  const firstDow = new Date(year, month - 1, 1).getDay();
+  const daysInMonth = new Date(year, month, 0).getDate();
+  const prevDays = new Date(year, month - 1, 0).getDate();
+  const cells = [];
+  for (let i = firstDow - 1; i >= 0; i--) {
+    cells.push({ day: prevDays - i, other: true, ds: '' });
+  }
+  for (let d = 1; d <= daysInMonth; d++) {
+    cells.push({ day: d, other: false, ds: `${year}-${String(month).padStart(2, '0')}-${String(d).padStart(2, '0')}` });
+  }
+  while (cells.length % 7 !== 0) {
+    cells.push({ day: cells.length - (firstDow + daysInMonth) + 1, other: true, ds: '' });
+  }
+
+  const dowHtml = ['일', '월', '화', '수', '목', '금', '토'].map((w, i) => `<div class="att-cal-dow ${i === 0 ? 'sun' : (i === 6 ? 'sat' : '')}">${w}</div>`).join('');
+  const cellsHtml = cells.map((c, idx) => {
+    const dow = idx % 7;
+    if (c.other) return `<div class="att-cal-cell other ${dow === 0 ? 'sun' : (dow === 6 ? 'sat' : '')}">${c.day}</div>`;
+    const isSel = c.ds === selDate;
+    const isToday = c.ds === today;
+    const hasCls = curClass ? !!getClassTimeForDate(curClass, c.ds) : false;
+    const hol = getAcademyHolidayForDate(c.ds);
+    const ov = clsId ? (getClassDayOverrides(c.ds)[clsId] || {}) : {};
+    const st = dayStats[c.ds];
+    const dots = [];
+    if (st) {
+      if (st.mkPending > 0) dots.push(`<span class="att-cal-dot" style="background:#EF4444;"></span>`);
+      if (st.late > 0) dots.push(`<span class="att-cal-dot" style="background:#F59E0B;"></span>`);
+      if (st.present > 0 && st.mkPending === 0 && st.late === 0) dots.push(`<span class="att-cal-dot" style="background:#10B981;"></span>`);
+      else if (st.present > 0) dots.push(`<span class="att-cal-dot" style="background:#10B981;"></span>`);
+    }
+    const clsNames = [
+      'att-cal-cell',
+      dow === 0 ? 'sun' : (dow === 6 ? 'sat' : ''),
+      hasCls && !hol && !ov.skipped ? 'has-class' : '',
+      hol ? 'is-holiday' : '',
+      ov.skipped ? 'is-skipped' : '',
+      isToday ? 'is-today' : '',
+      isSel ? 'is-selected' : ''
+    ].filter(Boolean).join(' ');
+    const tag = ov.skipped ? `<span style="font-size:8.5px; color:#9A3412; font-weight:800; line-height:1;">휴강</span>` : (hol ? `<span style="font-size:8.5px; color:#DC2626; font-weight:800; line-height:1;">휴</span>` : `<div class="att-cal-dots">${dots.join('')}</div>`);
+    return `<button type="button" class="${clsNames}" onclick="selectAttCalDate('${esc(c.ds)}')"><span>${c.day}</span>${tag}</button>`;
+  }).join('');
+
+  calEl.innerHTML = `<div class="att-cal-grid">${dowHtml}${cellsHtml}</div>`;
+}
+
 function jumpToAttDate(dateStr) {
   if (!dateStr) return;
   state.attDate = dateStr;
+  state.attCalYm = dateStr.slice(0, 7);
   closeModal();
   renderAll();
 }
@@ -5756,6 +5913,7 @@ function shiftAttDate(delta) {
 
 function setAttToday() {
   state.attDate = todayStr();
+  state.attCalYm = state.attDate.slice(0, 7);
   autoPickClassForDate(state.attDate);
   renderAttendance();
 }
