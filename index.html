@@ -5511,9 +5511,15 @@ function renderAttendance() {
   const curHoliday = getAcademyHolidayForDate(state.attDate);
   const holidayBannerHtml = curHoliday
     ? `<div style="margin:4px 0 6px; padding:6px 9px; border-radius:8px; background:#fef2f2; border:1px solid #fecaca; font-size:12px; color:#b91c1c;">
-         🏖️ <strong>학원 휴일</strong> · ${esc(curHoliday.title)} (${formatKorDate(curHoliday.startDate)}${curHoliday.endDate && curHoliday.endDate !== curHoliday.startDate ? ` ~ ${formatKorDate(curHoliday.endDate)}` : ''})
+         🏖️ <strong>학원 ${curHoliday.title && String(curHoliday.title).includes('방학') ? '방학' : '휴일'}</strong> · ${esc(curHoliday.title)} (${formatKorDate(curHoliday.startDate)}${curHoliday.endDate && curHoliday.endDate !== curHoliday.startDate ? ` ~ ${formatKorDate(curHoliday.endDate)}` : ''})
        </div>`
     : '';
+
+  if (curHoliday) {
+    document.getElementById('attSummaryText').innerHTML = `${timeInfoHtml}${holidayBannerHtml}${skipBadgeHtml}`;
+    listEl.innerHTML = `<div class="card"><div class="empty-state">🏖️ ${esc(curHoliday.title || '학원 휴일/방학')} 기간이라 출석 인원을 표시하지 않아요.</div></div>`;
+    return;
+  }
 
   document.getElementById('attSummaryText').innerHTML =
     `${timeInfoHtml}${holidayBannerHtml}${skipBadgeHtml}총 ${students.length}명${inactiveCount ? ` <span class="stu-meta">(수업 전/종료 ${inactiveCount}명 제외)</span>` : ''} · <span style="color:var(--green)">출석 ${counts.present}</span> · <span style="color:var(--red)">결석 ${counts.absent}</span> · <span style="color:var(--amber)">지각 ${counts.late}</span> · <span style="color:var(--purple)">보강 ${counts.makeup}</span>${counts.none ? ` · <span style="color:#64748B; font-weight:700;">미지정 ${counts.none}</span>` : ''}`;
@@ -5579,27 +5585,41 @@ function getClassDayOverrides(dateStr) {
   try { return JSON.parse(v) || {}; } catch { return {}; }
 }
 
+function setAttCalScope(scope) {
+  state.attCalScope = scope || 'all';
+  const curClass = getClasses().find(c => c.id === state.attClassId);
+  renderAttMonthCalendar(curClass);
+}
+
 function renderAttMonthCalendar(curClass) {
   const calEl = document.getElementById('attMonthCalendar');
   const titleEl = document.getElementById('attCalTitle');
   if (!calEl || !titleEl) return;
   const selDate = state.attDate || todayStr();
   if (!state.attCalYm) state.attCalYm = selDate.slice(0, 7);
+  if (!state.attCalScope) state.attCalScope = 'all';
   const ym = state.attCalYm;
   const [year, month] = ym.split('-').map(n => parseInt(n, 10));
   titleEl.textContent = `${year}년 ${month}월`;
 
   const today = todayStr();
-  const clsId = curClass ? curClass.id : '';
-  const allAtt = clsId ? lsGetAll('att:').map(x => x.val).filter(a => a && a.classId === clsId && a.date && a.status && a.status !== 'none' && a.status !== 'unmarked') : [];
-  const mkDoneSet = new Set(clsId ? getMakeups().filter(m => m && m.classId === clsId && m.done).map(m => `${m.studentId}__${m.date}`) : []);
+  const allClasses = getClasses();
+  const scopeId = state.attCalScope === 'all' ? '' : state.attCalScope;
+  const targetClasses = scopeId ? allClasses.filter(c => c.id === scopeId) : allClasses;
+  const targetClassIds = new Set(targetClasses.map(c => c.id));
+
+  const allAtt = lsGetAll('att:').map(x => x.val).filter(a => a && targetClassIds.has(a.classId) && a.date && a.status && a.status !== 'none' && a.status !== 'unmarked');
+  const mkDoneSet = new Set(getMakeups().filter(m => m && targetClassIds.has(m.classId) && m.done).map(m => `${m.classId}__${m.studentId}__${m.date}`));
   const dayStats = {};
   allAtt.forEach(a => {
     if (!dayStats[a.date]) dayStats[a.date] = { present: 0, late: 0, absent: 0, mkPending: 0 };
     if (a.status === 'present') dayStats[a.date].present++;
     else if (a.status === 'late') dayStats[a.date].late++;
-    else if (a.status === 'absent' || a.status === 'makeup') {
-      if (mkDoneSet.has(`${a.studentId}__${a.date}`)) dayStats[a.date].present++;
+    else if (a.status === 'absent') {
+      if (mkDoneSet.has(`${a.classId}__${a.studentId}__${a.date}`)) dayStats[a.date].present++;
+      else dayStats[a.date].absent++;
+    } else if (a.status === 'makeup') {
+      if (mkDoneSet.has(`${a.classId}__${a.studentId}__${a.date}`)) dayStats[a.date].present++;
       else dayStats[a.date].mkPending++;
     }
   });
@@ -5619,44 +5639,50 @@ function renderAttMonthCalendar(curClass) {
   }
 
   const dowHtml = ['일', '월', '화', '수', '목', '금', '토'].map((w, i) => `<div class="att-cal-dow ${i === 0 ? 'sun' : (i === 6 ? 'sat' : '')}">${w}</div>`).join('');
-  let mClassDays = 0, mPresent = 0, mLate = 0, mMkPending = 0, mTotalRec = 0;
+  let mClassDays = 0, mPresent = 0, mLate = 0, mAbsent = 0, mMkPending = 0, mTotalRec = 0;
   const cellsHtml = cells.map((c, idx) => {
     const dow = idx % 7;
     if (c.other) return `<div class="att-cal-cell other ${dow === 0 ? 'sun' : (dow === 6 ? 'sat' : '')}"><span class="cal-day">${c.day}</span></div>`;
     const isSel = c.ds === selDate;
     const isToday = c.ds === today;
-    const hasCls = curClass ? !!getClassTimeForDate(curClass, c.ds) : false;
     const hol = getAcademyHolidayForDate(c.ds);
-    const ov = clsId ? (getClassDayOverrides(c.ds)[clsId] || {}) : {};
+    const scheduledOnDay = targetClasses.filter(cls => isClassActiveOn(cls, c.ds) && !!getClassTimeForDate(cls, c.ds));
+    const ovMap = getClassDayOverrides(c.ds);
+    const activeClassesOnDay = scheduledOnDay.filter(cls => !(ovMap[cls.id] && ovMap[cls.id].skipped));
+    const allSkipped = scheduledOnDay.length > 0 && activeClassesOnDay.length === 0;
+    const hasCls = activeClassesOnDay.length > 0;
     const st = dayStats[c.ds];
-    if (hasCls && !hol && !ov.skipped) mClassDays++;
+    if (hasCls && !hol) mClassDays++;
     let innerHtml = '';
-    if (ov.skipped) {
+    if (hol) {
+      const hLbl = hol.title && String(hol.title).includes('방학') ? '방학' : '휴';
+      innerHtml = `<span class="att-cal-stat bad">${hLbl}</span>`;
+    } else if (allSkipped) {
       innerHtml = `<span class="att-cal-stat warn">휴강</span>`;
-    } else if (hol) {
-      innerHtml = `<span class="att-cal-stat bad">휴</span>`;
     } else if (st) {
-      const total = st.present + st.late + st.mkPending;
+      const total = st.present + st.late + st.absent + st.mkPending;
       mPresent += st.present;
       mLate += st.late;
+      mAbsent += st.absent;
       mMkPending += st.mkPending;
       mTotalRec += total;
       const done = st.present + st.late;
-      const tone = st.mkPending > 0 ? 'bad' : (st.late > 0 ? 'warn' : 'ok');
-      innerHtml = `<span class="att-cal-stat ${tone}">${done}/${total}</span>`;
-      if (st.mkPending > 0) innerHtml += `<span class="att-cal-stat sub bad">미보강 ${st.mkPending}</span>`;
-      else if (st.late > 0) innerHtml += `<span class="att-cal-stat sub warn">지각 ${st.late}</span>`;
+      const rate = total > 0 ? Math.round((done / total) * 100) : 0;
+      const badCnt = st.absent + st.mkPending;
+      const tone = badCnt > 0 ? 'bad' : (st.late > 0 ? 'warn' : 'ok');
+      innerHtml = `<span class="att-cal-stat ${tone}">${rate}%</span>`;
+      if (st.absent > 0) innerHtml += `<span class="att-cal-stat sub bad">결${st.absent}</span>`;
+      if (st.mkPending > 0) innerHtml += `<span class="att-cal-stat sub bad">미보${st.mkPending}</span>`;
+      else if (st.absent === 0 && st.late > 0) innerHtml += `<span class="att-cal-stat sub warn">지${st.late}</span>`;
     } else if (hasCls) {
-      innerHtml = c.ds <= today
-        ? `<span class="att-cal-stat plan">미체크</span>`
-        : `<span class="att-cal-stat plan">예정</span>`;
+      innerHtml = `<div class="att-cal-dots"><span class="att-cal-dot" style="background:#93C5FD;"></span></div>`;
     }
     const clsNames = [
       'att-cal-cell',
       dow === 0 ? 'sun' : (dow === 6 ? 'sat' : ''),
-      hasCls && !hol && !ov.skipped ? 'has-class' : '',
+      hasCls && !hol ? 'has-class' : '',
       hol ? 'is-holiday' : '',
-      ov.skipped ? 'is-skipped' : '',
+      !hol && allSkipped ? 'is-skipped' : '',
       isToday ? 'is-today' : '',
       isSel ? 'is-selected' : ''
     ].filter(Boolean).join(' ');
@@ -5665,12 +5691,16 @@ function renderAttMonthCalendar(curClass) {
 
   const mDone = mPresent + mLate;
   const mRate = mTotalRec > 0 ? Math.round((mDone / mTotalRec) * 100) : null;
+  const scopeChipsHtml = `<div style="display:flex; gap:5px; overflow-x:auto; padding-bottom:6px; margin-bottom:6px; scrollbar-width:none;">
+    <button type="button" class="chip ${state.attCalScope === 'all' ? 'active' : ''}" style="flex-shrink:0; font-size:11px; padding:4px 9px;" onclick="setAttCalScope('all')">전체 반</button>
+    ${allClasses.map(c => `<button type="button" class="chip ${state.attCalScope === c.id ? 'active' : ''}" style="flex-shrink:0; font-size:11px; padding:4px 9px;" onclick="setAttCalScope('${esc(c.id)}')">${esc(c.name)}</button>`).join('')}
+  </div>`;
   const summaryHtml = `<div class="att-cal-summary">
-    <span>${curClass ? esc(curClass.name) : '전체'} · 수업 ${mClassDays}일</span>
-    ${mRate !== null ? `<span class="kpi-rate">출석률 ${mRate}%</span><span>출석 ${mPresent}</span>${mLate > 0 ? `<span class="kpi-warn">지각 ${mLate}</span>` : ''}${mMkPending > 0 ? `<span class="kpi-bad">결석/미보강 ${mMkPending}</span>` : ''}` : `<span style="color:var(--text-muted);">이 달 기록 없음</span>`}
+    <span>수업 ${mClassDays}일</span>
+    ${mRate !== null ? `<span class="kpi-rate">출석률 ${mRate}%</span>${mAbsent > 0 ? `<span class="kpi-bad">결석 ${mAbsent}</span>` : ''}${mMkPending > 0 ? `<span class="kpi-bad">미보강 ${mMkPending}</span>` : ''}${mLate > 0 ? `<span class="kpi-warn">지각 ${mLate}</span>` : ''}` : `<span style="color:var(--text-muted);">기록 없음</span>`}
   </div>`;
 
-  calEl.innerHTML = `${summaryHtml}<div class="att-cal-grid">${dowHtml}${cellsHtml}</div>`;
+  calEl.innerHTML = `${scopeChipsHtml}${summaryHtml}<div class="att-cal-grid">${dowHtml}${cellsHtml}</div>`;
 }
 
 function jumpToAttDate(dateStr) {
