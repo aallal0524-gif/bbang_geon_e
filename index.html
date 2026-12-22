@@ -1812,13 +1812,6 @@ input, select, textarea { font-size: 16px; }
 
     <!-- 2. 출결 -->
     <section id="tab-attendance" class="tab-panel">
-      <div class="chip-groups" style="margin-bottom:8px;">
-        <div class="chip-group">
-          <span class="chip-group-label">반</span>
-          <div class="chip-strip" id="attClassChips"></div>
-        </div>
-      </div>
-
       <div class="card" style="padding:10px 12px; margin-bottom:8px;">
         <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; margin-bottom:6px;">
           <div style="display:flex; align-items:center; gap:6px;">
@@ -1838,6 +1831,10 @@ input, select, textarea { font-size: 16px; }
           <span><span class="att-cal-dot" style="background:#F59E0B;"></span> 지각</span>
           <span><span style="display:inline-block; width:8px; height:8px; border-radius:2px; background:#F0F6FF; border:1px solid #93C5FD; vertical-align:-1px;"></span> 수업일</span>
         </div>
+      </div>
+
+      <div id="attClassChipsWrap" style="display:none; margin-bottom:6px;">
+        <div class="chip-strip" id="attClassChips"></div>
       </div>
 
       <div class="card" style="padding:10px 12px; margin-bottom:8px; display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
@@ -5383,23 +5380,31 @@ function deleteHwSubRecord(hwId, studentId, detailStuId) {
 
 function renderAttendance() {
   const allClasses = getClasses();
-  const classes = allClasses.filter(c => {
+  if (!state.attCalScope) state.attCalScope = 'all';
+  const scopeId = state.attCalScope === 'all' ? '' : state.attCalScope;
+  const scheduledToday = allClasses.filter(c => {
     if (!isClassActiveOn(c, state.attDate)) return false;
     const hasTimetable = c.timetable && Object.keys(c.timetable).length > 0;
     return hasTimetable ? !!getClassTimeForDate(c, state.attDate) : true;
   });
+  const classes = scopeId ? scheduledToday.filter(c => c.id === scopeId) : scheduledToday;
+
+  const chipsWrap = document.getElementById('attClassChipsWrap');
+  const chipsEl = document.getElementById('attClassChips');
+  document.getElementById('attDateInput').value = state.attDate;
+
   if (!classes.length) {
-    document.getElementById('attDateInput').value = state.attDate;
-    if (allClasses.length && !allClasses.some(c => c.id === state.attClassId)) {
-      state.attClassId = allClasses[0].id;
+    if (chipsWrap) chipsWrap.style.display = 'none';
+    if (chipsEl) chipsEl.innerHTML = '';
+    const scopeClass = scopeId ? allClasses.find(c => c.id === scopeId) : null;
+    renderAttMonthCalendar(scopeClass || null);
+    if (scopeClass) {
+      document.getElementById('attSummaryText').textContent = `${formatKorDate(state.attDate)} · ${scopeClass.name} 수업 없음`;
+      document.getElementById('attStudentList').innerHTML = `<div class="card"><div class="empty-state">${formatKorDate(state.attDate)}에는 <strong>${esc(scopeClass.name)}</strong> 정규 수업이 없는 날이에요.<br><span style="font-size:12px;">위 달력에서 파란색 수업일을 눌러 출결을 확인·체크해 보세요!</span></div></div>`;
+    } else {
+      document.getElementById('attSummaryText').textContent = `${formatKorDate(state.attDate)} · 정규 수업 없음`;
+      document.getElementById('attStudentList').innerHTML = `<div class="card"><div class="empty-state">${formatKorDate(state.attDate)}에는 정규 수업이 없는 날이에요.<br><span style="font-size:12px;">위 달력에서 파란색 수업일을 눌러 출결을 확인·체크해 보세요!</span></div></div>`;
     }
-    const calClass = allClasses.find(c => c.id === state.attClassId) || null;
-    document.getElementById('attClassChips').innerHTML = allClasses.map(c =>
-      `<button class="chip chip-class ${c.id === state.attClassId ? 'active' : ''}" onclick="selectAttClass('${esc(c.id)}')" style="opacity:0.88;">${esc(c.name)}</button>`
-    ).join('');
-    renderAttMonthCalendar(calClass);
-    document.getElementById('attSummaryText').textContent = `${formatKorDate(state.attDate)} · 정규 수업 없음`;
-    document.getElementById('attStudentList').innerHTML = `<div class="card"><div class="empty-state">${formatKorDate(state.attDate)}에는 정규 수업이 없는 날이에요.<br><span style="font-size:12px;">위 달력에서 파란색 수업일이나 반 칩을 눌러 출결을 확인·체크해 보세요!</span></div></div>`;
     return;
   }
   if (!classes.some(c => c.id === state.attClassId)) {
@@ -5419,12 +5424,19 @@ function renderAttendance() {
     try { return JSON.parse(v) || {}; } catch { return {}; }
   })();
 
-  document.getElementById('attDateInput').value = state.attDate;
-  document.getElementById('attClassChips').innerHTML = orderedClasses.map(c => {
-    const tm = getClassTimeForDate(c, state.attDate);
-    const cSkipped = !!(ovAll[c.id] && ovAll[c.id].skipped);
-    return `<button class="chip chip-class ${c.id === state.attClassId ? 'active' : ''}" onclick="selectAttClass('${esc(c.id)}')" style="${!tm && scheduled.length ? 'opacity:0.72;' : ''}">${cSkipped ? '🚫 ' : ''}${esc(c.name)}${tm ? ` · ${esc(tm)}` : ''}${cSkipped ? ' (휴강)' : ''}</button>`;
-  }).join('');
+  if (chipsWrap && chipsEl) {
+    if (orderedClasses.length > 1) {
+      chipsWrap.style.display = 'block';
+      chipsEl.innerHTML = orderedClasses.map(c => {
+        const tm = getClassTimeForDate(c, state.attDate);
+        const cSkipped = !!(ovAll[c.id] && ovAll[c.id].skipped);
+        return `<button class="chip chip-class ${c.id === state.attClassId ? 'active' : ''}" onclick="selectAttClass('${esc(c.id)}')" style="${!tm && scheduled.length ? 'opacity:0.72;' : ''}">${cSkipped ? '🚫 ' : ''}${esc(c.name)}${tm ? ` · ${esc(tm)}` : ''}${cSkipped ? ' (휴강)' : ''}</button>`;
+      }).join('');
+    } else {
+      chipsWrap.style.display = 'none';
+      chipsEl.innerHTML = '';
+    }
+  }
 
   const curClass = classes.find(c => c.id === state.attClassId);
   const curOv = curClass ? (ovAll[curClass.id] || {}) : {};
@@ -5493,7 +5505,7 @@ function renderAttendance() {
 
   const timeInfoHtml = curClass
     ? `<div style="font-size:12px; color:${curTime ? 'var(--primary)' : 'var(--text-muted)'}; font-weight:700; margin-bottom:4px;">
-         ${curTime ? `📅 ${formatKorDate(state.attDate)} 수업: ${esc(curTime)}` : `📅 ${formatKorDate(state.attDate)} · 정규 수업 없음`}
+         ${curTime ? `📅 ${formatKorDate(state.attDate)} · ${esc(curClass.name)} (${esc(curTime)})` : `📅 ${formatKorDate(state.attDate)} · ${esc(curClass.name)} (정규 수업 없음)`}
          <button type="button" onclick="openClassModal('${esc(curClass.id)}')" style="border:none; background:none; color:var(--primary); font-weight:700; text-decoration:underline; cursor:pointer; padding:0 4px; font-size:12px;">시간표 수정</button>
        </div>`
     : '';
@@ -5587,8 +5599,8 @@ function getClassDayOverrides(dateStr) {
 
 function setAttCalScope(scope) {
   state.attCalScope = scope || 'all';
-  const curClass = getClasses().find(c => c.id === state.attClassId);
-  renderAttMonthCalendar(curClass);
+  if (state.attCalScope !== 'all') state.attClassId = state.attCalScope;
+  renderAttendance();
 }
 
 function renderAttMonthCalendar(curClass) {
