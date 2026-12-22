@@ -1748,6 +1748,7 @@ input, select, textarea { font-size: 16px; }
       <div class="card" style="padding:12px 14px; display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
         <div id="attSummaryText" style="font-size:13px; font-weight:700;"></div>
         <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+          <button class="btn btn-soft btn-sm" onclick="openAttendanceSheetModal()">📊 출석부</button>
           <button class="btn btn-soft btn-sm" onclick="openAcademyHolidaysModal()">🏖️ 학원 휴일</button>
           <button class="btn btn-soft btn-sm" id="attSkipClassBtn" style="color:var(--red);" onclick="openAttClassSkipModal()">🚫 휴강 · 보강</button>
           <button class="btn btn-green btn-sm" onclick="markAllPresent()">전체 출석 처리</button>
@@ -5447,6 +5448,116 @@ function getAcademyHolidayForDate(dateStr) {
   if (custom) return custom;
   if (KR_HOLIDAYS_BB[dateStr]) return { id: 'kr_' + dateStr, title: KR_HOLIDAYS_BB[dateStr], startDate: dateStr, endDate: dateStr, isPublic: true };
   return null;
+}
+
+function jumpToAttDate(dateStr) {
+  if (!dateStr) return;
+  state.attDate = dateStr;
+  closeModal();
+  renderAll();
+}
+
+function openAttendanceSheetModal() {
+  const clsId = state.attClassId;
+  const cls = getClasses().find(c => c.id === clsId);
+  const clsTitle = cls ? cls.name : '반 출석부';
+  const students = getStudents()
+    .filter(s => s.classId === clsId)
+    .slice()
+    .sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'ko'));
+  const allAtt = lsGetAll('att:')
+    .map(x => x.val)
+    .filter(a => a && a.classId === clsId && a.date && a.status && a.status !== 'none' && a.status !== 'unmarked');
+  const dateSet = new Set(allAtt.map(a => a.date));
+  const dates = Array.from(dateSet).sort((a, b) => a.localeCompare(b));
+  const recMap = {};
+  allAtt.forEach(a => { recMap[`${a.studentId}__${a.date}`] = a; });
+
+  const iconOf = (st) => {
+    if (st === 'present') return { sym: '✅', title: '출석', bg: '#ECFDF5', color: '#065F46' };
+    if (st === 'absent') return { sym: '❌', title: '결석', bg: '#FEF2F2', color: '#991B1B' };
+    if (st === 'late') return { sym: '⏰', title: '지각', bg: '#FFFBEB', color: '#92400E' };
+    if (st === 'makeup') return { sym: '🔄', title: '보강', bg: '#F5F3FF', color: '#5B21B6' };
+    return { sym: '·', title: '미지정', bg: '#F8FAFC', color: '#94A3B8' };
+  };
+  const shortDate = (ds) => {
+    const p = String(ds || '').split('-');
+    if (p.length !== 3) return ds;
+    return `${parseInt(p[1], 10)}/${parseInt(p[2], 10)}`;
+  };
+  const dayOfWeek = (ds) => {
+    const d = new Date(`${ds}T12:00:00`);
+    return isNaN(d.getTime()) ? '' : ['일', '월', '화', '수', '목', '금', '토'][d.getDay()];
+  };
+
+  let bodyHtml = '';
+  if (!dates.length || !students.length) {
+    bodyHtml = `<div class="empty-state" style="padding:28px 12px;">아직 이 반에 기록된 출결 이력이 없어요.<br><span style="font-size:12px;">출석 탭에서 출결을 체크하면 여기에 한눈에 쌓여요!</span></div>`;
+  } else {
+    const headCells = dates.map(ds => `
+      <th onclick="jumpToAttDate('${esc(ds)}')" title="${esc(ds)} 이동" style="cursor:pointer; padding:6px 5px; font-size:11px; font-weight:800; color:var(--text); text-align:center; white-space:nowrap; border-bottom:1.5px solid var(--border); background:#F8FAFC; min-width:40px;">
+        <div>${esc(shortDate(ds))}</div>
+        <div style="font-size:9.5px; font-weight:600; color:var(--text-muted);">${dayOfWeek(ds)}</div>
+      </th>
+    `).join('');
+
+    const rowsHtml = students.map(stu => {
+      let present = 0, late = 0, absent = 0, makeup = 0;
+      const cells = dates.map(ds => {
+        const active = isStudentActiveOn(stu, ds);
+        const rec = recMap[`${stu.id}__${ds}`];
+        if (!rec && !active) {
+          return `<td style="padding:6px 3px; text-align:center; font-size:11px; color:#CBD5E1; border-bottom:1px solid #F1F5F9;">-</td>`;
+        }
+        const st = rec ? rec.status : 'none';
+        if (st === 'present') present++;
+        else if (st === 'late') late++;
+        else if (st === 'absent') absent++;
+        else if (st === 'makeup') makeup++;
+        const info = iconOf(st);
+        const tip = rec ? `${stu.name} · ${ds} ${info.title}${rec.checkedAt ? ' ' + rec.checkedAt : ''}${rec.memo ? ' (' + rec.memo + ')' : ''}` : `${stu.name} · ${ds} 미지정`;
+        return `<td onclick="jumpToAttDate('${esc(ds)}')" title="${esc(tip)}" style="cursor:pointer; padding:6px 3px; text-align:center; font-size:13px; background:${info.bg}; color:${info.color}; border-bottom:1px solid #F1F5F9; border-left:1px solid #fff;">${info.sym}</td>`;
+      }).join('');
+      const total = present + late + absent + makeup;
+      const rate = total ? Math.round(((present + late + makeup) / total) * 100) : null;
+      const rateColor = rate == null ? '#94A3B8' : (rate >= 90 ? '#059669' : (rate >= 70 ? '#D97706' : '#DC2626'));
+      return `
+        <tr>
+          <td style="position:sticky; left:0; z-index:1; background:#fff; padding:7px 8px; font-size:12.5px; font-weight:800; color:var(--text); white-space:nowrap; border-bottom:1px solid #F1F5F9; border-right:1.5px solid var(--border);">${esc(stu.name)}</td>
+          ${cells}
+          <td style="padding:7px 6px; text-align:right; font-size:11.5px; font-weight:800; color:${rateColor}; white-space:nowrap; border-bottom:1px solid #F1F5F9; border-left:1.5px solid var(--border); background:#FAFAFA;" title="출석 ${present} · 지각 ${late} · 결석 ${absent} · 보강 ${makeup}">${rate == null ? '-' : `${rate}%`}</td>
+        </tr>
+      `;
+    }).join('');
+
+    bodyHtml = `
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:10px; font-size:11.5px; color:var(--text-muted); font-weight:700;">
+        <span>✅ 출석 · ❌ 결석 · ⏰ 지각 · 🔄 보강</span>
+        <span>${students.length}명 · ${dates.length}회차 (${esc(shortDate(dates[0]))}~${esc(shortDate(dates[dates.length - 1]))})</span>
+      </div>
+      <div style="overflow-x:auto; border:1px solid var(--border); border-radius:14px; background:#fff;">
+        <table style="width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums;">
+          <thead>
+            <tr>
+              <th style="position:sticky; left:0; z-index:2; background:#F8FAFC; padding:8px; font-size:11.5px; font-weight:800; color:var(--text); text-align:left; border-bottom:1.5px solid var(--border); border-right:1.5px solid var(--border); white-space:nowrap;">학생</th>
+              ${headCells}
+              <th style="background:#F8FAFC; padding:8px 6px; font-size:11px; font-weight:800; color:var(--text); text-align:right; border-bottom:1.5px solid var(--border); border-left:1.5px solid var(--border); white-space:nowrap;">출석률</th>
+            </tr>
+          </thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+      </div>
+      <div class="stu-meta" style="margin-top:8px;">날짜나 칸을 누르면 해당 날짜 출석 화면으로 바로 이동해요. (출석률 = 출석·지각·보강 ÷ 기록 수)</div>
+    `;
+  }
+
+  openModal(`
+    <div class="modal-head">
+      <h3 class="modal-title">📊 ${esc(clsTitle)} 출석부</h3>
+      <button class="modal-close" onclick="closeModal()">닫기</button>
+    </div>
+    ${bodyHtml}
+  `);
 }
 
 function openAcademyHolidaysModal() {
@@ -10456,6 +10567,43 @@ function renderStudentHome(stu) {
         </div>
       `;
     })() : ''}
+
+    ${(() => {
+      const myAttList = getStudentAttendances(stu.id)
+        .filter(a => a && a.status && a.status !== 'none' && a.status !== 'unmarked' && isStudentActiveOn(stu, a.date));
+      if (!myAttList.length) return '';
+      const cnt = { present: 0, late: 0, absent: 0, makeup: 0 };
+      myAttList.forEach(a => { if (cnt[a.status] != null) cnt[a.status]++; });
+      const total = myAttList.length;
+      const rate = total ? Math.round(((cnt.present + cnt.late + cnt.makeup) / total) * 100) : 0;
+      const lMap = { present: ['출석', 'badge-green'], late: ['지각', 'badge-amber'], absent: ['결석', 'badge-red'], makeup: ['보강', 'badge-purple'] };
+      return `
+        <details class="card" data-open-key="stuAttHistory" ${isDetailOpen('stuAttHistory') ? 'open' : ''} style="margin-bottom:12px; padding:11px 14px;">
+          <summary onclick="toggleDetailKey(event, 'stuAttHistory')" style="cursor:pointer; list-style:none; display:flex; align-items:center; justify-content:space-between; gap:8px;">
+            <span style="font-size:14.5px; font-weight:800; color:var(--text);">📅 내 출석 이력</span>
+            <span class="badge badge-primary">출석률 ${rate}% · ${total}회 ▾</span>
+          </summary>
+          <div style="margin-top:10px; border-top:1px dashed var(--border); padding-top:8px;">
+            <div class="stu-meta" style="margin-bottom:8px; font-weight:700;">출석 ${cnt.present} · 지각 ${cnt.late} · 결석 ${cnt.absent} · 보강 ${cnt.makeup}</div>
+            <div style="display:flex; flex-direction:column; gap:5px;">
+              ${myAttList.map(a => {
+                const [lbl, cls] = lMap[a.status] || [a.status, 'badge-primary'];
+                const note = a.checkedAt ? `${a.memo === '위치 출석' ? '위치 출석 ' : ''}${a.checkedAt}` : (a.memo || '');
+                return `
+                  <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:6px 9px; border-radius:10px; background:#F8FAFC; font-size:12.5px;">
+                    <div style="min-width:0;">
+                      <strong style="color:var(--text);">${esc(formatKorDate(a.date))}</strong>
+                      ${note ? `<span class="stu-meta" style="margin-left:6px;">${esc(note)}</span>` : ''}
+                    </div>
+                    <span class="badge ${cls}" style="flex-shrink:0;">${lbl}</span>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        </details>
+      `;
+    })()}
 
     ${unreadNotices.length ? `
       <div class="student-alert-banner" style="background:linear-gradient(135deg, #2563EB, #1D4ED8); margin-bottom:12px;">
