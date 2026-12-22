@@ -11198,56 +11198,73 @@ function renderParentHome(stu) {
     ${renderClassSkipNoticeCard(stu.classId)}
   `;
 
-  // 📅 출결·과제 — 최근 출결 · 보강 · 과제 제출
+  // 📅 출결·과제 — 출결 · 보강 통합 내역 · 복습 영상 · 과제 제출
   const attendanceHtml = `
     <div class="card" style="margin-bottom:12px;">
       <div class="card-head">
-        <h2 class="card-title">📅 최근 출결 내역</h2>
+        <h2 class="card-title">📅 출결 · 보강 내역 ${st.makeups.length ? `<span class="badge ${st.pendingMakeups ? 'badge-red' : 'badge-green'}">${st.pendingMakeups ? `미보강 ${st.pendingMakeups}건` : '보강 모두 완료'}</span>` : ''}</h2>
       </div>
-      ${myAttRecords.length ? myAttRecords.slice(0, 10).map(r => {
-        const [lbl, bcls] = attLabelMap[r.status] || ['기타', 'badge-primary'];
-        return `<div class="list-row" style="display:flex; justify-content:space-between; align-items:center;">
-          <span><strong>${formatKorDate(r.date)}</strong>${r.memo ? ` <span class="stu-meta">· ${esc(r.memo)}</span>` : ''}</span>
-          <span class="badge ${bcls}">${lbl}</span>
-        </div>`;
-      }).join('') : '<div class="empty-state" style="padding:14px;">아직 출결 기록이 없어요.</div>'}
-    </div>
-
-    <div class="card" style="margin-bottom:12px;">
-      <div class="card-head">
-        <h2 class="card-title">🩹 보강 내역 <span class="badge ${st.pendingMakeups ? 'badge-red' : 'badge-green'}">${st.makeups.length}</span></h2>
-      </div>
-      ${st.makeups.length ? st.makeups.map(m => {
-        const progs = isTutoringClass(m.classId) ? [] : findProgressFor(m.date, m.classId);
-        const pTxt = (m.customProgress !== undefined && m.customProgress !== null)
-          ? (m.customProgress.trim() ? esc(m.customProgress.trim()) : '지정된 진도 없음')
-          : (progs.length ? progs.map(p => esc(p.unit)).join(' · ') : '진도 기록 없음');
-        const hws = findHomeworkFor(m.date, m.classId);
-        const hTxt = hws.length ? hws.map(h => esc(h.title)).join(' · ') : '';
-        const attRec = getAttendance(m.date, m.classId, stu.id);
-        const reasonTxt = (attRec?.memo || m.reason || m.memo || '').trim();
-        const doneDt = m.doneDate || m.videoWatchedDate || '';
-        return `<div class="list-row">
-          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
-            <span><strong>${formatKorDate(m.date)} 결석</strong>${reasonTxt ? ` <span class="stu-meta">· 사유: ${esc(reasonTxt)}</span>` : ''}</span>
-            ${m.done
-              ? `<span class="badge badge-green">${m.makeupType === 'inperson' ? '🤝 대면 보강 완료' : '🎬 영상 보강 완료'}</span>`
-              : (m.videoWatched ? `<span class="badge badge-primary">🎬 영상 제출 확인 중${m.videoWatchedDate ? ` · ${formatKorDate(m.videoWatchedDate)}` : ''}</span>` : '<span class="badge badge-red">미보강</span>')}
-          </div>
-          ${m.done && doneDt ? `<div style="font-size:12px; font-weight:700; color:var(--green); margin-top:4px;">✅ 보강 완료일: ${formatKorDate(doneDt)}</div>` : ''}
-          <div class="stu-meta" style="margin-top:4px;">놓친 진도: ${pTxt}</div>
-          ${hTxt ? `<div class="stu-meta" style="margin-top:2px;">놓친 과제: ${hTxt}</div>` : ''}
-          ${m.proofMemo ? `<div class="stu-meta" style="margin-top:3px;">공부 메모: ${esc(m.proofMemo)}</div>` : ''}
-          ${Array.isArray(m.proofImages) && m.proofImages.length ? `
-            <div style="margin-top:6px;">
-              <div style="font-size:11.5px; font-weight:800; color:var(--green); margin-bottom:4px;">📷 제출한 공부 인증 사진 (${m.proofImages.length}장 · 눌러서 크게 보기)</div>
-              <div class="img-thumb-grid">
-                ${m.proofImages.map(src => `<div class="img-thumb-box"><img src="${src}" alt="보강 인증 사진" onclick="openImageViewer(this.src)"></div>`).join('')}
-              </div>
+      ${(() => {
+        const mkByKey = {};
+        (st.makeups || []).forEach(m => { mkByKey[`${m.classId}__${m.date}`] = m; });
+        const attByKey = {};
+        myAttRecords.forEach(r => { attByKey[`${r.classId}__${r.date}`] = r; });
+        const allKeys = Array.from(new Set([...Object.keys(attByKey), ...Object.keys(mkByKey)]))
+          .map(k => {
+            const r = attByKey[k];
+            const m = mkByKey[k];
+            return { key: k, date: (r && r.date) || (m && m.date) || '', r, m };
+          })
+          .sort((a, b) => b.date.localeCompare(a.date));
+        if (!allKeys.length) return '<div class="empty-state" style="padding:14px;">아직 출결·보강 기록이 없어요.</div>';
+        return allKeys.slice(0, 20).map(({ date, r, m }) => {
+          const isMkDone = !!(m && m.done);
+          let badgeHtml = '';
+          if (m) {
+            badgeHtml = m.done
+              ? `<span class="badge badge-purple">${m.makeupType === 'inperson' ? '🤝 대면 보강 완료' : '🎬 영상 보강 완료'}</span>`
+              : (m.videoWatched
+                ? `<span class="badge badge-primary">🎬 영상 확인 중${m.videoWatchedDate ? ` · ${formatKorDate(m.videoWatchedDate)}` : ''}</span>`
+                : `<span class="badge badge-red">미보강</span>`);
+          } else if (r) {
+            const [lbl, bcls] = attLabelMap[r.status] || ['기타', 'badge-primary'];
+            const fixLbl = r.status === 'makeup' ? '보강대기' : lbl;
+            const fixCls = r.status === 'makeup' ? 'badge-amber' : bcls;
+            badgeHtml = `<span class="badge ${fixCls}">${fixLbl}</span>`;
+          }
+          const memoTxt = ((r && r.memo) || (m && (m.reason || m.memo)) || '').trim();
+          const doneDt = m ? (m.doneDate || m.videoWatchedDate || '') : '';
+          const mkDetailHtml = m ? (() => {
+            const progs = isTutoringClass(m.classId) ? [] : findProgressFor(m.date, m.classId);
+            const pTxt = (m.customProgress !== undefined && m.customProgress !== null)
+              ? (m.customProgress.trim() ? esc(m.customProgress.trim()) : '지정된 진도 없음')
+              : (progs.length ? progs.map(p => esc(p.unit)).join(' · ') : '진도 기록 없음');
+            const hws = findHomeworkFor(m.date, m.classId);
+            const hTxt = hws.length ? hws.map(h => esc(h.title)).join(' · ') : '';
+            return `
+              ${isMkDone && doneDt ? `<div style="font-size:12px; font-weight:700; color:#5B21B6; margin-top:4px;">✅ 보강 완료일: ${formatKorDate(doneDt)}</div>` : ''}
+              <div class="stu-meta" style="margin-top:3px;">놓친 진도: ${pTxt}</div>
+              ${hTxt ? `<div class="stu-meta" style="margin-top:2px;">놓친 과제: ${hTxt}</div>` : ''}
+              ${m.proofMemo ? `<div class="stu-meta" style="margin-top:3px;">공부 메모: ${esc(m.proofMemo)}</div>` : ''}
+              ${Array.isArray(m.proofImages) && m.proofImages.length ? `
+                <div style="margin-top:6px;">
+                  <div style="font-size:11.5px; font-weight:800; color:var(--green); margin-bottom:4px;">📷 제출한 공부 인증 사진 (${m.proofImages.length}장 · 눌러서 크게 보기)</div>
+                  <div class="img-thumb-grid">
+                    ${m.proofImages.map(src => `<div class="img-thumb-box"><img src="${src}" alt="보강 인증 사진" onclick="openImageViewer(this.src)"></div>`).join('')}
+                  </div>
+                </div>
+              ` : ''}
+            `;
+          })() : '';
+          return `<div class="list-row">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+              <span><strong>${formatKorDate(date)}</strong>${memoTxt ? ` <span class="stu-meta">· ${esc(memoTxt)}</span>` : ''}</span>
+              ${badgeHtml}
             </div>
-          ` : ''}
-        </div>`;
-      }).join('') : '<div class="empty-state" style="padding:14px;">보강 내역이 없어요.</div>'}
+            ${mkDetailHtml}
+          </div>`;
+        }).join('');
+      })()}
     </div>
 
     ${(() => {
