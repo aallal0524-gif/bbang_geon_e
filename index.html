@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- v258 · 2026-12-22 · Supabase 전송량(egress) 절약: 자동 동기화 2분 주기 + 화면 보일 때만 + 대용량 키(인증사진·정답해설 등)는 sbrev 변경 표시를 보고 바뀐 것만 개별 수신. 수동 ☁️·처음 여는 기기는 전체 동기화 -->
 <!-- v166 · 2026-12-19 · 강사 홈 및 학생·학부모 홈에 과학·수학 시뮬레이터(53편, 과목 선택 허브) 바로가기 카드 추가 -->
 <!-- v160 · 2026-12-17 · 강사 홈 활동 카드를 '📝 학생·학부모 최근 변경 내역'으로 바꾸고 학생·학부모 기록만 보이게: 선생님 편집(교재 자료 PDF 올리기/내리기, 진도·공지 등록 등)은 actlog 에 남기지 않고, 예전에 쌓인 선생님 기록도 화면에서만 감춘다(서버 기록 유지). 학부모는 '{이름} 학부모'로 표시 -->
 <!-- v159 · 2026-12-17 · 학생 위치 출석 체크(studentCheckInAttendance) 시 강사 기기로 푸시 알림(📍 이름 학생 출석 체크 · 반 · 시각 · 거리) 추가 — 학생 모드에서만 발송, 출석 체크는 강사 홈 최근 변경·수정 내역에 그대로 기록 -->
@@ -2101,6 +2102,95 @@ const SYNC_PREFIXES = ['cls:', 'stu:', 'att:', 'prog:', 'makeup:', 'hw:', 'hwsub
 // 교재 PDF 본문(materials:file:<id>)은 몇 MB라서 통째로 동기화하지 않고, 열 때 그때 받아 온다.
 const MAT_FILE_KEY_PREFIX = 'materials:file:';
 
+// ---------- 동기화 전송량(egress) 절약 ----------
+// Supabase 무료 플랜 전송량을 아끼려고
+//  1) 자동 동기화는 화면이 보일 때만 2분마다 돌고,
+//  2) 큰 값(공부 인증 사진 base64·정답·해설·진도표 등)은 자동 동기화에서 빼며,
+//  3) 무거운 키를 저장할 때 남기는 sbrev:<키> 변경 표시를 보고 바뀐 키만 따로 받아 온다.
+//     (수동 ☁️ 버튼과 처음 여는 기기는 전체를 받아 맞춘다)
+const SB_POLL_MS = 120000;            // 자동 동기화 주기 2분
+const SB_VISIBLE_COOLDOWN_MS = 45000; // 화면에 다시 돌아왔을 때 연속 호출 방지
+const SB_HEAVY_CHARS = 8000;          // 이보다 긴 값(문자 수)은 무거운 키로 분류
+const SB_REV_PREFIX = 'sbrev:';       // 무거운 키 변경 표시
+const SB_HEAVY_STORE = '__sbHeavy_geon';
+const SB_REV_STORE = '__sbRev_geon';
+const SB_HEAVY_EXCLUDE_MAX = 90;      // not.in 필터에 넣는 무거운 키 최대 개수(URL 길이 보호)
+let _sbLastSyncAt = 0;
+const _sbHeavyRefreshAt = new Map();
+let _sbModalTag = '';
+
+function sbOrFilter(parts) {
+  return 'or=(' + parts.map(x => encodeURIComponent(x).replace(/%3A/g, ':')).join(',') + ')';
+}
+function sbSyncOrFilter(includeRev) {
+  const parts = SYNC_PREFIXES.map(p => `k.like.${p}*`);
+  if (includeRev) parts.push(`k.like.${SB_REV_PREFIX}*`);
+  return sbOrFilter(parts);
+}
+function sbInList(keys) {
+  return 'in.(' + keys.map(k => encodeURIComponent('"' + String(k).replace(/"/g, '') + '"').replace(/%3A/g, ':')).join(',') + ')';
+}
+function sbGetHeavyKeys() {
+  try { const a = JSON.parse(localStorage.getItem(SB_HEAVY_STORE) || '[]'); return new Set(Array.isArray(a) ? a : []); } catch (e) { return new Set(); }
+}
+function sbSaveHeavyKeys(set) {
+  try { localStorage.setItem(SB_HEAVY_STORE, JSON.stringify([...set])); } catch (e) {}
+}
+function sbGetRevMap() {
+  try { const o = JSON.parse(localStorage.getItem(SB_REV_STORE) || '{}'); return (o && typeof o === 'object') ? o : {}; } catch (e) { return {}; }
+}
+function sbSaveRevMap(map) {
+  try { localStorage.setItem(SB_REV_STORE, JSON.stringify(map)); } catch (e) {}
+}
+// 무거운 키를 이 기기에서 저장할 때: 바뀌었다는 표시(sbrev:<키>)를 서버에 함께 남긴다.
+function sbTouchHeavyRev(key, raw) {
+  if (!key || typeof raw !== 'string') return;
+  const heavy = sbGetHeavyKeys();
+  const isHeavyNow = raw.length >= SB_HEAVY_CHARS;
+  if (!isHeavyNow && !heavy.has(key)) return;
+  if (isHeavyNow) heavy.add(key); else heavy.delete(key);
+  sbSaveHeavyKeys(heavy);
+  const rev = Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+  const map = sbGetRevMap(); map[key] = rev; sbSaveRevMap(map);
+  sbUpsertRaw(SB_REV_PREFIX + key, JSON.stringify({ r: rev }));
+}
+async function sbFetchRows(query) {
+  const res = await fetch(`${SB_URL}?${query}`, { headers: { 'apikey': SB_KEY } });
+  if (!res.ok) return null;
+  const rows = await res.json();
+  return Array.isArray(rows) ? rows : null;
+}
+// 탭/모달을 열 때 무거운 키(정답·해설, 교재 목록, 진도표 등)를 서버에서 다시 확인한다.
+// 앱 밖 스크립트가 DB를 직접 고친 경우까지 덮는 보완 장치라, 쿨다운을 두고 가볍게만 부른다.
+async function sbRefreshHeavyByPrefix(prefixes, cooldownMs = 120000) {
+  try {
+    if (!Array.isArray(prefixes) || !prefixes.length) return 0;
+    const tag = prefixes.join('|');
+    const now = Date.now();
+    if (now - (_sbHeavyRefreshAt.get(tag) || 0) < cooldownMs) return 0;
+    _sbHeavyRefreshAt.set(tag, now);
+    const orParam = sbOrFilter(prefixes.map(p => `k.like.${p}*`));
+    const rows = await sbFetchRows(`select=k,v&limit=5000&${orParam}&k=not.like.${encodeURIComponent(MAT_FILE_KEY_PREFIX)}*`);
+    if (!rows || !rows.length) return 0;
+    const heavy = sbGetHeavyKeys();
+    let changed = 0;
+    rows.forEach(r => {
+      if (!r || typeof r.k !== 'string' || !isSyncKey(r.k)) return;
+      const raw = (typeof r.v === 'string') ? r.v : JSON.stringify(r.v);
+      if (raw.length >= SB_HEAVY_CHARS) heavy.add(r.k); else heavy.delete(r.k);
+      if (typeof fbIsDirtyKey === 'function' && fbIsDirtyKey(r.k)) return;
+      if (_isRecentLocalWrite(r.k)) return;
+      if (localStorage.getItem(r.k) !== raw) { localStorage.setItem(r.k, raw); changed++; }
+    });
+    sbSaveHeavyKeys(heavy);
+    if (changed) {
+      const modalOpen = document.getElementById('modalBackdrop')?.classList.contains('open');
+      if (!modalOpen) renderAll();
+    }
+    return changed;
+  } catch (e) { return 0; }
+}
+
 // ---------- 기기 알림 (Web Push) ----------
 // VAPID 공개키는 공개 정보이고, 비공개키는 Supabase Edge Function Secret 에만 있다.
 const VAPID_PUBLIC_KEY = 'BFs8R3xQ4kKqOOowhup2X1CoAsROoVWTyQW8DTqR7tq3mH2Kt_1kuXKjwlcei5MTJIYuqP_ZkiA7Dp3V1C9L5mw';
@@ -2192,39 +2282,126 @@ function cmpUnitTitleAsc(a, b) {
   return 0;
 }
 
-async function sbSyncAll(silent = true) {
+async function sbSyncAll(silent = true, opts = {}) {
   if (_syncInFlight) return false;
   _syncInFlight = true;
   if (!silent) setSyncBadge('🔄');
+  const forceFull = !silent || opts.full === true;
+  _sbLastSyncAt = Date.now();
   try {
-    const res = await fetch(`${SB_URL}?select=k,v&limit=5000&k=not.like.${encodeURIComponent(MAT_FILE_KEY_PREFIX)}*`, {
-      headers: { 'apikey': SB_KEY }
-    });
-    if (!res.ok) {
-      setSyncBadge('⚠️');
-      _syncInFlight = false;
-      return false;
+    const heavy = sbGetHeavyKeys();
+    const revMap = sbGetRevMap();
+    const notMat = `k=not.like.${encodeURIComponent(MAT_FILE_KEY_PREFIX)}*`;
+    let rows = null;
+    let serverKeys = null;
+
+    if (forceFull) {
+      // 수동 ☁️ 동기화(또는 강제 전체): 큰 키까지 전부 받아 로컬을 서버와 맞춘다.
+      rows = await sbFetchRows(`select=k,v&limit=5000&${sbSyncOrFilter(true)}&${notMat}`);
+      if (!rows) { setSyncBadge('⚠️'); _syncInFlight = false; return false; }
+      serverKeys = new Set(); // 전체 행에서 서버 키 목록을 만든다
+    } else {
+      // 자동 동기화: 무거운 키는 빼고(가벼운 값 + sbrev 변경 표시) + 서버 키 목록만 함께 받는다.
+      const heavyList = [...heavy].slice(0, SB_HEAVY_EXCLUDE_MAX);
+      const notHeavy = heavyList.length ? `&k=not.${sbInList(heavyList)}` : '';
+      const [lightRows, keyRows] = await Promise.all([
+        sbFetchRows(`select=k,v&limit=5000&${sbSyncOrFilter(true)}&${notMat}${notHeavy}`),
+        sbFetchRows(`select=k&limit=5000&${sbSyncOrFilter(false)}&${notMat}`)
+      ]);
+      if (!lightRows) { setSyncBadge('⚠️'); _syncInFlight = false; return false; }
+      rows = lightRows;
+      if (keyRows) {
+        serverKeys = new Set();
+        keyRows.forEach(r => { if (r && typeof r.k === 'string' && isSyncKey(r.k)) serverKeys.add(r.k); });
+      }
     }
-    const rows = await res.json();
+
     const prevNoticeIds = new Set(lsGetAll('notice:').map(x => x.key));
-    if (Array.isArray(rows) && rows.length > 0) {
-      const serverMap = new Map(rows.map(r => [r.k, r.v]));
+    const revChanged = new Map(); // 바뀐 무거운 키 -> 새 변경 표시
+    const noticeRows = [];
+    const gotKeys = new Set(); // 이번 응답에서 값까지 받아 저장한 키
+    for (const r of rows) {
+      if (!r || typeof r.k !== 'string') continue;
+      if (r.k.startsWith(SB_REV_PREFIX)) {
+        const target = r.k.slice(SB_REV_PREFIX.length);
+        let rev = '';
+        try { const j = JSON.parse(r.v); rev = (j && j.r) ? String(j.r) : String(r.v || ''); } catch (e) { rev = String(r.v || ''); }
+        if (target && rev !== String(revMap[target] || '')) {
+          if (isSyncKey(target)) revChanged.set(target, rev);
+          else revMap[target] = rev; // 다른 앱(빵일상 등)의 키 표시는 기록만 한다
+        }
+        continue;
+      }
+      if (!isSyncKey(r.k)) continue;
+      if (serverKeys) serverKeys.add(r.k);
+      const raw = (typeof r.v === 'string') ? r.v : JSON.stringify(r.v);
+      if (raw.length >= SB_HEAVY_CHARS) heavy.add(r.k); else heavy.delete(r.k);
+      if (r.k.startsWith('notice:') && !prevNoticeIds.has(r.k)) noticeRows.push(r);
+      if (typeof fbIsDirtyKey === 'function' && fbIsDirtyKey(r.k)) continue;
+      if (_isRecentLocalWrite(r.k)) continue; // 내가 방금 저장한 키는 서버 응답이 올 때까지 그대로 둔다
+      localStorage.setItem(r.k, raw);
+      gotKeys.add(r.k);
+    }
+
+    // 서버에서 사라진 키 정리 — 서버 키 목록을 받았을 때만 한다.
+    // 무거운 키는 키 목록에 그대로 들어 있어서 자동 동기화에서 빠져도 지워지지 않는다.
+    if (serverKeys) {
       const toRemove = [];
       for (let i = 0; i < localStorage.length; i++) {
         const k = localStorage.key(i);
-        if (k && isSyncKey(k) && !serverMap.has(k) && !k.startsWith(MAT_FILE_KEY_PREFIX) && !_isRecentLocalWrite(k)) toRemove.push(k);
+        if (k && isSyncKey(k) && !serverKeys.has(k) && !k.startsWith(MAT_FILE_KEY_PREFIX) && !_isRecentLocalWrite(k)) toRemove.push(k);
       }
       toRemove.forEach(k => { if (typeof fbIsDirtyKey === 'function' && fbIsDirtyKey(k)) return; localStorage.removeItem(k); });
-      rows.forEach(r => {
-        if (typeof fbIsDirtyKey === 'function' && fbIsDirtyKey(r.k)) return;
-        if (_isRecentLocalWrite(r.k)) return; // 내가 방금 저장한 키는 서버 응답이 올 때까지 그대로 둔다
-        localStorage.setItem(r.k, r.v);
+      // 서버에서 사라진 무거운 키 표시 정리
+      heavy.forEach(k => { if (!serverKeys.has(k)) heavy.delete(k); });
+    }
+
+    if (noticeRows.length && typeof maybeNotifyNewNotices === 'function') {
+      maybeNotifyNewNotices(noticeRows.map(r => { try { return JSON.parse(r.v); } catch (e) { return null; } }).filter(Boolean));
+    }
+
+    if (forceFull) {
+      // 전체를 방금 받았으니 모든 변경 표시를 현재 값으로 맞춘다.
+      revChanged.forEach((rev, k) => { if (isSyncKey(k)) revMap[k] = rev; });
+    } else {
+      // 바뀐 무거운 키 + 이 기기에 아직 없는 무거운 키만 개별로 받아 온다.
+      const need = new Map();
+      revChanged.forEach((rev, k) => {
+        if (gotKeys.has(k)) { revMap[k] = rev; return; } // 이번 응답에 값까지 같이 왔으면 그걸로 끝
+        if (!_isRecentLocalWrite(k) && !(typeof fbIsDirtyKey === 'function' && fbIsDirtyKey(k))) need.set(k, rev);
       });
-      const newNotices = rows.filter(r => r.k.startsWith('notice:') && !prevNoticeIds.has(r.k));
-      if (newNotices.length && typeof maybeNotifyNewNotices === 'function') {
-        maybeNotifyNewNotices(newNotices.map(r => { try { return JSON.parse(r.v); } catch { return null; } }).filter(Boolean));
+      if (serverKeys) {
+        heavy.forEach(k => { if (serverKeys.has(k) && localStorage.getItem(k) === null && !need.has(k)) need.set(k, String(revMap[k] || '')); });
+      }
+      if (need.size) {
+        const keys = [...need.keys()].slice(0, 50);
+        const extra = await sbFetchRows(`select=k,v&k=${sbInList(keys)}`);
+        if (extra) {
+          const arrived = new Set(extra.map(r => r && r.k));
+          for (const r of extra) {
+            if (!r || typeof r.k !== 'string' || !isSyncKey(r.k)) continue;
+            const raw = (typeof r.v === 'string') ? r.v : JSON.stringify(r.v);
+            if (raw.length >= SB_HEAVY_CHARS) heavy.add(r.k); else heavy.delete(r.k);
+            if (r.k.startsWith('notice:') && !prevNoticeIds.has(r.k) && typeof maybeNotifyNewNotices === 'function') {
+              try { maybeNotifyNewNotices([JSON.parse(raw)]); } catch (e) {}
+            }
+            if (typeof fbIsDirtyKey === 'function' && fbIsDirtyKey(r.k)) continue;
+            if (_isRecentLocalWrite(r.k)) continue;
+            localStorage.setItem(r.k, raw);
+          }
+          // 받아 온 키(서버에서 이미 지워졌으면 목록에 없음)는 변경 표시를 맞춘다. 저장 중이라 건너뛴 키는 다음에 다시 시도.
+          keys.forEach(k => {
+            if (arrived.has(k) || !serverKeys || !serverKeys.has(k)) {
+              if (_isRecentLocalWrite(k) || (typeof fbIsDirtyKey === 'function' && fbIsDirtyKey(k))) return;
+              revMap[k] = need.get(k);
+            }
+          });
+        }
       }
     }
+
+    sbSaveHeavyKeys(heavy);
+    sbSaveRevMap(revMap);
     setSyncBadge('☁️');
     const modalOpen = document.getElementById('modalBackdrop')?.classList.contains('open');
     if (!modalOpen) renderAll();
@@ -2243,6 +2420,7 @@ function lsSet(key, val) {
   localStorage.setItem(key, raw);
   _localWriteAt.set(key, Date.now());
   sbUpsertRaw(key, raw);
+  sbTouchHeavyRev(key, raw);
 }
 
 function _isRecentLocalWrite(key) {
@@ -8268,11 +8446,13 @@ function openModal(html) {
   sheet.className = 'modal-sheet';
   sheet.innerHTML = html;
   document.getElementById('modalBackdrop').classList.add('open');
+  _sbModalTag = '';
 }
 
 function closeModal() {
   document.getElementById('modalBackdrop').classList.remove('open');
   window._openStuDetailId = '';
+  _sbModalTag = '';
 }
 
 function closeModalOnBackdrop(e) {
@@ -10107,6 +10287,11 @@ function switchStudentTab(tab) {
   state.studentTab = normalizeStudentTab(tab);
   renderAll();
   window.scrollTo(0, 0);
+  if (state.studentTab === 'materials') {
+    sbRefreshHeavyByPrefix(['materials:'], 180000).then(n => {
+      if (n && state.studentTab === 'materials') renderAll();
+    });
+  }
 }
 
 function switchParentTab(tab) {
@@ -12460,6 +12645,10 @@ function openCurriculumModal(grp) {
     </div>
     <div style="max-height:55vh; overflow-y:auto; padding-right:2px;">${rowsHtml}</div>
   `);
+  _sbModalTag = 'curr';
+  sbRefreshHeavyByPrefix(['curr:'], 60000).then(n => {
+    if (n && _sbModalTag === 'curr' && document.getElementById('modalBackdrop')?.classList.contains('open')) openCurriculumModal(_currModalGroup);
+  });
 }
 
 const CURR_MAJORS = ['1단원', '2단원', '3단원', '4단원', '5단원', '6단원', '7단원', '8단원', '9단원'];
@@ -13692,6 +13881,10 @@ function openMaterialBankModal() {
     </div>
   `);
   matScrollActiveChips();
+  _sbModalTag = 'materials';
+  sbRefreshHeavyByPrefix(['materials:'], 60000).then(n => {
+    if (n && _sbModalTag === 'materials' && document.getElementById('modalBackdrop')?.classList.contains('open')) openMaterialBankModal();
+  });
 }
 
 function openMaterialForm(id) {
@@ -14175,6 +14368,10 @@ function openExamPaperBankModal() {
       ${cards || `<div class="empty-state" style="padding:20px 8px;">아직 등록된 기출 시험지가 없어요.<br>위의 <strong>+ 시험지 직접 추가</strong>로 올려 보세요!</div>`}
     </div>
   `);
+  _sbModalTag = 'exampapers';
+  sbRefreshHeavyByPrefix(['exampapers:'], 60000).then(n => {
+    if (n && _sbModalTag === 'exampapers' && document.getElementById('modalBackdrop')?.classList.contains('open')) openExamPaperBankModal();
+  });
 }
 
 // ---------- 시험지 뷰어 ----------
@@ -15811,9 +16008,10 @@ window.fbJumpToCard = fbJumpToCard;
       });
     }
   } catch (e) {}
-  setInterval(() => sbSyncAll(true), 15000);
+  // 전송량 절약: 숨긴(백그라운드) 동안은 동기화하지 않고, 화면이 보일 때만 2분마다 돈다.
+  setInterval(() => { if (!document.hidden) sbSyncAll(true); }, SB_POLL_MS);
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') sbSyncAll(true);
+    if (document.visibilityState === 'visible' && Date.now() - _sbLastSyncAt >= SB_VISIBLE_COOLDOWN_MS) sbSyncAll(true);
   });
 })();
 document.addEventListener('gesturestart', e => e.preventDefault(), { passive: false });

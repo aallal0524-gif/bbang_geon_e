@@ -964,6 +964,73 @@ const SB_URL = "https://adhhvnlgolndcdpsahex.supabase.co/rest/v1/academy_kv";
 const SB_KEY = "sb_publishable_IkfcRUf4AEI0qYI5SgR8Eg_29CuTpxz";
 const DAILY_PREFIX = "daily:";
 
+// ---------- 동기화 전송량(egress) 절약 ----------
+// 빵돌이(/bbang_geon_e/) 안에 남아 있는 옛 빵일상 사본도 같은 최적화를 한다.
+// 자동 동기화는 화면이 보일 때만 2분마다, 큰 값(감상 기록 등)은 자동 동기화에서 빼고
+// sbrev:<키> 변경 표시를 보고 바뀐 키만 따로 받아 온다. (수동 ☁️·처음 여는 기기는 전체)
+const SB_POLL_MS = 120000;
+const SB_VISIBLE_COOLDOWN_MS = 45000;
+const SB_HEAVY_CHARS = 8000;
+const SB_REV_PREFIX = 'sbrev:';
+const SB_HEAVY_STORE = '__sbHeavy_daily';
+const SB_REV_STORE = '__sbRev_daily';
+const SB_HEAVY_EXCLUDE_MAX = 90;
+let _sbLastSyncAt = 0;
+const _localWriteAt = new Map();
+function _isRecentDailyWrite(localKey) {
+  const at = Number(_localWriteAt.get(localKey) || 0);
+  return at > 0 && Date.now() - at < 20000;
+}
+function sbDailyOrFilter(includeRev) {
+  const parts = ['k.like.daily:*', 'k.like.cls:*'];
+  if (includeRev) parts.push(`k.like.${SB_REV_PREFIX}*`);
+  return 'or=(' + parts.map(x => encodeURIComponent(x).replace(/%3A/g, ':')).join(',') + ')';
+}
+function sbDailyInList(keys) {
+  return 'in.(' + keys.map(k => encodeURIComponent('"' + String(k).replace(/"/g, '') + '"').replace(/%3A/g, ':')).join(',') + ')';
+}
+function sbGetHeavyKeys() {
+  try { const a = JSON.parse(localStorage.getItem(SB_HEAVY_STORE) || '[]'); return new Set(Array.isArray(a) ? a : []); } catch (e) { return new Set(); }
+}
+function sbSaveHeavyKeys(set) {
+  try { localStorage.setItem(SB_HEAVY_STORE, JSON.stringify([...set])); } catch (e) {}
+}
+function sbGetRevMap() {
+  try { const o = JSON.parse(localStorage.getItem(SB_REV_STORE) || '{}'); return (o && typeof o === 'object') ? o : {}; } catch (e) { return {}; }
+}
+function sbSaveRevMap(map) {
+  try { localStorage.setItem(SB_REV_STORE, JSON.stringify(map)); } catch (e) {}
+}
+async function sbFetchRows(query) {
+  const res = await fetch(`${SB_URL}?${query}`, { headers: { 'apikey': SB_KEY }, cache: 'no-store' });
+  if (!res.ok) return null;
+  const rows = await res.json();
+  return Array.isArray(rows) ? rows : null;
+}
+async function sbUpsertAbsKey(absKey, rawVal) {
+  try {
+    setSyncBadge('🔄');
+    const res = await fetch(SB_URL, {
+      method: 'POST',
+      headers: { 'apikey': SB_KEY, 'Content-Type': 'application/json', 'Prefer': 'resolution=merge-duplicates,return=minimal' },
+      body: JSON.stringify([{ k: absKey, v: rawVal }])
+    });
+    setSyncBadge(res.ok ? '☁️' : '⚠️');
+  } catch (e) { setSyncBadge('⚠️'); }
+}
+function sbTouchHeavyRev(localKey, raw) {
+  if (!localKey || typeof raw !== 'string') return;
+  const fullKey = DAILY_PREFIX + localKey;
+  const heavy = sbGetHeavyKeys();
+  const isHeavyNow = raw.length >= SB_HEAVY_CHARS;
+  if (!isHeavyNow && !heavy.has(fullKey)) return;
+  if (isHeavyNow) heavy.add(fullKey); else heavy.delete(fullKey);
+  sbSaveHeavyKeys(heavy);
+  const rev = Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+  const map = sbGetRevMap(); map[fullKey] = rev; sbSaveRevMap(map);
+  sbUpsertAbsKey(SB_REV_PREFIX + fullKey, JSON.stringify({ r: rev }));
+}
+
 function setSyncBadge(txt) {
   const b = document.getElementById('syncBtn');
   if (b) b.textContent = txt;
@@ -997,33 +1064,51 @@ async function sbDeleteKey(key) {
 }
 
 let _syncInFlight = false;
-async function syncFromCloud() {
+async function syncFromCloud(opts = {}) {
   if (_syncInFlight) return false;
   _syncInFlight = true;
+  const forceFull = opts.full === true;
+  _sbLastSyncAt = Date.now();
   try {
     setSyncBadge('🔄');
-    const [resDaily, resCls] = await Promise.all([
-      fetch(`${SB_URL}?k=like.${encodeURIComponent(DAILY_PREFIX + '%')}&select=k,v`, {
-        headers: { 'apikey': SB_KEY },
-        cache: 'no-store'
-      }),
-      fetch(`${SB_URL}?k=like.${encodeURIComponent('cls:%')}&select=k,v`, {
-        headers: { 'apikey': SB_KEY },
-        cache: 'no-store'
-      })
-    ]);
-    if (!resDaily.ok) throw new Error('sync fail');
-    const rows = await resDaily.json();
+    const heavy = sbGetHeavyKeys();
+    const revMap = sbGetRevMap();
+    const heavyList = [...heavy].filter(k => k.startsWith(DAILY_PREFIX)).slice(0, SB_HEAVY_EXCLUDE_MAX);
+    const lightQuery = `select=k,v&limit=5000&${sbDailyOrFilter(true)}` + (forceFull || !heavyList.length ? '' : `&k=not.${sbDailyInList(heavyList)}`);
+    const rows = await sbFetchRows(lightQuery);
+    if (!rows) throw new Error('sync fail');
+    const keyRows = await sbFetchRows(`select=k&limit=5000&k=like.${encodeURIComponent('daily:%')}`);
+    const dailyKeySet = keyRows ? new Set(keyRows.map(r => r && r.k).filter(k => typeof k === 'string' && k.startsWith(DAILY_PREFIX))) : null;
+    if (dailyKeySet) heavy.forEach(k => { if (!dailyKeySet.has(k)) heavy.delete(k); });
+
     const remoteKeys = new Set(['liveClasses']);
-    rows.forEach(r => {
-      if (r.k && r.k.startsWith(DAILY_PREFIX)) {
-        const localKey = r.k.slice(DAILY_PREFIX.length);
-        remoteKeys.add(localKey);
-        localStorage.setItem(DAILY_PREFIX + localKey, r.v);
+    if (dailyKeySet) dailyKeySet.forEach(k => remoteKeys.add(k.slice(DAILY_PREFIX.length)));
+    const gotDaily = new Set();
+    const revChanged = new Map();
+    const clsRows = [];
+    for (const r of rows) {
+      if (!r || typeof r.k !== 'string') continue;
+      if (r.k.startsWith(SB_REV_PREFIX)) {
+        const target = r.k.slice(SB_REV_PREFIX.length);
+        let rev = '';
+        try { const j = JSON.parse(r.v); rev = (j && j.r) ? String(j.r) : String(r.v || ''); } catch (e) { rev = String(r.v || ''); }
+        if (target && rev !== String(revMap[target] || '')) {
+          if (target.startsWith(DAILY_PREFIX)) revChanged.set(target, rev);
+          else revMap[target] = rev;
+        }
+        continue;
       }
-    });
-    if (resCls.ok) {
-      const clsRows = await resCls.json();
+      if (r.k.startsWith('cls:')) { clsRows.push(r); continue; }
+      if (!r.k.startsWith(DAILY_PREFIX)) continue;
+      const localKey = r.k.slice(DAILY_PREFIX.length);
+      const raw = (typeof r.v === 'string') ? r.v : JSON.stringify(r.v);
+      if (raw.length >= SB_HEAVY_CHARS) heavy.add(r.k); else heavy.delete(r.k);
+      remoteKeys.add(localKey);
+      if (_isRecentDailyWrite(localKey)) continue;
+      localStorage.setItem(DAILY_PREFIX + localKey, raw);
+      gotDaily.add(r.k);
+    }
+    if (clsRows.length) {
       const liveList = [];
       clsRows.forEach(r => {
         try {
@@ -1031,16 +1116,55 @@ async function syncFromCloud() {
           if (parsed && parsed.id) liveList.push(normalizeRemoteClass(parsed));
         } catch {}
       });
-      if (liveList.length) {
-        localStorage.setItem(DAILY_PREFIX + 'liveClasses', JSON.stringify(liveList));
+      if (liveList.length) localStorage.setItem(DAILY_PREFIX + 'liveClasses', JSON.stringify(liveList));
+    }
+    if (dailyKeySet) {
+      for (let i = localStorage.length - 1; i >= 0; i--) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith(DAILY_PREFIX)) {
+          const lk = k.slice(DAILY_PREFIX.length);
+          if (!remoteKeys.has(lk) && !_isRecentDailyWrite(lk)) localStorage.removeItem(k);
+        }
       }
     }
-    for (let i = localStorage.length - 1; i >= 0; i--) {
-      const k = localStorage.key(i);
-      if (k && k.startsWith(DAILY_PREFIX) && !remoteKeys.has(k.slice(DAILY_PREFIX.length))) {
-        localStorage.removeItem(k);
+    if (forceFull) {
+      revChanged.forEach((rev, k) => { revMap[k] = rev; });
+    } else {
+      const need = new Map();
+      revChanged.forEach((rev, fullKey) => {
+        if (gotDaily.has(fullKey)) { revMap[fullKey] = rev; return; }
+        const lk = fullKey.slice(DAILY_PREFIX.length);
+        if (!_isRecentDailyWrite(lk)) need.set(fullKey, rev);
+      });
+      if (dailyKeySet) {
+        dailyKeySet.forEach(fullKey => {
+          if (heavy.has(fullKey) && !need.has(fullKey) && localStorage.getItem(fullKey) === null) need.set(fullKey, String(revMap[fullKey] || ''));
+        });
+      }
+      if (need.size) {
+        const keys = [...need.keys()].slice(0, 50);
+        const extra = await sbFetchRows(`select=k,v&k=${sbDailyInList(keys)}`);
+        if (extra) {
+          const arrived = new Set(extra.map(r => r && r.k));
+          for (const r of extra) {
+            if (!r || typeof r.k !== 'string' || !r.k.startsWith(DAILY_PREFIX)) continue;
+            const lk = r.k.slice(DAILY_PREFIX.length);
+            const raw = (typeof r.v === 'string') ? r.v : JSON.stringify(r.v);
+            if (raw.length >= SB_HEAVY_CHARS) heavy.add(r.k); else heavy.delete(r.k);
+            if (_isRecentDailyWrite(lk)) continue;
+            localStorage.setItem(DAILY_PREFIX + lk, raw);
+            gotDaily.add(r.k);
+          }
+          keys.forEach(fullKey => {
+            const lk = fullKey.slice(DAILY_PREFIX.length);
+            if (_isRecentDailyWrite(lk)) return;
+            if (arrived.has(fullKey) || !dailyKeySet || !dailyKeySet.has(fullKey)) revMap[fullKey] = need.get(fullKey);
+          });
+        }
       }
     }
+    sbSaveHeavyKeys(heavy);
+    sbSaveRevMap(revMap);
     setSyncBadge('☁️');
     renderAll();
     _syncInFlight = false;
@@ -1061,7 +1185,9 @@ function lsGet(k, fallback = null) {
 function lsSet(k, v) {
   const raw = JSON.stringify(v);
   localStorage.setItem(DAILY_PREFIX + k, raw);
+  _localWriteAt.set(k, Date.now());
   sbUpsertRaw(k, raw);
+  sbTouchHeavyRev(k, raw);
 }
 function lsDel(k) {
   localStorage.removeItem(DAILY_PREFIX + k);
@@ -1858,14 +1984,15 @@ document.getElementById('calJumpTodayBtn').addEventListener('click', () => {
   renderAll();
 });
 
-document.getElementById('syncBtn').addEventListener('click', () => syncFromCloud());
+document.getElementById('syncBtn').addEventListener('click', () => syncFromCloud({ full: true }));
 (async function boot() {
   renderAll();
   await syncFromCloud();
   carryOverPastTodos();
   renderAll();
-  setInterval(() => { if (!document.hidden) syncFromCloud(); }, 15000);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) syncFromCloud(); });
+  // 전송량 절약: 숨긴(백그라운드) 동안은 쉬고, 화면이 보일 때만 2분마다 동기화
+  setInterval(() => { if (!document.hidden) syncFromCloud(); }, SB_POLL_MS);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - _sbLastSyncAt >= SB_VISIBLE_COOLDOWN_MS) syncFromCloud(); });
 })();
 </script>
 </body>
