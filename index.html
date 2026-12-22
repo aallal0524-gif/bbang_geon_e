@@ -5359,9 +5359,16 @@ function renderAttendance() {
   });
   if (!classes.length) {
     document.getElementById('attDateInput').value = state.attDate;
-    document.getElementById('attClassChips').innerHTML = '';
-    document.getElementById('attSummaryText').textContent = '정규 수업 0개';
-    document.getElementById('attStudentList').innerHTML = `<div class="card"><div class="empty-state">${formatKorDate(state.attDate)}에는 정규 수업이 있는 반이 없어요.</div></div>`;
+    if (allClasses.length && !allClasses.some(c => c.id === state.attClassId)) {
+      state.attClassId = allClasses[0].id;
+    }
+    const calClass = allClasses.find(c => c.id === state.attClassId) || null;
+    document.getElementById('attClassChips').innerHTML = allClasses.map(c =>
+      `<button class="chip chip-class ${c.id === state.attClassId ? 'active' : ''}" onclick="selectAttClass('${esc(c.id)}')" style="opacity:0.88;">${esc(c.name)}</button>`
+    ).join('');
+    renderAttMonthCalendar(calClass);
+    document.getElementById('attSummaryText').textContent = `${formatKorDate(state.attDate)} · 정규 수업 없음`;
+    document.getElementById('attStudentList').innerHTML = `<div class="card"><div class="empty-state">${formatKorDate(state.attDate)}에는 정규 수업이 없는 날이에요.<br><span style="font-size:12px;">위 달력에서 파란색 수업일이나 반 칩을 눌러 출결을 확인·체크해 보세요!</span></div></div>`;
     return;
   }
   if (!classes.some(c => c.id === state.attClassId)) {
