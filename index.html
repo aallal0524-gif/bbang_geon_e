@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- v275 · 2026-12-23 · 학생·학부모 로그인 시 '알림 켜기' 유도: 홈 상단 상시 배너 + 세션당 1회 팝업(알림이 꺼져 있을 때만, 강사·체험 모드는 제외) -->
 <!-- v258 · 2026-12-22 · Supabase 전송량(egress) 절약: 자동 동기화 2분 주기 + 화면 보일 때만 + 대용량 키(인증사진·정답해설 등)는 sbrev 변경 표시를 보고 바뀐 것만 개별 수신. 수동 ☁️·처음 여는 기기는 전체 동기화 -->
 <!-- v166 · 2026-12-19 · 강사 홈 및 학생·학부모 홈에 과학·수학 시뮬레이터(53편, 과목 선택 허브) 바로가기 카드 추가 -->
 <!-- v160 · 2026-12-17 · 강사 홈 활동 카드를 '📝 학생·학부모 최근 변경 내역'으로 바꾸고 학생·학부모 기록만 보이게: 선생님 편집(교재 자료 PDF 올리기/내리기, 진도·공지 등록 등)은 actlog 에 남기지 않고, 예전에 쌓인 선생님 기록도 화면에서만 감춘다(서버 기록 유지). 학부모는 '{이름} 학부모'로 표시 -->
@@ -1356,6 +1357,40 @@
     justify-content: space-between;
     gap: 10px;
     box-shadow: var(--shadow);
+  }
+
+  /* 🔔 알림 켜기 유도 배너 (학생·학부모 홈 상단, 알림이 꺼져 있을 때) */
+  .push-prompt-banner {
+    background: linear-gradient(135deg, #FF9A76, #F4516C);
+    color: #fff;
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    box-shadow: 0 4px 16px rgba(244, 81, 108, 0.22);
+    border: 2px solid #FFE0D6;
+  }
+  .push-prompt-title { font-weight: 800; font-size: 15px; letter-spacing: -0.01em; }
+  .push-prompt-sub { font-size: 12.5px; opacity: 0.96; margin-top: 3px; line-height: 1.45; }
+  .push-prompt-btn {
+    background: #fff;
+    color: #D9264A;
+    font-weight: 800;
+    flex-shrink: 0;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+  }
+  .push-prompt-note {
+    flex-shrink: 0;
+    font-size: 11.5px;
+    font-weight: 700;
+    line-height: 1.4;
+    text-align: right;
+    background: rgba(255, 255, 255, 0.22);
+    border-radius: 9px;
+    padding: 6px 9px;
   }
 
   .q-card {
@@ -3277,6 +3312,162 @@ async function requestNoticeNotificationPermission() {
   } catch {
     showToast('알림 권한 요청 중 문제가 생겼어요');
   }
+}
+
+// ---------- 알림 켜기 유도 (학생·학부모 홈 배너 + 첫 진입 팝업) ----------
+// 실제 학생·학부모 세션(체험 미리보기 제외)에서, 이 기기에 알림이 꺼져 있을 때만 노출한다.
+function getPushPromptContext() {
+  const auth = getAuthSession();
+  if (!auth || auth.preview === true) return null;
+  if (auth.role !== 'student' && auth.role !== 'parent') return null;
+  if (!auth.studentId) return null;
+  const iosNeedsInstall = isIOSDevice() && !isStandaloneApp();
+  if (!('Notification' in window) && !iosNeedsInstall) return null;
+  if (hasLocalPushSub()) return null;
+  const mode = iosNeedsInstall ? 'ios' : (Notification.permission === 'denied' ? 'denied' : 'request');
+  return { role: auth.role, studentId: auth.studentId, mode };
+}
+
+function pushPromptDismissKey(ctx) {
+  return `bbang_push_prompt_dismissed_${ctx.role}_${ctx.studentId}`;
+}
+
+function isPushPromptDismissed(ctx) {
+  try { return sessionStorage.getItem(pushPromptDismissKey(ctx)) === '1'; } catch { return false; }
+}
+
+function markPushPromptDismissed(ctx) {
+  try { sessionStorage.setItem(pushPromptDismissKey(ctx), '1'); } catch {}
+}
+
+function pushPromptBannerHtml() {
+  const ctx = getPushPromptContext();
+  if (!ctx) return '';
+  const isParent = ctx.role === 'parent';
+  const title = isParent ? '🔔 출결·공지 알림이 꺼져 있어요' : '🔔 수업·과제·공지 알림이 꺼져 있어요';
+  const sub = isParent
+    ? '아이의 출결과 공지 알림을 바로 받으려면 켜 주세요'
+    : '마감 알림과 복습 영상을 놓치지 않게 지금 켜 주세요';
+  let action = '';
+  if (ctx.mode === 'ios') {
+    action = `<button class="btn btn-sm push-prompt-btn" onclick="showIOSPushGuide()">홈 화면 추가 방법</button>`;
+  } else if (ctx.mode === 'denied') {
+    action = `<div class="push-prompt-note">브라우저 설정에서<br>알림을 허용해 주세요</div>`;
+  } else {
+    action = `<button class="btn btn-sm push-prompt-btn" onclick="requestNoticeNotificationPermission()">지금 알림 켜기</button>`;
+  }
+  return `
+    <div class="push-prompt-banner" role="alert">
+      <div style="min-width:0; flex:1;">
+        <div class="push-prompt-title">${title}</div>
+        <div class="push-prompt-sub">${sub}</div>
+      </div>
+      ${action}
+    </div>
+  `;
+}
+
+async function requestNoticePushFromPrompt(closeOnDone) {
+  const iosNeedsInstall = isIOSDevice() && !isStandaloneApp();
+  await requestNoticeNotificationPermission();
+  if (iosNeedsInstall) return; // 아이폰 안내 모달로 바뀌므로 닫지 않는다
+  if (closeOnDone) {
+    const backdrop = document.getElementById('modalBackdrop');
+    if (backdrop && backdrop.classList.contains('open')) closeModal();
+  }
+}
+
+function dismissPushPromptModal() {
+  const ctx = getPushPromptContext();
+  if (ctx) markPushPromptDismissed(ctx);
+  closeModal();
+}
+
+function openPushPromptModal() {
+  const ctx = getPushPromptContext();
+  if (!ctx) return;
+  const isParent = ctx.role === 'parent';
+  const lead = isParent
+    ? '아이의 출결·공지·과제 소식이 생기면 앱을 꺼 둬도 바로 알려 드려요.'
+    : '수업 공지·과제 마감·선생님 답변이 올라오면 앱을 꺼 둬도 바로 알려 드려요.';
+  const subline = isParent
+    ? '아이의 출결과 공지 알림을 바로 받으려면 지금 켜 주세요.'
+    : '마감 알림과 복습 영상을 놓치지 않게 지금 켜 주세요.';
+  let body = '';
+  let primary = '';
+  if (ctx.mode === 'ios') {
+    body = `
+      <div style="font-size:13.5px; line-height:1.65; color:var(--text);">
+        <p style="margin:0 0 10px;">${lead}</p>
+        <div style="background:#FFF7F2; border:1px solid #FFD6C9; border-radius:12px; padding:10px 12px; margin-bottom:10px;">
+          <div style="font-weight:800; font-size:12.5px; color:#E11D48; margin-bottom:5px;">📱 아이폰은 3단계만 거치면 돼요</div>
+          <div>1. 사파리 오른쪽 위 <strong>공유</strong> 버튼(⬆️) 누르기</div>
+          <div>2. <strong>홈 화면에 추가</strong> 선택</div>
+          <div>3. 홈 화면의 <strong>빵돌이</strong> 아이콘으로 열어 <strong>알림 허용</strong> 누르기</div>
+        </div>
+        <p style="margin:0; color:var(--text-muted); font-size:12.5px;">${subline}</p>
+      </div>`;
+    primary = `<button class="btn btn-primary" style="flex:1.4; background:#F4516C;" onclick="showIOSPushGuide()">방법 자세히 보기</button>`;
+  } else if (ctx.mode === 'denied') {
+    body = `
+      <div style="font-size:13.5px; line-height:1.65; color:var(--text);">
+        <p style="margin:0 0 10px;">${lead}</p>
+        <div style="background:#FFF7F2; border:1px solid #FFD6C9; border-radius:12px; padding:10px 12px; margin-bottom:10px;">
+          <div style="font-weight:800; font-size:12.5px; color:#E11D48; margin-bottom:5px;">🔕 지금 이 브라우저에서 알림이 차단돼 있어요</div>
+          <div>주소창 왼쪽 <strong>자물쇠 · 사이트 설정</strong> 아이콘을 누르고</div>
+          <div><strong>알림 → 허용</strong>으로 바꾼 뒤 새로고침해 주세요.</div>
+          <div style="margin-top:4px; color:var(--text-muted); font-size:12px;">(아이폰 사파리는 설정 앱 → 알림 → 빵돌이에서 허용)</div>
+        </div>
+        <p style="margin:0; color:var(--text-muted); font-size:12.5px;">${subline}</p>
+      </div>`;
+  } else {
+    body = `
+      <div style="font-size:13.5px; line-height:1.65; color:var(--text);">
+        <p style="margin:0 0 8px;">${lead}</p>
+        <p style="margin:0 0 10px; color:var(--text-muted); font-size:12.5px;">${subline}</p>
+        <div style="background:#FFF7F2; border:1px solid #FFD6C9; border-radius:12px; padding:10px 12px; font-size:12.5px;">
+          🔔 다음 화면에서 <strong>허용</strong>을 누르면 끝! 언제든 브라우저 설정에서 끌 수 있어요.
+        </div>
+      </div>`;
+    primary = `<button class="btn btn-primary" style="flex:1.4; background:linear-gradient(135deg, #FF8A65, #F4516C);" onclick="requestNoticePushFromPrompt(true)">🔔 지금 바로 알림 켜기</button>`;
+  }
+  openModal(`
+    <div class="modal-head">
+      <div class="modal-title">🔔 알림을 켜고 놓치지 마세요!</div>
+      <button class="btn btn-soft btn-sm" onclick="dismissPushPromptModal()">닫기</button>
+    </div>
+    ${body}
+    <div style="display:flex; gap:8px; margin-top:16px;">
+      <button class="btn btn-soft" style="flex:1;" onclick="dismissPushPromptModal()">나중에</button>
+      ${primary}
+    </div>
+  `);
+}
+
+// 세션에 한 번만: 다른 모달(공지 팝업 등)이 열려 있으면 비켜서 천천히 다시 시도한다.
+function maybeSchedulePushPromptModal() {
+  const ctx = getPushPromptContext();
+  if (!ctx) { state._pushPromptTimerKey = ''; return; }
+  const key = pushPromptDismissKey(ctx);
+  if (isPushPromptDismissed(ctx)) return;
+  if (state._pushPromptTimerKey === key) return;
+  state._pushPromptTimerKey = key;
+  let tries = 0;
+  const tryOpen = () => {
+    if (state._pushPromptTimerKey !== key) return;
+    const cur = getPushPromptContext();
+    if (!cur || pushPromptDismissKey(cur) !== key || isPushPromptDismissed(cur)) { state._pushPromptTimerKey = ''; return; }
+    const backdrop = document.getElementById('modalBackdrop');
+    if (backdrop && backdrop.classList.contains('open')) {
+      if (++tries <= 20) { setTimeout(tryOpen, 800); return; }
+      state._pushPromptTimerKey = '';
+      return;
+    }
+    state._pushPromptTimerKey = '';
+    markPushPromptDismissed(cur);
+    openPushPromptModal();
+  };
+  setTimeout(tryOpen, 900);
 }
 
 // 학생·학부모 홈에서 쓰는 기기 알림 버튼 (학생은 한 번 켜면 앱 내에서 끌 수 없다)
@@ -10834,7 +11025,9 @@ function renderStudentHome(stu) {
   const el = document.getElementById('studentMain');
 
 // 🏠 홈 — 수강 반 전환 · 수강 종료 · 출석 체크 · 공지 · 새 답변 알림 · 놓친 수업
+  const pushPromptOn = !!getPushPromptContext();
   const homeHtml = `
+    ${pushPromptOn ? pushPromptBannerHtml() : ''}
     ${siblingStudents.length > 1 ? `
       <div class="card" style="padding:7px 10px; margin-bottom:8px; display:flex; align-items:center; gap:6px; overflow-x:auto;">
         <span style="font-size:11.5px; font-weight:800; color:var(--text-muted); flex-shrink:0;">반</span>
@@ -10973,7 +11166,7 @@ function renderStudentHome(stu) {
           `;
         }).join('')}
       </div>
-    ` : (pushBtn ? `
+    ` : (pushBtn && !pushPromptOn ? `
       <div class="card" style="padding:10px 14px; margin-bottom:12px; display:flex; align-items:center; justify-content:space-between; gap:8px;">
         <span style="font-size:12.5px; color:var(--text-muted);">새 공지사항이 올라오면 <strong>기기 알림</strong>으로 받을 수 있어요.<br>${pushStatus ? pushStatus : '앱을 꺼 둬도 알림이 와요.'}</span>
         ${pushBtn}
@@ -11384,6 +11577,7 @@ function renderStudentHome(stu) {
       }, 150);
     }
   }
+  maybeSchedulePushPromptModal();
 }
 
 function renderParentHome(stu) {
@@ -11415,7 +11609,9 @@ function renderParentHome(stu) {
   const el = document.getElementById('studentMain');
 
   // 🏠 홈 — 수강 반 선택(컴팩트) · 기기 알림 · 학생 현황 · 공지 · 휴강 안내
+  const pushPromptOn = !!getPushPromptContext();
   const homeHtml = `
+    ${pushPromptOn ? pushPromptBannerHtml() : ''}
     ${siblingStudents.length > 1 ? `
       <div class="card" style="padding:7px 10px; margin-bottom:8px; display:flex; align-items:center; gap:6px; overflow-x:auto;">
         <span style="font-size:11.5px; font-weight:800; color:var(--text-muted); flex-shrink:0;">${hasMultipleNames ? '자녀·반' : '반'}</span>
@@ -11430,7 +11626,7 @@ function renderParentHome(stu) {
       </div>
     ` : ''}
 
-    ${pushBtn ? `
+    ${pushBtn && !pushPromptOn ? `
       <div class="card" style="padding:8px 12px; margin-bottom:10px; display:flex; align-items:center; justify-content:space-between; gap:8px;">
         <span style="font-size:12px; color:var(--text-muted);">새 공지사항을 <strong>기기 알림</strong>으로 받을 수 있어요.${pushStatus ? `<br>${pushStatus}` : ''}</span>
         ${pushBtn}
@@ -11708,6 +11904,7 @@ function renderParentHome(stu) {
       }, 150);
     }
   }
+  maybeSchedulePushPromptModal();
 }
 
 
