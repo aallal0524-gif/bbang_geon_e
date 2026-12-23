@@ -2176,6 +2176,18 @@ function getClassTimeForDate(cls, dateStr) {
   return (cls.timetable[getDayIndex(dateStr)] || '').trim();
 }
 
+function getClassSubjectOnDate(cls, dateStr) {
+  if (!cls) return '';
+  const dk = getDayIndex(dateStr);
+  if (Array.isArray(cls.timetablePhases) && dateStr) {
+    const phase = cls.timetablePhases.find(p => p && (!p.startDate || dateStr >= p.startDate) && (!p.endDate || dateStr <= p.endDate));
+    if (phase && phase.timetableSubjects && (phase.timetableSubjects[dk] || '').trim()) {
+      return (phase.timetableSubjects[dk] || '').trim();
+    }
+  }
+  return ((cls.timetableSubjects || {})[dk] || '').trim();
+}
+
 function formatTimetableSummary(timetable) {
   if (!timetable || typeof timetable !== 'object') return '시간 미정';
   const parts = WEEKDAYS
@@ -2841,13 +2853,12 @@ function getClassCode(cls) {
 function formatClassSchedule(c) {
   if (!c) return '시간 미정';
   const tt = c.timetable || {};
+  const tsub = c.timetableSubjects || {};
   const dayOrder = ['1','2','3','4','5','6','0'];
   const dayLabel = {'1':'월','2':'화','3':'수','4':'목','5':'금','6':'토','0':'일'};
-  const entries = dayOrder.filter(d => (tt[d] || '').trim()).map(d => ({ d, idx: dayOrder.indexOf(d), t: tt[d].trim() }));
+  const entries = dayOrder.filter(d => (tt[d] || '').trim()).map(d => ({ d, idx: dayOrder.indexOf(d), t: tt[d].trim(), s: (tsub[d] || '').trim() }));
   if (!entries.length) return c.schedule || '시간 미정';
-  const byTime = {};
-  entries.forEach(e => { (byTime[e.t] = byTime[e.t] || []).push(e.idx); });
-  const parts = Object.entries(byTime).map(([time, idxs]) => {
+  const rangeDays = idxs => {
     const ranges = [];
     let start = idxs[0], prev = idxs[0];
     for (let i = 1; i < idxs.length; i++) {
@@ -2855,8 +2866,24 @@ function formatClassSchedule(c) {
       else { ranges.push([start, prev]); start = prev = idxs[i]; }
     }
     ranges.push([start, prev]);
-    const dayStr = ranges.map(([s, e]) => s === e ? dayLabel[dayOrder[s]] : (e - s >= 2 ? `${dayLabel[dayOrder[s]]}~${dayLabel[dayOrder[e]]}` : `${dayLabel[dayOrder[s]]}·${dayLabel[dayOrder[e]]}`)).join('·');
-    return `${dayStr} ${time}`;
+    return ranges.map(([s, e]) => s === e ? dayLabel[dayOrder[s]] : (e - s >= 2 ? `${dayLabel[dayOrder[s]]}~${dayLabel[dayOrder[e]]}` : `${dayLabel[dayOrder[s]]}·${dayLabel[dayOrder[e]]}`)).join('·');
+  };
+  // 요일별 과목이 하나도 없으면 기존 형식 그대로
+  if (!entries.some(e => e.s)) {
+    const byTime = {};
+    entries.forEach(e => { (byTime[e.t] = byTime[e.t] || []).push(e.idx); });
+    return Object.entries(byTime).map(([time, idxs]) => `${rangeDays(idxs)} ${time}`).join(' / ');
+  }
+  // 과목이 있으면 같은 시간·같은 과목인 요일끼리만 묶는다
+  const groups = new Map();
+  entries.forEach(e => {
+    const key = `${e.t}||${e.s}`;
+    if (!groups.has(key)) groups.set(key, { time: e.t, subj: e.s, idxs: [] });
+    groups.get(key).idxs.push(e.idx);
+  });
+  const parts = [];
+  groups.forEach(g => {
+    parts.push(`${rangeDays(g.idxs)} ${g.time}${g.subj ? `(${g.subj})` : ''}`);
   });
   return parts.join(' / ');
 }
@@ -5254,10 +5281,11 @@ function renderHome() {
         const cnt = students.filter(s => s.classId === c.id && isStudentActiveOn(s, t)).length;
         const hasProg = todayProgs.some(p => p.classId === c.id);
         const timeTxt = getClassTimeForDate(c, t);
+        const subjTxt = getClassSubjectOnDate(c, t);
         return `
           <div class="list-row" style="display:flex; align-items:center; justify-content:space-between; gap:10px; border-left:4px solid var(--primary);">
             <div style="min-width:0; flex:1;">
-              <div style="font-weight:700;">${esc(c.name)} <span class="badge badge-primary">${esc(timeTxt)}</span></div>
+              <div style="font-weight:700;">${esc(c.name)} <span class="badge badge-primary">${esc(timeTxt)}</span>${subjTxt ? ` <span class="badge badge-amber">${esc(subjTxt)}</span>` : ''}</div>
               <div class="stu-meta">${cnt}명 · ${esc(formatClassSchedule(c))}</div>
             </div>
             <div style="display:flex; gap:6px; align-items:center; flex-shrink:0;">
@@ -5694,9 +5722,10 @@ function renderAttendance() {
     `;
   }).join('');
 
+  const curSubj = curClass ? getClassSubjectOnDate(curClass, state.attDate) : '';
   const timeInfoHtml = curClass
     ? `<div style="font-size:12px; color:${curTime ? 'var(--primary)' : 'var(--text-muted)'}; font-weight:700; margin-bottom:4px;">
-         ${curTime ? `📅 ${formatKorDate(state.attDate)} · ${esc(curClass.name)} (${esc(curTime)})` : `📅 ${formatKorDate(state.attDate)} · ${esc(curClass.name)} (정규 수업 없음)`}
+         ${curTime ? `📅 ${formatKorDate(state.attDate)} · ${esc(curClass.name)} (${esc(curTime)}${curSubj ? ` · ${esc(curSubj)}` : ''})` : `📅 ${formatKorDate(state.attDate)} · ${esc(curClass.name)} (정규 수업 없음)`}
          <button type="button" onclick="openClassModal('${esc(curClass.id)}')" style="border:none; background:none; color:var(--primary); font-weight:700; text-decoration:underline; cursor:pointer; padding:0 4px; font-size:12px;">시간표 수정</button>
        </div>`
     : '';
@@ -9279,6 +9308,7 @@ function openClassModal(editId) {
   const existing = editId ? JSON.parse(localStorage.getItem(`cls:${editId}`) || 'null') : null;
   const defaultCode = existing ? getClassCode(existing) : Math.random().toString(36).slice(2, 8).toUpperCase();
   const tt = existing?.timetable || {};
+  const ttSubj = existing?.timetableSubjects || {};
   const clsNoEnd = !existing?.endDate;
   openModal(`
     <div class="modal-head">
@@ -9312,12 +9342,14 @@ function openClassModal(editId) {
       <label>요일별 수업 시간 (수업 있는 요일만 입력)</label>
       <div style="display:flex; flex-direction:column; gap:6px;">
         ${WEEKDAYS.map(w => `
-          <div style="display:flex; align-items:center; gap:8px;">
-            <span class="badge ${tt[w.idx] ? 'badge-primary' : 'badge-muted'}" style="width:34px; height:38px; font-size:13px;">${w.label}</span>
-            <input type="text" class="input" id="mClsDay_${w.idx}" value="${esc(tt[w.idx] || '')}" placeholder="수업 시간 (예: 18:00~20:00)" style="min-height:38px; padding:7px 10px; font-size:14px;">
+          <div style="display:flex; align-items:center; gap:6px;">
+            <span class="badge ${tt[w.idx] ? 'badge-primary' : 'badge-muted'}" style="width:34px; height:38px; font-size:13px; flex-shrink:0;">${w.label}</span>
+            <input type="text" class="input" id="mClsDay_${w.idx}" value="${esc(tt[w.idx] || '')}" placeholder="수업 시간 (예: 18:00~20:00)" style="flex:1; min-width:0; min-height:38px; padding:7px 10px; font-size:14px;">
+            <input type="text" class="input" id="mClsTtSubj_${w.idx}" value="${esc(ttSubj[w.idx] || '')}" placeholder="과목 (선택)" style="width:84px; flex-shrink:0; min-height:38px; padding:7px 7px; font-size:12.5px; text-align:center;">
           </div>
         `).join('')}
       </div>
+      <div class="stu-meta" style="margin-top:6px;">그 요일에 하는 과목이 시간마다 다르면 오른쪽 ‘과목’ 칸에 적어 주세요. (예: 화 15:00 · 물리)</div>
     </div>
     <div class="field">
       <label>학생 입장 반 코드 (영문/숫자)</label>
@@ -9389,9 +9421,12 @@ function saveClass(editId) {
   const clsNoEnd = Boolean(document.getElementById('mClsNoEnd')?.checked);
   const endDate = clsNoEnd ? '' : document.getElementById('mClsEndDate').value;
   const timetable = {};
+  const timetableSubjects = {};
   WEEKDAYS.forEach(w => {
     const val = (document.getElementById(`mClsDay_${w.idx}`)?.value || '').trim();
     if (val) timetable[w.idx] = val;
+    const subj = (document.getElementById(`mClsTtSubj_${w.idx}`)?.value || '').trim();
+    if (val && subj) timetableSubjects[w.idx] = subj;
   });
   const schedule = formatTimetableSummary(timetable);
   const codeRaw = document.getElementById('mClsCode').value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -9401,7 +9436,11 @@ function saveClass(editId) {
   }
   const id = editId || uid('c');
   const code = codeRaw || getClassCode({ id });
-  lsSet(`cls:${id}`, { id, name, subject: subject || '수업', schedule, timetable, code, startDate, endDate });
+  const prev = editId ? JSON.parse(localStorage.getItem(`cls:${editId}`) || 'null') : null;
+  const nextCls = { ...(prev || {}), id, name, subject: subject || '수업', schedule, timetable, code, startDate, endDate };
+  if (Object.keys(timetableSubjects).length) nextCls.timetableSubjects = timetableSubjects;
+  else delete nextCls.timetableSubjects;
+  lsSet(`cls:${id}`, nextCls);
   closeModal();
   showToast(editId ? '반 정보와 시간표를 저장했어요' : '새 반을 추가했어요');
   renderAll();
