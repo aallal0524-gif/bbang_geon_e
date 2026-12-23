@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- v280 · 2026-12-23 · 학생 입장(가입) 신청에 학교 이름 필수 입력 추가(전 학년 공통 · 승인 시 학생 명단에 학교 저장) -->
 <!-- v275 · 2026-12-23 · 학생·학부모 로그인 시 '알림 켜기' 유도: 홈 상단 상시 배너 + 세션당 1회 팝업(알림이 꺼져 있을 때만, 강사·체험 모드는 제외) -->
 <!-- v258 · 2026-12-22 · Supabase 전송량(egress) 절약: 자동 동기화 2분 주기 + 화면 보일 때만 + 대용량 키(인증사진·정답해설 등)는 sbrev 변경 표시를 보고 바뀐 것만 개별 수신. 수동 ☁️·처음 여는 기기는 전체 동기화 -->
 <!-- v166 · 2026-12-19 · 강사 홈 및 학생·학부모 홈에 과학·수학 시뮬레이터(53편, 과목 선택 허브) 바로가기 카드 추가 -->
@@ -5254,6 +5255,7 @@ function renderHome() {
             <div style="min-width:0; flex:1;">
               <div style="font-weight:800; font-size:14.5px;">${esc(r.name)} <span class="stu-meta">${esc(r.grade)}</span></div>
               <div class="stu-meta" style="margin-top:2px;">신청 반: ${esc(cNames)}</div>
+              ${r.school ? `<div class="stu-meta" style="margin-top:2px;">학교: ${esc(r.school)}</div>` : ''}
               <div class="stu-meta" style="margin-top:2px;">본인 ${esc(r.phone)} · 학부모 ${esc(r.parentPhone)}</div>
             </div>
             <div style="display:flex; gap:6px; flex-shrink:0;">
@@ -12256,6 +12258,10 @@ function renderAuthGate() {
         </select>
       </div>
       <div class="field">
+        <label for="gateJoinSchool">학교 <span style="color:#dc2626;">* (필수)</span></label>
+        <input type="text" class="input" id="gateJoinSchool" placeholder="학교 이름 입력 (예: 불당중, 천안고, 천안여고) · 필수" autocomplete="off">
+      </div>
+      <div class="field">
         <label>본인 연락처 <span style="color:#dc2626;">(첫 로그인 시 필수 · 이미 등록 시 생략)</span></label>
         ${phone3BoxHtml('gateJoinPhone')}
       </div>
@@ -12587,6 +12593,20 @@ function gateStudentJoin() {
 
   const allStus = getStudents();
   const existingMatches = targetClasses.map(c => allStus.find(s => s.classId === c.id && s.name === name)).filter(Boolean);
+  // 학교 이름은 전 학년(중1~고3) 필수. 이미 명단에 학교가 있는 학생은 그 학교로 비워 둔 칸을 채워 준다.
+  const schoolEl = document.getElementById('gateJoinSchool');
+  let school = (schoolEl?.value || '').trim();
+  if (!school) {
+    const knownSchool = existingMatches.find(s => String(s.school || '').trim())?.school || '';
+    if (knownSchool) {
+      school = String(knownSchool).trim();
+      if (schoolEl) schoolEl.value = school;
+    } else {
+      showToast('학교 이름을 꼭 입력해 주세요!');
+      schoolEl?.focus();
+      return;
+    }
+  }
   const existingPhone = existingMatches.find(s => isValidPhoneInput(s.phone))?.phone || '';
   const existingParent = existingMatches.find(s => isValidPhoneInput(s.parentPhone))?.parentPhone || '';
   const finalPhone = phoneInput || existingPhone;
@@ -12601,11 +12621,17 @@ function gateStudentJoin() {
   targetClasses.forEach(cls => {
     const found = allStus.find(s => s.classId === cls.id && s.name === name);
     if (found) {
+      let changed = false;
       if (found.phone !== finalPhone || found.parentPhone !== finalParentPhone) {
         found.phone = finalPhone;
         found.parentPhone = finalParentPhone;
-        lsSet(`stu:${found.id}`, found);
+        changed = true;
       }
+      if (school && !String(found.school || '').trim()) {
+        found.school = school;
+        changed = true;
+      }
+      if (changed) lsSet(`stu:${found.id}`, found);
       recordStudentLogin(found.id);
       if (!primaryStu) primaryStu = found;
     } else {
@@ -12620,6 +12646,7 @@ function gateStudentJoin() {
       id: reqId,
       name,
       grade,
+      school,
       classIds: missingClasses.map(c => c.id),
       phone: finalPhone,
       parentPhone: finalParentPhone,
@@ -12647,6 +12674,7 @@ function gateStudentJoin() {
       id: reqId,
       name,
       grade,
+      school,
       classIds: missingClasses.map(c => c.id),
       phone: finalPhone,
       parentPhone: finalParentPhone,
@@ -12656,7 +12684,7 @@ function gateStudentJoin() {
     showToast(`${missingClasses.map(c => c.name).join(', ')} 반은 선생님 승인 요청을 보냈어요`);
     sendTeacherPushNotification({
       title: `🙋 ${name} 학생이 입장 승인을 요청했어요!`,
-      body: missingClasses.map(c => c.name).join(' · '),
+      body: `${missingClasses.map(c => c.name).join(' · ')}${school ? ' · ' + school : ''}`,
       tag: `joinreq-${reqId}`
     });
   } else {
@@ -12699,6 +12727,7 @@ function renderPendingJoinGate(req) {
       <p class="stu-meta" style="margin:6px 0 12px;">명단에 없는 신규 학생이라 선생님이 승인하면 바로 입장돼요.</p>
       <div class="list-row" style="text-align:left; background:#F8FAFC; margin-bottom:14px;">
         <div><strong>이름:</strong> ${esc(req.name)} (${esc(req.grade)})</div>
+        ${req.school ? `<div style="margin-top:4px;"><strong>학교:</strong> ${esc(req.school)}</div>` : ''}
         <div style="margin-top:4px;"><strong>신청 반:</strong> ${esc(cNames)}</div>
         <div style="margin-top:4px;"><strong>연락처:</strong> 본인 ${esc(req.phone)} · 학부모 ${esc(req.parentPhone)}</div>
       </div>
@@ -12722,6 +12751,7 @@ function approveJoinRequest(reqId) {
         id,
         name: req.name,
         grade: normalizeStudentGrade(req.grade),
+        school: req.school || '',
         classId,
         phone: req.phone || '',
         parentPhone: req.parentPhone || ''
@@ -12730,6 +12760,7 @@ function approveJoinRequest(reqId) {
     } else {
       stu.phone = req.phone || stu.phone;
       stu.parentPhone = req.parentPhone || stu.parentPhone;
+      if (!String(stu.school || '').trim() && req.school) stu.school = req.school;
       lsSet(`stu:${stu.id}`, stu);
     }
     recordStudentLogin(stu.id);
