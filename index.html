@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- v281 · 2026-12-23 · 강사 전용 📝 실수 노트 추가 — 📐 수학 · 🔬 과학 탭 분리, 과목 필터·검색·이미지 확대·추가/수정/삭제, academy_kv mistake_note:* 동기화(첫 노트: 2027 수능특강 수학 I 18p 1·2번) -->
+<!-- v282 · 2026-12-23 · 📝 실수 노트 pdfUrl 지원 — 노트에 PDF 링크·경로 저장, 카드에 '📄 PDF 열기' 버튼 추가, 시발점 대수 27장 PDF 노트 시드 -->
 <!-- v280 · 2026-12-23 · 학생 입장(가입) 신청에 학교 이름 필수 입력 추가(전 학년 공통 · 승인 시 학생 명단에 학교 저장) -->
 <!-- v275 · 2026-12-23 · 학생·학부모 로그인 시 '알림 켜기' 유도: 홈 상단 상시 배너 + 세션당 1회 팝업(알림이 꺼져 있을 때만, 강사·체험 모드는 제외) -->
 <!-- v258 · 2026-12-22 · Supabase 전송량(egress) 절약: 자동 동기화 2분 주기 + 화면 보일 때만 + 대용량 키(인증사진·정답해설 등)는 sbrev 변경 표시를 보고 바뀐 것만 개별 수신. 수동 ☁️·처음 여는 기기는 전체 동기화 -->
@@ -1912,6 +1912,7 @@ input, select, textarea { font-size: 16px; }
 
   .mn-actions { display: flex; gap: 5px; margin-top: 8px; flex-wrap: wrap; }
   .mn-actions .btn { padding: 5px 10px; font-size: 11.5px; min-height: 30px; }
+  .mn-actions a.mn-pdf-btn { text-decoration: none; background: #EEF4FF; border: 1px solid #C7DBFA; color: #1F4E8C; font-weight: 800; }
 
   .mn-empty {
     text-align: center;
@@ -16142,6 +16143,13 @@ function getMistakeNote(id) {
   return getMistakeNotes().find(n => n.id === id) || null;
 }
 
+function mnSafeLink(u) {
+  const s = String(u || '').trim();
+  if (!s) return '';
+  if (/^(javascript|data|vbscript):/i.test(s)) return '';
+  return s;
+}
+
 function renderMistakeNoteEntry(auth) {
   const box = document.getElementById('progMistakeNoteEntry');
   const isTeacher = !!(auth && auth.role === 'teacher');
@@ -16162,9 +16170,10 @@ function renderMistakeNoteEntry(auth) {
 }
 
 function mistakeNoteCardHtml(n) {
+  const pdfUrl = mnSafeLink(n.pdfUrl);
   const img = n.imageUrl
     ? `<div class="mn-thumb" data-id="${esc(n.id)}" onclick="openMistakeNoteViewer(this.dataset.id)"><img src="${esc(n.imageUrl)}" alt="${esc(n.title || '실수 노트')} 미리보기" loading="lazy"><span class="mn-thumb-zoom">🔍</span></div>`
-    : `<div class="mn-thumb mn-thumb-empty">📝</div>`;
+    : `<div class="mn-thumb mn-thumb-empty">${pdfUrl ? '📄' : '📝'}</div>`;
   return `
     <div class="mn-card" data-mn-id="${esc(n.id)}">
       <div class="mn-card-top">
@@ -16182,6 +16191,7 @@ function mistakeNoteCardHtml(n) {
       ${n.mistakePoint ? `<div class="mn-block mn-miss"><div class="mn-block-label">😵 헷갈렸던 부분 · 실수 원인</div><div>${esc(n.mistakePoint)}</div></div>` : ''}
       ${n.tip ? `<div class="mn-block mn-tip"><div class="mn-block-label">💡 해결 트리거 · 판서 한 줄</div><div>${esc(n.tip)}</div></div>` : ''}
       <div class="mn-actions">
+        ${pdfUrl ? `<a class="btn btn-soft btn-sm mn-pdf-btn" href="${esc(pdfUrl)}" target="_blank" rel="noopener noreferrer">📄 PDF 열기</a>` : ''}
         ${n.imageUrl ? `<button type="button" class="btn btn-soft btn-sm" data-id="${esc(n.id)}" onclick="openMistakeNoteViewer(this.dataset.id)">🔍 이미지 크게 보기</button>` : ''}
         <button type="button" class="btn btn-soft btn-sm" data-id="${esc(n.id)}" onclick="openMistakeNoteForm(this.dataset.id)">✏️ 수정</button>
         <button type="button" class="btn btn-soft btn-sm" style="color:var(--red);" data-id="${esc(n.id)}" onclick="deleteMistakeNote(this.dataset.id)">🗑 삭제</button>
@@ -16396,6 +16406,11 @@ function openMistakeNoteForm(id) {
       <div id="mnImagePreview" style="margin-top:8px;"></div>
     </div>
     <div class="field">
+      <label>📄 PDF 링크 · 경로 (선택)</label>
+      <input type="text" class="input" id="mnFormPdfUrl" value="${esc(editing?.pdfUrl || '')}" placeholder="예: assets/mistake_notes/파일.pdf 또는 https://...">
+      <div class="stu-meta" style="font-size:11px; margin-top:4px;">PDF를 넣으면 카드에 '📄 PDF 열기' 버튼이 생겨요.</div>
+    </div>
+    <div class="field">
       <label>날짜</label>
       <input type="date" class="input" id="mnFormDate" value="${esc(editing?.date || todayStr())}">
     </div>
@@ -16484,6 +16499,7 @@ function saveMistakeNoteForm(editId) {
   const tip = (document.getElementById('mnFormTip')?.value || '').trim();
   const date = document.getElementById('mnFormDate')?.value || todayStr();
   const imageUrl = currentMistakeNoteImageValue();
+  const pdfUrl = mnSafeLink(document.getElementById('mnFormPdfUrl')?.value || '');
   if (!title && !source) { showToast('제목이나 교재·페이지를 적어 주세요'); return; }
   const existing = editId ? getMistakeNote(editId) : null;
   const now = Date.now();
@@ -16496,6 +16512,7 @@ function saveMistakeNoteForm(editId) {
     mistakePoint,
     tip,
     imageUrl,
+    pdfUrl,
     date,
     createdAt: existing?.createdAt || now,
     updatedAt: now
