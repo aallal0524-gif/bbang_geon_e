@@ -2810,6 +2810,7 @@ let state = {
   stuGradeFilter: 'all',
   reportPeriod: 'all',
   showCompletedMakeup: false,
+  showExpiredNotices: false,   // 종료된 공지 펼침 여부 (기본 접힘)
   actLogAll: false,
   studentMatDomain: '전체',   // 학생 교재 PDF 과목군 칩 (전체·과학·수학)
   studentMatCategory: '전체', // 학생 교재 PDF 교육과정 칩 (전체·통합과학·공통·일반선택·진로선택)
@@ -3920,7 +3921,7 @@ function renderHomeNotices() {
   const expired = notices.filter(n => getNoticeStatus(n, t) === 'expired');
   if (countEl) countEl.textContent = activeOrUpcoming.filter(n => getNoticeStatus(n, t) === 'active').length;
 
-  const shown = state.showExpiredNotices ? notices : activeOrUpcoming;
+  const shown = activeOrUpcoming;
   if (!notices.length) {
     listEl.innerHTML = '<div class="empty-state" style="padding:16px;">등록된 공지사항이 없어요. 기간을 정해 공지를 올리면 아이들에게 바로 뜨고 기간이 지나면 자동으로 사라져요!</div>';
     return;
@@ -3979,9 +3980,10 @@ function renderHomeNotices() {
     ${expired.length ? `
       <div style="margin-top:8px; text-align:center;">
         <button class="btn btn-soft btn-sm" onclick="toggleExpiredNotices()">
-          ${state.showExpiredNotices ? '만료된 공지 접기' : `만료된 공지 ${expired.length}건 보기`}
+          ${state.showExpiredNotices ? `📦 종료된 공지 숨기기 (${expired.length}건)` : `📦 종료된 공지 보기 (${expired.length}건)`}
         </button>
       </div>
+      ${state.showExpiredNotices ? `<div id="homeExpiredNoticeList" style="margin-top:8px;">${expired.map(renderRow).join('')}</div>` : ''}
     ` : ''}
   `;
 }
