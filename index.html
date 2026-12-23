@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- v281 · 2026-12-23 · 강사 전용 📝 실수 노트 추가 — 📐 수학 · 🔬 과학 탭 분리, 과목 필터·검색·이미지 확대·추가/수정/삭제, academy_kv mistake_note:* 동기화(첫 노트: 2027 수능특강 수학 I 18p 1·2번) -->
 <!-- v280 · 2026-12-23 · 학생 입장(가입) 신청에 학교 이름 필수 입력 추가(전 학년 공통 · 승인 시 학생 명단에 학교 저장) -->
 <!-- v275 · 2026-12-23 · 학생·학부모 로그인 시 '알림 켜기' 유도: 홈 상단 상시 배너 + 세션당 1회 팝업(알림이 꺼져 있을 때만, 강사·체험 모드는 제외) -->
 <!-- v258 · 2026-12-22 · Supabase 전송량(egress) 절약: 자동 동기화 2분 주기 + 화면 보일 때만 + 대용량 키(인증사진·정답해설 등)는 sbrev 변경 표시를 보고 바뀐 것만 개별 수신. 수동 ☁️·처음 여는 기기는 전체 동기화 -->
@@ -1825,6 +1826,103 @@ input, select, textarea { font-size: 16px; }
   .fb-vsum-ok { border-color: var(--green); background: var(--green-soft); }
   .fb-vsum-ok .fb-sum-val { color: var(--green); }
 
+  /* 📝 실수 노트 (강사 전용) */
+  .mn-cat-tabs { display: flex; gap: 6px; margin-bottom: 8px; }
+
+  .mn-cat-tab {
+    flex: 1;
+    min-width: 0;
+    min-height: 44px;
+    padding: 9px 6px;
+    border-radius: 13px;
+    border: 1.5px solid var(--border);
+    background: var(--surface);
+    color: var(--text-muted);
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .mn-cat-tab .mn-cat-count { font-size: 12px; font-weight: 800; opacity: 0.85; }
+
+  .mn-cat-tab.active[data-cat="math"] { background: #EAF3FF; border-color: #7FB0E8; color: #2F6BB3; }
+  .mn-cat-tab.active[data-cat="science"] { background: #E9F8F1; border-color: #6FC7A4; color: #1F7A55; }
+
+  .mn-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 11px 11px 10px;
+    margin-bottom: 9px;
+  }
+
+  .mn-card-top { display: flex; gap: 10px; align-items: flex-start; }
+
+  .mn-thumb {
+    position: relative;
+    width: 68px;
+    height: 92px;
+    flex-shrink: 0;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    cursor: zoom-in;
+  }
+
+  .mn-thumb img { width: 100%; height: 100%; object-fit: cover; object-position: top center; display: block; }
+
+  .mn-thumb-empty { display: grid; place-items: center; font-size: 24px; cursor: default; }
+
+  .mn-thumb-zoom {
+    position: absolute; right: 3px; bottom: 3px;
+    font-size: 10px; background: rgba(15,23,42,.62); color: #fff;
+    border-radius: 6px; padding: 1px 4px;
+  }
+
+  .mn-card-body { flex: 1; min-width: 0; }
+
+  .mn-badges { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 4px; }
+  .mn-badges .badge { font-size: 10.5px; padding: 2px 6px; }
+
+  .mn-title { font-size: 14.5px; font-weight: 800; line-height: 1.35; word-break: keep-all; }
+
+  .mn-source { font-size: 11.5px; color: var(--text-muted); font-weight: 700; margin-top: 2px; word-break: keep-all; }
+
+  .mn-block {
+    margin-top: 8px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    font-size: 12.5px;
+    line-height: 1.55;
+    white-space: pre-line;
+    word-break: break-word;
+  }
+
+  .mn-miss { background: #FFF4F1; border: 1px solid #F8D3C9; color: #7A2E1D; }
+  .mn-tip { background: #EFFAF3; border: 1px solid #BFE8D2; color: #14532D; }
+
+  .mn-block-label { font-size: 10.5px; font-weight: 800; opacity: 0.82; margin-bottom: 2px; }
+
+  .mn-actions { display: flex; gap: 5px; margin-top: 8px; flex-wrap: wrap; }
+  .mn-actions .btn { padding: 5px 10px; font-size: 11.5px; min-height: 30px; }
+
+  .mn-empty {
+    text-align: center;
+    padding: 22px 10px 18px;
+    border: 1.5px dashed var(--border);
+    border-radius: 14px;
+    background: var(--surface-2);
+  }
+  .mn-empty-emoji { font-size: 30px; margin-bottom: 6px; }
+  .mn-empty-title { font-size: 14px; font-weight: 800; margin-bottom: 4px; }
+
 </style>
 </head>
 <body>
@@ -1977,6 +2075,7 @@ input, select, textarea { font-size: 16px; }
           <button class="btn btn-soft btn-sm" style="width:100%; justify-content:center; white-space:nowrap;" onclick="openMaterialBankModal()">📚 교재 PDF</button>
         </div>
         <button class="btn btn-primary btn-sm" style="width:100%; justify-content:center; white-space:nowrap; margin-top:6px;" onclick="openNewProgressModal()">+ 진도 · 영상</button>
+        <div id="progMistakeNoteEntry"></div>
       </div>
 
       <div class="chip-groups">
@@ -2396,7 +2495,7 @@ function lsGetAll(prefix) {
 
 const SB_URL = "https://adhhvnlgolndcdpsahex.supabase.co/rest/v1/academy_kv";
 const SB_KEY = "sb_publishable_IkfcRUf4AEI0qYI5SgR8Eg_29CuTpxz";
-const SYNC_PREFIXES = ['cls:', 'stu:', 'att:', 'prog:', 'makeup:', 'hw:', 'hwsub:', 'stuNote:', 'q:', 'seeded:', 'teacherPin', 'rev:', 'customTextbooks', 'vwatch:', 'loginLog:', 'parentLoginLog:', 'scores:', 'scoresByPhone:', 'joinReq:', 'curr:', 'notice:', 'pushsub:', 'daily:schoolExams', 'daily:classOv:', 'daily:holidays', 'feedback:', 'actlog:', 'exampapers:', 'exampaper_img:', 'examan:', 'examanfile:', 'materials:'];
+const SYNC_PREFIXES = ['cls:', 'stu:', 'att:', 'prog:', 'makeup:', 'hw:', 'hwsub:', 'stuNote:', 'q:', 'seeded:', 'teacherPin', 'rev:', 'customTextbooks', 'vwatch:', 'loginLog:', 'parentLoginLog:', 'scores:', 'scoresByPhone:', 'joinReq:', 'curr:', 'notice:', 'pushsub:', 'daily:schoolExams', 'daily:classOv:', 'daily:holidays', 'feedback:', 'actlog:', 'exampapers:', 'exampaper_img:', 'examan:', 'examanfile:', 'materials:', 'mistake_note:'];
 // 교재 PDF 본문(materials:file:<id>)은 몇 MB라서 통째로 동기화하지 않고, 열 때 그때 받아 온다.
 const MAT_FILE_KEY_PREFIX = 'materials:file:';
 
@@ -4613,6 +4712,8 @@ function applyTabTheme(auth) {
 function renderAll() {
   const auth = getAuthSession();
   applyTabTheme(auth);
+  // 📝 실수 노트는 강사 전용 — 강사 화면일 때만 버튼·모달을 DOM에 올리고, 다른 화면에서는 지운다.
+  renderMistakeNoteEntry(auth);
   const teacherMain = document.getElementById('teacherMain');
   const studentMain = document.getElementById('studentMain');
   const authGate = document.getElementById('authGate');
@@ -9233,6 +9334,7 @@ function setStuGradeFilter(grade) {
 function openModal(html) {
   const sheet = document.getElementById('modalSheet');
   sheet.className = 'modal-sheet';
+  delete sheet.dataset.mnModal;
   sheet.innerHTML = html;
   document.getElementById('modalBackdrop').classList.add('open');
   _sbModalTag = '';
@@ -15989,6 +16091,435 @@ function deleteExamPaper(id) {
   if (_examViewerId === id) _examViewerId = '';
   showToast('시험지를 지웠어요');
   openExamPaperBankModal();
+}
+
+
+// ================= 📝 실수 노트 (강사 전용) =================
+// 수업하면서 헷갈렸던 부분·실수 원인·해결 트리거를 모아 두는 강사 개인 노트.
+// academy_kv 의 mistake_note:<id> 한 건씩 저장하고, 📐 수학 / 🔬 과학 탭으로 나눠 본다.
+// 학생·학부모·게스트 화면에는 버튼도, 데이터도 절대 그리지 않는다.
+const MN_PREFIX = 'mistake_note:';
+const MN_SUBJECTS = {
+  math: ['공통수학1', '공통수학2', '대수', '미적분1', '미적분2', '확률과 통계', '수학 기타'],
+  science: ['통합과학1', '통합과학2', '물리학', '화학', '생명과학', '물질과 에너지', '세포와 물질대사', '화학반응의 세계', '생물의 유전', '과학 기타']
+};
+const MN_CAT_LABEL = { math: '수학', science: '과학' };
+const MN_CAT_EMOJI = { math: '📐', science: '🔬' };
+let _mnCategory = 'math';
+let _mnSubject = '전체';
+let _mnSearch = '';
+let _mnFormCategory = 'math';
+let _mnFormImageData = '';
+let _mnFormEditingId = '';
+
+function isTeacherAuth() {
+  const a = getAuthSession();
+  return !!(a && a.role === 'teacher');
+}
+
+function inferMistakeCategory(subject) {
+  const s = String(subject || '').trim();
+  if (MN_SUBJECTS.math.includes(s)) return 'math';
+  if (MN_SUBJECTS.science.includes(s)) return 'science';
+  if (/과학|물리|화학|생명|세포|유전|에너지/.test(s)) return 'science';
+  return 'math';
+}
+
+function mnSubjectRank(category, subject) {
+  const i = (MN_SUBJECTS[category] || []).indexOf(String(subject || '').trim());
+  return i === -1 ? 99 : i;
+}
+
+function getMistakeNotes() {
+  return lsGetAll(MN_PREFIX)
+    .map(x => (x.val && typeof x.val === 'object') ? x.val : null)
+    .filter(n => n && n.id)
+    .map(n => ({ ...n, category: (n.category === 'math' || n.category === 'science') ? n.category : inferMistakeCategory(n.subject) }))
+    .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')) || Number(b.updatedAt || b.createdAt || 0) - Number(a.updatedAt || a.createdAt || 0));
+}
+
+function getMistakeNote(id) {
+  return getMistakeNotes().find(n => n.id === id) || null;
+}
+
+function renderMistakeNoteEntry(auth) {
+  const box = document.getElementById('progMistakeNoteEntry');
+  const isTeacher = !!(auth && auth.role === 'teacher');
+  if (!isTeacher) {
+    // 강사 화면이 아니면 버튼·모달 내용을 남기지 않는다.
+    if (box) box.innerHTML = '';
+    const sheet = document.getElementById('modalSheet');
+    if (sheet && sheet.dataset.mnModal === '1') {
+      sheet.innerHTML = '';
+      delete sheet.dataset.mnModal;
+      const bd = document.getElementById('modalBackdrop');
+      if (bd) bd.classList.remove('open');
+    }
+    return;
+  }
+  if (!box) return;
+  box.innerHTML = `<button type="button" class="btn btn-soft btn-sm" style="width:100%; justify-content:center; white-space:nowrap; margin-top:6px;" onclick="openMistakeNotesModal()">📝 실수 노트 <span class="badge badge-purple" style="font-size:10px;">강사 전용</span></button>`;
+}
+
+function mistakeNoteCardHtml(n) {
+  const img = n.imageUrl
+    ? `<div class="mn-thumb" data-id="${esc(n.id)}" onclick="openMistakeNoteViewer(this.dataset.id)"><img src="${esc(n.imageUrl)}" alt="${esc(n.title || '실수 노트')} 미리보기" loading="lazy"><span class="mn-thumb-zoom">🔍</span></div>`
+    : `<div class="mn-thumb mn-thumb-empty">📝</div>`;
+  return `
+    <div class="mn-card" data-mn-id="${esc(n.id)}">
+      <div class="mn-card-top">
+        ${img}
+        <div class="mn-card-body">
+          <div class="mn-badges">
+            <span class="badge badge-purple">${esc(n.subject || '과목 미정')}</span>
+            <span class="badge badge-amber">😵 실수 포인트</span>
+            ${n.date ? `<span class="badge badge-muted">${esc(formatKorDate(n.date))}</span>` : ''}
+          </div>
+          <div class="mn-title">${esc(n.title || '제목 없음')}</div>
+          ${n.source ? `<div class="mn-source">📚 ${esc(n.source)}</div>` : ''}
+        </div>
+      </div>
+      ${n.mistakePoint ? `<div class="mn-block mn-miss"><div class="mn-block-label">😵 헷갈렸던 부분 · 실수 원인</div><div>${esc(n.mistakePoint)}</div></div>` : ''}
+      ${n.tip ? `<div class="mn-block mn-tip"><div class="mn-block-label">💡 해결 트리거 · 판서 한 줄</div><div>${esc(n.tip)}</div></div>` : ''}
+      <div class="mn-actions">
+        ${n.imageUrl ? `<button type="button" class="btn btn-soft btn-sm" data-id="${esc(n.id)}" onclick="openMistakeNoteViewer(this.dataset.id)">🔍 이미지 크게 보기</button>` : ''}
+        <button type="button" class="btn btn-soft btn-sm" data-id="${esc(n.id)}" onclick="openMistakeNoteForm(this.dataset.id)">✏️ 수정</button>
+        <button type="button" class="btn btn-soft btn-sm" style="color:var(--red);" data-id="${esc(n.id)}" onclick="deleteMistakeNote(this.dataset.id)">🗑 삭제</button>
+      </div>
+    </div>`;
+}
+
+function openMistakeNotesModal() {
+  if (!isTeacherAuth()) return; // 강사 전용
+  const all = getMistakeNotes();
+  const counts = { math: 0, science: 0 };
+  all.forEach(n => { counts[n.category] = (counts[n.category] || 0) + 1; });
+  if (_mnCategory !== 'math' && _mnCategory !== 'science') _mnCategory = 'math';
+  const catLabel = MN_CAT_LABEL[_mnCategory];
+  openModal(`
+    <div class="modal-head">
+      <h3 class="modal-title">📝 실수 노트 <span class="badge badge-purple" style="font-size:10.5px; vertical-align:middle;">강사 전용</span></h3>
+      <button class="btn btn-soft btn-sm" onclick="closeModal()">닫기</button>
+    </div>
+    <div class="stu-meta" style="margin:-6px 0 9px;">수업하면서 헷갈렸던 부분·실수 원인·해결 트리거를 모아 두는 노트예요. 학생·학부모 화면에는 보이지 않아요.</div>
+    <div class="mn-cat-tabs" role="tablist" aria-label="수학·과학 실수 노트 탭">
+      <button type="button" role="tab" class="mn-cat-tab${_mnCategory === 'math' ? ' active' : ''}" data-cat="math" aria-selected="${_mnCategory === 'math' ? 'true' : 'false'}" onclick="setMistakeNoteCategory('math')">📐 수학 <span class="mn-cat-count">(${counts.math || 0})</span></button>
+      <button type="button" role="tab" class="mn-cat-tab${_mnCategory === 'science' ? ' active' : ''}" data-cat="science" aria-selected="${_mnCategory === 'science' ? 'true' : 'false'}" onclick="setMistakeNoteCategory('science')">🔬 과학 <span class="mn-cat-count">(${counts.science || 0})</span></button>
+    </div>
+    <div class="field" style="margin-bottom:8px;">
+      <input type="search" class="input" id="mnSearchInput" placeholder="제목 · 교재 · 헷갈린 부분 검색" value="${esc(_mnSearch)}" oninput="onMistakeNoteSearchInput(this.value)">
+    </div>
+    <div class="chip-strip" id="mnSubjectChips" style="margin-bottom:8px;"></div>
+    <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px;">
+      <span class="stu-meta" id="mnCountText" style="font-weight:800;"></span>
+      <button type="button" class="btn btn-primary btn-sm" id="mnAddBtn" onclick="openMistakeNoteForm()">+ ${catLabel} 실수 노트 추가</button>
+    </div>
+    <div id="mnList" style="max-height:52vh; overflow-y:auto; padding-right:2px;"></div>
+  `);
+  const sheet = document.getElementById('modalSheet');
+  if (sheet) sheet.dataset.mnModal = '1';
+  _sbModalTag = 'mistakenotes';
+  renderMistakeNoteChips();
+  renderMistakeNoteList();
+  sbRefreshHeavyByPrefix(['mistake_note:'], 60000).then(n => {
+    if (n && _sbModalTag === 'mistakenotes' && document.getElementById('modalBackdrop')?.classList.contains('open')) openMistakeNotesModal();
+  });
+}
+
+function setMistakeNoteCategory(cat) {
+  if (cat !== 'math' && cat !== 'science') return;
+  _mnCategory = cat;
+  _mnSubject = '전체';
+  _mnSearch = '';
+  openMistakeNotesModal();
+}
+
+function onMistakeNoteSearchInput(v) {
+  _mnSearch = String(v || '');
+  renderMistakeNoteList();
+}
+
+function setMistakeNoteSubjectFilter(s) {
+  _mnSubject = String(s || '전체') || '전체';
+  renderMistakeNoteChips();
+  renderMistakeNoteList();
+}
+
+function clearMistakeNoteFilters() {
+  _mnSubject = '전체';
+  _mnSearch = '';
+  openMistakeNotesModal();
+}
+
+function renderMistakeNoteChips() {
+  const el = document.getElementById('mnSubjectChips');
+  if (!el) return;
+  const catNotes = getMistakeNotes().filter(n => n.category === _mnCategory);
+  const used = [...new Set(catNotes.map(n => String(n.subject || '').trim()).filter(Boolean))]
+    .sort((a, b) => mnSubjectRank(_mnCategory, a) - mnSubjectRank(_mnCategory, b) || a.localeCompare(b, 'ko'));
+  if (_mnSubject !== '전체' && !used.includes(_mnSubject)) _mnSubject = '전체';
+  if (!used.length) { el.innerHTML = ''; el.style.display = 'none'; return; }
+  el.style.display = '';
+  el.innerHTML = ['전체', ...used].map(s =>
+    `<button type="button" class="chip chip-unit${_mnSubject === s ? ' active' : ''}" data-subject="${esc(s)}" onclick="setMistakeNoteSubjectFilter(this.dataset.subject)">${esc(s)}</button>`
+  ).join('');
+}
+
+function renderMistakeNoteList() {
+  const box = document.getElementById('mnList');
+  if (!box) return;
+  const catLabel = MN_CAT_LABEL[_mnCategory];
+  const catNotes = getMistakeNotes().filter(n => n.category === _mnCategory);
+  const q = _mnSearch.trim().toLowerCase();
+  const list = catNotes
+    .filter(n => _mnSubject === '전체' || String(n.subject || '').trim() === _mnSubject)
+    .filter(n => !q || [n.title, n.source, n.mistakePoint, n.tip, n.subject].join(' ').toLowerCase().includes(q));
+  const cnt = document.getElementById('mnCountText');
+  if (cnt) cnt.textContent = catNotes.length ? (`${list.length}개` + (list.length !== catNotes.length ? ` · ${catLabel} 전체 ${catNotes.length}개` : '')) : '';
+  if (!catNotes.length) {
+    box.innerHTML = `
+      <div class="mn-empty">
+        <div class="mn-empty-emoji">${MN_CAT_EMOJI[_mnCategory]}</div>
+        <div class="mn-empty-title">아직 ${catLabel} 실수 노트가 없어요</div>
+        <div class="stu-meta" style="margin-bottom:10px;">헷갈렸던 부분·실수 원인·해결 트리거를 적어 두면 나중에 한눈에 다시 볼 수 있어요.</div>
+        <button type="button" class="btn btn-primary btn-sm" onclick="openMistakeNoteForm()">+ ${catLabel} 실수 노트 추가</button>
+      </div>`;
+    return;
+  }
+  if (!list.length) {
+    box.innerHTML = `
+      <div class="mn-empty">
+        <div class="mn-empty-title">조건에 맞는 ${catLabel} 실수 노트가 없어요</div>
+        <div class="stu-meta" style="margin-bottom:10px;">검색어나 과목 필터를 바꿔 보세요.</div>
+        <button type="button" class="btn btn-soft btn-sm" onclick="clearMistakeNoteFilters()">필터 지우기</button>
+      </div>`;
+    return;
+  }
+  box.innerHTML = list.map(mistakeNoteCardHtml).join('');
+}
+
+function openMistakeNoteViewer(id) {
+  if (!isTeacherAuth()) return;
+  const n = getMistakeNote(id);
+  if (!n || !n.imageUrl) { showToast('이미지를 찾을 수 없어요'); return; }
+  openMistakeNoteImageViewer(n.imageUrl, n.title || '실수 노트');
+}
+
+function openMistakeNoteImageViewer(src, title) {
+  openModal(`
+    <div class="modal-head">
+      <h3 class="modal-title" style="font-size:16px;">📝 ${esc(title || '실수 노트')}</h3>
+      <button class="btn btn-soft btn-sm" onclick="openMistakeNotesModal()">← 목록</button>
+    </div>
+    <div class="exam-viewer-stage" id="mnViewerStage">
+      <img src="${esc(src)}" alt="${esc(title || '실수 노트 이미지')}" onclick="toggleMistakeNoteZoom()">
+    </div>
+    <div class="stu-meta" style="margin-top:6px;">이미지를 누르면 크게 보기 / 원래 크기로 전환돼요.</div>
+    <button type="button" class="btn btn-soft btn-sm" style="margin-top:6px; width:100%; justify-content:center;" onclick="toggleMistakeNoteZoom()">🔍 크게 보기 / 원래대로</button>
+  `);
+  const sheet = document.getElementById('modalSheet');
+  if (sheet) { sheet.classList.add('exam-viewer'); sheet.dataset.mnModal = '1'; }
+  _sbModalTag = '';
+}
+
+function toggleMistakeNoteZoom() {
+  const sheet = document.getElementById('modalSheet');
+  if (sheet) sheet.classList.toggle('exam-zoomed');
+}
+
+function mistakeSubjectOptionsHtml(cat, selected) {
+  const sel = String(selected || '').trim();
+  const list = (MN_SUBJECTS[cat] || []).slice();
+  if (sel && !list.includes(sel)) list.push(sel);
+  return `<option value="">과목 선택</option>` + list.map(s => `<option value="${esc(s)}"${s === sel ? ' selected' : ''}>${esc(s)}</option>`).join('');
+}
+
+function updateMistakeNoteFormCategoryUi() {
+  document.querySelectorAll('.mn-form-cat-btn').forEach(b => b.classList.toggle('active', b.dataset.cat === _mnFormCategory));
+  const btn = document.getElementById('mnFormSaveBtn');
+  if (btn && !_mnFormEditingId) btn.textContent = `${MN_CAT_LABEL[_mnFormCategory]} 실수 노트 저장`;
+}
+
+function setMistakeNoteFormCategory(cat) {
+  if (cat !== 'math' && cat !== 'science') return;
+  _mnFormCategory = cat;
+  const sel = document.getElementById('mnFormSubject');
+  if (sel) sel.innerHTML = mistakeSubjectOptionsHtml(cat, '');
+  updateMistakeNoteFormCategoryUi();
+}
+
+function openMistakeNoteForm(id) {
+  if (!isTeacherAuth()) return;
+  const editing = id ? getMistakeNote(id) : null;
+  const cat = editing ? editing.category : (_mnCategory === 'science' ? 'science' : 'math');
+  _mnFormCategory = cat;
+  _mnFormEditingId = editing ? editing.id : '';
+  _mnFormImageData = (editing && typeof editing.imageUrl === 'string' && editing.imageUrl.startsWith('data:')) ? editing.imageUrl : '';
+  const urlVal = (editing && editing.imageUrl && !String(editing.imageUrl).startsWith('data:')) ? editing.imageUrl : '';
+  const catLabel = MN_CAT_LABEL[cat];
+  openModal(`
+    <div class="modal-head">
+      <h3 class="modal-title">${editing ? '✏️ 실수 노트 수정' : '📝 실수 노트 추가'}</h3>
+      <button class="btn btn-soft btn-sm" onclick="openMistakeNotesModal()">← 목록</button>
+    </div>
+    <div class="field">
+      <label>탭 · 과목</label>
+      <div class="mn-cat-tabs" style="margin-bottom:6px;">
+        <button type="button" class="mn-cat-tab mn-form-cat-btn${cat === 'math' ? ' active' : ''}" data-cat="math" onclick="setMistakeNoteFormCategory('math')">📐 수학</button>
+        <button type="button" class="mn-cat-tab mn-form-cat-btn${cat === 'science' ? ' active' : ''}" data-cat="science" onclick="setMistakeNoteFormCategory('science')">🔬 과학</button>
+      </div>
+      <select id="mnFormSubject">${mistakeSubjectOptionsHtml(cat, editing ? editing.subject : '')}</select>
+    </div>
+    <div class="field">
+      <label>교재 · 페이지</label>
+      <input type="text" class="input" id="mnFormSource" value="${esc(editing?.source || '')}" placeholder="예: 2027 수능특강 수학 I · 18p (Level 3)">
+    </div>
+    <div class="field">
+      <label>제목</label>
+      <input type="text" class="input" id="mnFormTitle" value="${esc(editing?.title || '')}" placeholder="예: Level 3 실력 완성 1번 &amp; 2번">
+    </div>
+    <div class="field">
+      <label>😵 헷갈렸던 부분 · 실수 원인</label>
+      <textarea id="mnFormMistake" placeholder="어디서 어떻게 헷갈렸는지, 어떤 실수를 했는지">${esc(editing?.mistakePoint || '')}</textarea>
+    </div>
+    <div class="field">
+      <label>💡 해결 트리거 · 판서 흐름 한 줄</label>
+      <textarea id="mnFormTip" placeholder="다음에 이 문제를 보면 먼저 떠올릴 한 줄">${esc(editing?.tip || '')}</textarea>
+    </div>
+    <div class="field">
+      <label>이미지 (선택)</label>
+      <input type="text" class="input" id="mnFormImageUrl" value="${esc(urlVal)}" placeholder="이미지 주소 또는 경로" oninput="onMnImageUrlInput()">
+      <div style="display:flex; gap:6px; align-items:center; margin-top:6px; flex-wrap:wrap;">
+        <label class="btn btn-soft btn-sm" style="margin:0; cursor:pointer;">📷 사진 올리기<input type="file" accept="image/*" style="display:none;" onchange="pickMistakeNoteImage(this)"></label>
+        <button type="button" class="btn btn-soft btn-sm" onclick="clearMistakeNoteImage()">이미지 빼기</button>
+      </div>
+      <div id="mnImagePreview" style="margin-top:8px;"></div>
+    </div>
+    <div class="field">
+      <label>날짜</label>
+      <input type="date" class="input" id="mnFormDate" value="${esc(editing?.date || todayStr())}">
+    </div>
+    <button type="button" class="btn btn-primary btn-block" id="mnFormSaveBtn" onclick="saveMistakeNoteForm('${editing ? esc(editing.id) : ''}')">${editing ? '수정 저장' : catLabel + ' 실수 노트 저장'}</button>
+  `);
+  const sheet = document.getElementById('modalSheet');
+  if (sheet) sheet.dataset.mnModal = '1';
+  renderMistakeNoteImagePreview();
+  updateMistakeNoteFormCategoryUi();
+}
+
+function currentMistakeNoteImageValue() {
+  if (_mnFormImageData) return _mnFormImageData;
+  const inp = document.getElementById('mnFormImageUrl');
+  return inp ? inp.value.trim() : '';
+}
+
+function onMnImageUrlInput() {
+  _mnFormImageData = '';
+  renderMistakeNoteImagePreview();
+}
+
+function renderMistakeNoteImagePreview() {
+  const box = document.getElementById('mnImagePreview');
+  if (!box) return;
+  const src = currentMistakeNoteImageValue();
+  box.innerHTML = src
+    ? `<div style="display:flex; align-items:flex-start; gap:8px;"><div class="mn-thumb" style="cursor:default;"><img src="${esc(src)}" alt="이미지 미리보기"></div><div class="stu-meta" style="font-size:11px;">${_mnFormImageData ? '업로드한 사진(자동으로 줄여 저장돼요)' : '입력한 이미지 주소'}</div></div>`
+    : `<div class="stu-meta" style="font-size:11px;">이미지를 넣으면 카드에 썸네일로 보여요. 없어도 저장할 수 있어요.</div>`;
+}
+
+function clearMistakeNoteImage() {
+  _mnFormImageData = '';
+  const u = document.getElementById('mnFormImageUrl');
+  if (u) u.value = '';
+  renderMistakeNoteImagePreview();
+}
+
+function compressMistakeNoteImage(file, cb) {
+  const reader = new FileReader();
+  reader.onerror = () => cb('');
+  reader.onload = ev => {
+    const img = new Image();
+    img.onerror = () => cb('');
+    img.onload = () => {
+      try {
+        const maxSide = 1500;
+        let w = img.width, h = img.height;
+        if (w > maxSide || h > maxSide) {
+          if (w >= h) { h = Math.round(h * maxSide / w); w = maxSide; }
+          else { w = Math.round(w * maxSide / h); h = maxSide; }
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = w; canvas.height = h;
+        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+        cb(canvas.toDataURL('image/jpeg', 0.78));
+      } catch (e) { cb(''); }
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function pickMistakeNoteImage(inputEl) {
+  const file = (inputEl.files || [])[0];
+  inputEl.value = '';
+  if (!file) return;
+  showToast('사진 준비 중...');
+  compressMistakeNoteImage(file, dataUrl => {
+    if (!dataUrl) { showToast('사진을 불러오지 못했어요'); return; }
+    _mnFormImageData = dataUrl;
+    const u = document.getElementById('mnFormImageUrl');
+    if (u) u.value = '';
+    renderMistakeNoteImagePreview();
+  });
+}
+
+function saveMistakeNoteForm(editId) {
+  if (!isTeacherAuth()) return;
+  const cat = _mnFormCategory === 'science' ? 'science' : 'math';
+  const subject = (document.getElementById('mnFormSubject')?.value || '').trim();
+  if (!subject) { showToast('과목을 골라 주세요'); return; }
+  const source = (document.getElementById('mnFormSource')?.value || '').trim();
+  const title = (document.getElementById('mnFormTitle')?.value || '').trim();
+  const mistakePoint = (document.getElementById('mnFormMistake')?.value || '').trim();
+  const tip = (document.getElementById('mnFormTip')?.value || '').trim();
+  const date = document.getElementById('mnFormDate')?.value || todayStr();
+  const imageUrl = currentMistakeNoteImageValue();
+  if (!title && !source) { showToast('제목이나 교재·페이지를 적어 주세요'); return; }
+  const existing = editId ? getMistakeNote(editId) : null;
+  const now = Date.now();
+  const note = {
+    id: existing ? existing.id : ('mn_' + now.toString(36) + Math.random().toString(36).slice(2, 6)),
+    category: cat,
+    subject,
+    source,
+    title: title || source,
+    mistakePoint,
+    tip,
+    imageUrl,
+    date,
+    createdAt: existing?.createdAt || now,
+    updatedAt: now
+  };
+  try { lsSet(MN_PREFIX + note.id, note); }
+  catch (e) { showToast('저장하지 못했어요'); return; }
+  _mnCategory = cat;
+  _mnSubject = '전체';
+  _mnSearch = '';
+  showToast(existing ? '실수 노트를 수정했어요' : `${MN_CAT_LABEL[cat]} 실수 노트를 추가했어요`);
+  openMistakeNotesModal();
+  renderMistakeNoteEntry(getAuthSession());
+}
+
+function deleteMistakeNote(id) {
+  if (!isTeacherAuth()) return;
+  const n = getMistakeNote(id);
+  if (!n) return;
+  const label = n.title || n.source || '실수 노트';
+  if (!confirm(`'${label}' 실수 노트를 지울까요?`)) return;
+  lsDel(MN_PREFIX + id);
+  showToast('실수 노트를 지웠어요');
+  openMistakeNotesModal();
+  renderMistakeNoteEntry(getAuthSession());
 }
 
 
