@@ -902,14 +902,32 @@
     outline: 2px solid var(--primary);
     border-color: transparent;
   }
-  .cls-tt-row input.cls-tt-subj {
-    width: 76px;
-    flex-shrink: 0;
+  .cls-tt-row select.cls-tt-subj {
+    width: 104px;
+    flex: 0 0 104px;
+    min-width: 0;
     min-height: 40px;
-    padding: 6px 5px;
+    padding: 4px 13px 4px 5px;
     margin: 0;
-    font-size: 12px;
-    text-align: center;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background-color: var(--surface-2);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: -0.2px;
+    text-align: left;
+    text-overflow: ellipsis;
+    -webkit-appearance: none;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='7' height='4' viewBox='0 0 8 5'%3E%3Cpath d='M1 1l3 3 3-3' stroke='%238A9AB0' stroke-width='1.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 3px center;
+  }
+  .cls-tt-row select.cls-tt-subj:focus {
+    outline: 2px solid var(--primary);
+    border-color: transparent;
   }
 
   /* 📝 기출 시험지 보관함 */
@@ -2294,6 +2312,24 @@ function classTtOptsHtml(selected, list, unit) {
   opts.sort();
   return `<option value="">${unit}</option>` +
     opts.map(v => `<option value="${v}"${v === selected ? ' selected' : ''}>${v}${unit}</option>`).join('');
+}
+
+// 반 시간표 과목 드롭다운 옵션 (수학·과학 15과목, 저장된 값이 목록 밖이면 그대로 추가)
+const CLASS_TT_SUBJECT_GROUPS = [
+  { label: '수학', items: ['공통수학1', '공통수학2', '대수', '미적분1', '미적분2', '확률과 통계'] },
+  { label: '과학', items: ['통합과학1', '통합과학2', '물리학', '화학', '생명과학', '물질과 에너지', '세포와 물질대사', '화학반응의 세계', '생물의 유전'] }
+];
+function classTtSubjectOptsHtml(selected) {
+  const sel = String(selected || '').trim();
+  const all = CLASS_TT_SUBJECT_GROUPS.flatMap(g => g.items);
+  const legacy = sel && !all.includes(sel) ? sel : '';
+  return `<option value="">과목</option>` +
+    CLASS_TT_SUBJECT_GROUPS.map(g =>
+      `<optgroup label="${g.label}">` +
+      g.items.map(v => `<option value="${esc(v)}"${v === sel ? ' selected' : ''}>${esc(v)}</option>`).join('') +
+      `</optgroup>`
+    ).join('') +
+    (legacy ? `<option value="${esc(legacy)}" selected>${esc(legacy)}</option>` : '');
 }
 
 function onClassTimePartChange(idx, part) {
@@ -9477,12 +9513,12 @@ function openClassModal(editId) {
               <select class="tt-sel" id="mClsEndH_${w.idx}" aria-label="${w.label}요일 끝 시" onchange="onClassTimePartChange('${w.idx}','eh')">${classTtOptsHtml(tr.eh, CLASS_TT_HOURS, '시')}</select>
               <select class="tt-sel" id="mClsEndM_${w.idx}" aria-label="${w.label}요일 끝 분" onchange="onClassTimePartChange('${w.idx}','em')">${classTtOptsHtml(tr.em, CLASS_TT_MINS, '분')}</select>
             </div>
-            <input type="text" class="input cls-tt-subj" id="mClsTtSubj_${w.idx}" value="${esc(ttSubj[w.idx] || '')}" placeholder="과목 선택">
+            <select class="cls-tt-subj" id="mClsTtSubj_${w.idx}" aria-label="${w.label}요일 과목">${classTtSubjectOptsHtml(ttSubj[w.idx] || '')}</select>
           </div>
         `;
         }).join('')}
       </div>
-      <div class="stu-meta" style="margin-top:6px;">수업이 없는 요일은 그냥 비워 두세요. 시간을 지우려면 시작 ‘시’를 다시 ‘시’로 고르면 돼요. 과목이 시간마다 다르면 오른쪽 ‘과목’ 칸에 적어 주세요. (예: 화 15:00 · 물리)</div>
+      <div class="stu-meta" style="margin-top:6px;">수업이 없는 요일은 그냥 비워 두세요. 시간을 지우려면 시작 ‘시’를 다시 ‘시’로 고르면 돼요. 과목이 시간마다 다르면 오른쪽 ‘과목’ 칸에서 골라 주세요. (예: 화 15:00 · 물리학)</div>
     </div>
     <div class="field">
       <label>학생 입장 반 코드 (영문/숫자)</label>
