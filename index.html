@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- v283 · 2026-12-24 · 보강 확인 3문제(필수)·모범답안(강사 전용) 추가, 학생 공부 사진 업로드 제거, 배정 보강 영상 모두 클릭해야 확인 문제 잠금 해제, 제출은 절대 자동 완료 없음(강사 수동 보강 완료 유지) -->
 <!-- v282 · 2026-12-23 · 📝 실수 노트 pdfUrl 지원 — 노트에 PDF 링크·경로 저장, 카드에 '📄 PDF 열기' 버튼 추가, 시발점 대수 27장 PDF 노트 시드 -->
 <!-- v280 · 2026-12-23 · 학생 입장(가입) 신청에 학교 이름 필수 입력 추가(전 학년 공통 · 승인 시 학생 명단에 학교 저장) -->
 <!-- v275 · 2026-12-23 · 학생·학부모 로그인 시 '알림 켜기' 유도: 홈 상단 상시 배너 + 세션당 1회 팝업(알림이 꺼져 있을 때만, 강사·체험 모드는 제외) -->
@@ -5416,16 +5417,30 @@ function renderHome() {
           </div>
         </details>
       ` : '';
-      const proofImgs = Array.isArray(m.proofImages) ? m.proofImages : [];
+      const proofImgs = getMakeupLegacyPhotos(m);
       const hasProof = proofImgs.length > 0;
       const doneTxt = m.done ? ` · ${m.makeupType === 'inperson' ? '대면' : '영상'} 보강 완료${m.doneDate ? ` (${formatKorDate(m.doneDate)})` : ''}` : '';
+      const quizItems = getMakeupQuizItems(m);
+      const quizAnswers = Array.isArray(m.quizAnswers) ? m.quizAnswers : [];
+      const quizReviewHtml = quizItems.length ? `
+        <div style="margin-top:8px; padding:8px 10px; border-radius:10px; background:#F5F3FF; border:1px solid #DDD6FE;">
+          <div style="font-size:12px; font-weight:800; color:#6D28D9; margin-bottom:5px;">📝 보강 확인 문제 ${quizItems.length}문제 ${quizAnswers.length ? '· 학생 답변 제출됨' : '· 학생 답변 전'}</div>
+          ${quizItems.map((qq, i) => `
+            <div style="margin-bottom:6px; padding:6px 8px; border-radius:8px; background:#fff; border:1px solid #EDE9FE;">
+              <div style="font-size:12px; font-weight:700; color:var(--text); white-space:pre-wrap;">Q${i + 1}. ${esc(qq.q)}</div>
+              <div style="font-size:12px; margin-top:4px; color:#1D4ED8; white-space:pre-wrap;"><strong>학생 답:</strong> ${quizAnswers[i] ? esc(quizAnswers[i]) : '<span style="color:var(--red);">아직 제출 안 함</span>'}</div>
+              <div style="font-size:12px; margin-top:3px; color:#047857; white-space:pre-wrap;"><strong>모범답안:</strong> ${qq.a ? esc(qq.a) : '<span style="color:var(--text-muted);">미입력</span>'}</div>
+            </div>
+          `).join('')}
+        </div>
+      ` : '';
       const proofHtml = (m.videoWatched || hasProof) ? `
         <div style="margin-top:8px; padding:8px 10px; border-radius:10px; background:${hasProof ? 'var(--green-soft)' : 'var(--amber-soft)'};">
-          <div style="font-size:12px; font-weight:700; color:${hasProof ? 'var(--green)' : 'var(--amber)'};">${hasProof ? `📸 사진 제출됨 (${proofImgs.length}장)` : '📷 사진 미제출 · 영상 시청만 확인됨'}${m.videoWatched && m.videoWatchedDate ? ` · 시청 확인 ${formatKorDate(m.videoWatchedDate)}` : ''}${doneTxt}</div>
+          <div style="font-size:12px; font-weight:700; color:${hasProof ? 'var(--green)' : 'var(--amber)'};">${hasProof ? `📸 옛 제출 사진 (${proofImgs.length}장)` : (quizItems.length ? '📝 확인 문제 답변 제출됨' : '📝 보강 확인 신청됨')}${m.videoWatched && m.videoWatchedDate ? ` · ${formatKorDate(m.videoWatchedDate)}` : ''}${!m.done ? ' · 확인 대기' : ''}${doneTxt}</div>
           ${m.proofMemo ? `<div style="font-size:12px; color:var(--text); margin-top:3px;">메모: ${esc(m.proofMemo)}</div>` : ''}
           ${hasProof ? `
             <div class="img-thumb-grid" style="margin-top:6px;">
-              ${proofImgs.map(src => `<div class="img-thumb-box"><img src="${src}" alt="학생 공부 인증" onclick="openImageViewer(this.src)"></div>`).join('')}
+              ${proofImgs.map(src => `<div class="img-thumb-box"><img src="${esc(src)}" alt="학생 제출 사진" onclick="openImageViewer(this.src)"></div>`).join('')}
             </div>
           ` : ''}
         </div>
@@ -5452,12 +5467,13 @@ function renderHome() {
             <button class="btn btn-sm ${m.done ? 'btn-soft' : 'btn-green'}" style="width:100%; min-height:34px; padding:0 6px; font-size:12px;" onclick="toggleMakeupDone('${esc(m.id)}')">
               ${m.done ? '↩️ 되돌리기' : '✅ 보강 완료'}
             </button>
-            <button class="btn btn-sm ${(m.videoUrl || m.customProgress !== undefined) ? 'btn-soft' : 'btn-primary'}" style="width:100%; min-height:34px; padding:0 6px; font-size:12px;" onclick="openMakeupVideoModal('${esc(m.id)}')">
-              ${(m.videoUrl || m.customProgress !== undefined) ? '✏️ 보강 수정' : '🎬 진도·영상'}
+            <button class="btn btn-sm ${(m.videoUrl || m.customProgress !== undefined || quizItems.length) ? 'btn-soft' : 'btn-primary'}" style="width:100%; min-height:34px; padding:0 6px; font-size:12px;" onclick="openMakeupVideoModal('${esc(m.id)}')">
+              ${(m.videoUrl || m.customProgress !== undefined || quizItems.length) ? '✏️ 보강 수정' : '🎬 진도·문제'}
             </button>
             <button class="btn btn-sm btn-danger-soft" style="width:100%; min-height:34px; padding:0 6px; font-size:12px;" onclick="deleteMakeupRecord('${esc(m.id)}')">🗑 삭제</button>
           </div>
           ${videoHtml}
+          ${quizReviewHtml}
           ${proofHtml}
         </div>
       `;
@@ -5683,29 +5699,168 @@ function confirmCompleteMakeup(id, makeupType, reopenStuId = '') {
 }
 
 
-function openMakeupVerifyModal(makeupId) {
-  const m = JSON.parse(localStorage.getItem(`makeup:${makeupId}`) || 'null');
-  if (!m) return;
-  window._draftImagesLoading = false;
-  window._draftImages = Array.isArray(m.proofImages) ? [...m.proofImages] : [];
-  openModal(`
-    <div class="modal-head">
-      <h3 class="modal-title">📸 보강 공부 인증하기</h3>
-      <button class="btn btn-soft btn-sm" onclick="closeModal()">닫기</button>
-    </div>
-    <p class="stu-meta" style="margin-top:0;">${formatKorDate(m.date)} 결석 보강을 듣고 필기하거나 공부한 사진을 올려 주세요. (필수)</p>
-    <div class="field">
-      <label>공부 인증 사진 (필수 · 최대 5장)</label>
-      <input type="file" accept="image/*" multiple class="input" style="padding:8px;" onchange="handleDraftImagePick(this, 'makeupProofThumbs')">
-      <div class="img-thumb-grid" id="makeupProofThumbs"></div>
-    </div>
-    <div class="field">
-      <label>메모 (선택)</label>
-      <input type="text" class="input" id="mProofMemo" value="${esc(m.proofMemo || '')}" placeholder="예: p.42~45 필기 완료">
-    </div>
-    <button class="btn btn-primary btn-block" onclick="submitMakeupVerify('${esc(makeupId)}')">공부 인증 제출하기</button>
-  `);
-  renderDraftThumbs('makeupProofThumbs');
+// ---------- 보강 확인 3문제 · 배정 영상 열람 잠금 해제 (v283) ----------
+function makeupDomSafeId(id) {
+  return String(id ?? '').replace(/[^a-zA-Z0-9_]/g, '_');
+}
+
+// 해당 보강 건에 배정된 보강 영상 목록(학생·강사 공용). 영상이 없으면 빈 배열.
+function getMakeupAssignedVideos(m) {
+  if (!m) return [];
+  let links = [];
+  if ((m.videoUrl || '').trim()) {
+    links = parseVideoLinks(m.videoUrl, (m.customProgress || '').trim() || '보강 영상');
+  } else if (!isTutoringClass(m.classId)) {
+    findProgressFor(m.date, m.classId).forEach(p => {
+      if ((p.videoUrl || '').trim()) links.push(...parseVideoLinks(p.videoUrl, p.unit || '수업'));
+    });
+  }
+  const seen = new Set();
+  return links.filter(l => {
+    if (!l || !l.url || seen.has(l.url)) return false;
+    seen.add(l.url);
+    return true;
+  });
+}
+
+function getMakeupQuizItems(m) {
+  if (!m || !Array.isArray(m.quiz)) return [];
+  return m.quiz
+    .filter(x => x && String(x.q || '').trim())
+    .map(x => ({ q: String(x.q).trim(), a: String(x.a || '').trim() }));
+}
+
+// v283부터 보강 사진 업로드는 없어졌지만, 예전 레코드의 사진(proofImages·studyPhoto)은 읽기 전용으로만 보여 준다.
+function getMakeupLegacyPhotos(m) {
+  if (!m) return [];
+  const out = [];
+  const add = v => {
+    if (Array.isArray(v)) v.filter(Boolean).forEach(x => out.push(x));
+    else if (typeof v === 'string' && v) out.push(v);
+  };
+  add(m.proofImages);
+  add(m.studyPhoto);
+  return out;
+}
+
+function isMakeupVideoClicked(m, url) {
+  if (!m) return false;
+  if (m.videoWatched) return true; // v283 이전에 이미 제출한 건은 열람 완료로 간주
+  return Array.isArray(m.clickedVideoUrls) && m.clickedVideoUrls.includes(url);
+}
+
+function isMakeupVideosUnlocked(m) {
+  const vids = getMakeupAssignedVideos(m);
+  if (!vids.length) return true; // 배정 영상이 없으면 바로 열림
+  if (m && m.videoWatched) return true;
+  const clicked = Array.isArray(m && m.clickedVideoUrls) ? m.clickedVideoUrls : [];
+  return vids.every(v => clicked.includes(v.url));
+}
+
+function markMakeupVideoClicked(makeupId, idx) {
+  const key = `makeup:${makeupId}`;
+  const raw = localStorage.getItem(key);
+  if (!raw) return;
+  let m;
+  try { m = JSON.parse(raw); } catch { return; }
+  const vids = getMakeupAssignedVideos(m);
+  const v = vids[Number(idx)];
+  if (!v || !v.url) return;
+  const clicked = Array.isArray(m.clickedVideoUrls) ? m.clickedVideoUrls.slice() : [];
+  if (!clicked.includes(v.url)) {
+    clicked.push(v.url);
+    m.clickedVideoUrls = clicked;
+    lsSet(key, m);
+    logActivity('보강 영상 열람', `${formatKorDate(m.date)} 보강 영상 ${clicked.length}/${vids.length} 열람`);
+  }
+  // 새 탭이 열리는 기본 동작을 막지 않도록 잠깐 뒤 화면만 새로 그린다.
+  setTimeout(() => {
+    const auth = getAuthSession();
+    if (auth && auth.role === 'student' && auth.studentId === m.studentId) renderAll();
+  }, 120);
+}
+
+function saveMakeupQuizDraft(makeupId, idx, val) {
+  if (!window._makeupQuizDraft) window._makeupQuizDraft = {};
+  const arr = window._makeupQuizDraft[makeupId] || (window._makeupQuizDraft[makeupId] = []);
+  arr[Number(idx)] = val;
+}
+
+function clearMakeupQuizDraft(makeupId) {
+  if (window._makeupQuizDraft) delete window._makeupQuizDraft[makeupId];
+}
+
+function submitMakeupQuiz(makeupId) {
+  const key = `makeup:${makeupId}`;
+  const raw = localStorage.getItem(key);
+  if (!raw) return;
+  let m;
+  try { m = JSON.parse(raw); } catch { return; }
+  const vids = getMakeupAssignedVideos(m);
+  if (!isMakeupVideosUnlocked(m)) {
+    const clicked = vids.filter(v => isMakeupVideoClicked(m, v.url)).length;
+    showToast(`배정된 보강 영상을 모두 클릭해야 확인 문제가 열려요 (${clicked}/${vids.length})`);
+    return;
+  }
+  const quiz = getMakeupQuizItems(m);
+  if (!quiz.length) { submitMakeupNoQuiz(makeupId); return; }
+  const safeId = makeupDomSafeId(makeupId);
+  const draft = (window._makeupQuizDraft && window._makeupQuizDraft[makeupId]) || [];
+  const answers = [];
+  for (let i = 0; i < quiz.length; i++) {
+    const el = document.getElementById(`mQuizAns_${safeId}_${i}`);
+    const val = String(el ? el.value : (draft[i] || '')).trim();
+    if (!val) {
+      showToast(`확인 문제 ${i + 1}번 답변을 입력해 주세요!`);
+      if (el) {
+        el.style.borderColor = 'var(--red)';
+        el.focus();
+      }
+      return;
+    }
+    answers.push(val);
+  }
+  // 제출해도 절대 자동으로 보강 완료 처리하지 않는다 — 강사가 확인 후 직접 완료 처리.
+  m.quizAnswers = answers;
+  m.quizSubmittedAt = new Date().toISOString();
+  m.videoWatched = true;
+  m.videoWatchedDate = m.videoWatchedDate || todayStr();
+  m.makeupType = 'video';
+  m.done = false;
+  lsSet(key, m);
+  syncMakeupToVideoWatch(m);
+  clearMakeupQuizDraft(makeupId);
+  logActivity('보강 확인 문제', `${formatKorDate(m.date)} 확인 문제 ${quiz.length}문제 답변 제출`);
+  showToast('확인 문제 답변을 제출했어요! 선생님 확인 후 완료 처리돼요');
+  renderAll();
+  notifyTeacherMakeupVerified(m);
+}
+
+function submitMakeupNoQuiz(makeupId) {
+  const key = `makeup:${makeupId}`;
+  const raw = localStorage.getItem(key);
+  if (!raw) return;
+  let m;
+  try { m = JSON.parse(raw); } catch { return; }
+  const vids = getMakeupAssignedVideos(m);
+  if (!isMakeupVideosUnlocked(m)) {
+    const clicked = vids.filter(v => isMakeupVideoClicked(m, v.url)).length;
+    showToast(`배정된 보강 영상을 모두 클릭해야 확인 신청 버튼이 열려요 (${clicked}/${vids.length})`);
+    return;
+  }
+  const safeId = makeupDomSafeId(makeupId);
+  const memoEl = document.getElementById(`mMakeupConfirmMemo_${safeId}`);
+  m.videoWatched = true;
+  m.videoWatchedDate = m.videoWatchedDate || todayStr();
+  m.makeupType = 'video';
+  if (memoEl) m.proofMemo = memoEl.value.trim();
+  m.done = false;
+  lsSet(key, m);
+  syncMakeupToVideoWatch(m);
+  logActivity('보강 확인 신청', `${formatKorDate(m.date)} 보강 확인 신청`);
+  showToast('보강 확인을 신청했어요! 선생님 확인 후 완료 처리돼요');
+  renderAll();
+  notifyTeacherMakeupVerified(m);
 }
 
 function syncMakeupToVideoWatch(m) {
@@ -5734,33 +5889,6 @@ function syncMakeupToVideoWatch(m) {
     });
 }
 
-function submitMakeupVerify(makeupId) {
-  if (window._draftImagesLoading) {
-    showToast('사진을 불러오는 중이에요. 잠시만 기다려주세요!');
-    return;
-  }
-  const images = window._draftImages || [];
-  if (!images.length) {
-    showToast('공부한 사진을 1장 이상 꼭 올려주세요!');
-    return;
-  }
-  const raw = localStorage.getItem(`makeup:${makeupId}`);
-  if (!raw) return;
-  const m = JSON.parse(raw);
-  m.videoWatched = true;
-  m.videoWatchedDate = todayStr();
-  m.makeupType = 'video';
-  m.proofImages = images;
-  m.proofMemo = (document.getElementById('mProofMemo')?.value || '').trim();
-  lsSet(`makeup:${makeupId}`, m);
-  syncMakeupToVideoWatch(m);
-  logActivity('보강 인증', `${formatKorDate(m.date)} 수업 공부 사진 ${images.length}장 제출`);
-  window._draftImages = [];
-  closeModal();
-  showToast('공부 인증 사진을 제출했어요! 선생님 확인 후 완료 처리돼요');
-  renderAll();
-  notifyTeacherMakeupVerified(m);
-}
 
 // 보강 인증(공부 사진 제출 · 영상 시청 완료)을 강사 기기로 알린다.
 function notifyTeacherMakeupVerified(m) {
@@ -5769,7 +5897,7 @@ function notifyTeacherMakeupVerified(m) {
   const cls = getClasses().find(c => c.id === m.classId);
   sendTeacherPushNotification({
     title: `🎥 ${stuName} 학생이 보강 인증을 올렸어요!`,
-    body: `${cls ? cls.name : '수업'} · ${formatKorDate(m.date)} 수업`,
+    body: `${cls ? cls.name : '수업'} · ${formatKorDate(m.date)} 수업${getMakeupQuizItems(m).length ? ' · 확인 문제 제출' : ''}`,
     tag: `makeup-verify-${m.id || m.studentId || ''}`
   });
 }
@@ -8069,9 +8197,21 @@ function openMakeupVideoModal(id, reopenStuId = '') {
 
   const attRecForInit = getAttendance(m.date, m.classId, m.studentId);
   const initReasonText = ((attRecForInit && attRecForInit.memo) || m.reason || m.memo || '').trim();
+  const curQuiz = getMakeupQuizItems(m);
+  const quizInputsHtml = [0, 1, 2].map(i => {
+    const qq = curQuiz[i] || { q: '', a: '' };
+    return `
+      <div style="padding:8px 9px; border:1px solid var(--border); border-radius:10px; background:#F8FAFC; margin-top:6px;">
+        <div style="font-size:11.5px; font-weight:800; color:var(--primary); margin-bottom:4px;">문제 ${i + 1}</div>
+        <textarea id="mQuizQ${i}" class="input" rows="2" style="min-height:44px; font-size:12.5px; background:#fff;" placeholder="문제 ${i + 1} (비워 두면 저장 시 제외)">${esc(qq.q)}</textarea>
+        <div style="font-size:11.5px; font-weight:800; color:var(--green); margin:6px 0 4px;">모범답안 (강사 전용 · 학생 비공개)</div>
+        <textarea id="mQuizA${i}" class="input" rows="2" style="min-height:44px; font-size:12.5px; background:#fff;" placeholder="모범답안을 입력해 주세요">${esc(qq.a)}</textarea>
+      </div>
+    `;
+  }).join('');
   openModal(`
     <div class="modal-head">
-      <h3 class="modal-title">✏️ 보강 사유 · 진도 · 영상 (${esc(stu?.name || '학생')})</h3>
+      <h3 class="modal-title">✏️ 보강 사유·문제·진도·영상 (${esc(stu?.name || '학생')})</h3>
       <button class="btn btn-soft btn-sm" onclick="closeModal()">닫기</button>
     </div>
     <div class="stu-meta" style="margin-bottom:10px;">결석일: ${formatKorDate(m.date)} · 사유, 놓친 진도, 영상을 자유롭게 지정·수정할 수 있어요.</div>
@@ -8081,6 +8221,11 @@ function openMakeupVideoModal(id, reopenStuId = '') {
         <button type="button" class="btn btn-soft btn-sm" style="padding:2px 8px; font-size:11px;" onclick="document.getElementById('mMakeupReason').value=''">지우기</button>
       </div>
       <input type="text" class="input" id="mMakeupReason" value="${esc(initReasonText)}" placeholder="예: 가족여행, 학교 행사, 병원 진료 등">
+    </div>
+    <div class="field">
+      <label>📝 보강 확인 문제 (3문제 · 선택) <span class="stu-meta" style="font-weight:500;">학생은 문제만 보고 답변 · 모범답안은 강사 전용</span></label>
+      ${quizInputsHtml}
+      <div class="stu-meta" style="margin-top:5px;">문제를 비워 두면 저장에서 빠져요. 배정한 보강 영상을 학생이 모두 클릭해야 확인 문제가 열려요.</div>
     </div>
     <div class="field">
       <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
@@ -8217,10 +8362,18 @@ function saveMakeupVideo(id, clear, reopenStuId = '') {
         lsSet(attKey, attObj);
       }
     }
+    // 보강 확인 문제·모범답안 (v283): 문제가 비어 있지 않은 항목만 최대 3개 저장
+    const newQuiz = [];
+    for (let i = 0; i < 3; i++) {
+      const qVal = (document.getElementById(`mQuizQ${i}`)?.value || '').trim();
+      const aVal = (document.getElementById(`mQuizA${i}`)?.value || '').trim();
+      if (qVal) newQuiz.push({ q: qVal, a: aVal });
+    }
+    m.quiz = newQuiz;
   }
   lsSet(`makeup:${id}`, m);
   closeModal();
-  showToast(clear ? '지정한 진도·영상을 초기화했어요' : '보강 진도·영상을 저장했어요');
+  showToast(clear ? '지정한 진도·영상을 초기화했어요' : '보강 내용을 저장했어요');
   if (reopenStuId) {
     renderAll();
     openStudentDetail(reopenStuId);
@@ -10147,13 +10300,16 @@ function openStudentDetail(id) {
           const detailVids = [];
           if (m.videoUrl) detailVids.push(...parseVideoLinks(m.videoUrl, (m.customProgress || '').trim() || '보강 영상'));
           else if (!isTutoringClass(m.classId)) progs.forEach(p => { if (p.videoUrl) detailVids.push(...parseVideoLinks(p.videoUrl, p.unit || '수업')); });
-          const proofImgs = Array.isArray(m.proofImages) ? m.proofImages : [];
+          const proofImgs = getMakeupLegacyPhotos(m);
           const hasProof = proofImgs.length > 0;
           const doneDt = m.doneDate || m.videoWatchedDate || '';
           const reasonTxt = ((a && a.memo) || m.reason || m.memo || '').trim();
+          const detailQuizItems = getMakeupQuizItems(m);
+          const detailQuizAnswers = Array.isArray(m.quizAnswers) ? m.quizAnswers : [];
+          const hasStudentSubmit = !!(m.videoWatched || detailQuizAnswers.length || m.quizSubmittedAt);
           const badgeHtml = m.done
             ? `<span class="badge badge-purple">보강완료</span>`
-            : (m.videoWatched ? `<span class="badge badge-primary">영상 확인 중</span>` : `<span class="badge badge-red">미보강</span>`);
+            : (hasStudentSubmit ? `<span class="badge badge-primary">확인 대기</span>` : `<span class="badge badge-red">미보강</span>`);
           return `
             <div class="list-row">
               <div class="list-row-top">
@@ -10178,11 +10334,23 @@ function openStudentDetail(id) {
                       </div>
                     </details>
                   ` : ''}
+                  ${detailQuizItems.length ? `
+                    <div style="margin-top:6px; padding:6px 8px; border-radius:8px; background:#F5F3FF; border:1px solid #DDD6FE;">
+                      <div style="font-size:11.5px; font-weight:800; color:#6D28D9; margin-bottom:4px;">📝 보강 확인 문제 ${detailQuizItems.length}문제 ${detailQuizAnswers.length ? '· 학생 답변 제출됨' : '· 학생 답변 전'}</div>
+                      ${detailQuizItems.map((qq, i) => `
+                        <div style="margin-bottom:5px; padding:5px 7px; border-radius:7px; background:#fff; border:1px solid #EDE9FE;">
+                          <div style="font-size:11.5px; font-weight:700; color:var(--text); white-space:pre-wrap;">Q${i + 1}. ${esc(qq.q)}</div>
+                          <div style="font-size:11.5px; margin-top:3px; color:#1D4ED8; white-space:pre-wrap;"><strong>학생 답:</strong> ${detailQuizAnswers[i] ? esc(detailQuizAnswers[i]) : '<span style="color:var(--red);">아직 제출 안 함</span>'}</div>
+                          <div style="font-size:11.5px; margin-top:2px; color:#047857; white-space:pre-wrap;"><strong>모범답안:</strong> ${qq.a ? esc(qq.a) : '<span style="color:var(--text-muted);">미입력</span>'}</div>
+                        </div>
+                      `).join('')}
+                    </div>
+                  ` : ''}
                   ${(m.videoWatched || hasProof) ? `
                     <div style="margin-top:6px; padding:6px 8px; border-radius:8px; background:${hasProof ? 'var(--green-soft)' : 'var(--amber-soft)'};">
-                      <div style="font-size:11.5px; font-weight:700; color:${hasProof ? 'var(--green)' : 'var(--amber)'};">${hasProof ? `📸 사진 제출됨 (${proofImgs.length}장)` : '📷 사진 미제출 · 영상 시청만 확인됨'}${m.videoWatched && m.videoWatchedDate ? ` · 시청 확인 ${formatKorDate(m.videoWatchedDate)}` : ''}</div>
+                      <div style="font-size:11.5px; font-weight:700; color:${hasProof ? 'var(--green)' : 'var(--amber)'};">${hasProof ? `📸 옛 제출 사진 (${proofImgs.length}장)` : (detailQuizItems.length ? '📝 확인 문제 답변 제출됨' : '📝 보강 확인 신청됨')}${m.videoWatched && m.videoWatchedDate ? ` · ${formatKorDate(m.videoWatchedDate)}` : ''}${!m.done ? ' · 확인 대기' : ''}</div>
                       ${m.proofMemo ? `<div style="font-size:11.5px; color:var(--text); margin-top:2px;">메모: ${esc(m.proofMemo)}</div>` : ''}
-                      ${hasProof ? `<div class="img-thumb-grid" style="margin-top:5px;">${proofImgs.map(src => `<div class="img-thumb-box"><img src="${src}" alt="공부 인증" onclick="openImageViewer(this.src)"></div>`).join('')}</div>` : ''}
+                      ${hasProof ? `<div class="img-thumb-grid" style="margin-top:5px;">${proofImgs.map(src => `<div class="img-thumb-box"><img src="${esc(src)}" alt="제출 사진" onclick="openImageViewer(this.src)"></div>`).join('')}</div>` : ''}
                     </div>
                   ` : ''}
                 </div>
@@ -10191,7 +10359,7 @@ function openStudentDetail(id) {
                     ${m.done ? '되돌리기' : '보강 완료'}
                   </button>
                   <button class="btn btn-sm" style="background:var(--primary-soft); color:var(--primary);" onclick="openMakeupVideoModal('${esc(m.id)}', '${esc(id)}')">
-                    ✏️ 사유·진도·영상
+                    ✏️ 사유·진도·문제
                   </button>
                   <button class="btn btn-sm btn-danger-soft" onclick="deleteMakeupRecord('${esc(m.id)}'); openStudentDetail('${esc(id)}');">삭제</button>
                 </div>
@@ -11531,9 +11699,15 @@ function renderStudentHome(stu) {
             : '진도 기록 확인 중');
         const hws = findHomeworkFor(m.date, m.classId);
         const hwText = hws.length ? hws.map(h => esc(h.title)).join(' · ') : '';
-        const stuVids = [];
-        if (m.videoUrl) stuVids.push(...parseVideoLinks(m.videoUrl, (m.customProgress || '').trim() || '보강 영상'));
-        else if (!isTutoringClass(m.classId)) progs.forEach(p => { if (p.videoUrl) stuVids.push(...parseVideoLinks(p.videoUrl, p.unit || '수업')); });
+        const stuVids = getMakeupAssignedVideos(m);
+        const mkSafeId = makeupDomSafeId(m.id);
+        const quizItems = getMakeupQuizItems(m);
+        const quizAnswers = Array.isArray(m.quizAnswers) ? m.quizAnswers : [];
+        const qDraft = (window._makeupQuizDraft && window._makeupQuizDraft[m.id]) || [];
+        const vidsUnlocked = isMakeupVideosUnlocked(m);
+        const clickedCnt = stuVids.filter(l => isMakeupVideoClicked(m, l.url)).length;
+        const hasStudentSubmit = !!(m.videoWatched || quizAnswers.length || m.quizSubmittedAt);
+        const submittedDateTxt = m.quizSubmittedAt ? formatKorDate(String(m.quizSubmittedAt).slice(0, 10)) : (m.videoWatchedDate ? formatKorDate(m.videoWatchedDate) : '');
         return `
           <div class="list-row">
             <div style="font-weight:800; font-size:14px;">${formatKorDate(m.date)} 결석</div>
@@ -11570,32 +11744,58 @@ function renderStudentHome(stu) {
                   <span class="vid-pw-chip">🔒 비밀번호 0524</span>
                 </div>
                 <div style="display:flex; flex-direction:column; gap:5px;">
-                  ${stuVids.map((l, idx) => `
+                  ${stuVids.map((l, idx) => {
+                    const vClicked = isMakeupVideoClicked(m, l.url);
+                    return `
                     <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; background:#fff; padding:6px 9px; border-radius:8px; border:1px solid #DBEAFE;">
-                      <span style="font-size:12px; font-weight:700; color:var(--text); min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"><span style="color:var(--primary); font-weight:900; margin-right:4px;">${idx + 1}.</span>${esc(l.label)}</span>
-                      <a href="${esc(l.url)}" target="_blank" rel="noopener" class="btn btn-soft btn-sm" style="text-decoration:none; flex-shrink:0; padding:3px 8px; font-size:11.5px;">▶ 열기</a>
+                      <div style="min-width:0; flex:1;">
+                        <div style="font-size:12px; font-weight:700; color:var(--text); min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"><span style="color:var(--primary); font-weight:900; margin-right:4px;">${idx + 1}.</span>${esc(l.label)}</div>
+                        <div style="margin-top:3px;">${vClicked ? '<span class="badge badge-green" style="font-size:10.5px; padding:1px 6px;">✅ 열람 완료</span>' : '<span class="badge badge-red" style="font-size:10.5px; padding:1px 6px;">열람 전</span>'}</div>
+                      </div>
+                      <a href="${esc(l.url)}" target="_blank" rel="noopener" onclick="markMakeupVideoClicked('${esc(m.id)}', ${idx})" class="btn btn-soft btn-sm" style="text-decoration:none; flex-shrink:0; padding:3px 8px; font-size:11.5px;">▶ 열기</a>
                     </div>
-                  `).join('')}
+                  `;
+                  }).join('')}
                 </div>
               </div>
-            ` : '<div class="stu-meta" style="margin-top:6px;">보강 영상 링크가 아직 없어요.</div>'}
-            <div style="margin-top:8px; display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
-              ${m.done
-                ? `<span class="badge badge-green">✓ ${m.makeupType === 'inperson' ? '대면' : '영상'} 보강 완료${(m.doneDate || m.videoWatchedDate) ? ` · ${formatKorDate(m.doneDate || m.videoWatchedDate)}` : ''}</span>`
-                : (m.videoWatched
-                  ? (Array.isArray(m.proofImages) && m.proofImages.length
-                    ? `<span class="badge badge-amber">✓ 인증 사진 제출됨 · 선생님 확인 대기</span>`
-                    : `<span class="badge badge-red">📷 인증 사진 미제출</span>`)
-                  : `<span class="stu-meta">시청 후 공부 사진 업로드 필수</span>`)}
-              <button class="btn btn-sm ${m.videoWatched ? 'btn-soft' : 'btn-primary'}" onclick="openMakeupVerifyModal('${esc(m.id)}')">
-                ${m.videoWatched ? '인증 사진 수정' : '📸 공부 인증하기'}
-              </button>
-            </div>
-            ${Array.isArray(m.proofImages) && m.proofImages.length ? `
-              <div class="img-thumb-grid" style="margin-top:6px;">
-                ${m.proofImages.map(src => `<div class="img-thumb-box"><img src="${src}" alt="공부 인증" onclick="openImageViewer(this.src)"></div>`).join('')}
+            ` : `<div class="stu-meta" style="margin-top:6px;">배정된 보강 영상은 없어요. 바로 확인 문제를 풀 수 있어요.</div>`}
+            ${(stuVids.length && !vidsUnlocked) ? `
+              <div style="margin-top:8px; padding:9px 10px; border-radius:10px; background:#FEF2F2; border:1px solid #FECACA;">
+                <div style="font-size:12.5px; font-weight:800; color:#B91C1C;">🔒 배정된 보강 영상을 모두 클릭해야 확인 문제가 열려요 (${clickedCnt}/${stuVids.length})</div>
+                <div style="font-size:11.5px; color:#7F1D1D; margin-top:3px;">위 영상의 ‘▶ 열기’를 하나씩 눌러 주세요. 모두 열람하면 확인 문제가 자동으로 열려요.</div>
               </div>
-            ` : ''}
+            ` : (quizItems.length ? `
+              <div style="margin-top:8px; padding:9px 10px; border-radius:10px; background:#F8FAFF; border:1px solid #DBEAFE;">
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap; margin-bottom:6px;">
+                  <span style="font-size:12.5px; font-weight:800; color:var(--primary);">📝 보강 확인 문제 (${quizItems.length}문제 · 필수)</span>
+                  ${hasStudentSubmit ? `<span class="badge badge-amber" style="font-size:10.5px;">✓ 답변 제출됨${submittedDateTxt ? ` · ${esc(submittedDateTxt)}` : ''} · 선생님 확인 대기</span>` : ''}
+                </div>
+                ${quizItems.map((qq, i) => `
+                  <div style="margin-bottom:8px;">
+                    <div style="font-size:12.5px; font-weight:700; color:var(--text); margin-bottom:4px; white-space:pre-wrap; word-break:break-word;">문제 ${i + 1}. ${esc(qq.q)}</div>
+                    <textarea id="mQuizAns_${mkSafeId}_${i}" class="input" rows="2" style="min-height:48px; font-size:12.5px; background:#fff;" placeholder="답변을 입력해 주세요" oninput="saveMakeupQuizDraft('${esc(m.id)}', ${i}, this.value)">${esc(qDraft[i] !== undefined ? qDraft[i] : (quizAnswers[i] || ''))}</textarea>
+                  </div>
+                `).join('')}
+                <button class="btn ${hasStudentSubmit ? 'btn-soft' : 'btn-primary'} btn-block" style="min-height:40px; font-size:13px;" onclick="submitMakeupQuiz('${esc(m.id)}')">${hasStudentSubmit ? '답변 수정 제출' : '확인 문제 제출하기'}</button>
+                <div class="stu-meta" style="margin-top:5px;">제출해도 선생님이 확인 후 직접 완료 처리해야 보강 완료가 돼요.</div>
+              </div>
+            ` : `
+              <div style="margin-top:8px; padding:9px 10px; border-radius:10px; background:#F8FAFF; border:1px solid #DBEAFE;">
+                <div style="font-size:12.5px; font-weight:800; color:var(--primary); margin-bottom:4px;">📝 보강 확인 ${hasStudentSubmit ? '신청됨 · 선생님 확인 대기' : ''}</div>
+                <div class="stu-meta" style="margin-bottom:6px;">선생님이 확인 문제를 아직 등록하지 않았어요. 보강을 들었다면 확인 메모를 남기고 확인을 신청해 주세요.</div>
+                <input type="text" class="input" id="mMakeupConfirmMemo_${mkSafeId}" value="${esc(m.proofMemo || '')}" placeholder="예: 보강 영상 다 들었어요 (선택)" style="background:#fff; margin-bottom:6px;">
+                <button class="btn ${hasStudentSubmit ? 'btn-soft' : 'btn-primary'} btn-block" style="min-height:40px; font-size:13px;" onclick="submitMakeupNoQuiz('${esc(m.id)}')">${hasStudentSubmit ? '보강 확인 신청 수정' : '보강 확인 신청'}</button>
+                <div class="stu-meta" style="margin-top:5px;">신청해도 선생님이 확인 후 직접 완료 처리해야 보강 완료가 돼요.</div>
+              </div>
+            `)}
+            ${(() => { const legacyPhotos = getMakeupLegacyPhotos(m); return legacyPhotos.length ? `
+              <div style="margin-top:6px;">
+                <div class="stu-meta" style="margin-bottom:3px;">📸 예전에 제출한 사진 (읽기 전용)</div>
+                <div class="img-thumb-grid">
+                  ${legacyPhotos.map(src => `<div class="img-thumb-box"><img src="${esc(src)}" alt="예전 제출 사진" onclick="openImageViewer(this.src)"></div>`).join('')}
+                </div>
+              </div>
+            ` : ''; })()}
           </div>
         `;
       }).join('') : '<div class="empty-state" style="padding:16px;">미보강 수업이 없어요!</div>'}
@@ -12045,12 +12245,15 @@ function renderParentHome(stu) {
         if (!allKeys.length) return '<div class="empty-state" style="padding:14px;">아직 출결·보강 기록이 없어요.</div>';
         return allKeys.slice(0, 20).map(({ date, r, m }) => {
           const isMkDone = !!(m && m.done);
+          const parentQuizItems = m ? getMakeupQuizItems(m) : [];
+          const parentQuizAns = m && Array.isArray(m.quizAnswers) ? m.quizAnswers : [];
+          const hasQuizSubmit = parentQuizAns.length > 0;
           let badgeHtml = '';
           if (m) {
             badgeHtml = m.done
               ? `<span class="badge badge-purple">${m.makeupType === 'inperson' ? '🤝 대면 보강 완료' : '🎬 영상 보강 완료'}</span>`
-              : (m.videoWatched
-                ? `<span class="badge badge-primary">🎬 영상 확인 중${m.videoWatchedDate ? ` · ${formatKorDate(m.videoWatchedDate)}` : ''}</span>`
+              : ((m.videoWatched || hasQuizSubmit)
+                ? `<span class="badge badge-primary">📝 확인 대기${(m.videoWatchedDate || (m.quizSubmittedAt && String(m.quizSubmittedAt).slice(0, 10))) ? ` · ${formatKorDate(m.videoWatchedDate || String(m.quizSubmittedAt).slice(0, 10))}` : ''}</span>`
                 : `<span class="badge badge-red">미보강</span>`);
           } else if (r) {
             const [lbl, bcls] = attLabelMap[r.status] || ['기타', 'badge-primary'];
@@ -12071,15 +12274,16 @@ function renderParentHome(stu) {
               ${isMkDone && doneDt ? `<div style="font-size:12px; font-weight:700; color:#5B21B6; margin-top:4px;">✅ 보강 완료일: ${formatKorDate(doneDt)}</div>` : ''}
               <div class="stu-meta" style="margin-top:3px;">놓친 진도: ${pTxt}</div>
               ${hTxt ? `<div class="stu-meta" style="margin-top:2px;">놓친 과제: ${hTxt}</div>` : ''}
-              ${m.proofMemo ? `<div class="stu-meta" style="margin-top:3px;">공부 메모: ${esc(m.proofMemo)}</div>` : ''}
-              ${Array.isArray(m.proofImages) && m.proofImages.length ? `
+              ${parentQuizItems.length ? `<div class="stu-meta" style="margin-top:3px;">📝 보강 확인 문제 ${parentQuizItems.length}문제${hasQuizSubmit ? (m.done ? ' · 학생 답변 제출됨' : ' · 학생 답변 제출됨 (선생님 확인 대기)') : ' · 학생 답변 전'}</div>` : ''}
+              ${m.proofMemo ? `<div class="stu-meta" style="margin-top:3px;">확인 메모: ${esc(m.proofMemo)}</div>` : ''}
+              ${(() => { const legacyPhotos = getMakeupLegacyPhotos(m); return legacyPhotos.length ? `
                 <div style="margin-top:6px;">
-                  <div style="font-size:11.5px; font-weight:800; color:var(--green); margin-bottom:4px;">📷 제출한 공부 인증 사진 (${m.proofImages.length}장 · 눌러서 크게 보기)</div>
+                  <div style="font-size:11.5px; font-weight:800; color:var(--green); margin-bottom:4px;">📷 예전에 제출한 사진 (${legacyPhotos.length}장 · 눌러서 크게 보기)</div>
                   <div class="img-thumb-grid">
-                    ${m.proofImages.map(src => `<div class="img-thumb-box"><img src="${src}" alt="보강 인증 사진" onclick="openImageViewer(this.src)"></div>`).join('')}
+                    ${legacyPhotos.map(src => `<div class="img-thumb-box"><img src="${esc(src)}" alt="보강 제출 사진" onclick="openImageViewer(this.src)"></div>`).join('')}
                   </div>
                 </div>
-              ` : ''}
+              ` : ''; })()}
             `;
           })() : '';
           return `<div class="list-row">
