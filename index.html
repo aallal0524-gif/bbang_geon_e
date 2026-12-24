@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- v284 · 2026-12-24 · 보강 확인 ↩️ 반려(재제출 요청 — 사유 모달·빠른 선택 칩, 답변·메모 유지, 반려 시 ↩️ 다시 확인 필요 배지) + 🔔 재촉(미보강 학생에게 보강 영상·확인 문제 제출 푸시 1건, 최근 재촉 시각 표시) 추가 -->
 <!-- v283 · 2026-12-24 · 보강 확인 3문제(필수)·모범답안(강사 전용) 추가, 학생 공부 사진 업로드 제거, 배정 보강 영상 모두 클릭해야 확인 문제 잠금 해제, 제출은 절대 자동 완료 없음(강사 수동 보강 완료 유지) -->
 <!-- v282 · 2026-12-23 · 📝 실수 노트 pdfUrl 지원 — 노트에 PDF 링크·경로 저장, 카드에 '📄 PDF 열기' 버튼 추가, 시발점 대수 27장 PDF 노트 시드 -->
 <!-- v280 · 2026-12-23 · 학생 입장(가입) 신청에 학교 이름 필수 입력 추가(전 학년 공통 · 승인 시 학생 명단에 학교 저장) -->
@@ -282,6 +283,7 @@
   .badge-amber { background: var(--amber-soft); color: var(--amber); }
   .badge-muted { background: var(--surface-2); color: var(--text-muted); }
   .badge-purple { background: #F3E8FF; color: #7C3AED; }
+  .badge-reject { background: #FFF7ED; color: #C2410C; border: 1px solid #FDBA74; }
   /* 복습·보강 영상 비밀번호 안내 */
   .vid-pw-banner {
     display: flex; align-items: center; gap: 6px;
@@ -473,6 +475,7 @@
   .btn-green { background: var(--green); color: #fff; }
   .btn-soft { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
   .btn-danger-soft { background: var(--red-soft); color: var(--red); }
+  .btn-warn-soft { background: #FFF7ED; color: #C2410C; border: 1px solid #FDBA74; }
   .btn-sm { min-height: 36px; padding: 7px 12px; font-size: 13px; border-radius: 9px; }
   .btn-block { width: 100%; }
 
@@ -5419,6 +5422,10 @@ function renderHome() {
       ` : '';
       const proofImgs = getMakeupLegacyPhotos(m);
       const hasProof = proofImgs.length > 0;
+      const isRejected = !m.done && !!m.quizRejected;
+      const canReject = isMakeupAwaitingReview(m);
+      const rejectReasonTxt = isRejected ? String(m.quizRejectReason || '').trim() : '';
+      const lastNudgedTxt = m.lastNudgedAt && !m.done ? `🔔 최근 재촉: ${formatMdHm(m.lastNudgedAt)}` : '';
       const doneTxt = m.done ? ` · ${m.makeupType === 'inperson' ? '대면' : '영상'} 보강 완료${m.doneDate ? ` (${formatKorDate(m.doneDate)})` : ''}` : '';
       const quizItems = getMakeupQuizItems(m);
       const quizAnswers = Array.isArray(m.quizAnswers) ? m.quizAnswers : [];
@@ -5436,13 +5443,21 @@ function renderHome() {
       ` : '';
       const proofHtml = (m.videoWatched || hasProof) ? `
         <div style="margin-top:8px; padding:8px 10px; border-radius:10px; background:${hasProof ? 'var(--green-soft)' : 'var(--amber-soft)'};">
-          <div style="font-size:12px; font-weight:700; color:${hasProof ? 'var(--green)' : 'var(--amber)'};">${hasProof ? `📸 옛 제출 사진 (${proofImgs.length}장)` : (quizItems.length ? '📝 확인 문제 답변 제출됨' : '📝 보강 확인 신청됨')}${m.videoWatched && m.videoWatchedDate ? ` · ${formatKorDate(m.videoWatchedDate)}` : ''}${!m.done ? ' · 확인 대기' : ''}${doneTxt}</div>
+          <div style="font-size:12px; font-weight:700; color:${hasProof ? 'var(--green)' : 'var(--amber)'};">${hasProof ? `📸 옛 제출 사진 (${proofImgs.length}장)` : (quizItems.length ? '📝 확인 문제 답변 제출됨' : '📝 보강 확인 신청됨')}${m.videoWatched && m.videoWatchedDate ? ` · ${formatKorDate(m.videoWatchedDate)}` : ''}${!m.done && !isRejected ? ' · 확인 대기' : ''}${doneTxt}</div>
           ${m.proofMemo ? `<div style="font-size:12px; color:var(--text); margin-top:3px;">메모: ${esc(m.proofMemo)}</div>` : ''}
           ${hasProof ? `
             <div class="img-thumb-grid" style="margin-top:6px;">
               ${proofImgs.map(src => `<div class="img-thumb-box"><img src="${esc(src)}" alt="학생 제출 사진" onclick="openImageViewer(this.src)"></div>`).join('')}
             </div>
           ` : ''}
+        </div>
+      ` : '';
+      const rejectedHtml = isRejected ? `
+        <div style="margin-top:8px; padding:8px 10px; border-radius:10px; background:#FFF7ED; border:1px solid #FDBA74;">
+          <span class="badge badge-reject">↩️ 다시 확인 필요</span>
+          ${rejectReasonTxt ? `<div style="font-size:12px; font-weight:800; color:#7C2D12; margin-top:4px; white-space:pre-wrap; word-break:break-word;">사유: ${esc(rejectReasonTxt)}</div>` : ''}
+          ${m.proofMemo ? `<div style="font-size:12px; color:var(--text); margin-top:3px;">메모: ${esc(m.proofMemo)}</div>` : ''}
+          <div class="stu-meta" style="margin-top:3px;">${m.quizRejectedAt ? `${formatKorDate(String(m.quizRejectedAt).slice(0, 10))} 반려` : '반려됨'} · 학생이 다시 제출하면 확인 대기로 돌아가요</div>
         </div>
       ` : '';
       const attRec = getAttendance(m.date, m.classId, m.studentId);
@@ -5462,18 +5477,22 @@ function renderHome() {
             <div class="stu-meta" style="margin-top:4px;">결석일: ${shortDate}${reasonTxt ? ` · 사유: ${esc(reasonTxt)}` : ''}</div>
             <div style="font-size:12.5px; font-weight:700; margin-top:5px; color:var(--text);">${summaryLine}</div>
             ${m.done ? `<div class="stu-meta" style="margin-top:4px; color:var(--green);">${m.makeupType === 'video' ? '🎬 영상 보강 완료' : '🤝 대면 보강 완료'} (${formatKorDate(m.doneDate)})</div>` : ''}
+            ${lastNudgedTxt ? `<div class="stu-meta" style="margin-top:4px; color:#C2410C; font-weight:700;">${esc(lastNudgedTxt)}</div>` : ''}
           </div>
-          <div style="display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:6px; margin-top:9px;">
+          <div style="display:grid; grid-template-columns:repeat(${(canReject || !m.done) ? 2 : 3}, minmax(0, 1fr)); gap:6px; margin-top:9px;">
             <button class="btn btn-sm ${m.done ? 'btn-soft' : 'btn-green'}" style="width:100%; min-height:34px; padding:0 6px; font-size:12px;" onclick="toggleMakeupDone('${esc(m.id)}')">
               ${m.done ? '↩️ 되돌리기' : '✅ 보강 완료'}
             </button>
             <button class="btn btn-sm ${(m.videoUrl || m.customProgress !== undefined || quizItems.length) ? 'btn-soft' : 'btn-primary'}" style="width:100%; min-height:34px; padding:0 6px; font-size:12px;" onclick="openMakeupVideoModal('${esc(m.id)}')">
               ${(m.videoUrl || m.customProgress !== undefined || quizItems.length) ? '✏️ 보강 수정' : '🎬 진도·문제'}
             </button>
-            <button class="btn btn-sm btn-danger-soft" style="width:100%; min-height:34px; padding:0 6px; font-size:12px;" onclick="deleteMakeupRecord('${esc(m.id)}')">🗑 삭제</button>
+            ${canReject ? `<button class="btn btn-sm btn-warn-soft" style="width:100%; min-height:34px; padding:0 6px; font-size:12px;" onclick="openMakeupRejectModal('${esc(m.id)}')">↩️ 반려</button>` : ''}
+            ${!m.done ? `<button class="btn btn-sm btn-warn-soft" style="width:100%; min-height:34px; padding:0 6px; font-size:12px;${canReject ? '' : ' grid-column:1 / -1;'}" onclick="openMakeupNudgeModal('${esc(m.id)}')">🔔 재촉</button>` : ''}
+            <button class="btn btn-sm btn-danger-soft" style="width:100%; min-height:34px; padding:0 6px; font-size:12px;${(canReject || !m.done) ? ' grid-column:1 / -1;' : ''}" onclick="deleteMakeupRecord('${esc(m.id)}')">🗑 삭제</button>
           </div>
           ${videoHtml}
           ${quizReviewHtml}
+          ${rejectedHtml}
           ${proofHtml}
         </div>
       `;
@@ -5683,6 +5702,9 @@ function confirmCompleteMakeup(id, makeupType, reopenStuId = '') {
   const pickedDate = (document.getElementById('mCompleteDate')?.value || '').trim() || todayStr();
   item.done = true;
   item.makeupType = makeupType;
+  item.quizRejected = false;
+  item.quizRejectReason = '';
+  item.quizRejectedAt = '';
   if (makeupType === 'video') {
     item.videoWatched = true;
     if (!item.videoWatchedDate) item.videoWatchedDate = pickedDate;
@@ -5827,6 +5849,9 @@ function submitMakeupQuiz(makeupId) {
   m.videoWatchedDate = m.videoWatchedDate || todayStr();
   m.makeupType = 'video';
   m.done = false;
+  m.quizRejected = false;
+  m.quizRejectReason = '';
+  m.quizRejectedAt = '';
   lsSet(key, m);
   syncMakeupToVideoWatch(m);
   clearMakeupQuizDraft(makeupId);
@@ -5855,12 +5880,235 @@ function submitMakeupNoQuiz(makeupId) {
   m.makeupType = 'video';
   if (memoEl) m.proofMemo = memoEl.value.trim();
   m.done = false;
+  m.quizRejected = false;
+  m.quizRejectReason = '';
+  m.quizRejectedAt = '';
   lsSet(key, m);
   syncMakeupToVideoWatch(m);
   logActivity('보강 확인 신청', `${formatKorDate(m.date)} 보강 확인 신청`);
   showToast('보강 확인을 신청했어요! 선생님 확인 후 완료 처리돼요');
   renderAll();
   notifyTeacherMakeupVerified(m);
+}
+
+// ---------- 보강 확인 반려(재제출 요청) · 🔔 재촉 알림 (v284) ----------
+function isMakeupAwaitingReview(m) {
+  if (!m || m.done) return false;
+  return !!(m.videoWatched || (Array.isArray(m.quizAnswers) && m.quizAnswers.length) || m.quizSubmittedAt);
+}
+
+function formatMdHm(iso) {
+  const d = iso ? new Date(iso) : null;
+  if (!d || isNaN(d.getTime())) return '';
+  const p = n => String(n).padStart(2, '0');
+  return `${p(d.getMonth() + 1)}/${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
+const MAKEUP_REJECT_CHIPS = ['답변 보완 필요', '영상 다시 확인', '핵심 내용 누락'];
+
+function setMakeupRejectReason(text) {
+  const ta = document.getElementById('mRejectReason');
+  if (ta) { ta.value = text; ta.focus(); }
+}
+
+function closeMakeupRejectModal(reopenStuId = '') {
+  closeModal();
+  if (reopenStuId) openStudentDetail(reopenStuId);
+}
+
+function openMakeupRejectModal(id, reopenStuId = '') {
+  const raw = localStorage.getItem(`makeup:${id}`);
+  if (!raw) return;
+  let item;
+  try { item = JSON.parse(raw); } catch { return; }
+  const stuName = findStudentName(item.studentId);
+  const quizCnt = getMakeupQuizItems(item).length;
+  const ansCnt = Array.isArray(item.quizAnswers) ? item.quizAnswers.filter(x => String(x || '').trim()).length : 0;
+  openModal(`
+    <div class="modal-head">
+      <h3 class="modal-title">↩️ 보강 확인 반려 (${esc(stuName)})</h3>
+      <button class="btn btn-soft btn-sm" onclick="closeMakeupRejectModal('${esc(reopenStuId)}')">닫기</button>
+    </div>
+    <div class="stu-meta" style="margin-bottom:10px;">결석일: ${formatKorDate(item.date)}${quizCnt ? ` · 확인 문제 ${quizCnt}문제 중 ${ansCnt}문제 답변됨` : ''}</div>
+    <div style="padding:8px 10px; border-radius:10px; background:#FFF7ED; border:1px solid #FDBA74; font-size:12.5px; color:#7C2D12; font-weight:700; margin-bottom:10px;">
+      학생 답변·메모는 지워지지 않아요. 학생이 고쳐서 다시 제출할 수 있어요.
+    </div>
+    <div class="field">
+      <label>반려 사유 <span style="font-weight:500;">(선택 · 학생에게 그대로 보여요)</span></label>
+      <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:6px;">
+        ${MAKEUP_REJECT_CHIPS.map(c => `<button type="button" class="chip" onclick="setMakeupRejectReason('${esc(c)}')">${esc(c)}</button>`).join('')}
+      </div>
+      <textarea id="mRejectReason" class="input" rows="2" placeholder="예: 1번 답변을 다시 확인해 주세요" style="min-height:56px; font-size:13px; background:#fff;"></textarea>
+    </div>
+    <div style="display:flex; gap:8px; margin-top:12px;">
+      <button class="btn btn-soft" onclick="closeMakeupRejectModal('${esc(reopenStuId)}')">취소</button>
+      <button class="btn btn-primary" style="flex:1; background:#DC2626;" onclick="confirmMakeupReject('${esc(id)}', '${esc(reopenStuId)}')">반려 확정</button>
+    </div>
+  `);
+}
+
+function confirmMakeupReject(id, reopenStuId = '') {
+  const key = `makeup:${id}`;
+  const raw = localStorage.getItem(key);
+  if (!raw) return;
+  let item;
+  try { item = JSON.parse(raw); } catch { return; }
+  const reason = String(document.getElementById('mRejectReason')?.value || '').trim();
+  item.done = false;
+  item.doneDate = '';
+  item.videoWatched = false;
+  item.videoWatchedDate = '';
+  item.makeupType = '';
+  item.quizRejected = true;
+  item.quizRejectReason = reason;
+  item.quizRejectedAt = new Date().toISOString();
+  // 학생이 처음부터 다시 클릭하지 않도록 영상 열람 기록은 유지한다.
+  const vids = getMakeupAssignedVideos(item);
+  if (vids.length) {
+    const clicked = Array.isArray(item.clickedVideoUrls) ? item.clickedVideoUrls.slice() : [];
+    vids.forEach(v => { if (v.url && !clicked.includes(v.url)) clicked.push(v.url); });
+    item.clickedVideoUrls = clicked;
+  }
+  // 기존 quizAnswers · proofMemo 는 지우지 않는다(학생이 고쳐서 다시 제출).
+  lsSet(key, item);
+  logActivity('보강 확인 반려', `${formatKorDate(item.date)} 결석 보강 확인 반려${reason ? ` · 사유: ${reason}` : ''}`, findStudentName(item.studentId));
+  closeModal();
+  showToast(reason ? `보강 확인을 반려했어요 · 사유: ${reason}` : '보강 확인을 반려했어요 · 학생이 다시 제출할 수 있어요');
+  if (reopenStuId) openStudentDetail(reopenStuId);
+  else renderAll();
+  notifyStudentMakeupRejected(item);
+}
+
+// 반려 알림 1건 — 학생 기기로만(학부모 제외). 기존 학생 개별 푸시(sendAbsentPushNotification)와 같은 페이로드 패턴.
+// 반려 토스트를 덮어쓰지 않도록 결과 토스트는 띄우지 않고 새벽(23:00~08:00)에는 pushq:에 예약만 해 둔다.
+async function notifyStudentMakeupRejected(m) {
+  if (!m || !m.studentId) return;
+  const a = getAuthSession();
+  if (a && a.preview === true) return;
+  const cls = getClasses().find(c => c.id === m.classId);
+  const reason = String(m.quizRejectReason || '').trim();
+  const payload = {
+    title: '↩️ 보강 확인을 다시 봐 주세요!',
+    body: `${formatKorDate(m.date)} ${cls ? cls.name : '수업'} 보강${reason ? ` · ${reason}` : ' · 답변을 고쳐 다시 제출해 주세요.'}`,
+    targetStudentIds: [m.studentId],
+    targetRole: 'student',
+    includeParent: false,
+    rawTitle: true,
+    tag: `makeup-reject-${m.id || m.studentId}`,
+    url: location.origin + location.pathname
+  };
+  try {
+    if (isQuietPushHoursKst()) {
+      const qKey = `pushq:${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+      const qVal = { payload, queuedAt: new Date().toISOString() };
+      lsSet(qKey, qVal);
+      if (typeof sbUpsert === 'function') {
+        try { await sbUpsert(qKey, qVal); } catch (e) {}
+      }
+      return;
+    }
+    await fetch(PUSH_FN_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'apikey': SB_KEY },
+      body: JSON.stringify(payload)
+    });
+  } catch (e) {}
+}
+
+function closeMakeupNudgeModal(reopenStuId = '') {
+  closeModal();
+  if (reopenStuId) openStudentDetail(reopenStuId);
+}
+
+function openMakeupNudgeModal(id, reopenStuId = '') {
+  const raw = localStorage.getItem(`makeup:${id}`);
+  if (!raw) return;
+  let item;
+  try { item = JSON.parse(raw); } catch { return; }
+  const stuName = findStudentName(item.studentId);
+  const vids = getMakeupAssignedVideos(item);
+  const quizCnt = getMakeupQuizItems(item).length;
+  const lastTxt = item.lastNudgedAt ? formatMdHm(item.lastNudgedAt) : '';
+  openModal(`
+    <div class="modal-head">
+      <h3 class="modal-title">🔔 보강 재촉 알림 (${esc(stuName)})</h3>
+      <button class="btn btn-soft btn-sm" onclick="closeMakeupNudgeModal('${esc(reopenStuId)}')">닫기</button>
+    </div>
+    <div style="font-size:14px; font-weight:800; color:var(--text); line-height:1.5; margin-bottom:8px;">${esc(stuName)} 학생에게 (${formatKorDate(item.date)}) 보강 영상·확인 문제 제출 알림을 보낼까요?</div>
+    <div class="stu-meta" style="margin-bottom:8px;">🎬 보강 영상 ${vids.length}개 · 📝 확인 문제 ${quizCnt}문제${lastTxt ? ` · 최근 재촉: ${esc(lastTxt)}` : ''}</div>
+    <div style="padding:8px 10px; border-radius:10px; background:#EFF6FF; border:1px solid #BFDBFE; font-size:12px; color:#1E3A8A; font-weight:700; margin-bottom:12px;">
+      학생 기기로만 보내요(학부모 제외). 알림을 켜 둔 학생 기기가 없으면 푸시는 가지 않아요.
+    </div>
+    <div style="display:flex; gap:8px;">
+      <button class="btn btn-soft" onclick="closeMakeupNudgeModal('${esc(reopenStuId)}')">취소</button>
+      <button class="btn btn-primary" style="flex:1;" onclick="confirmMakeupNudge('${esc(id)}', '${esc(reopenStuId)}')">🔔 알림 보내기</button>
+    </div>
+  `);
+}
+
+async function sendMakeupNudgePush(item) {
+  const stuName = findStudentName(item.studentId);
+  const a = getAuthSession();
+  if (a && a.preview === true) return { ok: false, sent: 0, queued: false, message: '체험 모드에서는 알림을 보내지 않아요' };
+  const payload = {
+    title: '🎬 보강 영상 확인 알림',
+    body: `${formatKorDate(item.date)} 결석 보강이 아직 완료되지 않았어요. 보강 영상 보고 확인 문제 제출해 줘!`,
+    targetStudentIds: [item.studentId],
+    targetRole: 'student',
+    includeParent: false,
+    rawTitle: true,
+    tag: `makeup-nudge-${item.id || item.studentId}`,
+    url: location.origin + location.pathname
+  };
+  try {
+    if (isQuietPushHoursKst()) {
+      const qKey = `pushq:${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+      const qVal = { payload, queuedAt: new Date().toISOString() };
+      lsSet(qKey, qVal);
+      if (typeof sbUpsert === 'function') {
+        try { await sbUpsert(qKey, qVal); } catch (e) {}
+      }
+      return { ok: true, sent: 0, queued: true, message: '🌙 새벽 시간(23:00~08:00)이라 아침 8시에 예약 발송돼요!' };
+    }
+    const res = await fetch(PUSH_FN_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'apikey': SB_KEY },
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.ok && data.ok) {
+      const sent = Number(data.sent || 0);
+      return {
+        ok: true,
+        sent,
+        queued: false,
+        message: sent > 0 ? `${stuName} 학생에게 보강 재촉 알림을 보냈어요` : '알림을 켜 둔 학생 기기가 없어 푸시는 안 갔어요'
+      };
+    }
+    return { ok: false, sent: 0, queued: false, message: '기기 알림 전송에 실패했어요' };
+  } catch (e) {
+    return { ok: false, sent: 0, queued: false, message: '기기 알림 전송에 실패했어요' };
+  }
+}
+
+async function confirmMakeupNudge(id, reopenStuId = '') {
+  const key = `makeup:${id}`;
+  const raw = localStorage.getItem(key);
+  if (!raw) return;
+  let item;
+  try { item = JSON.parse(raw); } catch { return; }
+  closeModal();
+  if (reopenStuId) openStudentDetail(reopenStuId);
+  else renderAll();
+  showToast('🔔 학생 기기로 알림을 보내는 중...');
+  const result = await sendMakeupNudgePush(item);
+  if (result.ok && (result.sent > 0 || result.queued)) {
+    item.lastNudgedAt = new Date().toISOString();
+    lsSet(key, item);
+    renderAll();
+    if (reopenStuId) openStudentDetail(reopenStuId);
+  }
+  showToast(result.message);
 }
 
 function syncMakeupToVideoWatch(m) {
@@ -10307,14 +10555,21 @@ function openStudentDetail(id) {
           const detailQuizItems = getMakeupQuizItems(m);
           const detailQuizAnswers = Array.isArray(m.quizAnswers) ? m.quizAnswers : [];
           const hasStudentSubmit = !!(m.videoWatched || detailQuizAnswers.length || m.quizSubmittedAt);
+          const detailRejected = !m.done && !!m.quizRejected;
+          const detailCanReject = isMakeupAwaitingReview(m);
+          const detailRejectReason = detailRejected ? String(m.quizRejectReason || '').trim() : '';
+          const detailLastNudged = m.lastNudgedAt && !m.done ? formatMdHm(m.lastNudgedAt) : '';
           const badgeHtml = m.done
             ? `<span class="badge badge-purple">보강완료</span>`
-            : (hasStudentSubmit ? `<span class="badge badge-primary">확인 대기</span>` : `<span class="badge badge-red">미보강</span>`);
+            : (detailRejected ? `<span class="badge badge-reject">↩️ 다시 확인 필요</span>`
+            : (hasStudentSubmit ? `<span class="badge badge-primary">확인 대기</span>` : `<span class="badge badge-red">미보강</span>`));
           return `
             <div class="list-row">
               <div class="list-row-top">
                 <div style="min-width:0; flex:1;">
                   <div style="font-weight:700; font-size:13px;">${formatKorDate(date)} ${badgeHtml}</div>
+                  ${detailRejected ? `<div style="margin-top:4px; padding:6px 8px; border-radius:8px; background:#FFF7ED; border:1px solid #FDBA74; font-size:11.5px; font-weight:800; color:#7C2D12; white-space:pre-wrap; word-break:break-word;">${detailRejectReason ? `사유: ${esc(detailRejectReason)}` : '반려됨 · 사유 미입력'}</div>` : ''}
+                  ${detailLastNudged ? `<div class="stu-meta" style="margin-top:2px; color:#C2410C; font-weight:700;">🔔 최근 재촉: ${esc(detailLastNudged)}</div>` : ''}
                   ${m.done && doneDt ? `<div class="stu-meta" style="margin-top:2px; color:#5B21B6; font-weight:700;">보강 완료일: ${esc(formatKorDate(doneDt))}</div>` : ''}
                   ${reasonTxt ? `<div class="stu-meta" style="margin-top:2px;">사유: ${esc(reasonTxt)}</div>` : ''}
                   <div class="stu-meta" style="margin-top:3px;">진도: ${pTxt}</div>
@@ -10348,7 +10603,7 @@ function openStudentDetail(id) {
                   ` : ''}
                   ${(m.videoWatched || hasProof) ? `
                     <div style="margin-top:6px; padding:6px 8px; border-radius:8px; background:${hasProof ? 'var(--green-soft)' : 'var(--amber-soft)'};">
-                      <div style="font-size:11.5px; font-weight:700; color:${hasProof ? 'var(--green)' : 'var(--amber)'};">${hasProof ? `📸 옛 제출 사진 (${proofImgs.length}장)` : (detailQuizItems.length ? '📝 확인 문제 답변 제출됨' : '📝 보강 확인 신청됨')}${m.videoWatched && m.videoWatchedDate ? ` · ${formatKorDate(m.videoWatchedDate)}` : ''}${!m.done ? ' · 확인 대기' : ''}</div>
+                      <div style="font-size:11.5px; font-weight:700; color:${hasProof ? 'var(--green)' : 'var(--amber)'};">${hasProof ? `📸 옛 제출 사진 (${proofImgs.length}장)` : (detailQuizItems.length ? '📝 확인 문제 답변 제출됨' : '📝 보강 확인 신청됨')}${m.videoWatched && m.videoWatchedDate ? ` · ${formatKorDate(m.videoWatchedDate)}` : ''}${!m.done && !detailRejected ? ' · 확인 대기' : ''}</div>
                       ${m.proofMemo ? `<div style="font-size:11.5px; color:var(--text); margin-top:2px;">메모: ${esc(m.proofMemo)}</div>` : ''}
                       ${hasProof ? `<div class="img-thumb-grid" style="margin-top:5px;">${proofImgs.map(src => `<div class="img-thumb-box"><img src="${esc(src)}" alt="제출 사진" onclick="openImageViewer(this.src)"></div>`).join('')}</div>` : ''}
                     </div>
@@ -10361,6 +10616,8 @@ function openStudentDetail(id) {
                   <button class="btn btn-sm" style="background:var(--primary-soft); color:var(--primary);" onclick="openMakeupVideoModal('${esc(m.id)}', '${esc(id)}')">
                     ✏️ 사유·진도·문제
                   </button>
+                  ${detailCanReject ? `<button class="btn btn-sm btn-warn-soft" onclick="openMakeupRejectModal('${esc(m.id)}', '${esc(id)}')">↩️ 반려</button>` : ''}
+                  ${!m.done ? `<button class="btn btn-sm btn-warn-soft" onclick="openMakeupNudgeModal('${esc(m.id)}', '${esc(id)}')">🔔 재촉</button>` : ''}
                   <button class="btn btn-sm btn-danger-soft" onclick="deleteMakeupRecord('${esc(m.id)}'); openStudentDetail('${esc(id)}');">삭제</button>
                 </div>
               </div>
@@ -11707,10 +11964,19 @@ function renderStudentHome(stu) {
         const vidsUnlocked = isMakeupVideosUnlocked(m);
         const clickedCnt = stuVids.filter(l => isMakeupVideoClicked(m, l.url)).length;
         const hasStudentSubmit = !!(m.videoWatched || quizAnswers.length || m.quizSubmittedAt);
+        const isRejected = !m.done && !!m.quizRejected;
+        const rejectReasonTxt = isRejected ? String(m.quizRejectReason || '').trim() : '';
         const submittedDateTxt = m.quizSubmittedAt ? formatKorDate(String(m.quizSubmittedAt).slice(0, 10)) : (m.videoWatchedDate ? formatKorDate(m.videoWatchedDate) : '');
         return `
           <div class="list-row">
             <div style="font-weight:800; font-size:14px;">${formatKorDate(m.date)} 결석</div>
+            ${isRejected ? `
+              <div style="margin-top:6px; padding:10px 11px; border-radius:11px; background:#FFF1F2; border:1.5px solid #FCA5A5;">
+                <div style="font-size:13px; font-weight:800; color:#B91C1C;">⚠️ 선생님이 다시 확인을 요청했어요</div>
+                ${rejectReasonTxt ? `<div style="font-size:12.5px; font-weight:800; color:#7F1D1D; margin-top:4px; white-space:pre-wrap; word-break:break-word;">사유: ${esc(rejectReasonTxt)}</div>` : ''}
+                <div style="font-size:11.5px; color:#9A3412; margin-top:4px;">아래에 채워 둔 기존 답변·메모를 고쳐서 다시 제출해 주세요.</div>
+              </div>
+            ` : ''}
             ${(() => {
               const attRec = getAttendance(m.date, m.classId, m.studentId);
               const curRaw = (attRec.memo || m.reason || '').trim();
@@ -11768,7 +12034,7 @@ function renderStudentHome(stu) {
               <div style="margin-top:8px; padding:9px 10px; border-radius:10px; background:#F8FAFF; border:1px solid #DBEAFE;">
                 <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap; margin-bottom:6px;">
                   <span style="font-size:12.5px; font-weight:800; color:var(--primary);">📝 보강 확인 문제 (${quizItems.length}문제 · 필수)</span>
-                  ${hasStudentSubmit ? `<span class="badge badge-amber" style="font-size:10.5px;">✓ 답변 제출됨${submittedDateTxt ? ` · ${esc(submittedDateTxt)}` : ''} · 선생님 확인 대기</span>` : ''}
+                  ${isRejected ? `<span class="badge badge-reject" style="font-size:10.5px;">↩️ 다시 확인 필요</span>` : (hasStudentSubmit ? `<span class="badge badge-amber" style="font-size:10.5px;">✓ 답변 제출됨${submittedDateTxt ? ` · ${esc(submittedDateTxt)}` : ''} · 선생님 확인 대기</span>` : '')}
                 </div>
                 ${quizItems.map((qq, i) => `
                   <div style="margin-bottom:8px;">
@@ -11776,15 +12042,15 @@ function renderStudentHome(stu) {
                     <textarea id="mQuizAns_${mkSafeId}_${i}" class="input" rows="2" style="min-height:48px; font-size:12.5px; background:#fff;" placeholder="답변을 입력해 주세요" oninput="saveMakeupQuizDraft('${esc(m.id)}', ${i}, this.value)">${esc(qDraft[i] !== undefined ? qDraft[i] : (quizAnswers[i] || ''))}</textarea>
                   </div>
                 `).join('')}
-                <button class="btn ${hasStudentSubmit ? 'btn-soft' : 'btn-primary'} btn-block" style="min-height:40px; font-size:13px;" onclick="submitMakeupQuiz('${esc(m.id)}')">${hasStudentSubmit ? '답변 수정 제출' : '확인 문제 제출하기'}</button>
+                <button class="btn ${isRejected ? 'btn-primary' : (hasStudentSubmit ? 'btn-soft' : 'btn-primary')} btn-block" style="min-height:40px; font-size:13px;" onclick="submitMakeupQuiz('${esc(m.id)}')">${isRejected ? '↩️ 다시 제출하기' : (hasStudentSubmit ? '답변 수정 제출' : '확인 문제 제출하기')}</button>
                 <div class="stu-meta" style="margin-top:5px;">제출해도 선생님이 확인 후 직접 완료 처리해야 보강 완료가 돼요.</div>
               </div>
             ` : `
               <div style="margin-top:8px; padding:9px 10px; border-radius:10px; background:#F8FAFF; border:1px solid #DBEAFE;">
-                <div style="font-size:12.5px; font-weight:800; color:var(--primary); margin-bottom:4px;">📝 보강 확인 ${hasStudentSubmit ? '신청됨 · 선생님 확인 대기' : ''}</div>
+                <div style="font-size:12.5px; font-weight:800; color:var(--primary); margin-bottom:4px;">📝 보강 확인 ${isRejected ? '· 다시 제출 필요' : (hasStudentSubmit ? '신청됨 · 선생님 확인 대기' : '')}</div>
                 <div class="stu-meta" style="margin-bottom:6px;">선생님이 확인 문제를 아직 등록하지 않았어요. 보강을 들었다면 확인 메모를 남기고 확인을 신청해 주세요.</div>
                 <input type="text" class="input" id="mMakeupConfirmMemo_${mkSafeId}" value="${esc(m.proofMemo || '')}" placeholder="예: 보강 영상 다 들었어요 (선택)" style="background:#fff; margin-bottom:6px;">
-                <button class="btn ${hasStudentSubmit ? 'btn-soft' : 'btn-primary'} btn-block" style="min-height:40px; font-size:13px;" onclick="submitMakeupNoQuiz('${esc(m.id)}')">${hasStudentSubmit ? '보강 확인 신청 수정' : '보강 확인 신청'}</button>
+                <button class="btn ${isRejected ? 'btn-primary' : (hasStudentSubmit ? 'btn-soft' : 'btn-primary')} btn-block" style="min-height:40px; font-size:13px;" onclick="submitMakeupNoQuiz('${esc(m.id)}')">${isRejected ? '↩️ 다시 제출하기' : (hasStudentSubmit ? '보강 확인 신청 수정' : '보강 확인 신청')}</button>
                 <div class="stu-meta" style="margin-top:5px;">신청해도 선생님이 확인 후 직접 완료 처리해야 보강 완료가 돼요.</div>
               </div>
             `)}
@@ -12252,9 +12518,11 @@ function renderParentHome(stu) {
           if (m) {
             badgeHtml = m.done
               ? `<span class="badge badge-purple">${m.makeupType === 'inperson' ? '🤝 대면 보강 완료' : '🎬 영상 보강 완료'}</span>`
-              : ((m.videoWatched || hasQuizSubmit)
-                ? `<span class="badge badge-primary">📝 확인 대기${(m.videoWatchedDate || (m.quizSubmittedAt && String(m.quizSubmittedAt).slice(0, 10))) ? ` · ${formatKorDate(m.videoWatchedDate || String(m.quizSubmittedAt).slice(0, 10))}` : ''}</span>`
-                : `<span class="badge badge-red">미보강</span>`);
+              : (m.quizRejected
+                ? `<span class="badge badge-reject">↩️ 다시 확인 필요</span>`
+                : ((m.videoWatched || hasQuizSubmit)
+                  ? `<span class="badge badge-primary">📝 확인 대기${(m.videoWatchedDate || (m.quizSubmittedAt && String(m.quizSubmittedAt).slice(0, 10))) ? ` · ${formatKorDate(m.videoWatchedDate || String(m.quizSubmittedAt).slice(0, 10))}` : ''}</span>`
+                  : `<span class="badge badge-red">미보강</span>`));
           } else if (r) {
             const [lbl, bcls] = attLabelMap[r.status] || ['기타', 'badge-primary'];
             const fixLbl = r.status === 'makeup' ? '보강대기' : lbl;
@@ -12270,11 +12538,14 @@ function renderParentHome(stu) {
               : (progs.length ? progs.map(p => esc(p.unit)).join(' · ') : '진도 기록 없음');
             const hws = findHomeworkFor(m.date, m.classId);
             const hTxt = hws.length ? hws.map(h => esc(h.title)).join(' · ') : '';
+            const parentRejected = !m.done && !!m.quizRejected;
+            const parentRejectReason = parentRejected ? String(m.quizRejectReason || '').trim() : '';
             return `
               ${isMkDone && doneDt ? `<div style="font-size:12px; font-weight:700; color:#5B21B6; margin-top:4px;">✅ 보강 완료일: ${formatKorDate(doneDt)}</div>` : ''}
+              ${parentRejected ? `<div style="font-size:12px; font-weight:800; color:#C2410C; margin-top:4px; white-space:pre-wrap; word-break:break-word;">↩️ 선생님 다시 확인 요청${parentRejectReason ? ` · 사유: ${esc(parentRejectReason)}` : ''}</div>` : ''}
               <div class="stu-meta" style="margin-top:3px;">놓친 진도: ${pTxt}</div>
               ${hTxt ? `<div class="stu-meta" style="margin-top:2px;">놓친 과제: ${hTxt}</div>` : ''}
-              ${parentQuizItems.length ? `<div class="stu-meta" style="margin-top:3px;">📝 보강 확인 문제 ${parentQuizItems.length}문제${hasQuizSubmit ? (m.done ? ' · 학생 답변 제출됨' : ' · 학생 답변 제출됨 (선생님 확인 대기)') : ' · 학생 답변 전'}</div>` : ''}
+              ${parentQuizItems.length ? `<div class="stu-meta" style="margin-top:3px;">📝 보강 확인 문제 ${parentQuizItems.length}문제${hasQuizSubmit ? (parentRejected ? ' · 학생 답변 제출됨 (다시 확인 필요)' : (m.done ? ' · 학생 답변 제출됨' : ' · 학생 답변 제출됨 (선생님 확인 대기)')) : ' · 학생 답변 전'}</div>` : ''}
               ${m.proofMemo ? `<div class="stu-meta" style="margin-top:3px;">확인 메모: ${esc(m.proofMemo)}</div>` : ''}
               ${(() => { const legacyPhotos = getMakeupLegacyPhotos(m); return legacyPhotos.length ? `
                 <div style="margin-top:6px;">
