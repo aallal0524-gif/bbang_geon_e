@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- v288 · 2026-12-24 · 홈·학생 서브탭 1열 그리드 정리(홈 4칸·학생관리 4칸·질문 상태 3칸·학생 상태 3칸·과제 보기 3칸·시험분석 상태 3칸, 짧은 동적 칩은 줄바꿈) + 남는 가로 스크롤 칩 줄(기출 학교/과목·반 필터·교재 필터·실수 노트 등)에 PC용 ‹ › 화살표 + 휠 가로 스크롤, 학생·학부모 반 칩 줄바꿈·시험지 쪽 칩 줄바꿈 -->
 <!-- v287 · 2026-12-24 · 홈 '미보강 학생' 카드 버튼 1열 4칸 정리 — 미완료 4버튼(✅ 완료·✏️ 수정·🔔 재촉·🗑 삭제) 한 줄 repeat(4,1fr), 확인 대기 5버튼은 윗줄 4개(✅ 완료·✏️ 수정·↩️ 반려·🔔 재촉)+아래 🗑 삭제 전체폭, 완료 카드는 3칸 유지, 11.5px·nowrap·36px로 390px에서 줄바꿈 없음 -->
 <!-- v286 · 2026-12-24 · 강사용 보강 확인 문제 카드를 <details>/<summary> 접기·펼치기로 — 기본 접힘(헤더·문제 수·상태 배지·▾ 화살표만), 탭하면 Q1~Q3·학생 답·모범답안 펼침, 다시 탭하면 접힘, isDetailOpen/toggleDetailKey로 목록별 펼침 상태 기억(홈 mkquiz:id · 학생 상세 mkquiz_d:id) -->
 <!-- v285 · 2026-12-24 · ⚠️ 동기화 실패(localStorage 한도 초과) 근본 해결 — exampaper_img: 벌크 동기화 제외·기기 캐시 비우기·열 때 서버에서 받아 오기, 키별 setItem 보호 / 보강 확인 문제를 강사용 카드(헤더·상태 배지·Q별 미니카드·학생 답·모범답안)로 개편 -->
@@ -417,6 +418,96 @@
   }
 
   .chip-strip::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* ?v=288 서브탭/짧은 칩 줄 — 가로 스크롤 없이 1줄 N열 그리드로 한눈에 */
+  .chip-strip.chip-grid {
+    display: grid;
+    gap: 5px;
+    overflow-x: visible;
+    padding-bottom: 0;
+  }
+
+  .chip-strip.chip-grid > .chip {
+    width: 100%;
+    min-width: 0;
+    min-height: 36px;
+    padding: 0 3px;
+    border-radius: 11px;
+    letter-spacing: -0.02em;
+    font-size: 11px;
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transition: background 0.15s, border-color 0.15s, color 0.15s;
+  }
+
+  .chip-strip.chip-grid.cols-3 > .chip,
+  .chip-strip.chip-grid.cols-2 > .chip { font-size: 11px; padding: 0 2px; }
+
+  /* 두 자리 숫자 등으로 글자가 칸보다 길면 initChipScrollArrows가 자동으로 붙이는 한 단계 작은 글씨 (넘침 0 유지) */
+  .chip-strip.chip-grid > .chip.chip-tight { font-size: 10px; letter-spacing: -0.03em; padding: 0 2px; }
+  .chip-strip.chip-grid > .chip.chip-tighter { font-size: 9.5px; letter-spacing: -0.03em; padding: 0 1px; }
+
+  /* 짧은 동적 칩 목록 — 넘치면 다음 줄로 접어 모두 보이게 (가로 스크롤 제거) */
+  .chip-strip.chip-wrap {
+    flex-wrap: wrap;
+    overflow-x: visible;
+    padding-bottom: 0;
+  }
+
+  /* 가로 스크롤이 남는 칩 줄 — PC 마우스용 ‹ › 화살표 + 휠 가로 스크롤 */
+  .chip-scroll-wrap {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+    flex: 1 1 auto;
+    max-width: 100%;
+  }
+
+  .chip-scroll-wrap > .chip-strip {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .chip-scroll-btn {
+    flex: 0 0 auto;
+    width: 24px;
+    min-width: 24px;
+    height: 24px;
+    min-height: 24px;
+    padding: 0;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--primary-soft);
+    color: var(--primary);
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 900;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .chip-scroll-btn:active { transform: scale(0.94); }
+
+  .chip-scroll-wrap:not(.has-overflow) > .chip-scroll-btn { display: none; }
+
+  .chip-scroll-btn.is-off {
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  .chip-group:has(> .chip-scroll-wrap > .chip-strip:empty) {
     display: none;
   }
 
@@ -2137,8 +2228,8 @@ input, select, textarea { font-size: 16px; }
     <section id="tab-home" class="tab-panel active">
       <div class="stats-row" id="homeStats"></div>
 
-      <div class="card" style="padding:8px 10px; margin-bottom:10px;">
-        <div class="chip-strip" id="homeSubTabChips" style="margin:0;"></div>
+      <div class="card" style="padding:8px 8px; margin-bottom:10px;">
+        <div class="chip-strip chip-grid" id="homeSubTabChips" style="margin:0; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:5px;"></div>
       </div>
 
       <div id="homeSub_today">
@@ -2295,7 +2386,7 @@ input, select, textarea { font-size: 16px; }
       <div class="chip-groups">
         <div class="chip-group">
           <span class="chip-group-label">보기</span>
-          <div class="chip-strip" id="hwViewChips"></div>
+          <div class="chip-strip chip-grid cols-3" id="hwViewChips" style="grid-template-columns:repeat(3, minmax(0, 1fr));"></div>
         </div>
         <div class="chip-group">
           <span class="chip-group-label">반</span>
@@ -2329,7 +2420,7 @@ input, select, textarea { font-size: 16px; }
         <div class="chip-groups">
           <div class="chip-group">
             <span class="chip-group-label">상태</span>
-            <div class="chip-strip" id="qStatusChips"></div>
+            <div class="chip-strip chip-grid cols-3" id="qStatusChips" style="grid-template-columns:repeat(3, minmax(0, 1fr));"></div>
           </div>
           <div class="chip-group">
             <span class="chip-group-label">반</span>
@@ -2348,7 +2439,7 @@ input, select, textarea { font-size: 16px; }
     <!-- 6. 학생 -->
     <section id="tab-students" class="tab-panel">
       <div class="card" style="padding:8px 10px; margin-bottom:10px;">
-        <div class="chip-strip" id="stuSubTabChips" style="margin:0;"></div>
+        <div class="chip-strip chip-grid" id="stuSubTabChips" style="margin:0; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:5px;"></div>
       </div>
 
       <div id="stuSub_classes">
@@ -2365,7 +2456,7 @@ input, select, textarea { font-size: 16px; }
         <div class="chip-groups">
           <div class="chip-group">
             <span class="chip-group-label">상태</span>
-            <div class="chip-strip" id="stuStatusChips"></div>
+            <div class="chip-strip chip-grid cols-3" id="stuStatusChips" style="grid-template-columns:repeat(3, minmax(0, 1fr));"></div>
           </div>
           <div class="chip-group">
             <span class="chip-group-label">학년</span>
@@ -4901,12 +4992,103 @@ function openStudentNoticePopup(stuId, noticeIds, asParent = false) {
 }
 
 // ---------- Navigation ----------
+// ---------- ?v=288 가로 스크롤 칩 줄 — PC용 ‹ › 화살표 + 마우스 휠 가로 스크롤 ----------
+function _csaTrackOf(wrap) {
+  return wrap ? wrap.querySelector(':scope > .chip-strip') : null;
+}
+
+function _csaUpdate(wrap) {
+  if (!wrap) return;
+  const track = _csaTrackOf(wrap);
+  if (!track) return;
+  const leftBtn = wrap.querySelector(':scope > .chip-scroll-btn.left');
+  const rightBtn = wrap.querySelector(':scope > .chip-scroll-btn.right');
+  const over = track.scrollWidth > track.clientWidth + 2;
+  wrap.classList.toggle('has-overflow', over);
+  if (leftBtn) leftBtn.classList.toggle('is-off', !over || track.scrollLeft <= 2);
+  if (rightBtn) rightBtn.classList.toggle('is-off', !over || track.scrollLeft + track.clientWidth >= track.scrollWidth - 2);
+}
+
+function _csaBind(track, wrap) {
+  if (!track || track.dataset.csaBound === '1') return;
+  track.dataset.csaBound = '1';
+  track.addEventListener('scroll', () => _csaUpdate(wrap), { passive: true });
+  track.addEventListener('wheel', (e) => {
+    if (track.scrollWidth <= track.clientWidth + 2) return;
+    if (Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return; // 가로 휠·트랙패드는 브라우저 기본
+    const atStart = track.scrollLeft <= 1;
+    const atEnd = track.scrollLeft + track.clientWidth >= track.scrollWidth - 1;
+    if ((e.deltaY < 0 && atStart) || (e.deltaY > 0 && atEnd)) return; // 끝에서는 페이지 스크롤에 양보
+    e.preventDefault();
+    track.scrollLeft += e.deltaY;
+  }, { passive: false });
+}
+
+// 가로 스크롤이 남는 .chip-strip을 좌우 화살표 버튼과 함께 감싼다. (넘침 없으면 화살표는 저절로 숨김)
+function initChipScrollArrows() {
+  // 1줄 그리드 칩: 글자가 칸보다 길면 한 단계 작은 글씨로 자동 맞춤 (넘침 0)
+  document.querySelectorAll('.chip-strip.chip-grid > .chip').forEach(chip => {
+    if (!chip.offsetParent) return;
+    chip.classList.remove('chip-tight', 'chip-tighter');
+    if (chip.scrollWidth > chip.clientWidth + 0.5) {
+      chip.classList.add('chip-tight');
+      if (chip.scrollWidth > chip.clientWidth + 0.5) chip.classList.add('chip-tighter');
+    }
+  });
+  document.querySelectorAll('.chip-strip').forEach(track => {
+    if (track.classList.contains('chip-grid') || track.classList.contains('chip-wrap')) return;
+    if (getComputedStyle(track).flexWrap === 'wrap') return;
+    let wrap = (track.parentElement && track.parentElement.classList.contains('chip-scroll-wrap')) ? track.parentElement : null;
+    if (!wrap) {
+      wrap = document.createElement('div');
+      wrap.className = 'chip-scroll-wrap';
+      track.parentNode.insertBefore(wrap, track);
+      const mk = (dir, sym) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'chip-scroll-btn ' + dir + ' is-off';
+        b.setAttribute('aria-label', dir === 'left' ? '왼쪽으로 스크롤' : '오른쪽으로 스크롤');
+        b.textContent = sym;
+        b.addEventListener('click', () => {
+          const t = _csaTrackOf(wrap);
+          if (t) t.scrollBy({ left: dir === 'left' ? -220 : 220, behavior: 'smooth' });
+        });
+        return b;
+      };
+      wrap.appendChild(mk('left', '‹'));
+      wrap.appendChild(track);
+      wrap.appendChild(mk('right', '›'));
+    }
+    _csaBind(track, wrap);
+    _csaUpdate(wrap);
+  });
+}
+
+let _csaRaf = 0;
+function _csaSchedule() {
+  if (_csaRaf) return;
+  _csaRaf = requestAnimationFrame(() => {
+    _csaRaf = 0;
+    try { initChipScrollArrows(); } catch (e) {}
+  });
+}
+
+(function initChipScrollObserver() {
+  if (typeof MutationObserver === 'undefined' || !document.body) return;
+  try {
+    const mo = new MutationObserver(_csaSchedule);
+    mo.observe(document.body, { childList: true, subtree: true });
+    window.addEventListener('resize', _csaSchedule);
+  } catch (e) {}
+})();
+
 function switchTab(tab) {
   document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
   document.getElementById(`tab-${tab}`).classList.add('active');
   document.querySelectorAll('#teacherBottomNav .nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
   sessionStorage.setItem('activeTab', tab);
   renderAll();
+  try { initChipScrollArrows(); } catch (e) {}
 }
 
 // ---------- Render All ----------
@@ -5008,6 +5190,7 @@ function renderAll() {
       document.getElementById('headerDateSub').textContent = `${formatKorDate(todayStr())} · ${cls?.name || '반 미배정'}`;
       roleBtn.textContent = '👩‍🏫 강사 전환';
       renderStudentHome(stu);
+      try { initChipScrollArrows(); } catch (e) {}
       return;
     }
     setAuthSession(null);
@@ -5030,6 +5213,7 @@ function renderAll() {
       document.getElementById('headerDateSub').textContent = `${stu.name} 학부모님 · ${cls?.name || ''}`;
       if (roleBtn) { roleBtn.style.display = 'inline-flex'; roleBtn.textContent = '🔒 로그아웃'; }
       renderParentHome(stu);
+      try { initChipScrollArrows(); } catch (e) {}
       return;
     }
     setAuthSession(null);
@@ -5053,6 +5237,7 @@ function renderAll() {
   renderQuestionsTab();
   renderStudents();
   if (fbReady) renderFeedback();
+  try { initChipScrollArrows(); } catch (e) {}
 }
 
 // ---------- Home ----------
@@ -6803,7 +6988,7 @@ function renderAttMonthCalendar(curClass) {
 
   const mDone = mPresent + mLate;
   const mRate = mTotalRec > 0 ? Math.round((mDone / mTotalRec) * 100) : null;
-  const scopeChipsHtml = `<div style="display:flex; gap:5px; overflow-x:auto; padding-bottom:6px; margin-bottom:6px; scrollbar-width:none;">
+  const scopeChipsHtml = `<div class="chip-strip" style="gap:5px; padding-bottom:6px; margin-bottom:6px;">
     <button type="button" class="chip ${state.attCalScope === 'all' ? 'active' : ''}" style="flex-shrink:0; font-size:11px; padding:4px 9px;" onclick="setAttCalScope('all')">전체 반</button>
     ${allClasses.map(c => `<button type="button" class="chip ${state.attCalScope === c.id ? 'active' : ''}" style="flex-shrink:0; font-size:11px; padding:4px 9px;" onclick="setAttCalScope('${esc(c.id)}')">${esc(c.name)}</button>`).join('')}
   </div>`;
@@ -6829,7 +7014,7 @@ function openAttendanceSheetModal(targetClassId) {
   const cls = classes.find(c => c.id === clsId);
   const clsTitle = cls ? cls.name : '반 출석부';
   const classTabsHtml = classes.length > 1 ? `
-    <div style="display:flex; gap:6px; overflow-x:auto; padding-bottom:6px; margin-bottom:8px;">
+    <div class="chip-strip" style="gap:6px; padding-bottom:6px; margin-bottom:8px;">
       ${classes.map(c => {
         const active = c.id === clsId;
         return `<button type="button" class="chip ${active ? 'active' : ''}" style="flex-shrink:0; font-size:11.5px; padding:5px 10px;" onclick="openAttendanceSheetModal('${esc(c.id)}')">${esc(c.name)}</button>`;
@@ -9823,7 +10008,7 @@ function renderStudents() {
   if (subEl) {
     subEl.style.display = 'grid';
     subEl.style.gridTemplateColumns = 'repeat(4, minmax(0, 1fr))';
-    subEl.style.gap = '4px';
+    subEl.style.gap = '5px';
     const tabs = [
       ['classes', '🏫 반관리'],
       ['students', '👥 학생관리'],
@@ -9831,7 +10016,7 @@ function renderStudents() {
       ['logins', '🔐 로그인']
     ];
     subEl.innerHTML = tabs.map(([k, lbl]) =>
-      `<button class="chip chip-mode ${sub === k ? 'active' : ''}" style="padding:6px 4px; font-size:11.5px; text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" onclick="setStuSubTab('${k}')">${lbl}</button>`
+      `<button class="chip chip-mode ${sub === k ? 'active' : ''}" onclick="setStuSubTab('${k}')">${lbl}</button>`
     ).join('');
   }
   ['classes', 'students', 'exams', 'logins'].forEach(k => {
@@ -9985,6 +10170,7 @@ function openModal(html) {
   sheet.innerHTML = html;
   document.getElementById('modalBackdrop').classList.add('open');
   _sbModalTag = '';
+  try { initChipScrollArrows(); } catch (e) {}
 }
 
 function closeModal() {
@@ -11092,7 +11278,7 @@ function renderExamAnalysis() {
   const statusChips = [['all', `전체 ${all.length}`], ['pending', `분석 대기 ${pendingN}`], ['done', `분석 완료 ${all.length - pendingN}`]]
     .map(([k, lbl]) => `<button class="chip chip-status ${state.eaStatus === k ? 'active' : ''}" onclick="setEAStatusFilter('${k}')">${lbl}</button>`).join('');
   const subjectChips = subjects.length > 1
-    ? `<div class="chip-strip" style="margin-bottom:8px;">
+    ? `<div class="chip-strip chip-wrap" style="margin-bottom:8px;">
         <button class="chip chip-unit ${state.eaSubject === 'all' ? 'active' : ''}" onclick="setEASubjectFilter('all')">전체 과목</button>
         ${subjects.map(s => `<button class="chip chip-unit ${state.eaSubject === s ? 'active' : ''}" onclick="setEASubjectFilter('${esc(s)}')">${esc(s)}</button>`).join('')}
       </div>`
@@ -11115,7 +11301,7 @@ function renderExamAnalysis() {
           ${picker.html}
         </select>
       </div>
-      <div class="chip-strip" style="margin-bottom:8px;">${statusChips}</div>
+      <div class="chip-strip chip-grid cols-3" style="margin-bottom:8px; grid-template-columns:repeat(3, minmax(0, 1fr));">${statusChips}</div>
       ${subjectChips}
     ` : ''}
     ${all.length ? (cards || '<div class="card"><div class="empty-state">해당 조건의 시험 분석이 없어요.</div></div>')
@@ -12018,9 +12204,9 @@ function renderStudentHome(stu) {
   const homeHtml = `
     ${pushPromptOn ? pushPromptBannerHtml() : ''}
     ${siblingStudents.length > 1 ? `
-      <div class="card" style="padding:7px 10px; margin-bottom:8px; display:flex; align-items:center; gap:6px; overflow-x:auto;">
+      <div class="card" style="padding:7px 10px; margin-bottom:8px; display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
         <span style="font-size:11.5px; font-weight:800; color:var(--text-muted); flex-shrink:0;">반</span>
-        <div style="display:flex; align-items:center; gap:5px; flex-wrap:nowrap;">
+        <div class="chip-strip chip-wrap" style="gap:5px; flex:1 1 auto; min-width:0;">
           ${siblingStudents.map(s => {
             const c = clsMap[s.classId] || { name: '반 미배정' };
             const isCur = s.id === stu.id;
@@ -12643,9 +12829,9 @@ function renderParentHome(stu) {
   const homeHtml = `
     ${pushPromptOn ? pushPromptBannerHtml() : ''}
     ${siblingStudents.length > 1 ? `
-      <div class="card" style="padding:7px 10px; margin-bottom:8px; display:flex; align-items:center; gap:6px; overflow-x:auto;">
+      <div class="card" style="padding:7px 10px; margin-bottom:8px; display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
         <span style="font-size:11.5px; font-weight:800; color:var(--text-muted); flex-shrink:0;">${hasMultipleNames ? '자녀·반' : '반'}</span>
-        <div style="display:flex; align-items:center; gap:5px; flex-wrap:nowrap;">
+        <div class="chip-strip chip-wrap" style="gap:5px; flex:1 1 auto; min-width:0;">
           ${siblingStudents.map(s => {
             const c = clsMap[s.classId] || { name: '반 미배정' };
             const isCur = s.id === stu.id;
@@ -16252,7 +16438,7 @@ function examPaperBodyHTML(paper, pages, idx) {
     <div class="exam-viewer-stage" id="examViewerStage">
       ${src ? `<img src="${src}" alt="${esc(paper.school)} ${esc(paper.subject)} ${idx + 1}쪽" onclick="toggleExamZoom()">` : (pending ? `<div class="empty-state" style="padding:24px 8px;">⏳ 시험지 사진 불러오는 중...</div>` : `<div class="empty-state" style="padding:24px 8px;">이 쪽 사진을 불러오지 못했어요.</div>`)}
     </div>
-    <div style="display:flex; gap:5px; overflow-x:auto; padding:8px 1px 2px; scrollbar-width:none;">${chips}</div>
+    <div class="chip-strip chip-wrap" style="gap:5px; padding:8px 1px 2px;">${chips}</div>
     <div style="display:flex; gap:6px; margin-top:8px;">
       <button type="button" class="btn btn-soft btn-sm" style="flex:1; justify-content:center;" onclick="toggleExamZoom()">🔍 크게 보기</button>
       <button type="button" class="btn btn-soft btn-sm" style="flex:1; justify-content:center;" onclick="openExamPageInNewTab()">↗ 새 창</button>
@@ -16981,7 +17167,7 @@ function openMistakeNotesModal() {
     <div class="field" style="margin-bottom:8px;">
       <input type="search" class="input" id="mnSearchInput" placeholder="제목 · 교재 · 헷갈린 부분 검색" value="${esc(_mnSearch)}" oninput="onMistakeNoteSearchInput(this.value)">
     </div>
-    <div class="chip-strip" id="mnSubjectChips" style="margin-bottom:8px;"></div>
+    <div class="chip-strip chip-wrap" id="mnSubjectChips" style="margin-bottom:8px;"></div>
     <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px;">
       <span class="stu-meta" id="mnCountText" style="font-weight:800;"></span>
       <button type="button" class="btn btn-primary btn-sm" id="mnAddBtn" onclick="openMistakeNoteForm()">+ ${catLabel} 실수 노트 추가</button>
