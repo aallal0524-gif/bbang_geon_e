@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- v290 · 2026-12-24 · 진도표·교재 PDF·출결 드롭다운 및 닫기 통일 — 진도표 과목 칩 → select.chip-select 드롭다운, 진도표 닫기 ✕ → 닫기(btn btn-soft btn-sm, 출석부·휴일 모달의 modal-close 닫기도 같은 버튼으로), 교재 PDF 자료실 필터(과목·과정·세부·용도) → 2열 select.chip-select 그리드, 출석 달력 반 범위·출석부 반 탭 → select.chip-select 드롭다운 (기존 필터 상태·핸들러 그대로) -->
 <!-- v289 · 2026-12-24 · 가로 스크롤 칩줄·‹ › 화살표 제거 — 긴 필터는 둥근 드롭다운(select.chip-select)으로: 출결·진도/자료·과제·질문/분석·학생·로그인 현황의 반(전체 반), 기출 시험지 보관함 학교+과목 2열 드롭다운, 진도/자료는 반 드롭다운+🎬 영상 있는 것만 한 줄 — 짧은 칩줄은 flex-wrap으로: 출석부 반 탭·출석 달력 범위·학생 학년·교재 PDF 필터·실수 노트/시험 분석/형제 반/시험지 쪽 칩, 1열 N열 그리드(홈·학생 서브탭 등)는 유지 -->
 <!-- v288 · 2026-12-24 · 홈·학생 서브탭 1열 그리드 정리(홈 4칸·학생관리 4칸·질문 상태 3칸·학생 상태 3칸·과제 보기 3칸·시험분석 상태 3칸, 짧은 동적 칩은 줄바꿈) + 남는 가로 스크롤 칩 줄(기출 학교/과목·반 필터·교재 필터·실수 노트 등)에 PC용 ‹ › 화살표 + 휠 가로 스크롤, 학생·학부모 반 칩 줄바꿈·시험지 쪽 칩 줄바꿈 -->
 <!-- v287 · 2026-12-24 · 홈 '미보강 학생' 카드 버튼 1열 4칸 정리 — 미완료 4버튼(✅ 완료·✏️ 수정·🔔 재촉·🗑 삭제) 한 줄 repeat(4,1fr), 확인 대기 5버튼은 윗줄 4개(✅ 완료·✏️ 수정·↩️ 반려·🔔 재촉)+아래 🗑 삭제 전체폭, 완료 카드는 3칸 유지, 11.5px·nowrap·36px로 390px에서 줄바꿈 없음 -->
@@ -407,6 +408,9 @@
   .mat-filters .chip-group .chip { padding: 5px 8px; font-size: 11px; }
   .mat-filters .chip-group .chip-strip { gap: 5px; }
   .mat-filters .chip-group-label { width: 24px; font-size: 10px; }
+  /* ?v=290 교재 필터 드롭다운 — 라벨이 좁은 2열 안에서도 읽히게, 칸에 꼭 맞는 폭으로 */
+  .mat-filters .filter-field > .chip-group-label { width: auto; font-size: 11px; }
+  .mat-filters .filter-field .chip-select { padding: 0 24px 0 9px; font-size: 12.5px; background-position: right 8px center; }
   /* ?v=289 교재 자료실 필터는 모든 줄을 줄바꿈으로 접어 가로 스크롤·화살표 없이 모두 보이게 한다 */
   .mat-filters .mat-row-tier .chip-strip,
   .mat-filters .chip-group .chip-strip { flex-wrap: wrap; overflow-x: visible; padding-bottom: 0; }
@@ -6985,9 +6989,14 @@ function renderAttMonthCalendar(curClass) {
 
   const mDone = mPresent + mLate;
   const mRate = mTotalRec > 0 ? Math.round((mDone / mTotalRec) * 100) : null;
-  const scopeChipsHtml = `<div class="chip-strip chip-wrap" style="gap:5px; margin-bottom:6px;">
-    <button type="button" class="chip ${state.attCalScope === 'all' ? 'active' : ''}" style="flex-shrink:0; font-size:11px; padding:4px 9px;" onclick="setAttCalScope('all')">전체 반</button>
-    ${allClasses.map(c => `<button type="button" class="chip ${state.attCalScope === c.id ? 'active' : ''}" style="flex-shrink:0; font-size:11px; padding:4px 9px;" onclick="setAttCalScope('${esc(c.id)}')">${esc(c.name)}</button>`).join('')}
+  const scopeChipsHtml = `<div class="filter-row" style="margin-bottom:6px;">
+    <label class="filter-field">
+      <span class="chip-group-label">반</span>
+      <select id="attCalScopeSelect" class="chip-select${state.attCalScope !== 'all' ? ' is-active' : ''}" aria-label="출석 달력 반 범위 선택" onchange="setAttCalScope(this.value)">
+        <option value="all"${state.attCalScope === 'all' ? ' selected' : ''}>전체 반</option>
+        ${allClasses.map(c => `<option value="${esc(c.id)}"${state.attCalScope === c.id ? ' selected' : ''}>${esc(c.name)}</option>`).join('')}
+      </select>
+    </label>
   </div>`;
   const summaryHtml = `<div class="att-cal-summary">
     <span>수업 ${mClassDays}일</span>
@@ -7011,11 +7020,13 @@ function openAttendanceSheetModal(targetClassId) {
   const cls = classes.find(c => c.id === clsId);
   const clsTitle = cls ? cls.name : '반 출석부';
   const classTabsHtml = classes.length > 1 ? `
-    <div class="chip-strip chip-wrap" style="gap:6px; margin-bottom:8px;">
-      ${classes.map(c => {
-        const active = c.id === clsId;
-        return `<button type="button" class="chip ${active ? 'active' : ''}" style="flex-shrink:0; font-size:11.5px; padding:5px 10px;" onclick="openAttendanceSheetModal('${esc(c.id)}')">${esc(c.name)}</button>`;
-      }).join('')}
+    <div class="filter-row" style="margin-bottom:8px;">
+      <label class="filter-field">
+        <span class="chip-group-label">반</span>
+        <select id="attSheetClassSelect" class="chip-select is-active" aria-label="출석부 반 선택" onchange="openAttendanceSheetModal(this.value)">
+          ${classes.map(c => `<option value="${esc(c.id)}"${c.id === clsId ? ' selected' : ''}>${esc(c.name)}</option>`).join('')}
+        </select>
+      </label>
     </div>
   ` : '';
   const students = getStudents()
@@ -7115,7 +7126,7 @@ function openAttendanceSheetModal(targetClassId) {
   openModal(`
     <div class="modal-head">
       <h3 class="modal-title">📊 ${esc(clsTitle)} 출석부</h3>
-      <button class="modal-close" onclick="closeModal()">닫기</button>
+      <button class="btn btn-soft btn-sm" onclick="closeModal()">닫기</button>
     </div>
     ${classTabsHtml}
     ${bodyHtml}
@@ -7127,7 +7138,7 @@ function openAcademyHolidaysModal() {
   openModal(`
     <div class="modal-head">
       <h3 class="modal-title">🏖️ 정기 학원 휴일 관리</h3>
-      <button class="modal-close" onclick="closeModal()">닫기</button>
+      <button class="btn btn-soft btn-sm" onclick="closeModal()">닫기</button>
     </div>
     <p class="stu-meta" style="margin-bottom:10px;">여기서 등록한 학원 휴일은 <strong>빵돌이 출결·학생·학부모 안내</strong>와 <strong>빵일상 시간표·알림</strong>에 동시에 반영돼요.</p>
     <div style="margin-bottom:12px;">
@@ -14524,8 +14535,8 @@ function openCurriculumModal(grp) {
   const filtered = items.filter(i => i.group === _currModalGroup);
   const doneCnt = filtered.filter(i => i.done).length;
 
-  const groupChips = groups.map(g =>
-    `<button class="chip ${_currModalGroup === g ? 'active' : ''}" onclick="openCurriculumModal('${esc(g)}')">${esc(g)}</button>`
+  const groupOptions = groups.map(g =>
+    `<option value="${esc(g)}"${_currModalGroup === g ? ' selected' : ''}>${esc(g)}</option>`
   ).join('');
 
   const rowsHtml = filtered.length ? filtered.map(item => `
@@ -14549,9 +14560,14 @@ function openCurriculumModal(grp) {
   openModal(`
     <div class="modal-head">
       <h3 class="modal-title">📋 과목별 진도표 (강사용)</h3>
-      <button class="modal-close" onclick="closeModal()">✕</button>
+      <button class="btn btn-soft btn-sm" onclick="closeModal()">닫기</button>
     </div>
-    <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;">${groupChips}</div>
+    <div class="filter-row" style="margin-bottom:10px;">
+      <label class="filter-field">
+        <span class="chip-group-label">과목</span>
+        <select id="currGroupSelect" class="chip-select" aria-label="진도표 과목 선택" onchange="openCurriculumModal(this.value)">${groupOptions}</select>
+      </label>
+    </div>
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; font-size:12.5px; color:var(--text-sub); font-weight:700;">
       <span>진행률: ${doneCnt} / ${filtered.length} 완료</span>
       <button type="button" class="btn btn-primary btn-sm" onclick="toggleCurrAddForm()">+ 항목 추가</button>
@@ -15673,14 +15689,19 @@ function matScrollActiveChips() {
   if (typeof requestAnimationFrame === 'function') requestAnimationFrame(run); else setTimeout(run, 0);
 }
 
-// 강사 자료실·학생 화면이 함께 쓰는 필터 칩 — 과목 / 과정 / 세부 (+ 강사는 용도)
-function buildMatFilterRows(all, pick, setter, extraRow) {
+// 강사 자료실·학생 화면이 함께 쓰는 필터 드롭다운 — 과목 / 과정 / 세부 (+ 강사는 용도)
+// ?v=290 필터 칩 줄 → 2열 select.chip-select 그리드 (고른 값·개수·핸들러는 그대로)
+function buildMatFilterRows(all, pick, setter, extra) {
   if (!all.length) return '';
   const inDom = all.filter(m => pick.domain === '전체' || materialDomain(m) === pick.domain);
   const inTier = inDom.filter(m => matTierMatches(materialTier(m), pick.tier));
-  const chip = (label, active, onclick, cls) =>
-    `<button type="button" class="chip ${cls}${active ? ' active' : ''}" onclick="${onclick}">${label}</button>`;
-  const row = (label, chips, cls) => `<div class="chip-group${cls ? ' ' + cls : ''}"><span class="chip-group-label">${label}</span><div class="chip-strip chip-wrap">${chips}</div></div>`;
+  const opt = (v, label, cur) => `<option value="${esc(v)}"${cur === v ? ' selected' : ''}>${esc(label)}</option>`;
+  const field = (label, cur, opts, change) => (opts.length > 1
+    ? `<label class="filter-field">`
+      + `<span class="chip-group-label">${label}</span>`
+      + `<select class="chip-select${cur !== '전체' ? ' is-active' : ''}" aria-label="교재 ${label} 선택" onchange="${change}">${opts.join('')}</select>`
+      + `</label>`
+    : '');
 
   // 1차 — 과목군 (과학 / 수학)
   const domN = { '전체': all.length };
@@ -15689,38 +15710,36 @@ function buildMatFilterRows(all, pick, setter, extraRow) {
   all.forEach(m => { const d = materialDomain(m); if (domN[d] != null) domN[d] += 1; else otherN += 1; });
   domN['기타'] = otherN;
   const domOrder = ['전체', ...MAT_DOMAINS.filter(d => domN[d])].concat(otherN ? ['기타'] : []);
-  const domainChips = domOrder.length > 2
-    ? domOrder.map(v => chip(`${v === '전체' ? '전체' : matDomainLabel(v)} ${domN[v]}`, pick.domain === v, `${setter}('domain','${v}')`, 'chip-mode')).join('')
-    : '';
+  const domainOpts = domOrder.length > 2
+    ? domOrder.map(v => opt(v, `${v === '전체' ? '전체 과목' : matDomainLabel(v)} ${domN[v]}`, pick.domain))
+    : [];
 
   // 2차 — 교육과정 구분 (지금 고른 과목군에 있는 것만)
   const tierOrder = pick.domain === '전체' ? ['통합과학·공통', '일반선택', '진로선택'] : matTierOptions(pick.domain);
   const tierRows = tierOrder
     .map(v => ({ v, n: inDom.filter(m => matTierMatches(materialTier(m), v)).length }))
     .filter(x => x.n);
-  const tierChips = tierRows.length > 1
-    ? chip('전체', pick.tier === '전체', `${setter}('tier','전체')`, 'chip-class')
-      + tierRows.map(x => chip(`${x.v} ${x.n}`, pick.tier === x.v, `${setter}('tier','${x.v}')`, 'chip-class')).join('')
-    : '';
+  const tierOpts = tierRows.length > 1
+    ? [opt('전체', `전체 과정 ${inDom.length}`, pick.tier), ...tierRows.map(x => opt(x.v, `${x.v} ${x.n}`, pick.tier))]
+    : [];
 
   // 3차 — 세부 과목 (지금 고른 과목군·교육과정에 있는 것만)
   const subjN = new Map();
   inTier.forEach(m => { const k = materialSubjectKey(m); subjN.set(k, (subjN.get(k) || 0) + 1); });
   const subjKeys = [...subjN.keys()].sort((a, b) => matSubjectKeyRank(a) - matSubjectKeyRank(b) || a.localeCompare(b, 'ko'));
-  const subjectChips = subjKeys.length > 1
-    ? chip('전체', pick.subject === '전체', `${setter}('subject','전체')`, 'chip-unit')
-      + subjKeys.map(k => chip(`${esc(k)} ${subjN.get(k)}`, pick.subject === k, `${setter}('subject','${esc(k)}')`, 'chip-unit')).join('')
-    : '';
+  const subjectOpts = subjKeys.length > 1
+    ? [opt('전체', `전체 세부 ${inTier.length}`, pick.subject), ...subjKeys.map(k => opt(k, `${k} ${subjN.get(k)}`, pick.subject))]
+    : [];
 
-  // 칩이 하나도 없는 줄은 그리지 않는다. (학생 화면처럼 과목이 하나뿐이면 필터 줄이 통째로 사라져 깔끔하다)
+  // 고를 것이 하나뿐인 줄(옵션이 전체 하나)은 그리지 않는다. (학생 화면처럼 과목이 하나뿐이면 필터 줄이 통째로 사라져 깔끔하다)
   const parts = [
-    row('과목', domainChips),
-    row('과정', tierChips, 'mat-row-tier'),
-    row('세부', subjectChips),
-    extraRow ? row('용도', extraRow) : ''
+    field('과목', pick.domain, domainOpts, `${setter}('domain', this.value)`),
+    field('과정', pick.tier, tierOpts, `${setter}('tier', this.value)`),
+    field('세부', pick.subject, subjectOpts, `${setter}('subject', this.value)`),
+    extra && extra.options ? field(extra.label || '용도', extra.current, extra.options, `${extra.setter}(this.value)`) : ''
   ].filter(Boolean);
   if (!parts.length) return '';
-  return `<div class="chip-groups mat-filters" style="margin-bottom:9px;">${parts.join('')}</div>`;
+  return `<div class="mat-filters" style="display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px; margin-bottom:9px;">${parts.join('')}</div>`;
 }
 
 // 강사 자료실 필터 — 과목 / 과정 / 세부 / 용도
@@ -15753,15 +15772,15 @@ function openMaterialBankModal() {
   _matCategoryFilter = pick.tier;
   _matSubjectFilter = pick.subject;
 
-  // 용도(학생용/교사용) 칩 숫자 — 지금 고른 과목·과정 안에서 센다
+  // 용도(학생용/교사용) 드롭다운 숫자 — 지금 고른 과목·과정 안에서 센다
   const pickedPool = matFilterApply(all, pick);
   const studentN = pickedPool.filter(m => !materialIsTeacherOnly(m)).length;
   const teacherN = pickedPool.length - studentN;
-  const roleChips = ['전체', '학생용', '교사용'].map(v => {
-    const label = v === '전체' ? '전체' : (v === '학생용' ? '👨‍🎓 학생용' : '👩‍🏫 교사용');
+  const roleOpts = ['전체', '학생용', '교사용'].map(v => {
+    const label = v === '전체' ? '전체 용도' : (v === '학생용' ? '👨‍🎓 학생용' : '👩‍🏫 교사용');
     const n = v === '전체' ? pickedPool.length : (v === '학생용' ? studentN : teacherN);
-    return `<button type="button" class="chip chip-status${_matRoleFilter === v ? ' active' : ''}" onclick="setMatRoleFilter('${esc(v)}')">${label} ${n}</button>`;
-  }).join('');
+    return `<option value="${esc(v)}"${_matRoleFilter === v ? ' selected' : ''}>${label} ${n}</option>`;
+  });
 
   const list = pickedPool.filter(m => _matRoleFilter === '전체' || matRoleLabel(m) === _matRoleFilter);
 
@@ -15791,7 +15810,7 @@ function openMaterialBankModal() {
   });
 
   const emptyMsg = all.length
-    ? '이 조건에 맞는 교재가 없어요.<br>위의 <strong>과목 · 과정 · 세부</strong> 칩을 <strong>전체</strong>로 눌러 보세요.'
+    ? '이 조건에 맞는 교재가 없어요.<br>위의 <strong>과목 · 과정 · 세부</strong> 드롭다운을 <strong>전체</strong>로 바꿔 보세요.'
     : '아직 올린 교재 PDF가 없어요.<br>위의 <strong>+ 교재 PDF 올리기</strong>로 올려 보세요!';
 
   openModal(`
@@ -15799,7 +15818,7 @@ function openMaterialBankModal() {
       <h3 class="modal-title">📚 교재 PDF 자료실</h3>
       <button class="btn btn-soft btn-sm" onclick="closeModal()">닫기</button>
     </div>
-    ${all.length ? buildMatFilterRows(all, pick, 'setMatFilter', roleChips) : ''}
+    ${all.length ? buildMatFilterRows(all, pick, 'setMatFilter', { label: '용도', setter: 'setMatRoleFilter', current: _matRoleFilter, options: roleOpts }) : ''}
     <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px;">
       <span class="stu-meta" style="font-weight:800; min-width:0;">${list.length}종 · ${groups.length}묶음${list.length === all.length ? '' : ` <span style="opacity:.75;">/ 전체 ${all.length}종</span>`}</span>
       <span style="display:flex; gap:6px; flex-shrink:0;">
@@ -16127,7 +16146,7 @@ function renderMaterialsCard(stu) {
   });
 
   const emptyMsg = mine.length
-    ? '이 조건의 교재가 아직 없어요.<br>위의 <strong>과목 · 과정 · 세부</strong>를 <strong>전체</strong>로 눌러 보세요.'
+    ? '이 조건의 교재가 아직 없어요.<br>위의 <strong>과목 · 과정 · 세부</strong> 드롭다운을 <strong>전체</strong>로 바꿔 보세요.'
     : (cls && cls.subject
       ? `내 반(${esc(cls.subject)}) 과목 교재가 아직 없어요.`
       : '선생님이 올려 둔 교재 PDF가 아직 없어요.');
