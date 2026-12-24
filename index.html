@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- v285 · 2026-12-24 · ⚠️ 동기화 실패(localStorage 한도 초과) 근본 해결 — exampaper_img: 벌크 동기화 제외·기기 캐시 비우기·열 때 서버에서 받아 오기, 키별 setItem 보호 / 보강 확인 문제를 강사용 카드(헤더·상태 배지·Q별 미니카드·학생 답·모범답안)로 개편 -->
 <!-- v284 · 2026-12-24 · 보강 확인 ↩️ 반려(재제출 요청 — 사유 모달·빠른 선택 칩, 답변·메모 유지, 반려 시 ↩️ 다시 확인 필요 배지) + 🔔 재촉(미보강 학생에게 보강 영상·확인 문제 제출 푸시 1건, 최근 재촉 시각 표시) 추가 -->
 <!-- v283 · 2026-12-24 · 보강 확인 3문제(필수)·모범답안(강사 전용) 추가, 학생 공부 사진 업로드 제거, 배정 보강 영상 모두 클릭해야 확인 문제 잠금 해제, 제출은 절대 자동 완료 없음(강사 수동 보강 완료 유지) -->
 <!-- v282 · 2026-12-23 · 📝 실수 노트 pdfUrl 지원 — 노트에 PDF 링크·경로 저장, 카드에 '📄 PDF 열기' 버튼 추가, 시발점 대수 27장 PDF 노트 시드 -->
@@ -1928,6 +1929,151 @@ input, select, textarea { font-size: 16px; }
   .mn-empty-emoji { font-size: 30px; margin-bottom: 6px; }
   .mn-empty-title { font-size: 14px; font-weight: 800; margin-bottom: 4px; }
 
+  /* ---------- 보강 확인 문제 카드 (강사용 · v285) ---------- */
+  .mkquiz-card {
+    margin-top: 10px;
+    border-radius: 15px;
+    background: linear-gradient(180deg, #FCFBFF 0%, #F4F1FD 100%);
+    border: 1px solid #DDD6FE;
+    box-shadow: 0 3px 12px rgba(109, 40, 217, 0.10), 0 1px 2px rgba(109, 40, 217, 0.06);
+    overflow: hidden;
+    color: #2A233D;
+  }
+  .mkquiz-card.mkquiz-compact { margin-top: 8px; border-radius: 13px; }
+  .mkquiz-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    flex-wrap: wrap;
+    padding: 10px 12px;
+    background: linear-gradient(90deg, #EDE9FE 0%, #F6F3FF 100%);
+    border-bottom: 1px solid #DDD6FE;
+  }
+  .mkquiz-card.mkquiz-compact .mkquiz-head { padding: 8px 10px; }
+  .mkquiz-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12.5px;
+    font-weight: 800;
+    color: #5B21B6;
+    letter-spacing: -0.01em;
+  }
+  .mkquiz-card.mkquiz-compact .mkquiz-title { font-size: 12px; }
+  .mkquiz-count {
+    display: inline-block;
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: #FFFFFF;
+    border: 1px solid #DDD6FE;
+    color: #7C3AED;
+    font-size: 11px;
+    font-weight: 800;
+    white-space: nowrap;
+  }
+  .mkquiz-pill {
+    display: inline-block;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 800;
+    white-space: nowrap;
+  }
+  .mkquiz-pill.waiting { background: #FEF3C7; color: #B45309; border: 1px solid #FCD34D; }
+  .mkquiz-pill.submitted { background: #DCFCE7; color: #15803D; border: 1px solid #86EFAC; }
+  .mkquiz-pill.rejected { background: #FFEDD5; color: #C2410C; border: 1px solid #FDBA74; }
+  .mkquiz-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px;
+  }
+  .mkquiz-card.mkquiz-compact .mkquiz-list { padding: 8px; gap: 7px; }
+  .mkquiz-item {
+    background: #FFFFFF;
+    border: 1px solid #E9E3FB;
+    border-radius: 11px;
+    padding: 9px 10px;
+    box-shadow: 0 1px 3px rgba(91, 63, 168, 0.06);
+  }
+  .mkquiz-card.mkquiz-compact .mkquiz-item { padding: 8px 9px; border-radius: 10px; }
+  .mkquiz-qrow {
+    display: flex;
+    align-items: flex-start;
+    gap: 7px;
+  }
+  .mkquiz-qno {
+    flex-shrink: 0;
+    min-width: 26px;
+    text-align: center;
+    font-size: 11px;
+    font-weight: 900;
+    color: #FFFFFF;
+    background: linear-gradient(135deg, #8B72C8, #6D5BC0);
+    border-radius: 7px;
+    padding: 2px 6px;
+    line-height: 1.5;
+    letter-spacing: 0.01em;
+  }
+  .mkquiz-qtext {
+    min-width: 0;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #1E1B2E;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .mkquiz-card.mkquiz-compact .mkquiz-qtext { font-size: 12px; }
+  .mkquiz-row {
+    margin-top: 6px;
+    border-radius: 8px;
+    padding: 6px 8px;
+    font-size: 12px;
+    line-height: 1.5;
+  }
+  .mkquiz-card.mkquiz-compact .mkquiz-row { font-size: 11.5px; margin-top: 5px; padding: 5px 7px; }
+  .mkquiz-row-label {
+    display: inline-block;
+    font-size: 10.5px;
+    font-weight: 800;
+    border-radius: 6px;
+    padding: 1px 6px;
+    margin-bottom: 3px;
+    letter-spacing: -0.01em;
+  }
+  .mkquiz-row-text { white-space: pre-wrap; word-break: break-word; }
+  .mkquiz-ans-empty {
+    background: #FFF9F0;
+    border: 1px dashed #FDBA74;
+    color: #B45309;
+    font-weight: 700;
+    font-style: italic;
+  }
+  .mkquiz-ans-empty .mkquiz-row-label { background: #FFEDD5; color: #C2410C; }
+  .mkquiz-ans-filled {
+    background: #EFF6FF;
+    border: 1px solid #BFDBFE;
+    color: #1D4ED8;
+    font-weight: 600;
+  }
+  .mkquiz-ans-filled .mkquiz-row-label { background: #DBEAFE; color: #1D4ED8; }
+  .mkquiz-model {
+    background: #ECFDF5;
+    border: 1px solid #A7F3D0;
+    color: #047857;
+    font-weight: 600;
+  }
+  .mkquiz-model .mkquiz-row-label { background: #D1FAE5; color: #047857; }
+  .mkquiz-model-empty {
+    background: #F8FAFC;
+    border: 1px dashed #CBD5E1;
+    color: #64748B;
+    font-style: italic;
+  }
+  .mkquiz-model-empty .mkquiz-row-label { background: #E2E8F0; color: #64748B; }
+
 </style>
 </head>
 <body>
@@ -2500,9 +2646,12 @@ function lsGetAll(prefix) {
 
 const SB_URL = "https://adhhvnlgolndcdpsahex.supabase.co/rest/v1/academy_kv";
 const SB_KEY = "sb_publishable_IkfcRUf4AEI0qYI5SgR8Eg_29CuTpxz";
-const SYNC_PREFIXES = ['cls:', 'stu:', 'att:', 'prog:', 'makeup:', 'hw:', 'hwsub:', 'stuNote:', 'q:', 'seeded:', 'teacherPin', 'rev:', 'customTextbooks', 'vwatch:', 'loginLog:', 'parentLoginLog:', 'scores:', 'scoresByPhone:', 'joinReq:', 'curr:', 'notice:', 'pushsub:', 'daily:schoolExams', 'daily:classOv:', 'daily:holidays', 'feedback:', 'actlog:', 'exampapers:', 'exampaper_img:', 'examan:', 'examanfile:', 'materials:', 'mistake_note:'];
+const SYNC_PREFIXES = ['cls:', 'stu:', 'att:', 'prog:', 'makeup:', 'hw:', 'hwsub:', 'stuNote:', 'q:', 'seeded:', 'teacherPin', 'rev:', 'customTextbooks', 'vwatch:', 'loginLog:', 'parentLoginLog:', 'scores:', 'scoresByPhone:', 'joinReq:', 'curr:', 'notice:', 'pushsub:', 'daily:schoolExams', 'daily:classOv:', 'daily:holidays', 'feedback:', 'actlog:', 'exampapers:', 'examan:', 'examanfile:', 'materials:', 'mistake_note:'];
 // 교재 PDF 본문(materials:file:<id>)은 몇 MB라서 통째로 동기화하지 않고, 열 때 그때 받아 온다.
 const MAT_FILE_KEY_PREFIX = 'materials:file:';
+// 기출 시험지 사진(exampaper_img:<id>)도 몇 MB라서 v285부터 통째로 동기화하지 않는다.
+// (localStorage 5MB 한도를 넘겨 다른 키 동기화까지 멈추던 원인) 서버에만 두고 열 때 그때 받아 온다.
+const EXAM_IMG_KEY_PREFIX = 'exampaper_img:';
 
 // ---------- 동기화 전송량(egress) 절약 ----------
 // Supabase 무료 플랜 전송량을 아끼려고
@@ -2564,6 +2713,30 @@ async function sbFetchRows(query) {
 }
 // 탭/모달을 열 때 무거운 키(정답·해설, 교재 목록, 진도표 등)를 서버에서 다시 확인한다.
 // 앱 밖 스크립트가 DB를 직접 고친 경우까지 덮는 보완 장치라, 쿨다운을 두고 가볍게만 부른다.
+// localStorage.setItem 은 한도(약 5MB)를 넘으면 QuotaExceededError 를 던진다.
+// 키 하나가 실패해도 나머지 키 저장·동기화는 계속되도록 키마다 따로 보호한다.
+function sbSafeLocalSet(k, raw) {
+  try {
+    localStorage.setItem(k, raw);
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+// 기기에 남아 있는 기출 시험지 사진 캐시(exampaper_img:*)만 비운다 — 서버(Supabase)는 건드리지 않는다.
+function purgeExamImgLocalCache() {
+  try {
+    const stale = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith(EXAM_IMG_KEY_PREFIX)) stale.push(k);
+    }
+    stale.forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
+    return stale.length;
+  } catch (e) { return 0; }
+}
+
 async function sbRefreshHeavyByPrefix(prefixes, cooldownMs = 120000) {
   try {
     if (!Array.isArray(prefixes) || !prefixes.length) return 0;
@@ -2582,7 +2755,7 @@ async function sbRefreshHeavyByPrefix(prefixes, cooldownMs = 120000) {
       if (raw.length >= SB_HEAVY_CHARS) heavy.add(r.k); else heavy.delete(r.k);
       if (typeof fbIsDirtyKey === 'function' && fbIsDirtyKey(r.k)) return;
       if (_isRecentLocalWrite(r.k)) return;
-      if (localStorage.getItem(r.k) !== raw) { localStorage.setItem(r.k, raw); changed++; }
+      if (localStorage.getItem(r.k) !== raw) { if (sbSafeLocalSet(r.k, raw)) changed++; }
     });
     sbSaveHeavyKeys(heavy);
     if (changed) {
@@ -2691,6 +2864,8 @@ async function sbSyncAll(silent = true, opts = {}) {
   const forceFull = !silent || opts.full === true;
   _sbLastSyncAt = Date.now();
   try {
+    // v285: 예전 버전이 localStorage에 받아 둔 기출 시험지 사진 캐시를 먼저 비워 공간을 되찾는다(서버 데이터는 그대로).
+    purgeExamImgLocalCache();
     const heavy = sbGetHeavyKeys();
     const revMap = sbGetRevMap();
     const notMat = `k=not.like.${encodeURIComponent(MAT_FILE_KEY_PREFIX)}*`;
@@ -2741,8 +2916,8 @@ async function sbSyncAll(silent = true, opts = {}) {
       if (r.k.startsWith('notice:') && !prevNoticeIds.has(r.k)) noticeRows.push(r);
       if (typeof fbIsDirtyKey === 'function' && fbIsDirtyKey(r.k)) continue;
       if (_isRecentLocalWrite(r.k)) continue; // 내가 방금 저장한 키는 서버 응답이 올 때까지 그대로 둔다
-      localStorage.setItem(r.k, raw);
-      gotKeys.add(r.k);
+      // 한 키가 용량 한도로 실패해도 나머지 키(보강·출결·과제·공지 등)는 계속 저장한다.
+      if (sbSafeLocalSet(r.k, raw)) gotKeys.add(r.k);
     }
 
     // 서버에서 사라진 키 정리 — 서버 키 목록을 받았을 때만 한다.
@@ -2789,7 +2964,7 @@ async function sbSyncAll(silent = true, opts = {}) {
             }
             if (typeof fbIsDirtyKey === 'function' && fbIsDirtyKey(r.k)) continue;
             if (_isRecentLocalWrite(r.k)) continue;
-            localStorage.setItem(r.k, raw);
+            sbSafeLocalSet(r.k, raw);
           }
           // 받아 온 키(서버에서 이미 지워졌으면 목록에 없음)는 변경 표시를 맞춘다. 저장 중이라 건너뛴 키는 다음에 다시 시도.
           keys.forEach(k => {
@@ -5429,18 +5604,7 @@ function renderHome() {
       const doneTxt = m.done ? ` · ${m.makeupType === 'inperson' ? '대면' : '영상'} 보강 완료${m.doneDate ? ` (${formatKorDate(m.doneDate)})` : ''}` : '';
       const quizItems = getMakeupQuizItems(m);
       const quizAnswers = Array.isArray(m.quizAnswers) ? m.quizAnswers : [];
-      const quizReviewHtml = quizItems.length ? `
-        <div style="margin-top:8px; padding:8px 10px; border-radius:10px; background:#F5F3FF; border:1px solid #DDD6FE;">
-          <div style="font-size:12px; font-weight:800; color:#6D28D9; margin-bottom:5px;">📝 보강 확인 문제 ${quizItems.length}문제 ${quizAnswers.length ? '· 학생 답변 제출됨' : '· 학생 답변 전'}</div>
-          ${quizItems.map((qq, i) => `
-            <div style="margin-bottom:6px; padding:6px 8px; border-radius:8px; background:#fff; border:1px solid #EDE9FE;">
-              <div style="font-size:12px; font-weight:700; color:var(--text); white-space:pre-wrap;">Q${i + 1}. ${esc(qq.q)}</div>
-              <div style="font-size:12px; margin-top:4px; color:#1D4ED8; white-space:pre-wrap;"><strong>학생 답:</strong> ${quizAnswers[i] ? esc(quizAnswers[i]) : '<span style="color:var(--red);">아직 제출 안 함</span>'}</div>
-              <div style="font-size:12px; margin-top:3px; color:#047857; white-space:pre-wrap;"><strong>모범답안:</strong> ${qq.a ? esc(qq.a) : '<span style="color:var(--text-muted);">미입력</span>'}</div>
-            </div>
-          `).join('')}
-        </div>
-      ` : '';
+      const quizReviewHtml = renderMakeupQuizTeacherCardHTML(quizItems, quizAnswers, { rejected: isRejected });
       const proofHtml = (m.videoWatched || hasProof) ? `
         <div style="margin-top:8px; padding:8px 10px; border-radius:10px; background:${hasProof ? 'var(--green-soft)' : 'var(--amber-soft)'};">
           <div style="font-size:12px; font-weight:700; color:${hasProof ? 'var(--green)' : 'var(--amber)'};">${hasProof ? `📸 옛 제출 사진 (${proofImgs.length}장)` : (quizItems.length ? '📝 확인 문제 답변 제출됨' : '📝 보강 확인 신청됨')}${m.videoWatched && m.videoWatchedDate ? ` · ${formatKorDate(m.videoWatchedDate)}` : ''}${!m.done && !isRejected ? ' · 확인 대기' : ''}${doneTxt}</div>
@@ -5750,6 +5914,45 @@ function getMakeupQuizItems(m) {
   return m.quiz
     .filter(x => x && String(x.q || '').trim())
     .map(x => ({ q: String(x.q).trim(), a: String(x.a || '').trim() }));
+}
+
+// 강사 화면 전용 — 보강 확인 문제 카드(헤더 · 상태 배지 · Q별 미니카드 · 학생 답 · 모범답안).
+// 모범답안이 들어 있으므로 학생·학부모 화면에서는 절대 부르지 않는다.
+function renderMakeupQuizTeacherCardHTML(quizItems, quizAnswers, opts = {}) {
+  const items = Array.isArray(quizItems) ? quizItems : [];
+  if (!items.length) return '';
+  const answers = Array.isArray(quizAnswers) ? quizAnswers : [];
+  const submitted = items.some((_, i) => String(answers[i] || '').trim().length > 0);
+  const pill = opts.rejected
+    ? `<span class="mkquiz-pill rejected">↩️ 다시 확인 필요</span>`
+    : (submitted
+      ? `<span class="mkquiz-pill submitted">✓ 학생 답변 제출됨</span>`
+      : `<span class="mkquiz-pill waiting">⏳ 학생 답변 전</span>`);
+  const rows = items.map((qq, i) => {
+    const ans = String(answers[i] || '').trim();
+    const model = String((qq && qq.a) || '').trim();
+    return `
+      <div class="mkquiz-item">
+        <div class="mkquiz-qrow">
+          <span class="mkquiz-qno">Q${i + 1}</span>
+          <div class="mkquiz-qtext">${esc((qq && qq.q) || '')}</div>
+        </div>
+        ${ans
+          ? `<div class="mkquiz-row mkquiz-ans-filled"><span class="mkquiz-row-label">학생 답</span><div class="mkquiz-row-text">${esc(ans)}</div></div>`
+          : `<div class="mkquiz-row mkquiz-ans-empty"><span class="mkquiz-row-label">학생 답</span><div class="mkquiz-row-text">아직 제출 안 함</div></div>`}
+        ${model
+          ? `<div class="mkquiz-row mkquiz-model"><span class="mkquiz-row-label">모범답안 · 강사 전용</span><div class="mkquiz-row-text">${esc(model)}</div></div>`
+          : `<div class="mkquiz-row mkquiz-model-empty"><span class="mkquiz-row-label">모범답안 · 강사 전용</span><div class="mkquiz-row-text">미입력</div></div>`}
+      </div>`;
+  }).join('');
+  return `
+    <div class="mkquiz-card${opts.compact ? ' mkquiz-compact' : ''}">
+      <div class="mkquiz-head">
+        <div class="mkquiz-title">📝 보강 확인 문제 <span class="mkquiz-count">${items.length}문제</span></div>
+        ${pill}
+      </div>
+      <div class="mkquiz-list">${rows}</div>
+    </div>`;
 }
 
 // v283부터 보강 사진 업로드는 없어졌지만, 예전 레코드의 사진(proofImages·studyPhoto)은 읽기 전용으로만 보여 준다.
@@ -10589,18 +10792,7 @@ function openStudentDetail(id) {
                       </div>
                     </details>
                   ` : ''}
-                  ${detailQuizItems.length ? `
-                    <div style="margin-top:6px; padding:6px 8px; border-radius:8px; background:#F5F3FF; border:1px solid #DDD6FE;">
-                      <div style="font-size:11.5px; font-weight:800; color:#6D28D9; margin-bottom:4px;">📝 보강 확인 문제 ${detailQuizItems.length}문제 ${detailQuizAnswers.length ? '· 학생 답변 제출됨' : '· 학생 답변 전'}</div>
-                      ${detailQuizItems.map((qq, i) => `
-                        <div style="margin-bottom:5px; padding:5px 7px; border-radius:7px; background:#fff; border:1px solid #EDE9FE;">
-                          <div style="font-size:11.5px; font-weight:700; color:var(--text); white-space:pre-wrap;">Q${i + 1}. ${esc(qq.q)}</div>
-                          <div style="font-size:11.5px; margin-top:3px; color:#1D4ED8; white-space:pre-wrap;"><strong>학생 답:</strong> ${detailQuizAnswers[i] ? esc(detailQuizAnswers[i]) : '<span style="color:var(--red);">아직 제출 안 함</span>'}</div>
-                          <div style="font-size:11.5px; margin-top:2px; color:#047857; white-space:pre-wrap;"><strong>모범답안:</strong> ${qq.a ? esc(qq.a) : '<span style="color:var(--text-muted);">미입력</span>'}</div>
-                        </div>
-                      `).join('')}
-                    </div>
-                  ` : ''}
+                  ${renderMakeupQuizTeacherCardHTML(detailQuizItems, detailQuizAnswers, { compact: true, rejected: detailRejected })}
                   ${(m.videoWatched || hasProof) ? `
                     <div style="margin-top:6px; padding:6px 8px; border-radius:8px; background:${hasProof ? 'var(--green-soft)' : 'var(--amber-soft)'};">
                       <div style="font-size:11.5px; font-weight:700; color:${hasProof ? 'var(--green)' : 'var(--amber)'};">${hasProof ? `📸 옛 제출 사진 (${proofImgs.length}장)` : (detailQuizItems.length ? '📝 확인 문제 답변 제출됨' : '📝 보강 확인 신청됨')}${m.videoWatched && m.videoWatchedDate ? ` · ${formatKorDate(m.videoWatchedDate)}` : ''}${!m.done && !detailRejected ? ' · 확인 대기' : ''}</div>
@@ -15746,7 +15938,7 @@ function renderMaterialsCard(stu) {
 // 학교·과목별로 학교 기출 시험지를 모아 두고 쪽 단위로 넘겨 본다.
 // meta 는 exampapers:index 한 줄에, 앱에서 직접 올린 사진은 exampaper_img:<id> 에 dataUrl 배열로 둔다.
 const EXAM_PAPERS_KEY = 'exampapers:index';
-const EXAM_IMG_PREFIX = 'exampaper_img:';
+const EXAM_IMG_PREFIX = EXAM_IMG_KEY_PREFIX;
 const EXAM_IMG_MAX_SIDE = 1500;     // 글자가 읽히도록 긴 변 1500px
 const EXAM_IMG_QUALITY = 0.75;
 const EXAM_IMG_BUDGET = 3500000;    // dataUrl 글자수 합계 상한(기기 저장공간 보호)
@@ -15776,8 +15968,39 @@ function saveExamPapers(list) {
 }
 
 function getExamImages(id) {
-  const imgs = lsGet(EXAM_IMG_PREFIX + id, []);
-  return Array.isArray(imgs) ? imgs : [];
+  if (!id) return [];
+  if (_examImgMemCache.has(id)) return _examImgMemCache.get(id) || [];
+  // v285 이전에 기기에 받아 두었던 캐시가 아직 남아 있으면 그것을 읽는다(부팅 시 비워진다).
+  try {
+    const imgs = lsGet(EXAM_IMG_PREFIX + id, []);
+    if (Array.isArray(imgs) && imgs.length) return imgs.filter(x => typeof x === 'string' && x);
+  } catch (e) {}
+  return [];
+}
+
+// v285: 기출 시험지 사진(exampaper_img:<id>)은 localStorage에 받아 두지 않고 서버에만 둔다.
+// 시험지를 열 때 그때 서버에서 받아 메모리에 캐시한다(교재 PDF materials:file 과 같은 방식).
+const _examImgMemCache = new Map();   // id -> dataUrl[] (이번 실행 동안만)
+const _examImgTried = new Set();      // 서버에서 한 번 받아 본 id (빈 결과 포함)
+async function fetchExamImagesRemote(id, force = false) {
+  if (!id) return [];
+  if (!force && _examImgMemCache.has(id)) return _examImgMemCache.get(id);
+  try {
+    const res = await fetch(`${SB_URL}?select=v&k=eq.${encodeURIComponent(EXAM_IMG_PREFIX + id)}`, {
+      headers: { 'apikey': SB_KEY }
+    });
+    if (!res.ok) { _examImgTried.add(id); return _examImgMemCache.get(id) || []; }
+    const rows = await res.json();
+    let v = Array.isArray(rows) && rows.length ? rows[0].v : null;
+    if (typeof v === 'string') { try { v = JSON.parse(v); } catch (e) { v = null; } }
+    const arr = Array.isArray(v) ? v.filter(x => typeof x === 'string' && x) : [];
+    _examImgMemCache.set(id, arr);
+    _examImgTried.add(id);
+    return arr;
+  } catch (e) {
+    _examImgTried.add(id);
+    return _examImgMemCache.get(id) || [];
+  }
 }
 
 function getExamPaper(id) {
@@ -15899,7 +16122,7 @@ function openExamPaperBankModal() {
 }
 
 // ---------- 시험지 뷰어 ----------
-function openExamPaperViewer(id, pageIdx) {
+async function openExamPaperViewer(id, pageIdx) {
   const paper = getExamPaper(id);
   if (!paper) { showToast('시험지를 찾을 수 없어요'); return; }
   const pages = examPaperPages(paper);
@@ -15910,6 +16133,11 @@ function openExamPaperViewer(id, pageIdx) {
   _examViewerTab = 'paper';
   _examAnswerEdit = -1;
   renderExamPaperViewer();
+  // 앱에서 올린 사진(dataUrl)은 열 때 서버에서 받아 온다(v285).
+  if (pages.some(p => typeof p.img === 'number') && !_examImgMemCache.has(id)) {
+    await fetchExamImagesRemote(id);
+    if (_examViewerId === id && document.getElementById('modalBackdrop')?.classList.contains('open')) renderExamPaperViewer();
+  }
 }
 
 function renderExamPaperViewer() {
@@ -15963,6 +16191,8 @@ function renderExamPaperViewer() {
 
 function examPaperBodyHTML(paper, pages, idx) {
   const src = examPageSrc(paper, pages[idx]);
+  const curPage = pages[idx];
+  const pending = !src && curPage && typeof curPage.img === 'number' && !_examImgTried.has(paper.id);
   const chips = pages.map((p, i) =>
     `<button type="button" class="chip chip-class${i === idx ? ' active' : ''}" style="padding:5px 9px; font-size:12px;" onclick="goExamPage(${i})">${i + 1}쪽</button>`
   ).join('');
@@ -15978,7 +16208,7 @@ function examPaperBodyHTML(paper, pages, idx) {
       </div>
     </div>
     <div class="exam-viewer-stage" id="examViewerStage">
-      ${src ? `<img src="${src}" alt="${esc(paper.school)} ${esc(paper.subject)} ${idx + 1}쪽" onclick="toggleExamZoom()">` : `<div class="empty-state" style="padding:24px 8px;">이 쪽 사진을 불러오지 못했어요.</div>`}
+      ${src ? `<img src="${src}" alt="${esc(paper.school)} ${esc(paper.subject)} ${idx + 1}쪽" onclick="toggleExamZoom()">` : (pending ? `<div class="empty-state" style="padding:24px 8px;">⏳ 시험지 사진 불러오는 중...</div>` : `<div class="empty-state" style="padding:24px 8px;">이 쪽 사진을 불러오지 못했어요.</div>`)}
     </div>
     <div style="display:flex; gap:5px; overflow-x:auto; padding:8px 1px 2px; scrollbar-width:none;">${chips}</div>
     <div style="display:flex; gap:6px; margin-top:8px;">
@@ -16296,6 +16526,8 @@ async function downloadExamPaperPdf(id) {
   _examPdfBusy = true;
   if (btn) btn.disabled = true;
   try {
+    // 사진이 메모리에 아직 없으면 서버에서 먼저 받아 온다(v285).
+    if (pages.some(p => typeof p.img === 'number') && !_examImgMemCache.has(paper.id)) await fetchExamImagesRemote(paper.id);
     setLabel(`⏳ 생성 중... (0/${pages.length})`);
     const items = [];
     for (let i = 0; i < pages.length; i++) {
@@ -16370,10 +16602,11 @@ function syncExamDraftFromForm() {
   _examDraft.examDate = (val('examDateInp') || '').trim();
 }
 
-function openExamPaperForm(id) {
+async function openExamPaperForm(id) {
   const auth = getAuthSession();
   if (!auth || auth.role !== 'teacher') return; // 강사 전용
   const paper = id ? getExamPaper(id) : null;
+  if (paper && !_examImgMemCache.has(paper.id)) await fetchExamImagesRemote(paper.id);
   const imgs = paper ? getExamImages(paper.id) : [];
   const pages = paper ? examPaperPages(paper) : [];
   _examDraft = {
@@ -16496,7 +16729,7 @@ function removeExamDraftPage(i) {
   renderExamPaperForm();
 }
 
-function saveExamPaperForm() {
+async function saveExamPaperForm() {
   if (!_examDraft) return;
   syncExamDraftFromForm();
   const d = _examDraft;
@@ -16520,12 +16753,22 @@ function saveExamPaperForm() {
     return;
   }
 
-  const hadImgs = getExamImages(id).length > 0;
+  // v285: 시험지 사진은 localStorage에 넣지 않고 서버(Supabase) + 메모리에만 둔다.
+  // (기기 저장공간 5MB를 채워 다른 키 동기화를 막지 않도록)
+  const hadImgs = _examImgMemCache.has(id) ? (_examImgMemCache.get(id) || []).length > 0 : getExamImages(id).length > 0;
   try {
-    if (imgs.length) lsSet(EXAM_IMG_PREFIX + id, imgs);
-    else if (hadImgs) lsDel(EXAM_IMG_PREFIX + id);
+    if (imgs.length) {
+      _examImgMemCache.set(id, imgs);
+      _examImgTried.add(id);
+      const okImg = await sbUpsertRaw(EXAM_IMG_PREFIX + id, JSON.stringify(imgs));
+      if (!okImg) { showToast('시험지 사진을 서버에 저장하지 못했어요 · 잠시 뒤 다시 시도해 주세요'); return; }
+    } else {
+      _examImgMemCache.set(id, []);
+      _examImgTried.add(id);
+      if (hadImgs) await sbDeleteKey(EXAM_IMG_PREFIX + id);
+    }
   } catch (e) {
-    showToast('기기 저장공간이 부족해 사진을 저장하지 못했어요');
+    showToast('시험지 사진을 서버에 저장하지 못했어요 · 잠시 뒤 다시 시도해 주세요');
     return;
   }
 
@@ -16563,6 +16806,8 @@ function deleteExamPaper(id) {
   const label = `${paper.school || ''} ${paper.subject || ''} ${paper.examName || ''}`.trim();
   if (!confirm(`'${label}' 시험지를 보관함에서 지울까요?\n\n등록된 쪽 사진과 목록이 함께 지워져요.`)) return;
   lsDel(EXAM_IMG_PREFIX + id);
+  _examImgMemCache.delete(id);
+  _examImgTried.delete(id);
   saveExamPapers(getExamPapers().filter(p => p.id !== id));
   if (_examViewerId === id) _examViewerId = '';
   showToast('시험지를 지웠어요');
