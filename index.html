@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- v298 · 2026-12-26 · 반 학년/반 이름 분리 + 학년 순 자동 정렬 — cls:* 에 grade(학년)·className(반 이름) 추가(기존 name은 빵일상·맥가이 호환용으로 유지, 없으면 name에서 자동 파싱), 표시는 formatClassLabel()로 "고1 / alpha"(이름 앞 이모지 유지) · 반 추가·수정 모달의 단일 반 이름 칸을 학년 드롭다운(없음·중1~중3·중등·예비고1~3·고1~고3·직접 입력)+반 이름 입력칸으로 분리(+미리보기) · getClasses()가 학년 순(중1→중2→중3→중등→예비고1→고1→예비고2→고2→예비고3→고3→기타/없음, 같은 학년은 반 이름순)으로 자동 정렬 -->
 <!-- v297 · 2026-12-26 · 요일별 시간 블록(scheduleSlots) — 반 추가·수정 모달의 7줄 고정 표를 '+ 시간 추가' 블록으로 개편(요일 다중 선택 칩 · 시작~끝 시간 · 과목 드롭다운+직접 입력 · ✕ 삭제, 같은 요일 다른 시간대/과목 2~3개 가능). scheduleSlots 저장 시 기존 timetable을 요일별 가장 이른 시작~가장 늦은 끝으로 자동 동기화(출결·시간표·맥가이·빵일상 하위 호환), scheduleSlots 없는 기존 반은 timetable로 자동 변환해 보여 줌. 홈 '📝 오늘 수업 진도 바로 입력'은 오늘 요일 시간 블록을 시간순으로 줄마다 표시(과목·단원·복습 영상·✕, '+ 과목 추가' 최대 3줄), 저장 1번에 줄마다 별도 prog:* 레코드(timeSlot·slotLabel 기록), 학생 푸시는 1건으로 묶어 발송 -->
 <!-- v295 · 2026-12-25 · 학생·학부모 인앱 영상 플레이어 — 학생·학부모 화면의 모든 영상 버튼(수업·복습 영상 카드, 배정 보강 영상)을 외부 링크(target=_blank) 대신 빵돌이 안 인앱 모달에서 재생. parseEmbedVideoInfo(Vimeo vimeo.com/{id}[/{hash}]·player.vimeo.com/video/{id}?h= → player.vimeo.com/video/{id}?h=…&title=0&byline=0&portrait=0&share=0&badge=0&dnt=1&playsinline=1, YouTube watch/youtu.be/shorts/embed → youtube-nocookie.com/embed/{id}?rel=0&modestbranding=1&playsinline=1) · openInAppVideoModal(16:9 iframe, allow fullscreen·pip·encrypted-media, referrerpolicy=origin, 우클릭·텍스트 선택 차단, 원본 URL·복사·외부 열기 버튼 없음, 닫을 때 iframe src 비움). 기존 클릭 추적(recordVideoWatchOpen·markMakeupVideoClicked)은 그대로 함께 호출, 강사 화면은 기존 외부 링크 그대로. Supabase 폴링·저장·스키마·DB 값 변경 없음 -->
 <!-- v294 · 2026-12-25 · 공지사항 images 배열 표시 지원 — 공지에 교재 표지 사진 등 이미지를 2열 그리드(1장이면 1열)로, 잘림·크롭 없이 원본 비율 그대로(width:100%; height:auto) 다 보이게 표시. 캡션(선택)·탭하면 사진 크게 보기(openImageViewer). 강사 홈 공지 아코디언·미리보기·학생/학부모 공지 카드·공지 팝업 모두에 표시, 공지 수정 저장 시 images 유지 -->
@@ -3873,8 +3874,84 @@ function formatDateTimeShort(ts) {
   return `${m}/${day} ${hh}:${mm}`;
 }
 
+// ---------- ?v=298 반 학년 / 반 이름 분리 + 학년 순 자동 정렬 ----------
+// cls: { grade: '고1'|'중등'|..., className: 'alpha'|'통합과학'|..., name: '기존 표시명(이모지 포함 · 빵일상·맥가이 연동용으로 유지)' }
+const CLASS_GRADE_RANK = { '중1': 10, '중2': 11, '중3': 12, '중등': 13, '예비고1': 20, '고1': 21, '예비고2': 22, '고2': 23, '예비고3': 24, '고3': 25 };
+const CLASS_GRADE_OPTIONS = ['중1', '중2', '중3', '중등', '예비고1', '예비고2', '예비고3', '고1', '고2', '고3'];
+const CLASS_EMOJI_RE = /^(?:\p{Extended_Pictographic}(?:\uFE0F|\uFE0E|[\u{1F3FB}-\u{1F3FF}]|\u200D\p{Extended_Pictographic})*\s*)+/u;
+
+// 이름 앞 이모지 추출 (예: '🌟 고1 alpha' → '🌟')
+function extractClassEmoji(raw) {
+  const m = String(raw || '').trim().match(CLASS_EMOJI_RE);
+  return m ? m[0].trim() : '';
+}
+
+// 기존 반 이름 한 줄에서 학년 / 반 이름 파싱
+//   '고1 alpha' → { grade:'고1', className:'alpha' }, '중등과학 시험대비' → { grade:'중등', className:'과학 시험대비' }, '과외' → { grade:'', className:'과외' }
+function parseClassNameParts(rawName) {
+  const raw = String(rawName || '').trim();
+  const emoji = extractClassEmoji(raw);
+  let rest = emoji ? raw.slice(raw.indexOf(emoji) + emoji.length).trim() : raw;
+  rest = rest.replace(/^[\/·\-:]\s*/, '');
+  let m = rest.match(/^(예비고[123]|예비중[123]|중[123]|고[123])\s*[\/·\-:]?\s*(.+)$/);
+  if (m) return { emoji, grade: m[1], className: m[2].trim() };
+  m = rest.match(/^(중등|고등|초등)\s*[\/·\-:]?\s*(.+)$/);
+  if (m && m[2].trim()) return { emoji, grade: m[1], className: m[2].trim() };
+  if (/^(예비고[123]|예비중[123]|중[123]|고[123]|중등|고등|초등)$/.test(rest)) return { emoji, grade: rest, className: '' };
+  return { emoji, grade: '', className: rest };
+}
+
+// cls 레코드의 학년 / 반 이름 — grade·className이 없으면 기존 name에서 자동 파싱(하위 호환)
+function getClassGradeName(cls) {
+  if (!cls) return { grade: '', className: '' };
+  const hasG = typeof cls.grade === 'string';
+  const hasC = typeof cls.className === 'string';
+  if (hasG && hasC && (cls.grade.trim() || cls.className.trim())) {
+    return { grade: cls.grade.trim(), className: cls.className.trim() };
+  }
+  const parsed = parseClassNameParts(cls.name);
+  return {
+    grade: hasG && cls.grade.trim() ? cls.grade.trim() : parsed.grade,
+    className: hasC && cls.className.trim() ? cls.className.trim() : parsed.className
+  };
+}
+
+// '고1 / alpha' (이모지 제외)
+function classLabelCore(cls) {
+  const { grade, className } = getClassGradeName(cls);
+  if (grade && className) return `${grade} / ${className}`;
+  return className || grade || '';
+}
+
+// 화면 표시용 반 이름 — '고1 / alpha' · 이모지가 있으면 앞에 유지('🌟 고1 / alpha')
+function formatClassLabel(cls) {
+  if (!cls) return '';
+  const core = classLabelCore(cls);
+  if (!core) return String(cls.name || '');
+  const em = extractClassEmoji(cls.name);
+  return em ? `${em} ${core}` : core;
+}
+
+function classGradeRank(cls) {
+  const g = getClassGradeName(cls).grade;
+  return Object.prototype.hasOwnProperty.call(CLASS_GRADE_RANK, g) ? CLASS_GRADE_RANK[g] : 99;
+}
+
+// 학년 순 자동 정렬: 중1→중2→중3→중등→예비고1→고1→예비고2→고2→예비고3→고3→기타/없음, 같은 학년 안은 반 이름 가나다순(영문·숫자 먼저: alpha → 통합과학)
+function sortClassesByGrade(list) {
+  const nameOf = c => getClassGradeName(c).className || classLabelCore(c) || String((c && c.name) || '');
+  return (list || []).slice().sort((a, b) => {
+    const ra = classGradeRank(a), rb = classGradeRank(b);
+    if (ra !== rb) return ra - rb;
+    const la = nameOf(a), lb = nameOf(b);
+    const aAsc = /^[A-Za-z0-9]/.test(la), bAsc = /^[A-Za-z0-9]/.test(lb);
+    if (aAsc !== bAsc) return aAsc ? -1 : 1;
+    return la.localeCompare(lb, 'ko', { numeric: true });
+  });
+}
+
 function getClasses() {
-  return lsGetAll('cls:').map(x => x.val).sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+  return sortClassesByGrade(lsGetAll('cls:').map(x => x.val));
 }
 
 function normalizeStudentGrade(grade) {
@@ -4649,7 +4726,7 @@ function getNoticeTargetLabel(notice) {
   const targets = getNoticeTargetClassIds(notice);
   if (targets === 'all') return '전체 반';
   const clsMap = Object.fromEntries(getClasses().map(c => [c.id, c]));
-  return targets.map(cid => clsMap[cid]?.name || cid).join(', ');
+  return targets.map(cid => clsMap[cid] ? formatClassLabel(clsMap[cid]) : cid).join(', ');
 }
 
 // 공지 대상 학생을 사람(연락처) 단위로 묶어 학생 확인 · 학부모 확인 시각까지 계산
@@ -4693,7 +4770,7 @@ function getNoticeReadAudience(notice) {
       name: base.name || '이름 없음',
       grade: base.grade || '',
       school: base.school || '',
-      classNames: clsIds.map(id => clsMap[id]?.name || '반 미배정'),
+      classNames: clsIds.map(id => clsMap[id] ? formatClassLabel(clsMap[id]) : '반 미배정'),
       sortCls: Math.min(...clsIds.map(id => (clsOrder[id] ?? 99))),
       readAt: readStamps.length ? Math.max(...readStamps) : 0,
       parentAt: parentStamps.length ? Math.max(...parentStamps) : 0
@@ -4920,7 +4997,7 @@ function renderHomeNotices() {
     const targets = Array.isArray(n.targetClassIds) && n.targetClassIds.length ? n.targetClassIds : ['all'];
     const targetTxt = targets.includes('all')
       ? '전체 반'
-      : targets.map(cid => clsMap[cid]?.name || cid).join(', ');
+      : targets.map(cid => clsMap[cid] ? formatClassLabel(clsMap[cid]) : cid).join(', ');
     const nStats = getNoticeReadStats(n);
     const readCnt = nStats.read;
     const totalCnt = nStats.total;
@@ -5099,7 +5176,7 @@ function openNoticeModal(noticeId = '') {
         ${classes.map(c => `
           <label style="display:flex; align-items:center; gap:6px; padding:7px 9px; border:1px solid var(--border); border-radius:9px; font-size:12.5px; cursor:pointer; background:var(--surface); min-width:0; margin:0;">
             <input type="checkbox" class="ntc-target-cls" style="width:auto; min-height:0; margin:0;" value="${esc(c.id)}" ${!isAll && targets.includes(c.id) ? 'checked' : ''} onchange="onNoticeSingleTargetToggle()">
-            <span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(c.name)}</span>
+            <span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(formatClassLabel(c))}</span>
           </label>
         `).join('')}
       </div>
@@ -5269,7 +5346,7 @@ async function sendAbsentPushNotification(studentId, dateStr, classId) {
   if (!studentId) return;
   try {
     const cls = getClasses().find(c => c.id === classId);
-    const cName = cls ? cls.name : '수업';
+    const cName = cls ? formatClassLabel(cls) : '수업';
     await dispatchStudentPushPayload({
       title: `📋 ${formatKorDate(dateStr)} 결석이에요!`,
       body: `${cName} · 수업/과제 탭에서 결석 사유를 작성해 주세요.`,
@@ -5431,7 +5508,7 @@ function openStudentNoticePopup(stuId, noticeIds, asParent = false) {
 function classSelectOptionsHtml(classes, currentId, allLabel) {
   const cur = classes.some(c => c.id === currentId) ? currentId : 'all';
   return `<option value="all"${cur === 'all' ? ' selected' : ''}>${esc(allLabel || '전체 반')}</option>`
-    + (classes || []).map(c => `<option value="${esc(c.id)}"${cur === c.id ? ' selected' : ''}>${esc(c.name)}</option>`).join('');
+    + (classes || []).map(c => `<option value="${esc(c.id)}"${cur === c.id ? ' selected' : ''}>${esc(formatClassLabel(c))}</option>`).join('');
 }
 
 function fillClassSelect(sel, classes, currentId, allLabel) {
@@ -5577,7 +5654,7 @@ function renderAll() {
       }
       if (studentNav) studentNav.style.display = 'flex';
       brandTitle.textContent = `${stu.name} · 학생 홈`;
-      document.getElementById('headerDateSub').textContent = `${formatKorDate(todayStr())} · ${cls?.name || '반 미배정'}`;
+      document.getElementById('headerDateSub').textContent = `${formatKorDate(todayStr())} · ${cls ? formatClassLabel(cls) : '반 미배정'}`;
       roleBtn.textContent = '👩‍🏫 강사 전환';
       renderStudentHome(stu);
       try { initChipScrollArrows(); } catch (e) {}
@@ -5600,7 +5677,7 @@ function renderAll() {
       const sBtn = document.getElementById('settingsBtn'); if (sBtn) sBtn.style.display = 'none';
       const cls = getClasses().find(c => c.id === stu.classId);
       brandTitle.textContent = '빵돌이';
-      document.getElementById('headerDateSub').textContent = `${stu.name} 학부모님 · ${cls?.name || ''}`;
+      document.getElementById('headerDateSub').textContent = `${stu.name} 학부모님 · ${cls ? formatClassLabel(cls) : ''}`;
       if (roleBtn) { roleBtn.style.display = 'inline-flex'; roleBtn.textContent = '🔒 로그아웃'; }
       renderParentHome(stu);
       try { initChipScrollArrows(); } catch (e) {}
@@ -6144,7 +6221,7 @@ function renderHome() {
         <h2 class="card-title">🙋 신규 입장 승인 대기 <span class="badge badge-primary">${pendingReqs.length}</span></h2>
       </div>
       ${pendingReqs.map(r => {
-        const cNames = (r.classIds || []).map(cid => clsMapForReq[cid]?.name || cid).join(' · ');
+        const cNames = (r.classIds || []).map(cid => clsMapForReq[cid] ? formatClassLabel(clsMapForReq[cid]) : cid).join(' · ');
         return `
           <div class="list-row" style="background:#fff; display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
             <div style="min-width:0; flex:1;">
@@ -6252,7 +6329,7 @@ function renderHome() {
           <div>
             <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap;">
               <div style="font-weight:800; font-size:15px;">${esc(stu.name)} <span class="stu-meta" style="font-weight:600;">${esc(normalizeStudentGrade(stu.grade))}${stu.school ? ` · ${esc(stu.school)}` : ''}</span></div>
-              <span class="badge badge-primary">${esc(cls.name)}</span>
+              <span class="badge badge-primary">${esc(formatClassLabel(cls))}</span>
             </div>
             <div class="stu-meta" style="margin-top:4px;">결석일: ${shortDate}${reasonTxt ? ` · 사유: ${esc(reasonTxt)}` : ''}</div>
             <div style="font-size:12.5px; font-weight:700; margin-top:5px; color:var(--text);">${summaryLine}</div>
@@ -6303,7 +6380,7 @@ function renderHome() {
         return `
           <div class="list-row" style="background:#fff; padding:10px; border-radius:12px; margin-bottom:8px;">
             <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:6px;">
-              <div><strong>${esc(c.name)}</strong> <span class="badge badge-primary">${esc(tm)}</span></div>
+              <div><strong>${esc(formatClassLabel(c))}</strong> <span class="badge badge-primary">${esc(tm)}</span></div>
               ${logged.length ? `<button class="btn btn-soft btn-sm" onclick="document.getElementById('${formId}').style.display = document.getElementById('${formId}').style.display === 'none' ? 'block' : 'none'">+ 추가</button>` : ''}
             </div>
             ${logged.length ? `<div style="font-size:12.5px; color:var(--green); font-weight:700; margin-bottom:4px;">✅ 입력됨: ${logged.map(p => `${esc(p.subject)} · ${esc(p.unit)}`).join(' / ')}</div>` : ''}
@@ -6339,7 +6416,7 @@ function renderHome() {
         return `
           <div class="list-row" style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
             <div>
-              <div style="font-weight:700;">${esc(c.name)}</div>
+              <div style="font-weight:700;">${esc(formatClassLabel(c))}</div>
               <div class="stu-meta">${esc(c.schedule)} · ${cnt}명</div>
             </div>
             <div style="display:flex; gap:6px; align-items:center;">
@@ -6361,7 +6438,7 @@ function renderHome() {
         return `
           <div class="list-row" style="display:flex; align-items:center; justify-content:space-between; gap:10px; border-left:4px solid var(--primary);">
             <div style="min-width:0; flex:1;">
-              <div style="font-weight:700;">${esc(c.name)} <span class="badge badge-primary">${esc(timeTxt)}</span>${subjTxt ? ` <span class="badge badge-amber">${esc(subjTxt)}</span>` : ''}</div>
+              <div style="font-weight:700;">${esc(formatClassLabel(c))} <span class="badge badge-primary">${esc(timeTxt)}</span>${subjTxt ? ` <span class="badge badge-amber">${esc(subjTxt)}</span>` : ''}</div>
               <div class="stu-meta">${cnt}명 · ${esc(formatClassSchedule(c, t))}</div>
             </div>
             <div style="display:flex; gap:6px; align-items:center; flex-shrink:0;">
@@ -6378,7 +6455,7 @@ function renderHome() {
           return `
             <div class="list-row" style="display:flex; align-items:center; justify-content:space-between; gap:10px; opacity:0.82;">
               <div style="min-width:0; flex:1;">
-                <div style="font-weight:700; font-size:14px;">${esc(c.name)}</div>
+                <div style="font-weight:700; font-size:14px;">${esc(formatClassLabel(c))}</div>
                 <div class="stu-meta">${esc(formatClassSchedule(c, t))} · ${cnt}명</div>
               </div>
               <div style="display:flex; gap:6px; flex-shrink:0;">
@@ -6407,7 +6484,7 @@ function renderHome() {
           <div class="list-row">
             <div class="list-row-top">
               <div style="min-width:0; flex:1;">
-                <div style="font-weight:800; font-size:14px;">${esc(s.name)} <span class="badge badge-primary">${esc(c.name)}</span></div>
+                <div style="font-weight:800; font-size:14px;">${esc(s.name)} <span class="badge badge-primary">${esc(formatClassLabel(c))}</span></div>
                 <div class="stu-meta" style="margin-top:3px;">${esc(q.subject || '')}${q.unit ? ` · ${esc(q.unit)}` : ''} · ${formatDateTimeShort(q.createdAt)}</div>
                 <div style="font-size:13px; margin-top:4px; color:var(--text);">${esc((q.content || '').slice(0, 60))}${(q.content || '').length > 60 ? '...' : ''}</div>
               </div>
@@ -6423,7 +6500,7 @@ function renderHome() {
   if (codeEl) {
     codeEl.innerHTML = classes.map(c => `
       <div class="list-row" style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:10px 12px;">
-        <div style="font-weight:700; font-size:14px;">${esc(c.name)}</div>
+        <div style="font-weight:700; font-size:14px;">${esc(formatClassLabel(c))}</div>
         <div style="display:flex; align-items:center; gap:6px;">
           <span class="code-pill">${esc(getClassCode(c))}</span>
           <button class="btn btn-soft btn-sm" style="min-height:30px; padding:4px 8px; font-size:11px;" onclick="openClassModal('${esc(c.id)}')">수정</button>
@@ -6809,7 +6886,7 @@ async function notifyStudentMakeupRejected(m) {
   const reason = String(m.quizRejectReason || '').trim();
   const payload = {
     title: '↩️ 보강 확인을 다시 봐 주세요!',
-    body: `${formatKorDate(m.date)} ${cls ? cls.name : '수업'} 보강${reason ? ` · ${reason}` : ' · 답변을 고쳐 다시 제출해 주세요.'}`,
+    body: `${formatKorDate(m.date)} ${cls ? formatClassLabel(cls) : '수업'} 보강${reason ? ` · ${reason}` : ' · 답변을 고쳐 다시 제출해 주세요.'}`,
     targetStudentIds: [m.studentId],
     targetRole: 'student',
     includeParent: false,
@@ -6965,7 +7042,7 @@ function notifyTeacherMakeupVerified(m) {
   const cls = getClasses().find(c => c.id === m.classId);
   sendTeacherPushNotification({
     title: `🎥 ${stuName} 학생이 보강 인증을 올렸어요!`,
-    body: `${cls ? cls.name : '수업'} · ${formatKorDate(m.date)} 수업${getMakeupQuizItems(m).length ? ' · 확인 문제 제출' : ''}`,
+    body: `${cls ? formatClassLabel(cls) : '수업'} · ${formatKorDate(m.date)} 수업${getMakeupQuizItems(m).length ? ' · 확인 문제 제출' : ''}`,
     tag: `makeup-verify-${m.id || m.studentId || ''}`
   });
 }
@@ -7077,8 +7154,8 @@ function renderAttendance() {
     const scopeClass = scopeId ? allClasses.find(c => c.id === scopeId) : null;
     renderAttMonthCalendar(scopeClass || null);
     if (scopeClass) {
-      document.getElementById('attSummaryText').textContent = `${formatKorDate(state.attDate)} · ${scopeClass.name} 수업 없음`;
-      document.getElementById('attStudentList').innerHTML = `<div class="card"><div class="empty-state">${formatKorDate(state.attDate)}에는 <strong>${esc(scopeClass.name)}</strong> 정규 수업이 없는 날이에요.<br><span style="font-size:12px;">위 달력에서 파란색 수업일을 눌러 출결을 확인·체크해 보세요!</span></div></div>`;
+      document.getElementById('attSummaryText').textContent = `${formatKorDate(state.attDate)} · ${formatClassLabel(scopeClass)} 수업 없음`;
+      document.getElementById('attStudentList').innerHTML = `<div class="card"><div class="empty-state">${formatKorDate(state.attDate)}에는 <strong>${esc(formatClassLabel(scopeClass))}</strong> 정규 수업이 없는 날이에요.<br><span style="font-size:12px;">위 달력에서 파란색 수업일을 눌러 출결을 확인·체크해 보세요!</span></div></div>`;
     } else {
       document.getElementById('attSummaryText').textContent = `${formatKorDate(state.attDate)} · 정규 수업 없음`;
       document.getElementById('attStudentList').innerHTML = `<div class="card"><div class="empty-state">${formatKorDate(state.attDate)}에는 정규 수업이 없는 날이에요.<br><span style="font-size:12px;">위 달력에서 파란색 수업일을 눌러 출결을 확인·체크해 보세요!</span></div></div>`;
@@ -7108,7 +7185,7 @@ function renderAttendance() {
       attClassSel.innerHTML = orderedClasses.map(c => {
         const tm = getClassTimeForDate(c, state.attDate);
         const cSkipped = !!(ovAll[c.id] && ovAll[c.id].skipped);
-        return `<option value="${esc(c.id)}">${cSkipped ? '🚫 ' : ''}${esc(c.name)}${tm ? ` · ${esc(tm)}` : ''}${cSkipped ? ' (휴강)' : ''}</option>`;
+        return `<option value="${esc(c.id)}">${cSkipped ? '🚫 ' : ''}${esc(formatClassLabel(c))}${tm ? ` · ${esc(tm)}` : ''}${cSkipped ? ' (휴강)' : ''}</option>`;
       }).join('');
       attClassSel.value = state.attClassId;
       attClassSel.classList.add('is-active');
@@ -7385,7 +7462,7 @@ function renderAttMonthCalendar(curClass) {
       <span class="chip-group-label">반</span>
       <select id="attCalScopeSelect" class="chip-select${state.attCalScope !== 'all' ? ' is-active' : ''}" aria-label="출석 달력 반 범위 선택" onchange="setAttCalScope(this.value)">
         <option value="all"${state.attCalScope === 'all' ? ' selected' : ''}>전체 반</option>
-        ${allClasses.map(c => `<option value="${esc(c.id)}"${state.attCalScope === c.id ? ' selected' : ''}>${esc(c.name)}</option>`).join('')}
+        ${allClasses.map(c => `<option value="${esc(c.id)}"${state.attCalScope === c.id ? ' selected' : ''}>${esc(formatClassLabel(c))}</option>`).join('')}
       </select>
     </label>
   </div>`;
@@ -7409,13 +7486,13 @@ function openAttendanceSheetModal(targetClassId) {
   const classes = getClasses();
   const clsId = targetClassId || state.attClassId || (classes[0] && classes[0].id) || '';
   const cls = classes.find(c => c.id === clsId);
-  const clsTitle = cls ? cls.name : '반 출석부';
+  const clsTitle = cls ? formatClassLabel(cls) : '반 출석부';
   const classTabsHtml = classes.length > 1 ? `
     <div class="filter-row" style="margin-bottom:8px;">
       <label class="filter-field">
         <span class="chip-group-label">반</span>
         <select id="attSheetClassSelect" class="chip-select is-active" aria-label="출석부 반 선택" onchange="openAttendanceSheetModal(this.value)">
-          ${classes.map(c => `<option value="${esc(c.id)}"${c.id === clsId ? ' selected' : ''}>${esc(c.name)}</option>`).join('')}
+          ${classes.map(c => `<option value="${esc(c.id)}"${c.id === clsId ? ' selected' : ''}>${esc(formatClassLabel(c))}</option>`).join('')}
         </select>
       </label>
     </div>
@@ -7624,7 +7701,7 @@ function openAttClassSkipModal() {
   const curType = ov.makeupType || (ov.makeupDate ? 'date' : '');
   openModal(`
     <div class="modal-head">
-      <h3 class="modal-title">🚫 ${esc(cls.name)} 휴강 · 보강 (${formatKorDate(dateStr)})</h3>
+      <h3 class="modal-title">🚫 ${esc(formatClassLabel(cls))} 휴강 · 보강 (${formatKorDate(dateStr)})</h3>
       <button class="btn btn-soft btn-sm" onclick="closeModal()">닫기</button>
     </div>
     <div class="field">
@@ -7680,7 +7757,7 @@ function saveAttClassSkip(cid, dateStr) {
     makeupSchedId: mkDate ? (prev.makeupSchedId || `mk_${cid}_${dateStr}`) : ''
   };
   lsSet(`daily:classOv:${dateStr}`, ovAll);
-  logActivity('휴강 처리', `${cls ? cls.name : cid} (${formatKorDate(dateStr)})${reason ? ` · ${reason}` : ''}`);
+  logActivity('휴강 처리', `${cls ? formatClassLabel(cls) : cid} (${formatKorDate(dateStr)})${reason ? ` · ${reason}` : ''}`);
   closeModal();
   showToast('휴강 · 보강 정보를 저장했어요 (빵일상·학생/학부모 화면 연동)');
   renderAll();
@@ -7795,7 +7872,7 @@ function attStatusLabel(status) {
 }
 
 function attClassName(classId) {
-  const nm = (getClasses().find(c => c.id === classId) || {}).name || '';
+  const nm = formatClassLabel(getClasses().find(c => c.id === classId));
   return nm ? ` · ${nm}` : '';
 }
 
@@ -8359,7 +8436,7 @@ function openMultiVideoWatchStatusModal(entries, title) {
   const allPhotoItems = [];
 
   const sectionsHtml = entries.map(ent => {
-    const cname = (clsMap[ent.classId] || { name: '반 미정' }).name;
+    const cname = formatClassLabel(clsMap[ent.classId] || { name: '반 미정' });
     const students = allStudents.filter(s => s.classId === ent.classId);
     let watchedCount = 0;
     let photoCount = 0;
@@ -8704,7 +8781,7 @@ function renderProgressTab() {
         <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
           <div style="display:flex; align-items:center; gap:4px; flex-wrap:wrap; min-width:0; flex:1;">
             <span class="badge" style="background:${st.bg}; color:${st.color}; font-size:11px; padding:2px 6px;">${esc(p.subject || '수업')}</span>
-            ${sharedClassIds.map(cid => `<span class="badge badge-primary" style="font-size:11px; padding:2px 6px;">${esc((clsMap[cid] || { name: '반 미정' }).name)}</span>`).join('')}
+            ${sharedClassIds.map(cid => `<span class="badge badge-primary" style="font-size:11px; padding:2px 6px;">${esc(formatClassLabel(clsMap[cid] || { name: '반 미정' }))}</span>`).join('')}
             ${p.date ? `<span class="stu-meta" style="font-size:11px; font-family:'JetBrains Mono',sans-serif;">${formatKorDate(p.date)}</span>` : `<span class="badge" style="background:#f3e8ff; color:#7e22ce; font-size:11px; padding:2px 6px;">인강</span>`}
             ${p.slotLabel ? `<span class="badge" style="background:#F1F5F9; color:#475569; font-size:11px; padding:2px 6px;">🕐 ${esc(p.slotLabel)}</span>` : ''}
           </div>
@@ -9029,7 +9106,7 @@ function renderReviewLibrary() {
           </div>
         </div>
         ${items.map(v => {
-          const clsName = v.classId === 'all' ? '전체 반' : (clsMap[v.classId]?.name || '반 미정');
+          const clsName = v.classId === 'all' ? '전체 반' : (clsMap[v.classId] ? formatClassLabel(clsMap[v.classId]) : '반 미정');
           return `
             <div class="list-row">
               <div class="list-row-top">
@@ -9102,7 +9179,7 @@ function openReviewItemModal(id = '') {
         <label>대상 반</label>
         <select id="mRevClassId">
           <option value="all" ${(!existing || existing.classId === 'all') ? 'selected' : ''}>전체 반</option>
-          ${classes.map(c => `<option value="${esc(c.id)}" ${existing?.classId === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}
+          ${classes.map(c => `<option value="${esc(c.id)}" ${existing?.classId === c.id ? 'selected' : ''}>${esc(formatClassLabel(c))}</option>`).join('')}
         </select>
       </div>
       <div class="field">
@@ -9176,7 +9253,7 @@ function openProgressEditModal(id) {
         ${classes.map(c => `
           <label style="display:flex; align-items:center; gap:6px; padding:7px 9px; border-radius:9px; border:1px solid var(--border); background:var(--surface); font-size:12.5px; font-weight:700; cursor:pointer; min-width:0; margin:0;">
             <input type="checkbox" name="mEditProgClassMulti" value="${esc(c.id)}" ${siblingCids.has(c.id) ? 'checked' : ''} style="width:auto; min-height:0; margin:0;">
-            <span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(c.name)}</span>
+            <span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(formatClassLabel(c))}</span>
           </label>
         `).join('')}
       </div>
@@ -9314,7 +9391,7 @@ function openProgressVideoModal(id) {
         ${classes.map(c => `
           <label style="display:flex; align-items:center; gap:6px; padding:7px 9px; border-radius:9px; border:1px solid var(--border); background:var(--surface); font-size:12.5px; font-weight:700; cursor:pointer; min-width:0; margin:0;">
             <input type="checkbox" name="mProgVidClassMulti" value="${esc(c.id)}" ${siblingCids.has(c.id) ? 'checked' : ''} style="width:auto; min-height:0; margin:0;">
-            <span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(c.name)}</span>
+            <span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(formatClassLabel(c))}</span>
           </label>
         `).join('')}
       </div>
@@ -9735,7 +9812,7 @@ function renderHomeworkTab() {
   const hwClassEl = document.getElementById('hwClass');
   if (hwClassEl) {
     const prevCls = hwClassEl.value;
-    hwClassEl.innerHTML = classes.map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
+    hwClassEl.innerHTML = classes.map(c => `<option value="${esc(c.id)}">${esc(formatClassLabel(c))}</option>`).join('');
     if (prevCls && classes.some(c => c.id === prevCls)) hwClassEl.value = prevCls;
   }
 
@@ -9827,7 +9904,7 @@ function renderHomeworkTab() {
               <div style="min-width:0; flex:1;">
                 <div style="font-weight:800; font-size:13.5px; display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
                   <span>${esc(stu.name)}</span>
-                  <span class="badge badge-primary" style="font-size:10px; padding:2px 6px;">${esc(cls.name)}</span>
+                  <span class="badge badge-primary" style="font-size:10px; padding:2px 6px;">${esc(formatClassLabel(cls))}</span>
                   ${sub.status === 'incomplete' ? '<span class="badge badge-amber" style="font-size:10px; padding:2px 6px;">미흡</span>' : '<span class="badge badge-red" style="font-size:10px; padding:2px 6px;">미제출</span>'}
                 </div>
                 <div style="font-size:12px; color:var(--text-sub); margin-top:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(hw.title)} · 마감 ${formatKorDate(hw.dueDate)}</div>
@@ -9862,7 +9939,7 @@ function renderHomeworkTab() {
       <div class="card" style="padding:8px 10px; margin-bottom:6px; border-radius:12px;">
         <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
           <div style="display:flex; align-items:center; gap:5px; min-width:0; flex:1;">
-            <span class="badge badge-primary" style="font-size:10px; padding:1px 5px; flex-shrink:0;">${esc(cls.name)}</span>
+            <span class="badge badge-primary" style="font-size:10px; padding:1px 5px; flex-shrink:0;">${esc(formatClassLabel(cls))}</span>
             ${items.length === 1 ? `<span class="badge ${items[0].type === '암기' ? 'badge-purple' : 'badge-primary'}" style="font-size:9.5px; padding:1px 5px; flex-shrink:0;">${esc(items[0].type)}</span>` : ''}
             <span style="font-size:13px; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(hwDisplayHeading(hw))}</span>
           </div>
@@ -9989,7 +10066,7 @@ function openEditHomeworkModal(id) {
     <div class="field">
       <label>반 선택</label>
       <select id="hwEditClass">
-        ${classes.map(c => `<option value="${esc(c.id)}" ${c.id === hw.classId ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}
+        ${classes.map(c => `<option value="${esc(c.id)}" ${c.id === hw.classId ? 'selected' : ''}>${esc(formatClassLabel(c))}</option>`).join('')}
       </select>
     </div>
     <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
@@ -10194,7 +10271,7 @@ function openHwCheckModal(hwId) {
       <button class="btn btn-soft btn-sm" onclick="closeModal()">닫기</button>
     </div>
     <div style="margin-bottom:10px;">
-      <span class="badge badge-primary">${esc(cls?.name || '')}</span>
+      <span class="badge badge-primary">${esc(cls ? formatClassLabel(cls) : '')}</span>
       <div style="font-weight:800; font-size:15px; margin-top:6px;">${esc(hwDisplayHeading(hw))}</div>
       <div class="stu-meta">마감: ${formatKorDate(hw.dueDate)} ${esc(hw.dueTime || '23:59')}</div>
     </div>
@@ -10551,7 +10628,7 @@ function renderStuLoginManageCard(allStudents, clsMap) {
             <option value="all"${selCid === 'all' ? ' selected' : ''}>전체 반 (${groupStudentsByPhone(allActive).length})</option>
             ${classes.map(c => {
               const cnt = allActive.filter(s => s.classId === c.id).length;
-              return `<option value="${esc(c.id)}"${selCid === c.id ? ' selected' : ''}>${esc(c.name)} (${cnt})</option>`;
+              return `<option value="${esc(c.id)}"${selCid === c.id ? ' selected' : ''}>${esc(formatClassLabel(c))} (${cnt})</option>`;
             }).join('')}
           </select>
         </label>
@@ -10572,7 +10649,7 @@ function renderStuLoginManageCard(allStudents, clsMap) {
 
   const stuTiles = stuGroups.map(members => {
     const name = members[0].name;
-    const cNames = [...new Set(members.map(m => (clsMap[m.classId]?.name || '').replace(/^\S+\s*/, '').slice(0, 7)).filter(Boolean))].join('·');
+    const cNames = [...new Set(members.map(m => (getClassGradeName(clsMap[m.classId]).className || '').slice(0, 7)).filter(Boolean))].join('·');
     const logs = members.map(m => lsGet(`loginLog:${m.id}`, null)).filter(l => l && l.lastLoginAt);
     logs.sort((a, b) => String(b.lastLoginAt).localeCompare(String(a.lastLoginAt)));
     const topLog = logs[0] || null;
@@ -10601,7 +10678,7 @@ function renderStuLoginManageCard(allStudents, clsMap) {
 
   const parTiles = parGroups.map(members => {
     const names = [...new Set(members.map(m => m.name).filter(Boolean))].join('·');
-    const cNames = [...new Set(members.map(m => (clsMap[m.classId]?.name || '').replace(/^\S+\s*/, '').slice(0, 7)).filter(Boolean))].join('·');
+    const cNames = [...new Set(members.map(m => (getClassGradeName(clsMap[m.classId]).className || '').slice(0, 7)).filter(Boolean))].join('·');
     const logs = members.map(m => getParentLoginLog(m.id)).filter(l => l && l.lastLoginAt);
     logs.sort((a, b) => String(b.lastLoginAt).localeCompare(String(a.lastLoginAt)));
     const topLog = logs[0] || null;
@@ -10683,7 +10760,7 @@ function renderStudents() {
         return `
           <div style="padding:9px 0; border-top:1px solid var(--border);">
             <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
-              <div style="font-size:14px; font-weight:800; min-width:0; flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(c.name)}</div>
+              <div style="font-size:14px; font-weight:800; min-width:0; flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(formatClassLabel(c))}</div>
               <div style="display:flex; gap:4px; flex-shrink:0;">
                 <button class="btn btn-soft btn-sm" style="padding:4px 8px; font-size:11.5px;" onclick="openClassQrModal('${esc(c.id)}')">📱 QR</button>
                 <button class="btn btn-soft btn-sm" style="padding:4px 8px; font-size:11.5px;" onclick="openClassModal('${esc(c.id)}')">수정</button>
@@ -10745,7 +10822,7 @@ function renderStudents() {
   el.innerHTML = groupedList.map(g => {
     const s = g.primary;
     const members = g.members;
-    const classNamesText = members.map(m => (clsMap[m.classId] || { name: '반 미배정' }).name).join(' · ');
+    const classNamesText = members.map(m => formatClassLabel(clsMap[m.classId] || { name: '반 미배정' })).join(' · ');
     let hwDone = 0, hwTotal = 0, pendingMakeups = 0, totalMakeups = 0;
     members.forEach(m => {
       const st = computeStudentStats(m, 'all');
@@ -10856,10 +10933,10 @@ function openClassQrModal(classId) {
       `).join('')}
     </div>
     <div style="background:linear-gradient(180deg, #FFFDF7 0%, #F8FAFC 100%); border:1.5px solid var(--border); border-radius:18px; padding:18px 14px; text-align:center;">
-      <div style="font-size:17px; font-weight:800; color:var(--text); margin-bottom:4px;">${esc(c.name)}</div>
+      <div style="font-size:17px; font-weight:800; color:var(--text); margin-bottom:4px;">${esc(formatClassLabel(c))}</div>
       <div class="stu-meta" style="margin-bottom:12px;">QR을 찍으면 반 코드가 자동으로 입력돼요</div>
       <div style="display:inline-block; background:#fff; padding:10px; border-radius:16px; border:1px solid #E2E8F0; box-shadow:0 4px 12px rgba(15,23,42,0.06);">
-        <img id="classQrImg" src="${esc(qrImgSrc)}" crossorigin="anonymous" alt="${esc(c.name)} QR" style="width:220px; height:220px; display:block; border-radius:8px;">
+        <img id="classQrImg" src="${esc(qrImgSrc)}" crossorigin="anonymous" alt="${esc(formatClassLabel(c))} QR" style="width:220px; height:220px; display:block; border-radius:8px;">
       </div>
       <div style="margin-top:12px;">
         <span class="badge badge-primary" style="font-size:13px; padding:5px 12px; font-family:'JetBrains Mono',sans-serif;">반 코드: ${esc(code)}</span>
@@ -10967,7 +11044,7 @@ function openStudentModal(editId) {
     <div class="field">
       <label>소속 반</label>
       <select id="mStuClass">
-        ${classes.map(c => `<option value="${esc(c.id)}" ${existing?.classId === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}
+        ${classes.map(c => `<option value="${esc(c.id)}" ${existing?.classId === c.id ? 'selected' : ''}>${esc(formatClassLabel(c))}</option>`).join('')}
       </select>
     </div>
     <div class="field">
@@ -11017,7 +11094,7 @@ function saveStudent(editId) {
   const id = editId || uid('s');
   const before = editId ? JSON.parse(localStorage.getItem(`stu:${id}`) || 'null') : null;
   lsSet(`stu:${id}`, { id, name, grade, school, classId, phone, parentPhone, startDate, endDate });
-  const clsName = (getClasses().find(c => c.id === classId) || {}).name || '반 미배정';
+  const clsName = formatClassLabel(getClasses().find(c => c.id === classId)) || '반 미배정';
   if (!before) {
     logActivity('학생 등록', `${normalizeStudentGrade(grade)} · ${clsName}`, name);
   } else {
@@ -11043,10 +11120,49 @@ function deleteStudent(id) {
   renderAll();
 }
 
+function readClsGradeSelection() {
+  const sel = document.getElementById('mClsGrade');
+  if (!sel) return '';
+  if (sel.value === '__custom__') return (document.getElementById('mClsGradeCustom')?.value || '').trim();
+  return sel.value || '';
+}
+
+function onClsGradeChange() {
+  const sel = document.getElementById('mClsGrade');
+  const cst = document.getElementById('mClsGradeCustom');
+  if (!sel) return;
+  const isC = sel.value === '__custom__';
+  if (cst) {
+    cst.style.display = isC ? 'block' : 'none';
+    if (isC) setTimeout(() => cst.focus(), 30);
+  }
+  updateClsLabelPreview();
+}
+
+// 반 모달 '이렇게 보여요' 미리보기 (예: 🌟 고1 / alpha)
+function updateClsLabelPreview() {
+  const el = document.getElementById('mClsLabelPreview');
+  if (!el) return;
+  const grade = readClsGradeSelection();
+  const rawName = (document.getElementById('mClsName')?.value || '').trim();
+  const emIn = extractClassEmoji(rawName);
+  const rest = emIn ? rawName.slice(rawName.indexOf(emIn) + emIn.length).trim() : rawName;
+  const emoji = emIn || window._clsModalEmoji || '';
+  const core = grade && rest ? `${grade} / ${rest}` : (rest || grade);
+  el.textContent = core
+    ? `미리보기: ${emoji ? emoji + ' ' : ''}${core}`
+    : '학년과 반 이름을 넣으면 이렇게 보여요 (예: 고1 / alpha)';
+}
+
 function openClassModal(editId) {
   const existing = editId ? JSON.parse(localStorage.getItem(`cls:${editId}`) || 'null') : null;
   const defaultCode = existing ? getClassCode(existing) : Math.random().toString(36).slice(2, 8).toUpperCase();
   const clsNoEnd = !existing?.endDate;
+  // ?v=298 학년 / 반 이름 분리 — 기존 레코드는 name에서 자동 파싱
+  const gInfo = getClassGradeName(existing);
+  const gradeKnown = !gInfo.grade || CLASS_GRADE_OPTIONS.includes(gInfo.grade);
+  const gradeSelVal = gInfo.grade ? (gradeKnown ? gInfo.grade : '__custom__') : '';
+  window._clsModalEmoji = extractClassEmoji(existing?.name || '');
   // ?v=297 시간 블록 초기값: scheduleSlots가 있으면 그대로, 없으면 기존 timetable에서 자동 변환
   const existingSlots = getScheduleSlots(existing);
   const initSlots = existingSlots.length ? existingSlots : buildSlotsFromLegacy(existing);
@@ -11067,8 +11183,17 @@ function openClassModal(editId) {
       <button class="btn btn-soft btn-sm" onclick="closeModal()">닫기</button>
     </div>
     <div class="field">
-      <label>반 이름</label>
-      <input type="text" class="input" id="mClsName" value="${esc(existing?.name || '')}" placeholder="예: 고1 통합과학 C반">
+      <label>학년 / 반 이름</label>
+      <div style="display:grid; grid-template-columns:124px minmax(0, 1fr); gap:8px;">
+        <select id="mClsGrade" onchange="onClsGradeChange()" aria-label="반 학년 선택">
+          <option value="" ${gradeSelVal === '' ? 'selected' : ''}>없음</option>
+          ${CLASS_GRADE_OPTIONS.map(g => `<option value="${g}" ${gradeSelVal === g ? 'selected' : ''}>${g}</option>`).join('')}
+          <option value="__custom__" ${gradeSelVal === '__custom__' ? 'selected' : ''}>직접 입력...</option>
+        </select>
+        <input type="text" class="input" id="mClsName" value="${esc(gInfo.className)}" placeholder="예: alpha · 통합과학" oninput="updateClsLabelPreview()">
+      </div>
+      <input type="text" class="input" id="mClsGradeCustom" value="${esc(!gradeKnown ? gInfo.grade : '')}" placeholder="학년 직접 입력 (예: 예비중1, 초6)" style="display:${gradeSelVal === '__custom__' ? 'block' : 'none'}; margin-top:8px;" oninput="updateClsLabelPreview()">
+      <div class="stu-meta" id="mClsLabelPreview" style="margin-top:6px;"></div>
     </div>
     <div class="field">
       <label>과목</label>
@@ -11141,6 +11266,7 @@ function openClassModal(editId) {
     </div>
   `);
   renderClassSlotEditors();
+  updateClsLabelPreview();
 }
 
 function toggleStudentClassEnd(stuId, classId, setEnd) {
@@ -11167,15 +11293,23 @@ function deleteClass(id) {
 }
 
 function saveClass(editId) {
-  const name = (document.getElementById('mClsName')?.value || '').trim();
+  // ?v=298 학년 드롭다운 + 반 이름 입력 분리
+  const grade = readClsGradeSelection();
+  const nameRaw = (document.getElementById('mClsName')?.value || '').trim();
+  const inputEmoji = extractClassEmoji(nameRaw);
+  const className = inputEmoji ? nameRaw.slice(nameRaw.indexOf(inputEmoji) + inputEmoji.length).trim() : nameRaw;
   const subject = (document.getElementById('mClsSubject')?.value || '').trim();
   const startDate = document.getElementById('mClsStartDate')?.value || '';
   const clsNoEnd = Boolean(document.getElementById('mClsNoEnd')?.checked);
   const endDate = clsNoEnd ? '' : (document.getElementById('mClsEndDate')?.value || '');
-  if (!name) {
+  if (!className) {
     showToast('반 이름을 입력해 주세요');
     return;
   }
+  const prevForName = editId ? JSON.parse(localStorage.getItem(`cls:${editId}`) || 'null') : null;
+  // 이름 앞 이모지는 기존 것을 유지(새로 입력했으면 그걸 사용) · name은 '🌟 고1 alpha' 형식으로 유지(빵일상·맥가이 호환)
+  const emoji = inputEmoji || extractClassEmoji(prevForName?.name || '');
+  const name = [emoji, grade, className].filter(Boolean).join(' ');
   // ?v=297 '+ 시간 추가' 블록(scheduleSlots) 읽기
   const drafts = Array.isArray(window._clsSlots) ? window._clsSlots : [];
   const scheduleSlots = [];
@@ -11205,7 +11339,7 @@ function saveClass(editId) {
   const id = editId || uid('c');
   const code = codeRaw || getClassCode({ id });
   const prev = editId ? JSON.parse(localStorage.getItem(`cls:${editId}`) || 'null') : null;
-  const nextCls = { ...(prev || {}), id, name, subject: subject || '수업', schedule, timetable, code, startDate, endDate };
+  const nextCls = { ...(prev || {}), id, name, grade, className, subject: subject || '수업', schedule, timetable, code, startDate, endDate };
   if (scheduleSlots.length) nextCls.scheduleSlots = scheduleSlots;
   else delete nextCls.scheduleSlots;
   // 요일별 과목은 scheduleSlots로 옮겨 갔으므로 옛 timetableSubjects는 정리
@@ -11444,7 +11578,7 @@ function openStudentDetail(id) {
   if (!stu) return;
   window._openStuDetailId = id;
   const clsMap = Object.fromEntries(getClasses().map(c => [c.id, c]));
-  const clsName = clsMap[stu.classId]?.name || '미배정';
+  const clsName = formatClassLabel(clsMap[stu.classId]) || '미배정';
   const st = computeStudentStats(stu, state.reportPeriod);
   const noteObj = JSON.parse(localStorage.getItem(`stuNote:${id}`) || 'null');
   const noteText = noteObj?.note || '';
@@ -11469,7 +11603,7 @@ function openStudentDetail(id) {
 
     ${samePhoneStudents.length > 1 ? `
       <div class="chips" style="margin-bottom:10px;">
-        ${samePhoneStudents.map(m => `<button class="chip chip-class ${m.id === stu.id ? 'active' : ''}" onclick="openStudentDetail('${esc(m.id)}')">${esc(clsMap[m.classId]?.name || '반 미배정')}</button>`).join('')}
+        ${samePhoneStudents.map(m => `<button class="chip chip-class ${m.id === stu.id ? 'active' : ''}" onclick="openStudentDetail('${esc(m.id)}')">${esc(formatClassLabel(clsMap[m.classId]) || '반 미배정')}</button>`).join('')}
       </div>
     ` : ''}
 
@@ -11956,7 +12090,7 @@ function renderExamAnalysisCard(rec, stuMap, clsMap) {
   const stu = stuMap[rec.studentId] || null;
   const name = (stu && stu.name) || rec.studentName || '학생';
   const personIds = eaPersonStudentIds(rec.studentId);
-  const clsNames = [...new Set(personIds.map(sid => (stuMap[sid] && clsMap[stuMap[sid].classId] && clsMap[stuMap[sid].classId].name) || '').filter(Boolean))];
+  const clsNames = [...new Set(personIds.map(sid => (stuMap[sid] && formatClassLabel(clsMap[stuMap[sid].classId])) || '').filter(Boolean))];
   const clsName = clsNames.length ? clsNames.join(' · ') : (rec.className || '');
   const done = rec.status === 'done';
   const rid = esc(rec.id);
@@ -12356,7 +12490,7 @@ function saveExamAnalysisForm() {
     studentId,
     studentName: (stu && stu.name) || rec.studentName || '학생',
     classId: (stu && stu.classId) || rec.classId || '',
-    className: (cls && cls.name) || rec.className || '',
+    className: (cls && formatClassLabel(cls)) || rec.className || '',
     examName,
     subject,
     examDate,
@@ -12473,7 +12607,7 @@ function eaStudentPicker() {
     if (seen.has(key)) return;
     seen.add(key);
     const ids = phone.length >= 9 ? pool.filter(x => normalizePhone(x.phone || '') === phone).map(x => x.id) : [s.id];
-    const clsNames = [...new Set(pool.filter(x => ids.includes(x.id)).map(x => (classes.find(c => c.id === x.classId) || {}).name).filter(Boolean))];
+    const clsNames = [...new Set(pool.filter(x => ids.includes(x.id)).map(x => formatClassLabel(classes.find(c => c.id === x.classId))).filter(Boolean))];
     persons.push({ id: s.id, ids, name: s.name, grade: s.grade, classId: s.classId, extra: clsNames.length > 1 ? ` 외 ${clsNames.length - 1}반` : '', phone });
   });
   return { classes, persons, total: all.length };
@@ -12487,7 +12621,7 @@ function eaStudentOptionsHtml(selectedId) {
   const groups = classes.map(c => {
     const members = persons.filter(p => p.classId === c.id);
     if (!members.length) return '';
-    return `<optgroup label="${esc(c.name)}">${members.map(opt).join('')}</optgroup>`;
+    return `<optgroup label="${esc(formatClassLabel(c))}">${members.map(opt).join('')}</optgroup>`;
   }).join('');
   const loose = persons.filter(p => !classes.some(c => c.id === p.classId));
   const looseHtml = loose.length ? `<optgroup label="반 미배정">${loose.map(opt).join('')}</optgroup>` : '';
@@ -12659,7 +12793,7 @@ function renderQuestionCard(q, stuMap, clsMap, isTeacher) {
           <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
             ${isTeacher ? `<strong style="font-size:15px;">${esc(stu.name)}</strong>` : ''}
             ${q.senderRole === 'parent' ? '<span class="badge" style="background:#FEF3C7; color:#92400E;">👨‍👩‍👧 학부모</span>' : ''}
-            ${cls.name ? `<span class="badge badge-primary">${esc(cls.name)}</span>` : ''}
+            ${formatClassLabel(cls) ? `<span class="badge badge-primary">${esc(formatClassLabel(cls))}</span>` : ''}
             ${isAnswered
               ? `<span class="badge badge-green">답변 완료</span>`
               : `<span class="badge badge-amber">답변 대기</span>`}
@@ -12853,7 +12987,7 @@ function renderStudentHome(stu) {
           ${siblingStudents.map(s => {
             const c = clsMap[s.classId] || { name: '반 미배정' };
             const isCur = s.id === stu.id;
-            return `<button class="chip chip-class ${isCur ? 'active' : ''}" style="padding:4px 10px; font-size:12px; white-space:nowrap;" onclick="switchStudentClassSession('${esc(s.id)}')">${esc(c.name)}</button>`;
+            return `<button class="chip chip-class ${isCur ? 'active' : ''}" style="padding:4px 10px; font-size:12px; white-space:nowrap;" onclick="switchStudentClassSession('${esc(s.id)}')">${esc(formatClassLabel(c))}</button>`;
           }).join('')}
         </div>
       </div>
@@ -13341,7 +13475,7 @@ function renderStudentHome(stu) {
           <div style="min-width:0; flex:1;">
             <div style="font-weight:900; font-size:17px; color:var(--text); line-height:1.2;">${esc(stu.name)}</div>
             <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap; margin-top:4px;">
-              <span class="badge badge-primary" style="font-size:10.5px; padding:2px 7px;">${esc(myClass.name)}</span>
+              <span class="badge badge-primary" style="font-size:10.5px; padding:2px 7px;">${esc(formatClassLabel(myClass))}</span>
               <span class="badge badge-green" style="font-size:10.5px; padding:2px 7px;">${esc(normalizeStudentGrade(stu.grade))}${stu.school ? ` · ${esc(stu.school)}` : ''}</span>
             </div>
           </div>
@@ -13486,7 +13620,7 @@ function renderParentHome(stu) {
           ${siblingStudents.map(s => {
             const c = clsMap[s.classId] || { name: '반 미배정' };
             const isCur = s.id === stu.id;
-            const label = hasMultipleNames ? `${s.name} · ${c.name.replace(/^\S+\s*/, '')}` : c.name;
+            const label = hasMultipleNames ? `${s.name} · ${formatClassLabel(c)}` : formatClassLabel(c);
             return `<button class="chip chip-class ${isCur ? 'active' : ''}" style="padding:4px 10px; font-size:12px; white-space:nowrap;" onclick="switchParentStudent('${esc(s.id)}')">${esc(label)}</button>`;
           }).join('')}
         </div>
@@ -13504,7 +13638,7 @@ function renderParentHome(stu) {
       <div class="card-head">
         <div>
           <h2 class="card-title">👨‍👩‍👧 ${esc(stu.name)} 학생 현황</h2>
-          <div class="stu-meta">${esc(myClass.name)}${stu.school ? ` · ${esc(stu.school)}` : ''}</div>
+          <div class="stu-meta">${esc(formatClassLabel(myClass))}${stu.school ? ` · ${esc(stu.school)}` : ''}</div>
         </div>
       </div>
       <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:8px;">
@@ -14050,7 +14184,7 @@ function openStudentLoginStatusModal(filterClassId = 'all', view = 'student') {
   const mainCount = isParentView ? parentCount : studentCount;
   const chips = [
     `<button class="chip chip-class ${filterClassId === 'all' ? 'active' : ''}" onclick="openStudentLoginStatusModal('all','${view}')">전체 (${groupStudentsByPhone(activeStudents).length})</button>`,
-    ...classes.map(c => `<button class="chip chip-class ${filterClassId === c.id ? 'active' : ''}" onclick="openStudentLoginStatusModal('${esc(c.id)}','${view}')">${esc(c.name)}</button>`)
+    ...classes.map(c => `<button class="chip chip-class ${filterClassId === c.id ? 'active' : ''}" onclick="openStudentLoginStatusModal('${esc(c.id)}','${view}')">${esc(formatClassLabel(c))}</button>`)
   ].join('');
   const tiles = grouped.map(g => {
     const ok = g.members.some(m => isParentView ? isParentLoginComplete(m) : isStudentLoginComplete(m));
@@ -14311,7 +14445,7 @@ function gateStudentJoin() {
     if (!existingPending) {
       sendTeacherPushNotification({
         title: `🙋 ${name} 학생이 입장 승인을 요청했어요!`,
-        body: `${missingClasses.map(c => c.name).join(' · ')}${reqObj.school ? ' · ' + reqObj.school : ''}`,
+        body: `${missingClasses.map(c => formatClassLabel(c)).join(' · ')}${reqObj.school ? ' · ' + reqObj.school : ''}`,
         tag: `joinreq-${reqId}`
       });
     }
@@ -14331,10 +14465,10 @@ function gateStudentJoin() {
       status: 'pending',
       createdAt: Date.now()
     });
-    showToast(`${missingClasses.map(c => c.name).join(', ')} 반은 선생님 승인 요청을 보냈어요`);
+    showToast(`${missingClasses.map(c => formatClassLabel(c)).join(', ')} 반은 선생님 승인 요청을 보냈어요`);
     sendTeacherPushNotification({
       title: `🙋 ${name} 학생이 입장 승인을 요청했어요!`,
-      body: `${missingClasses.map(c => c.name).join(' · ')}${school ? ' · ' + school : ''}`,
+      body: `${missingClasses.map(c => formatClassLabel(c)).join(' · ')}${school ? ' · ' + school : ''}`,
       tag: `joinreq-${reqId}`
     });
   } else {
@@ -14369,7 +14503,7 @@ function renderPendingJoinGate(req) {
     return;
   }
   const clsMap = Object.fromEntries(getClasses().map(c => [c.id, c]));
-  const cNames = (req.classIds || []).map(cid => clsMap[cid]?.name || cid).join(' · ');
+  const cNames = (req.classIds || []).map(cid => clsMap[cid] ? formatClassLabel(clsMap[cid]) : cid).join(' · ');
   gate.innerHTML = `
     <div class="card" style="margin-top:16px; text-align:center;">
       <div style="font-size:36px; margin-bottom:6px;">⏳</div>
@@ -14461,7 +14595,7 @@ function openSettingsModal() {
       <div style="font-size:13px; font-weight:800; margin-bottom:8px;">🔑 반별 학생 입장 코드</div>
       ${classes.map(c => `
         <div style="display:flex; align-items:center; justify-content:space-between; padding:8px 10px; border-radius:10px; background:var(--surface-2); margin-bottom:6px;">
-          <span style="font-weight:700; font-size:14px;">${esc(c.name)}</span>
+          <span style="font-weight:700; font-size:14px;">${esc(formatClassLabel(c))}</span>
           <span class="badge badge-primary" style="font-family:'JetBrains Mono',sans-serif; font-size:13px; user-select:text; -webkit-user-select:text;">${esc(getClassCode(c))}</span>
         </div>
       `).join('')}
@@ -14510,7 +14644,7 @@ function openNewProgressModal() {
         ${classes.map(c => `
           <label style="display:flex; align-items:center; gap:6px; padding:7px 9px; border-radius:9px; border:1px solid var(--border); background:var(--surface); font-size:12.5px; font-weight:700; cursor:pointer; min-width:0; margin:0;">
             <input type="checkbox" name="progClassMulti" value="${esc(c.id)}" ${c.id === defClassId ? 'checked' : ''} style="width:auto; min-height:0; margin:0;">
-            <span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(c.name)}</span>
+            <span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(formatClassLabel(c))}</span>
           </label>
         `).join('')}
       </div>
@@ -14565,7 +14699,7 @@ function openNewHomeworkModal() {
     <div class="field">
       <label>반 선택</label>
       <select id="hwClass">
-        ${classes.map(c => `<option value="${esc(c.id)}" ${c.id === defClassId ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}
+        ${classes.map(c => `<option value="${esc(c.id)}" ${c.id === defClassId ? 'selected' : ''}>${esc(formatClassLabel(c))}</option>`).join('')}
       </select>
     </div>
     <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
@@ -14643,7 +14777,7 @@ function openRoleSwitchModal() {
       return `
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
           <select id="mQuickClsSelect" onchange="onQuickPreviewClassChange()" style="min-width:0;">
-            ${classes.map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('')}
+            ${classes.map(c => `<option value="${esc(c.id)}">${esc(formatClassLabel(c))}</option>`).join('')}
           </select>
           <select id="mQuickStuSelect" style="min-width:0;">
             ${clsStudents.length ? clsStudents.map(s => `<option value="${esc(s.id)}">${esc(s.name)} (${esc(s.grade || '')})</option>`).join('') : '<option value="">학생 없음</option>'}
@@ -14731,7 +14865,7 @@ function studentJoinWithCode() {
     const id = uid('s');
     stu = { id, name, grade, classId: cls.id, phone: '', parentPhone: '' };
     lsSet(`stu:${id}`, stu);
-    showToast(`${cls.name}에 새로 등록되었어요`);
+    showToast(`${formatClassLabel(cls)}에 새로 등록되었어요`);
   } else {
     showToast(`${stu.name} 학생으로 입장했어요`);
   }
@@ -15648,7 +15782,7 @@ function materialClassLabel(m) {
   const ids = materialClassIds(m);
   if (ids.includes('all')) return '전체 반';
   const classes = getClasses();
-  return ids.map(id => (classes.find(c => c.id === id) || {}).name || '지난 반').join(' · ');
+  return ids.map(id => formatClassLabel(classes.find(c => c.id === id)) || '지난 반').join(' · ');
 }
 
 function materialSizeLabel(bytes) {
@@ -16556,7 +16690,7 @@ function openMaterialForm(id) {
       <label>대상 반</label>
       <div class="chips" style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:0;">
         <button type="button" class="chip chip-class ${_matPickedClassIds.includes('all') ? 'active' : ''}" data-matcls="all" onclick="toggleMatClass('all')">전체 반</button>
-        ${classes.map(c => `<button type="button" class="chip chip-class ${_matPickedClassIds.includes(c.id) ? 'active' : ''}" data-matcls="${esc(c.id)}" onclick="toggleMatClass('${esc(c.id)}')">${esc(c.name)}</button>`).join('')}
+        ${classes.map(c => `<button type="button" class="chip chip-class ${_matPickedClassIds.includes(c.id) ? 'active' : ''}" data-matcls="${esc(c.id)}" onclick="toggleMatClass('${esc(c.id)}')">${esc(formatClassLabel(c))}</button>`).join('')}
       </div>
     </div>
     <div class="field">
@@ -18327,7 +18461,7 @@ function fbBuildPeople(model) {
       name: g.name,
       classId: primary,
       classIds: g.classIds,
-      classNames: g.classIds.map(id => (classes.find(c => c.id === id) || {}).name || '반 미배정'),
+      classNames: g.classIds.map(id => formatClassLabel(classes.find(c => c.id === id)) || '반 미배정'),
       studentIds: g.studentIds,
       grade: g.grade,
       school: g.school,
@@ -18705,7 +18839,7 @@ function fbVerifyStats(model, people) {
 
 // 검증표에서는 반 이름을 짧게 (예비고3 물화생(진로)반 → 고3 물화생(진로))
 function fbShortClass(name) {
-  return String(name || '').replace(/^예비/, '').replace(/\s*반$/, '').trim();
+  return String(name || '').replace(CLASS_EMOJI_RE, '').replace(/^예비/, '').replace(/\s*반$/, '').replace(/\s*\/\s*/g, ' ').trim();
 }
 
 function fbHtmlVerifyCard(model, people) {
@@ -18813,7 +18947,7 @@ function fbHtmlSettingsCard(model, people) {
   const chips = classes.map(c => {
     const on = !excluded.has(c.id);
     const cnt = fbClassRosterCount(c.id, model);
-    return `<button class="chip chip-class ${on ? 'active' : ''}" style="font-size:13px;padding:8px 12px;" onclick="fbToggleClass('${c.id}')">${on ? '✓ ' : ''}${esc(c.name)} <span style="opacity:.65;font-size:11px;">${cnt}</span></button>`;
+    return `<button class="chip chip-class ${on ? 'active' : ''}" style="font-size:13px;padding:8px 12px;" onclick="fbToggleClass('${c.id}')">${on ? '✓ ' : ''}${esc(formatClassLabel(c))} <span style="opacity:.65;font-size:11px;">${cnt}</span></button>`;
   }).join('');
   const onN = classes.filter(c => !excluded.has(c.id)).length;
   return `
@@ -18865,9 +18999,9 @@ function fbHtmlStep1Card(model, people) {
     const absentN = plist.filter(p => fbIsAbsent(model, p.key)).length;
     return `
     <div class="fb-class-block">
-      <div class="fb-class-head">${esc(c.name)} <span class="stu-meta" style="font-weight:600;">${plist.length - absentN}명${absentN ? ` · 결석 ${absentN}` : ''}</span></div>
+      <div class="fb-class-head">${esc(formatClassLabel(c))} <span class="stu-meta" style="font-weight:600;">${plist.length - absentN}명${absentN ? ` · 결석 ${absentN}` : ''}</span></div>
       <div class="field">
-        <label>&lt; ${esc(c.name)} 공통 멘트 &gt;</label>
+        <label>&lt; ${esc(formatClassLabel(c))} 공통 멘트 &gt;</label>
         <textarea id="fbCls_${c.id}" style="min-height:72px;font-size:14px;" placeholder="이번 주 수업 진도 · 과제 · 클리닉 · 시험 대비 내용" oninput="fbOnClassCommentInput('${c.id}', this.value)" onfocus="fbFocusIn()" onblur="fbFocusOut()">${esc(model.classComments && model.classComments[c.id] ? model.classComments[c.id] : '')}</textarea>
       </div>
       ${plist.length ? plist.map(p => fbHtmlMemoRow(model, p)).join('') : '<div class="stu-meta">이 반에 재원 중인 학생이 없어요.</div>'}
