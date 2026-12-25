@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- v291 · 2026-12-25 · 날짜별 예외 시간표(dateOverrides: 'YYYY-MM-DD': 'HH:MM-HH:MM' 또는 ''=수업 없음) — 해당 날짜만 시간표 위에 덮어쓰고(빈 값이면 수업 없는 날), 출석부 표에 그 날짜 열과 시간을 미리 표시. 🧸 과외반 12/26 제외·12/29·12/30·1/7 11:00-12:30 반영 -->
 <!-- v290 · 2026-12-24 · 진도표·교재 PDF·출결 드롭다운 및 닫기 통일 — 진도표 과목 칩 → select.chip-select 드롭다운, 진도표 닫기 ✕ → 닫기(btn btn-soft btn-sm, 출석부·휴일 모달의 modal-close 닫기도 같은 버튼으로), 교재 PDF 자료실 필터(과목·과정·세부·용도) → 2열 select.chip-select 그리드, 출석 달력 반 범위·출석부 반 탭 → select.chip-select 드롭다운 (기존 필터 상태·핸들러 그대로) -->
 <!-- v289 · 2026-12-24 · 가로 스크롤 칩줄·‹ › 화살표 제거 — 긴 필터는 둥근 드롭다운(select.chip-select)으로: 출결·진도/자료·과제·질문/분석·학생·로그인 현황의 반(전체 반), 기출 시험지 보관함 학교+과목 2열 드롭다운, 진도/자료는 반 드롭다운+🎬 영상 있는 것만 한 줄 — 짧은 칩줄은 flex-wrap으로: 출석부 반 탭·출석 달력 범위·학생 학년·교재 PDF 필터·실수 노트/시험 분석/형제 반/시험지 쪽 칩, 1열 N열 그리드(홈·학생 서브탭 등)는 유지 -->
 <!-- v288 · 2026-12-24 · 홈·학생 서브탭 1열 그리드 정리(홈 4칸·학생관리 4칸·질문 상태 3칸·학생 상태 3칸·과제 보기 3칸·시험분석 상태 3칸, 짧은 동적 칩은 줄바꿈) + 남는 가로 스크롤 칩 줄(기출 학교/과목·반 필터·교재 필터·실수 노트 등)에 PC용 ‹ › 화살표 + 휠 가로 스크롤, 학생·학부모 반 칩 줄바꿈·시험지 쪽 칩 줄바꿈 -->
@@ -2670,6 +2671,10 @@ function getDayIndex(dateStr) {
 
 function getClassTimeForDate(cls, dateStr) {
   if (!cls) return '';
+  // 날짜별 예외 시간표가 있으면 그 날짜는 그것만 따른다 ('' 이면 수업 없는 날)
+  if (dateStr && cls.dateOverrides && typeof cls.dateOverrides === 'object' && Object.prototype.hasOwnProperty.call(cls.dateOverrides, dateStr)) {
+    return String(cls.dateOverrides[dateStr] || '').trim();
+  }
   if (Array.isArray(cls.timetablePhases) && dateStr) {
     const phase = cls.timetablePhases.find(p => p && (!p.startDate || dateStr >= p.startDate) && (!p.endDate || dateStr <= p.endDate));
     if (phase && phase.timetable) {
@@ -3461,8 +3466,12 @@ function getClassCode(cls) {
   return String(cls.id).replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 6).padEnd(4, '0');
 }
 
-function formatClassSchedule(c) {
+function formatClassSchedule(c, dateStr) {
   if (!c) return '시간 미정';
+  if (dateStr && c.dateOverrides && typeof c.dateOverrides === 'object' && Object.prototype.hasOwnProperty.call(c.dateOverrides, dateStr)) {
+    const ov = String(c.dateOverrides[dateStr] || '').trim();
+    return ov || '오늘 수업 없음';
+  }
   const tt = c.timetable || {};
   const tsub = c.timetableSubjects || {};
   const dayOrder = ['1','2','3','4','5','6','0'];
@@ -5971,7 +5980,7 @@ function renderHome() {
           <div class="list-row" style="display:flex; align-items:center; justify-content:space-between; gap:10px; border-left:4px solid var(--primary);">
             <div style="min-width:0; flex:1;">
               <div style="font-weight:700;">${esc(c.name)} <span class="badge badge-primary">${esc(timeTxt)}</span>${subjTxt ? ` <span class="badge badge-amber">${esc(subjTxt)}</span>` : ''}</div>
-              <div class="stu-meta">${cnt}명 · ${esc(formatClassSchedule(c))}</div>
+              <div class="stu-meta">${cnt}명 · ${esc(formatClassSchedule(c, t))}</div>
             </div>
             <div style="display:flex; gap:6px; align-items:center; flex-shrink:0;">
               ${hasProg ? '<span class="badge badge-green">진도 완료</span>' : '<span class="badge badge-muted">진도 전</span>'}
@@ -5988,7 +5997,7 @@ function renderHome() {
             <div class="list-row" style="display:flex; align-items:center; justify-content:space-between; gap:10px; opacity:0.82;">
               <div style="min-width:0; flex:1;">
                 <div style="font-weight:700; font-size:14px;">${esc(c.name)}</div>
-                <div class="stu-meta">${esc(formatClassSchedule(c))} · ${cnt}명</div>
+                <div class="stu-meta">${esc(formatClassSchedule(c, t))} · ${cnt}명</div>
               </div>
               <div style="display:flex; gap:6px; flex-shrink:0;">
                 <button class="btn btn-soft btn-sm" onclick="openClassModal('${esc(c.id)}')">시간표</button>
@@ -7037,6 +7046,18 @@ function openAttendanceSheetModal(targetClassId) {
     .map(x => x.val)
     .filter(a => a && a.classId === clsId && a.date && a.status && a.status !== 'none' && a.status !== 'unmarked');
   const dateSet = new Set(allAtt.map(a => a.date));
+  // 날짜별 예외 수업일(dateOverrides에 시간이 있는 날)은 기록이 없어도 출석부에 열로 미리 보여 준다
+  const dateTimeMap = {};
+  if (cls && cls.dateOverrides && typeof cls.dateOverrides === 'object') {
+    Object.keys(cls.dateOverrides).forEach(ds => {
+      const tm = String(cls.dateOverrides[ds] || '').trim();
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(ds) || !tm || !isClassActiveOn(cls, ds)) return;
+      const ovs = getClassDayOverrides(ds);
+      if (ovs[clsId] && ovs[clsId].skipped) return;
+      dateSet.add(ds);
+      dateTimeMap[ds] = tm;
+    });
+  }
   const dates = Array.from(dateSet).sort((a, b) => a.localeCompare(b));
   const allMakeups = getMakeups().filter(m => m && m.classId === clsId);
   const doneMakeupSet = new Set(allMakeups.filter(m => m.done).map(m => `${m.studentId}__${m.date}`));
@@ -7069,6 +7090,7 @@ function openAttendanceSheetModal(targetClassId) {
       <th onclick="jumpToAttDate('${esc(ds)}')" title="${esc(ds)} 이동" style="cursor:pointer; padding:6px 5px; font-size:11px; font-weight:800; color:var(--text); text-align:center; white-space:nowrap; border-bottom:1.5px solid var(--border); background:#F8FAFC; min-width:40px;">
         <div>${esc(shortDate(ds))}</div>
         <div style="font-size:9.5px; font-weight:600; color:var(--text-muted);">${dayOfWeek(ds)}</div>
+        ${dateTimeMap[ds] ? `<div style="font-size:8.5px; font-weight:700; color:var(--primary);">${esc(dateTimeMap[ds])}</div>` : ''}
       </th>
     `).join('');
 
@@ -10460,6 +10482,13 @@ function openClassModal(editId) {
         }).join('')}
       </div>
       <div class="stu-meta" style="margin-top:6px;">수업이 없는 요일은 그냥 비워 두세요. 시간을 지우려면 시작 ‘시’를 다시 ‘시’로 고르면 돼요. 과목이 시간마다 다르면 오른쪽 ‘과목’ 칸에서 골라 주세요. (예: 화 15:00 · 물리학)</div>
+      ${existing && existing.dateOverrides && Object.keys(existing.dateOverrides).length ? (() => {
+        const ovTxt = Object.keys(existing.dateOverrides).sort().map(ds => {
+          const tm = String(existing.dateOverrides[ds] || '').trim();
+          return `${formatKorDate(ds)} ${tm || '수업 없음'}`;
+        }).join(' · ');
+        return `<div class="stu-meta" style="margin-top:6px; padding:6px 9px; background:#FFF7ED; border:1px solid #FED7AA; border-radius:9px; color:#9A3412; font-weight:700;">📌 날짜별 예외 일정: ${esc(ovTxt)}</div>`;
+      })() : ''}
     </div>
     <div class="field">
       <label>학생 입장 반 코드 (영문/숫자)</label>
@@ -13828,8 +13857,7 @@ function getDefaultClassIdForModal(preferredFilterId) {
     return preferredFilterId;
   }
   const today = todayStr();
-  const dk = getDayIndex(today);
-  const todayCls = classes.find(c => isClassActiveOn(c, today) && c.timetable && c.timetable[dk]);
+  const todayCls = classes.find(c => isClassActiveOn(c, today) && !!getClassTimeForDate(c, today));
   return todayCls ? todayCls.id : (classes[0]?.id || '');
 }
 
