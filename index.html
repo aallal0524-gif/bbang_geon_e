@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- v294 · 2026-12-25 · 공지사항 images 배열 표시 지원 — 공지에 교재 표지 사진 등 이미지를 2열 그리드(1장이면 1열)로, 잘림·크롭 없이 원본 비율 그대로(width:100%; height:auto) 다 보이게 표시. 캡션(선택)·탭하면 사진 크게 보기(openImageViewer). 강사 홈 공지 아코디언·미리보기·학생/학부모 공지 카드·공지 팝업 모두에 표시, 공지 수정 저장 시 images 유지 -->
 <!-- v293 · 2026-12-25 · 진도/자료 탭과 강사 설정 모달에서 '📚 교과서' 관리 버튼 2개 제거 — 버튼 자리는 남은 3개(📋 진도표·📝 기출 시험지·📚 교재 PDF)가 한 줄에 차도록 3열 그리드로. 교과서 목록·드롭다운·데이터는 그대로 -->
 <!-- v292 · 2026-12-25 · 홈 '📢 공지·변경' 서브탭에서 '📝 학생·학부모 최근 변경 내역'(homeActivityCard)을 '📢 공지사항 관리'(homeNoticeCard) 위로 이동 — 카드 순서만 바꾸고 기능·데이터·스타일은 그대로 -->
 <!-- v291 · 2026-12-25 · 날짜별 예외 시간표(dateOverrides: 'YYYY-MM-DD': 'HH:MM-HH:MM' 또는 ''=수업 없음) — 해당 날짜만 시간표 위에 덮어쓰고(빈 값이면 수업 없는 날), 출석부 표에 그 날짜 열과 시간을 미리 표시. 🧸 과외반 12/26 제외·12/29·12/30·1/7 11:00-12:30 반영 -->
@@ -4528,6 +4529,26 @@ function formatNoticeContentHtml(raw) {
   }).join('');
 }
 
+// 공지 이미지(선택): [{ url, caption }] 또는 URL 문자열 배열 → 2열 그리드(1장이면 1열), 원본 비율 그대로 잘림 없이 전부 보이게
+function renderNoticeImagesHtml(images) {
+  let list = [];
+  try { list = JSON.parse(JSON.stringify(Array.isArray(images) ? images : [])); } catch (e) { list = Array.isArray(images) ? images : []; }
+  const items = list.map(it => {
+    if (!it) return null;
+    if (typeof it === 'string') return { url: it.trim(), caption: '' };
+    if (typeof it === 'object' && it.url) return { url: String(it.url).trim(), caption: String(it.caption || '').trim() };
+    return null;
+  }).filter(x => x && /^(https?:\/\/|data:image\/|assets\/|\.?\/)/i.test(x.url));
+  if (!items.length) return '';
+  const cols = items.length === 1 ? '1fr' : 'repeat(2, minmax(0, 1fr))';
+  return `<div class="notice-img-grid" style="display:grid; grid-template-columns:${cols}; gap:8px; margin:10px 0 6px; align-items:start;">
+    ${items.map(it => `<figure style="margin:0; min-width:0;">
+      <img src="${esc(it.url)}" alt="${esc(it.caption || '공지 이미지')}" style="width:100%; height:auto; display:block; border-radius:8px; border:1px solid var(--border); background:#fff; cursor:zoom-in;" onclick="openImageViewer(this.src)">
+      ${it.caption ? `<figcaption style="margin-top:4px; text-align:center; font-size:11.5px; line-height:1.3; font-weight:600; color:var(--text-muted); word-break:keep-all;">${esc(it.caption)}</figcaption>` : ''}
+    </figure>`).join('')}
+  </div>`;
+}
+
 function renderHomeNotices() {
   const listEl = document.getElementById('homeNoticeList');
   const countEl = document.getElementById('homeNoticeCount');
@@ -4574,7 +4595,7 @@ function renderHomeNotices() {
             </div>
             <div style="font-weight:800; font-size:14.5px; margin-top:4px; line-height:1.35; display:flex; align-items:center; gap:6px;">
               <span>${esc(n.title)}</span>
-              ${n.content ? '<span class="notice-acc-arrow" style="font-size:12px; color:var(--text-muted); flex-shrink:0;">▾</span>' : ''}
+              ${(n.content || (Array.isArray(n.images) && n.images.length)) ? '<span class="notice-acc-arrow" style="font-size:12px; color:var(--text-muted); flex-shrink:0;">▾</span>' : ''}
             </div>
             <div class="stu-meta" style="margin-top:3px;">
               ${esc(targetTxt)} · ${formatKorDate(n.startDate)} ~ ${formatKorDate(n.endDate)}${getNoticeAudience(n) === 'parent' ? ' · 👨‍👩‍👧 학부모 화면에만' : (getNoticeAudience(n) === 'student' ? ' · 🎓 학생 화면에만' : (n.showToParent !== false ? ' · 학부모 포함' : ' · 학생 화면에만'))}
@@ -4585,7 +4606,7 @@ function renderHomeNotices() {
             <button class="btn btn-danger-soft btn-sm" onclick="deleteNotice('${esc(n.id)}')">삭제</button>
           </div>
         </div>
-        ${n.content ? `<div class="notice-acc-body" style="display:none; margin-top:8px; padding-top:8px; border-top:1px dashed var(--border);">${formatNoticeContentHtml(n.content)}</div>` : ''}
+        ${(n.content || (Array.isArray(n.images) && n.images.length)) ? `<div class="notice-acc-body" style="display:none; margin-top:8px; padding-top:8px; border-top:1px dashed var(--border);">${n.content ? formatNoticeContentHtml(n.content) : ''}${renderNoticeImagesHtml(n.images)}</div>` : ''}
         <div style="margin-top:8px;" onclick="event.stopPropagation()">
           ${totalCnt
             ? `<button type="button" class="btn btn-sm" style="min-height:30px; padding:4px 11px; font-size:12.5px; font-weight:800; font-family:inherit; border-radius:999px; ${readChipStyle}" onclick="openNoticeReadModal('${esc(n.id)}')">👀 ${readCnt}/${totalCnt}명 읽음${readCnt === totalCnt ? ' · 전원 확인' : ''} ›</button>`
@@ -4624,7 +4645,8 @@ function previewNoticeDraft() {
   const content = (document.getElementById('ntcContentInp')?.value || '').trim();
   if (!box || !inner) return;
   box.style.display = 'block';
-  inner.innerHTML = `${title ? `<div style="font-weight:800; font-size:14px; margin-bottom:6px;">${esc(title)}</div>` : ''}${content ? formatNoticeContentHtml(content) : '<div class="stu-meta">내용을 입력하면 여기에 미리보기가 떠요.</div>'}`;
+  const imgsHtml = renderNoticeImagesHtml(window._ntcEditImages || []);
+  inner.innerHTML = `${title ? `<div style="font-weight:800; font-size:14px; margin-bottom:6px;">${esc(title)}</div>` : ''}${content ? formatNoticeContentHtml(content) : (imgsHtml ? '' : '<div class="stu-meta">내용을 입력하면 여기에 미리보기가 떠요.</div>')}${imgsHtml}`;
 }
 
 function polishNoticeDraft() {
@@ -4682,6 +4704,7 @@ function polishNoticeDraft() {
 
 function openNoticeModal(noticeId = '') {
   const existing = noticeId ? getNotices().find(n => n.id === noticeId) : null;
+  window._ntcEditImages = (existing && Array.isArray(existing.images)) ? existing.images : [];
   const classes = getClasses();
   const t = todayStr();
   const defEnd = addDaysToDateStr(t, 6);
@@ -4840,6 +4863,7 @@ function saveNotice(noticeId) {
     id,
     title,
     content,
+    images: Array.isArray(existing?.images) ? existing.images : [],
     startDate,
     endDate,
     targetClassIds,
@@ -5035,6 +5059,7 @@ function openStudentNoticePopup(stuId, noticeIds, asParent = false) {
           </div>
           <div class="stu-meta" style="margin-top:3px;">게시 기간: ${formatKorDate(n.startDate)} ~ ${formatKorDate(n.endDate)}</div>
           ${n.content ? `<div style="margin-top:8px; font-size:13.5px; color:#1E293B; white-space:pre-line; line-height:1.5;">${esc(n.content)}</div>` : ''}
+          ${renderNoticeImagesHtml(n.images)}
         </div>
       `).join('')}
     </div>
@@ -12360,6 +12385,7 @@ function renderStudentHome(stu) {
               </div>
               <div class="notice-acc-body" style="display:${isRead ? 'none' : 'block'}; margin-top:10px; padding-top:10px; border-top:1px dashed var(--border);">
                 ${n.content ? formatNoticeContentHtml(n.content) : ''}
+                ${renderNoticeImagesHtml(n.images)}
                 <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:10px; padding-top:8px; border-top:1px solid var(--border);">
                   <span class="stu-meta">${formatKorDate(n.endDate)}까지 안내</span>
                   ${!isRead ? `<button class="btn btn-primary btn-sm" style="flex-shrink:0;" onclick="event.stopPropagation(); markNoticeRead('${esc(n.id)}', '${esc(stu.id)}')">✅ 공지 확인</button>` : ''}
@@ -12925,6 +12951,7 @@ function renderParentHome(stu) {
             </div>
             <div class="notice-acc-body" style="display:${isRead ? 'none' : 'block'}; margin-top:10px; padding-top:10px; border-top:1px dashed var(--border);">
               ${n.content ? formatNoticeContentHtml(n.content) : ''}
+              ${renderNoticeImagesHtml(n.images)}
               <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:10px; padding-top:8px; border-top:1px solid var(--border);">
                 <span class="stu-meta">${formatKorDate(n.endDate)}까지 안내</span>
                 ${!isRead ? `<button class="btn btn-primary btn-sm" style="flex-shrink:0;" onclick="event.stopPropagation(); markNoticeRead('${esc(n.id)}', 'parent:${esc(stu.id)}')">✅ 공지 확인</button>` : ''}
