@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- v295 · 2026-12-25 · 학생·학부모 인앱 영상 플레이어 — 학생·학부모 화면의 모든 영상 버튼(수업·복습 영상 카드, 배정 보강 영상)을 외부 링크(target=_blank) 대신 빵돌이 안 인앱 모달에서 재생. parseEmbedVideoInfo(Vimeo vimeo.com/{id}[/{hash}]·player.vimeo.com/video/{id}?h= → player.vimeo.com/video/{id}?h=…&title=0&byline=0&portrait=0&share=0&badge=0&dnt=1&playsinline=1, YouTube watch/youtu.be/shorts/embed → youtube-nocookie.com/embed/{id}?rel=0&modestbranding=1&playsinline=1) · openInAppVideoModal(16:9 iframe, allow fullscreen·pip·encrypted-media, referrerpolicy=origin, 우클릭·텍스트 선택 차단, 원본 URL·복사·외부 열기 버튼 없음, 닫을 때 iframe src 비움). 기존 클릭 추적(recordVideoWatchOpen·markMakeupVideoClicked)은 그대로 함께 호출, 강사 화면은 기존 외부 링크 그대로. Supabase 폴링·저장·스키마·DB 값 변경 없음 -->
 <!-- v294 · 2026-12-25 · 공지사항 images 배열 표시 지원 — 공지에 교재 표지 사진 등 이미지를 2열 그리드(1장이면 1열)로, 잘림·크롭 없이 원본 비율 그대로(width:100%; height:auto) 다 보이게 표시. 캡션(선택)·탭하면 사진 크게 보기(openImageViewer). 강사 홈 공지 아코디언·미리보기·학생/학부모 공지 카드·공지 팝업 모두에 표시, 공지 수정 저장 시 images 유지 -->
 <!-- v293 · 2026-12-25 · 진도/자료 탭과 강사 설정 모달에서 '📚 교과서' 관리 버튼 2개 제거 — 버튼 자리는 남은 3개(📋 진도표·📝 기출 시험지·📚 교재 PDF)가 한 줄에 차도록 3열 그리드로. 교과서 목록·드롭다운·데이터는 그대로 -->
 <!-- v292 · 2026-12-25 · 홈 '📢 공지·변경' 서브탭에서 '📝 학생·학부모 최근 변경 내역'(homeActivityCard)을 '📢 공지사항 관리'(homeNoticeCard) 위로 이동 — 카드 순서만 바꾸고 기능·데이터·스타일은 그대로 -->
@@ -5847,7 +5848,9 @@ function renderHome() {
             ${allVidLinks.map((l, idx) => `
               <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; background:#fff; padding:5px 8px; border-radius:7px; border:1px solid #DBEAFE;">
                 <span style="font-size:11.5px; font-weight:700; color:var(--text); min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"><span style="color:var(--primary); font-weight:900; margin-right:4px;">${idx + 1}.</span>${esc(l.label)}</span>
-                <a href="${esc(l.url)}" target="_blank" rel="noopener" class="btn btn-soft btn-sm" style="text-decoration:none; flex-shrink:0; padding:2px 7px; font-size:11px;">▶ 열기</a>
+                ${isTeacherRoleView()
+                  ? `<a href="${esc(l.url)}" target="_blank" rel="noopener" class="btn btn-soft btn-sm" style="text-decoration:none; flex-shrink:0; padding:2px 7px; font-size:11px;">▶ 열기</a>`
+                  : inAppVideoBtnHtml(l.url, l.label, { class: 'btn btn-soft btn-sm', style: 'flex-shrink:0; padding:2px 7px; font-size:11px;', text: '▶ 열기' })}
               </div>
             `).join('')}
           </div>
@@ -7679,9 +7682,129 @@ function parseVideoLinks(raw, defaultTitle = '') {
     });
 }
 
+// ---------- ?v=295 학생·학부모 인앱 영상 플레이어 (원본 링크·복사 차단) ----------
+// 로그인 전(로그인 화면)과 강사 세션은 기존 외부 링크(target=_blank) 그대로. 학생·학부모만 인앱 모달로 연다.
+function isTeacherRoleView() {
+  const a = getAuthSession();
+  return !a || a.role === 'teacher';
+}
+
+// HTML onclick 속성 안에 넣을 안전 토큰 — encodeURIComponent 결과에서 ' ( ) ! * ~ 까지 %XX 로
+function encodeVideoModalArg(v) {
+  return encodeURIComponent(String(v == null ? '' : v)).replace(/[!'()*~]/g, c => '%' + c.charCodeAt(0).toString(16).toUpperCase());
+}
+
+// Vimeo · YouTube 링크 → 공식 임베드 플레이어 URL. 지원하지 않는 링크는 embedUrl:'' (안전 폴백)
+function parseEmbedVideoInfo(rawUrl) {
+  const raw = String(rawUrl == null ? '' : rawUrl).trim();
+  const info = { raw, provider: '', id: '', hash: '', embedUrl: '' };
+  if (!raw) return info;
+  let u;
+  try { u = new URL(raw); } catch (e) { return info; }
+  if (u.protocol !== 'https:' && u.protocol !== 'http:') return info;
+  const host = u.hostname.toLowerCase().replace(/^www\./, '');
+  const segs = u.pathname.split('/').filter(Boolean).map(s => { try { return decodeURIComponent(s); } catch (e) { return s; } });
+  // Vimeo — vimeo.com/{id}, vimeo.com/{id}/{hash}, player.vimeo.com/video/{id}(?h= | hash)
+  if (host === 'vimeo.com' || host === 'player.vimeo.com') {
+    let id = '';
+    let hash = '';
+    const qh = (u.searchParams.get('h') || u.searchParams.get('hash') || '').trim();
+    if (host === 'player.vimeo.com') {
+      const vi = segs.indexOf('video');
+      if (vi >= 0 && /^\d+$/.test(segs[vi + 1] || '')) {
+        id = segs[vi + 1];
+        hash = (segs[vi + 2] && /^[A-Za-z0-9]+$/.test(segs[vi + 2]) ? segs[vi + 2] : '') || qh;
+      }
+    } else {
+      const di = segs.findIndex(s => /^\d+$/.test(s));
+      if (di >= 0) {
+        id = segs[di];
+        const nx = segs[di + 1] || '';
+        if (nx && /^[A-Za-z0-9]{6,}$/.test(nx) && !['manage', 'settings'].includes(nx)) hash = nx;
+      }
+      if (!hash) hash = qh;
+    }
+    if (/^\d+$/.test(id)) {
+      info.provider = 'vimeo';
+      info.id = id;
+      info.hash = /^[A-Za-z0-9]+$/.test(hash) ? hash : '';
+      info.embedUrl = `https://player.vimeo.com/video/${id}?${info.hash ? `h=${info.hash}&` : ''}title=0&byline=0&portrait=0&share=0&badge=0&dnt=1&playsinline=1`;
+    }
+    return info;
+  }
+  // YouTube — watch?v=, youtu.be/{id}, shorts/{id}, embed/{id}, live/{id}
+  if (host === 'youtu.be' || host === 'youtube.com' || host === 'm.youtube.com' || host === 'music.youtube.com' || host === 'youtube-nocookie.com') {
+    let id = '';
+    if (host === 'youtu.be') {
+      id = segs[0] || '';
+    } else if (segs[0] === 'watch') {
+      id = u.searchParams.get('v') || '';
+    } else if (['shorts', 'embed', 'live', 'v'].includes(segs[0])) {
+      id = segs[1] || '';
+    }
+    id = String(id || '').trim();
+    if (/^[A-Za-z0-9_-]{6,20}$/.test(id)) {
+      info.provider = 'youtube';
+      info.id = id;
+      info.embedUrl = `https://www.youtube-nocookie.com/embed/${id}?rel=0&modestbranding=1&playsinline=1`;
+    }
+    return info;
+  }
+  return info;
+}
+
+// 학생·학부모용 인앱 영상 버튼 — href 가 없어 DOM에도 원본 링크가 안 남는다. opts.trackOnClick 은 기존 클릭 추적을 그대로 이어서 호출
+function inAppVideoBtnHtml(rawUrl, title, opts = {}) {
+  const cls = opts.class || 'btn btn-soft btn-sm';
+  const styleAttr = opts.style ? ` style="${opts.style}"` : '';
+  const track = opts.trackOnClick ? `${opts.trackOnClick};` : '';
+  return `<button type="button" class="${cls}"${styleAttr} onclick="${track}openInAppVideoModal('${encodeVideoModalArg(rawUrl)}','${encodeVideoModalArg(title || '')}','${encodeVideoModalArg(opts.videoKey || '')}');">${opts.text || '▶ 영상 열기'}</button>`;
+}
+
+// 인앱 모달이 닫힐 때 iframe 을 비워 백그라운드 소리가 남지 않게 한다
+function stopInAppVideoPlayback() {
+  const frame = document.getElementById('inAppVideoFrame');
+  if (frame) { try { frame.src = 'about:blank'; } catch (e) {} }
+  window._inAppVideoKey = '';
+}
+
+function closeVideoModal() {
+  stopInAppVideoPlayback();
+  closeModal();
+}
+
+// 빵돌이 인앱 영상 플레이어 모달 — 16:9 전체 너비, 원본 URL·복사·외부 열기 버튼을 절대 노출하지 않는다
+function openInAppVideoModal(encodedUrl, encodedTitle, encodedKey) {
+  const dec = (s) => { try { return decodeURIComponent(String(s || '')); } catch (e) { return ''; } };
+  const rawUrl = dec(encodedUrl);
+  const title = dec(encodedTitle).trim() || '수업 영상';
+  const videoKey = dec(encodedKey);
+  const info = parseEmbedVideoInfo(rawUrl);
+  window._inAppVideoKey = videoKey;
+  const playerHtml = info.embedUrl
+    ? `<div style="position:relative; width:100%; aspect-ratio:16/9; background:#000; border-radius:14px; overflow:hidden;">
+         <iframe id="inAppVideoFrame" src="${esc(info.embedUrl)}" title="${esc(title)}" style="position:absolute; inset:0; width:100%; height:100%; border:0; display:block;" allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowfullscreen referrerpolicy="origin" oncontextmenu="return false;"></iframe>
+       </div>`
+    : `<div style="width:100%; aspect-ratio:16/9; background:#F8FAFC; border:1px dashed var(--border); border-radius:14px; display:flex; align-items:center; justify-content:center; padding:16px; text-align:center;">
+         <div style="font-size:13px; font-weight:700; color:var(--text-muted); line-height:1.5;">이 영상은 앱 안에서 바로 재생할 수 없는 형식이에요.<br>선생님께 문의해 주세요.</div>
+       </div>`;
+  openModal(`
+    <div class="inapp-video-modal" data-video-key="${esc(videoKey)}" oncontextmenu="return false;" style="user-select:none; -webkit-user-select:none; -webkit-touch-callout:none;">
+      <div class="modal-head" style="margin-bottom:10px; gap:8px;">
+        <h3 class="modal-title" style="font-size:16px; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">🎬 ${esc(title)}</h3>
+        <button type="button" class="btn btn-soft btn-sm" style="flex-shrink:0;" onclick="closeVideoModal()">닫기</button>
+      </div>
+      ${playerHtml}
+    </div>
+  `);
+  const frame = document.getElementById('inAppVideoFrame');
+  if (frame) frame.addEventListener('contextmenu', e => e.preventDefault());
+}
+
 function renderMultiReviewBox(raw, compact = false) {
   const links = parseVideoLinks(raw);
   if (!links.length) return '';
+  const isTeacherView = isTeacherRoleView();
   return `
     <div style="margin-top:8px; padding:8px 10px; border-radius:10px; background:var(--green-soft);">
       <div style="font-size:12px; font-weight:700; color:var(--green); margin-bottom:4px;">🎬 수업 · 보강 영상${links.length > 1 ? ` (${links.length}개)` : ''}</div>
@@ -7690,9 +7813,11 @@ function renderMultiReviewBox(raw, compact = false) {
           <div style="background:rgba(255,255,255,0.65); padding:6px 8px; border-radius:8px;">
             <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
               <span style="font-size:12px; font-weight:700; color:var(--text);">${esc(l.label)}</span>
-              <a href="${esc(l.url)}" target="_blank" rel="noopener" style="font-size:12px; font-weight:700; color:var(--green); text-decoration:none; white-space:nowrap;">▶ 열기</a>
+              ${isTeacherView
+                ? `<a href="${esc(l.url)}" target="_blank" rel="noopener" style="font-size:12px; font-weight:700; color:var(--green); text-decoration:none; white-space:nowrap;">▶ 열기</a>`
+                : inAppVideoBtnHtml(l.url, l.label, { class: 'btn btn-soft btn-sm', style: 'font-size:11.5px; padding:3px 8px; white-space:nowrap;', text: '▶ 열기' })}
             </div>
-            ${compact ? '' : `<div style="font-size:11px; color:var(--text-muted); word-break:break-all; user-select:text; -webkit-user-select:text; margin-top:2px;">${esc(l.url)}</div>`}
+            ${(compact || !isTeacherView) ? '' : `<div style="font-size:11px; color:var(--text-muted); word-break:break-all; user-select:text; -webkit-user-select:text; margin-top:2px;">${esc(l.url)}</div>`}
           </div>
         `).join('')}
       </div>
@@ -8194,9 +8319,15 @@ function renderProgressTab() {
   const renderCompactVideoBtns = (rawUrl, unitTitle = '') => {
     const links = parseVideoLinks(rawUrl, unitTitle);
     if (!links.length) return '';
-    return links.map((l, i) => `
-      <a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer" class="btn btn-sm" style="background:#ECFDF5; color:#047857; border:1px solid #A7F3D0; text-decoration:none; padding:5px 9px; font-size:12px;">▶ ${links.length > 1 ? esc(l.label || `영상 ${i + 1}`) : '영상 열기'}</a>
-    `).join('');
+    const isTeacherView = isTeacherRoleView();
+    return links.map((l, i) => {
+      const btnText = `▶ ${links.length > 1 ? esc(l.label || `영상 ${i + 1}`) : '영상 열기'}`;
+      if (isTeacherView) return `
+      <a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer" class="btn btn-sm" style="background:#ECFDF5; color:#047857; border:1px solid #A7F3D0; text-decoration:none; padding:5px 9px; font-size:12px;">${btnText}</a>
+    `;
+      // ?v=295 학생·학부모 — 원본 링크 노출 없이 인앱 플레이어 모달
+      return inAppVideoBtnHtml(l.url, l.label || unitTitle, { class: 'btn btn-sm', style: 'background:#ECFDF5; color:#047857; border:1px solid #A7F3D0; padding:5px 9px; font-size:12px;', text: btnText, videoKey: '' });
+    }).join('');
   };
 
   const renderSlimProgressCard = (g) => {
@@ -8453,15 +8584,20 @@ function renderReviewLibrary() {
                   <div class="stu-meta" style="margin-top:2px;">${esc(clsName)}${v.date ? ` · ${formatKorDate(v.date)}` : ''}</div>
                   ${v.memo ? `<div class="stu-meta" style="margin-top:3px; color:var(--text);">${esc(v.memo)}</div>` : ''}
                   <div style="margin-top:6px; display:flex; flex-direction:column; gap:5px;">
-                    ${parseVideoLinks(v.url, v.title).map(l => `
+                    ${parseVideoLinks(v.url, v.title).map(l => {
+                      const isTeacherView = isTeacherRoleView();
+                      return `
                       <div style="padding:6px 9px; border-radius:8px; background:var(--bg); display:flex; align-items:center; justify-content:space-between; gap:8px;">
                         <div style="min-width:0; flex:1;">
                           <div style="font-size:12px; font-weight:700; color:var(--text);">${esc(l.label)}</div>
-                          <div style="font-size:11px; color:var(--text-muted); word-break:break-all; user-select:text; -webkit-user-select:text;">${esc(l.url)}</div>
+                          ${isTeacherView ? `<div style="font-size:11px; color:var(--text-muted); word-break:break-all; user-select:text; -webkit-user-select:text;">${esc(l.url)}</div>` : ''}
                         </div>
-                        <a href="${esc(l.url)}" target="_blank" rel="noopener" class="btn btn-soft btn-sm" style="text-decoration:none;">▶ 열기</a>
+                        ${isTeacherView
+                          ? `<a href="${esc(l.url)}" target="_blank" rel="noopener" class="btn btn-soft btn-sm" style="text-decoration:none;">▶ 열기</a>`
+                          : inAppVideoBtnHtml(l.url, l.label || v.title, { class: 'btn btn-soft btn-sm', style: 'flex-shrink:0;', text: '▶ 열기' })}
                       </div>
-                    `).join('')}
+                    `;
+                    }).join('')}
                   </div>
                 </div>
                 <div style="display:flex; flex-direction:column; gap:5px; flex-shrink:0;">
@@ -10226,6 +10362,7 @@ function openModal(html) {
 }
 
 function closeModal() {
+  stopInAppVideoPlayback(); // ?v=295 인앱 영상 모달을 닫으면 iframe을 비워 소리가 남지 않게
   document.getElementById('modalBackdrop').classList.remove('open');
   window._openStuDetailId = '';
   _sbModalTag = '';
@@ -11073,7 +11210,9 @@ function openStudentDetail(id) {
                         ${detailVids.map((l, idx) => `
                           <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; background:#fff; padding:5px 8px; border-radius:7px; border:1px solid #DBEAFE;">
                             <span style="font-size:11.5px; font-weight:700; color:var(--text); min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"><span style="color:var(--primary); font-weight:900; margin-right:4px;">${idx + 1}.</span>${esc(l.label)}</span>
-                            <a href="${esc(l.url)}" target="_blank" rel="noopener" class="btn btn-soft btn-sm" style="text-decoration:none; flex-shrink:0; padding:2px 7px; font-size:11px;">▶ 열기</a>
+                            ${isTeacherRoleView()
+                              ? `<a href="${esc(l.url)}" target="_blank" rel="noopener" class="btn btn-soft btn-sm" style="text-decoration:none; flex-shrink:0; padding:2px 7px; font-size:11px;">▶ 열기</a>`
+                              : inAppVideoBtnHtml(l.url, l.label, { class: 'btn btn-soft btn-sm', style: 'flex-shrink:0; padding:2px 7px; font-size:11px;', text: '▶ 열기' })}
                           </div>
                         `).join('')}
                       </div>
@@ -12492,7 +12631,9 @@ function renderStudentHome(stu) {
                         <div style="font-size:12px; font-weight:700; color:var(--text); min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"><span style="color:var(--primary); font-weight:900; margin-right:4px;">${idx + 1}.</span>${esc(l.label)}</div>
                         <div style="margin-top:3px;">${vClicked ? '<span class="badge badge-green" style="font-size:10.5px; padding:1px 6px;">✅ 열람 완료</span>' : '<span class="badge badge-red" style="font-size:10.5px; padding:1px 6px;">열람 전</span>'}</div>
                       </div>
-                      <a href="${esc(l.url)}" target="_blank" rel="noopener" onclick="markMakeupVideoClicked('${esc(m.id)}', ${idx})" class="btn btn-soft btn-sm" style="text-decoration:none; flex-shrink:0; padding:3px 8px; font-size:11.5px;">▶ 열기</a>
+                      ${isTeacherRoleView()
+                        ? `<a href="${esc(l.url)}" target="_blank" rel="noopener" onclick="markMakeupVideoClicked('${esc(m.id)}', ${idx})" class="btn btn-soft btn-sm" style="text-decoration:none; flex-shrink:0; padding:3px 8px; font-size:11.5px;">▶ 열기</a>`
+                        : inAppVideoBtnHtml(l.url, l.label, { class: 'btn btn-soft btn-sm', style: 'flex-shrink:0; padding:3px 8px; font-size:11.5px;', text: '▶ 열기', videoKey: `makeup:${m.id}:${idx}`, trackOnClick: `markMakeupVideoClicked('${esc(m.id)}', ${idx})` })}
                     </div>
                   `;
                   }).join('')}
@@ -12676,7 +12817,13 @@ function renderStudentHome(stu) {
                       </div>
                       <div style="margin-top:6px; display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap;">
                         <div style="display:flex; gap:5px; flex-wrap:wrap;">
-                          ${links.map((l, i) => `<a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer" onclick="recordVideoWatchOpen('${esc(p.vkey)}', '${esc(stu.id)}')" class="btn btn-sm" style="background:#ECFDF5; color:#047857; border:1px solid #A7F3D0; text-decoration:none; padding:4px 9px; font-size:12px;">▶ ${links.length > 1 ? esc(l.label || `영상 ${i + 1}`) : '영상 열기'}</a>`).join('')}
+                          ${links.map((l, i) => {
+                            const btnText = `▶ ${links.length > 1 ? esc(l.label || `영상 ${i + 1}`) : '영상 열기'}`;
+                            const trackCall = `recordVideoWatchOpen('${esc(p.vkey)}', '${esc(stu.id)}')`;
+                            if (isTeacherRoleView()) return `<a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer" onclick="${trackCall}" class="btn btn-sm" style="background:#ECFDF5; color:#047857; border:1px solid #A7F3D0; text-decoration:none; padding:4px 9px; font-size:12px;">${btnText}</a>`;
+                            // ?v=295 학생·학부모 — 원본 링크 대신 빵돌이 인앱 플레이어 모달에서 재생(시청 기록은 그대로 남김)
+                            return inAppVideoBtnHtml(l.url, l.label || p.unit || '수업 영상', { class: 'btn btn-sm', style: 'background:#ECFDF5; color:#047857; border:1px solid #A7F3D0; padding:4px 9px; font-size:12px;', text: btnText, videoKey: p.vkey, trackOnClick: trackCall });
+                          }).join('')}
                         </div>
                         ${w?.watched ? `<span class="badge badge-green" style="font-size:11px;">🕒 ${esc(formatWatchTimeLabel(w))} 시청</span>` : `<span class="stu-meta" style="font-size:11.5px;">아직 시청 기록 없음</span>`}
                       </div>
