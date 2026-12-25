@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- v297 · 2026-12-26 · 요일별 시간 블록(scheduleSlots) — 반 추가·수정 모달의 7줄 고정 표를 '+ 시간 추가' 블록으로 개편(요일 다중 선택 칩 · 시작~끝 시간 · 과목 드롭다운+직접 입력 · ✕ 삭제, 같은 요일 다른 시간대/과목 2~3개 가능). scheduleSlots 저장 시 기존 timetable을 요일별 가장 이른 시작~가장 늦은 끝으로 자동 동기화(출결·시간표·맥가이·빵일상 하위 호환), scheduleSlots 없는 기존 반은 timetable로 자동 변환해 보여 줌. 홈 '📝 오늘 수업 진도 바로 입력'은 오늘 요일 시간 블록을 시간순으로 줄마다 표시(과목·단원·복습 영상·✕, '+ 과목 추가' 최대 3줄), 저장 1번에 줄마다 별도 prog:* 레코드(timeSlot·slotLabel 기록), 학생 푸시는 1건으로 묶어 발송 -->
 <!-- v295 · 2026-12-25 · 학생·학부모 인앱 영상 플레이어 — 학생·학부모 화면의 모든 영상 버튼(수업·복습 영상 카드, 배정 보강 영상)을 외부 링크(target=_blank) 대신 빵돌이 안 인앱 모달에서 재생. parseEmbedVideoInfo(Vimeo vimeo.com/{id}[/{hash}]·player.vimeo.com/video/{id}?h= → player.vimeo.com/video/{id}?h=…&title=0&byline=0&portrait=0&share=0&badge=0&dnt=1&playsinline=1, YouTube watch/youtu.be/shorts/embed → youtube-nocookie.com/embed/{id}?rel=0&modestbranding=1&playsinline=1) · openInAppVideoModal(16:9 iframe, allow fullscreen·pip·encrypted-media, referrerpolicy=origin, 우클릭·텍스트 선택 차단, 원본 URL·복사·외부 열기 버튼 없음, 닫을 때 iframe src 비움). 기존 클릭 추적(recordVideoWatchOpen·markMakeupVideoClicked)은 그대로 함께 호출, 강사 화면은 기존 외부 링크 그대로. Supabase 폴링·저장·스키마·DB 값 변경 없음 -->
 <!-- v294 · 2026-12-25 · 공지사항 images 배열 표시 지원 — 공지에 교재 표지 사진 등 이미지를 2열 그리드(1장이면 1열)로, 잘림·크롭 없이 원본 비율 그대로(width:100%; height:auto) 다 보이게 표시. 캡션(선택)·탭하면 사진 크게 보기(openImageViewer). 강사 홈 공지 아코디언·미리보기·학생/학부모 공지 카드·공지 팝업 모두에 표시, 공지 수정 저장 시 images 유지 -->
 <!-- v293 · 2026-12-25 · 진도/자료 탭과 강사 설정 모달에서 '📚 교과서' 관리 버튼 2개 제거 — 버튼 자리는 남은 3개(📋 진도표·📝 기출 시험지·📚 교재 PDF)가 한 줄에 차도록 3열 그리드로. 교과서 목록·드롭다운·데이터는 그대로 -->
@@ -1072,6 +1073,123 @@
   .cls-tt-row select.cls-tt-subj:focus {
     outline: 2px solid var(--primary);
     border-color: transparent;
+  }
+
+  /* ?v=297 반 시간표 '+ 시간 추가' 블록(scheduleSlots) */
+  .cls-slot-card {
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    border-radius: 12px;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+  }
+  .cls-slot-top {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+  }
+  .cls-slot-no {
+    flex-shrink: 0;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--primary);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .cls-slot-days {
+    display: flex;
+    gap: 3px;
+    flex: 1;
+    min-width: 0;
+  }
+  .cls-slot-day {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 32px;
+    padding: 0;
+    border-radius: 9px;
+    border: 1px solid var(--border);
+    background: #fff;
+    color: var(--text-muted);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .cls-slot-day.active {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #fff;
+  }
+  .cls-slot-del {
+    flex-shrink: 0;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: none;
+    border-radius: 9px;
+    background: #FEE2E2;
+    color: #DC2626;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .cls-slot-bottom {
+    min-width: 0;
+  }
+  .cls-slot-bottom select.tt-sel {
+    max-width: none;
+    min-height: 36px;
+  }
+  .cls-slot-bottom select.cls-tt-subj {
+    min-height: 36px;
+  }
+
+  /* ?v=297 홈 '오늘 수업 진도 바로 입력' — 시간 블록/과목 줄 */
+  .qp-row {
+    border: 1px solid var(--border);
+    background: #F8FAFC;
+    border-radius: 10px;
+    padding: 7px 8px;
+    margin-bottom: 6px;
+  }
+  .qp-row-head {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+  }
+  .qp-row-period {
+    flex-shrink: 0;
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--primary);
+    background: var(--primary-soft);
+    border-radius: 7px;
+    padding: 4px 6px;
+    white-space: nowrap;
+  }
+  .qp-row-rm {
+    flex-shrink: 0;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: none;
+    border-radius: 8px;
+    background: #FEE2E2;
+    color: #DC2626;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
   }
 
   /* 📝 기출 시험지 보관함 */
@@ -2684,20 +2802,127 @@ function getClassTimeForDate(cls, dateStr) {
       return (phase.timetable[getDayIndex(dateStr)] || '').trim();
     }
   }
-  if (!cls.timetable) return '';
-  return (cls.timetable[getDayIndex(dateStr)] || '').trim();
+  const ttDay = cls.timetable ? (cls.timetable[getDayIndex(dateStr)] || '').trim() : '';
+  if (ttDay) return ttDay;
+  // ?v=297 scheduleSlots만 있고 timetable이 비어 있어도 오늘 시간 블록으로 계산
+  const daySlots = getClassSlotsOnDate(cls, dateStr);
+  if (daySlots.length) {
+    const starts = daySlots.map(s => s.start).sort();
+    const ends = daySlots.map(s => s.end).sort();
+    return `${starts[0]}-${ends[ends.length - 1]}`;
+  }
+  return '';
+}
+
+// ---------- ?v=297 요일 시간 블록(scheduleSlots) 도우미 ----------
+// 요일 라벨 ('월'~'일') — scheduleSlots.days는 라벨, timetable 키는 0~6 (일=0)
+const WEEKDAY_LABELS = ['일', '월', '화', '수', '목', '금', '토'];
+
+// 예전 요일별 과목(문자열) / 새 형식(과목 배열) 모두 배열로 읽는다
+function normalizeDaySubjectList(val) {
+  if (Array.isArray(val)) return val.map(s => String(s || '').trim()).filter(Boolean).slice(0, 3);
+  const s = String(val || '').trim();
+  return s ? [s] : [];
+}
+
+function getScheduleSlots(cls) {
+  if (!cls || !Array.isArray(cls.scheduleSlots)) return [];
+  return cls.scheduleSlots.filter(sl => sl && Array.isArray(sl.days) && sl.days.length && sl.start && sl.end);
+}
+
+// 그 날짜 요일에 해당하는 시간 블록 (시작 시간순)
+function getClassSlotsOnDate(cls, dateStr) {
+  const slots = getScheduleSlots(cls);
+  if (!slots.length) return [];
+  const idx = Number(getDayIndex(dateStr));
+  const label = WEEKDAY_LABELS[isNaN(idx) ? new Date().getDay() : idx];
+  return slots
+    .filter(sl => sl.days.map(String).includes(label))
+    .slice()
+    .sort((a, b) => String(a.start).localeCompare(String(b.start)) || String(a.end).localeCompare(String(b.end)));
+}
+
+// scheduleSlots → timetable 자동 동기화 (요일별 가장 이른 시작 ~ 가장 늦은 끝)
+function buildTimetableFromSlots(slots) {
+  const map = {};
+  (slots || []).forEach(sl => {
+    (sl.days || []).forEach(lbl => {
+      const idx = String(WEEKDAY_LABELS.indexOf(lbl));
+      if (idx === '-1' || !sl.start || !sl.end) return;
+      if (!map[idx]) map[idx] = { start: sl.start, end: sl.end };
+      else {
+        if (sl.start < map[idx].start) map[idx].start = sl.start;
+        if (sl.end > map[idx].end) map[idx].end = sl.end;
+      }
+    });
+  });
+  const out = {};
+  Object.keys(map).forEach(k => { out[k] = `${map[k].start}-${map[k].end}`; });
+  return out;
+}
+
+function slotMinToHHMM(min) {
+  const h = Math.floor(min / 60), m = min % 60;
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+}
+
+// scheduleSlots가 아직 없는 기존 반: timetable(+timetableSubjects)을 블록으로 자동 변환해 모달에 보여 준다
+function buildSlotsFromLegacy(cls) {
+  const tt = (cls && cls.timetable) || {};
+  const tsub = (cls && cls.timetableSubjects) || {};
+  const groups = new Map();
+  ['1', '2', '3', '4', '5', '6', '0'].forEach(d => {
+    const tm = String(tt[d] || '').trim();
+    if (!tm) return;
+    const r = parseClassTimeRange(tm);
+    if (!(r.sh && r.sm && r.eh && r.em)) return;
+    const label = WEEKDAY_LABELS[Number(d)];
+    const subs = normalizeDaySubjectList(tsub[d]);
+    // 한 요일에 과목이 2개 이상이면 시간을 균등하게 나눠 블록으로
+    if (subs.length > 1) {
+      const sMin = parseInt(r.sh, 10) * 60 + parseInt(r.sm, 10);
+      const eMin = parseInt(r.eh, 10) * 60 + parseInt(r.em, 10);
+      if (eMin > sMin) {
+        const step = Math.floor((eMin - sMin) / subs.length / 5) * 5;
+        subs.forEach((sub, i) => {
+          const st = slotMinToHHMM(sMin + step * i);
+          const en = i === subs.length - 1 ? `${r.eh}:${r.em}` : slotMinToHHMM(sMin + step * (i + 1));
+          const key = `${st}|${en}|${sub}`;
+          if (!groups.has(key)) groups.set(key, { days: [], start: st, end: en, subject: sub });
+          groups.get(key).days.push(label);
+        });
+        return;
+      }
+    }
+    const sub = subs[0] || '';
+    const key = `${r.sh}:${r.sm}|${r.eh}:${r.em}|${sub}`;
+    if (!groups.has(key)) groups.set(key, { days: [], start: `${r.sh}:${r.sm}`, end: `${r.eh}:${r.em}`, subject: sub });
+    groups.get(key).days.push(label);
+  });
+  return [...groups.values()].map(g => ({
+    days: WEEKDAYS.map(w => w.label).filter(l => g.days.includes(l)),
+    start: g.start, end: g.end, subject: g.subject
+  }));
 }
 
 function getClassSubjectOnDate(cls, dateStr) {
   if (!cls) return '';
+  // ?v=297 오늘 요일의 시간 블록 과목을 순서대로 (예: 물리학 · 화학)
+  const daySlots = getClassSlotsOnDate(cls, dateStr);
+  if (daySlots.length) {
+    const subs = [];
+    daySlots.forEach(sl => { const s = String(sl.subject || '').trim(); if (s && !subs.includes(s)) subs.push(s); });
+    if (subs.length) return subs.join(' · ');
+  }
   const dk = getDayIndex(dateStr);
   if (Array.isArray(cls.timetablePhases) && dateStr) {
     const phase = cls.timetablePhases.find(p => p && (!p.startDate || dateStr >= p.startDate) && (!p.endDate || dateStr <= p.endDate));
-    if (phase && phase.timetableSubjects && (phase.timetableSubjects[dk] || '').trim()) {
-      return (phase.timetableSubjects[dk] || '').trim();
+    if (phase && phase.timetableSubjects) {
+      const ps = normalizeDaySubjectList(phase.timetableSubjects[dk]);
+      if (ps.length) return ps.join(' · ');
     }
   }
-  return ((cls.timetableSubjects || {})[dk] || '').trim();
+  return normalizeDaySubjectList((cls.timetableSubjects || {})[dk]).join(' · ');
 }
 
 function formatTimetableSummary(timetable) {
@@ -2751,17 +2976,114 @@ const CLASS_TT_SUBJECT_GROUPS = [
   { label: '수학', items: ['공통수학1', '공통수학2', '대수', '미적분1', '미적분2', '확률과 통계'] },
   { label: '과학', items: ['통합과학1', '통합과학2', '물리학', '화학', '생명과학', '물질과 에너지', '세포와 물질대사', '화학반응의 세계', '생물의 유전'] }
 ];
-function classTtSubjectOptsHtml(selected) {
+function classTtSubjectOptsHtml(selected, allowCustom) {
   const sel = String(selected || '').trim();
   const all = CLASS_TT_SUBJECT_GROUPS.flatMap(g => g.items);
-  const legacy = sel && !all.includes(sel) ? sel : '';
+  const legacy = sel && sel !== '__custom__' && !all.includes(sel) ? sel : '';
   return `<option value="">과목</option>` +
     CLASS_TT_SUBJECT_GROUPS.map(g =>
       `<optgroup label="${g.label}">` +
       g.items.map(v => `<option value="${esc(v)}"${v === sel ? ' selected' : ''}>${esc(v)}</option>`).join('') +
       `</optgroup>`
     ).join('') +
-    (legacy ? `<option value="${esc(legacy)}" selected>${esc(legacy)}</option>` : '');
+    (legacy ? `<option value="${esc(legacy)}" selected>${esc(legacy)}</option>` : '') +
+    (allowCustom ? `<option value="__custom__"${sel === '__custom__' ? ' selected' : ''}>직접 입력...</option>` : '');
+}
+
+// ---------- ?v=297 반 시간표 '+ 시간 추가' 블록(scheduleSlots) 편집 ----------
+// window._clsSlots: [{ days:['토'], sh:'10', sm:'00', eh:'11', em:'30', subject:'물리학', custom:'' }, ...]
+function renderClassSlotEditors() {
+  const wrap = document.getElementById('mClsSlotsWrap');
+  if (!wrap) return;
+  const slots = window._clsSlots || [];
+  if (!slots.length) {
+    wrap.innerHTML = `<div class="stu-meta" style="padding:8px 2px;">아직 수업 시간이 없어요. 아래 ‘+ 시간 추가’로 요일·시간·과목을 넣어 주세요.</div>`;
+    return;
+  }
+  wrap.innerHTML = slots.map((sl, i) => {
+    const isCustom = sl.subject === '__custom__';
+    const selVal = isCustom ? '__custom__' : (sl.subject || '');
+    return `
+      <div class="cls-slot-card" data-slot-idx="${i}">
+        <div class="cls-slot-top">
+          <span class="cls-slot-no">${i + 1}</span>
+          <div class="cls-slot-days">
+            ${WEEKDAYS.map(w => `<button type="button" class="cls-slot-day${(sl.days || []).includes(w.label) ? ' active' : ''}" onclick="toggleClassSlotDay(${i}, '${w.label}')" aria-pressed="${(sl.days || []).includes(w.label) ? 'true' : 'false'}">${w.label}</button>`).join('')}
+          </div>
+          <button type="button" class="cls-slot-del" onclick="removeClassSlot(${i})" aria-label="시간 블록 삭제">✕</button>
+        </div>
+        <div class="cls-tt-row cls-slot-bottom">
+          <div class="cls-tt-time">
+            <select class="tt-sel" id="mClsSlotSH_${i}" aria-label="시작 시" onchange="onClassSlotTimeChange(${i},'sh',this.value)">${classTtOptsHtml(sl.sh, CLASS_TT_HOURS, '시')}</select>
+            <select class="tt-sel" id="mClsSlotSM_${i}" aria-label="시작 분" onchange="onClassSlotTimeChange(${i},'sm',this.value)">${classTtOptsHtml(sl.sm, CLASS_TT_MINS, '분')}</select>
+            <span class="cls-tt-sep">~</span>
+            <select class="tt-sel" id="mClsSlotEH_${i}" aria-label="끝 시" onchange="onClassSlotTimeChange(${i},'eh',this.value)">${classTtOptsHtml(sl.eh, CLASS_TT_HOURS, '시')}</select>
+            <select class="tt-sel" id="mClsSlotEM_${i}" aria-label="끝 분" onchange="onClassSlotTimeChange(${i},'em',this.value)">${classTtOptsHtml(sl.em, CLASS_TT_MINS, '분')}</select>
+          </div>
+          <select class="cls-tt-subj" id="mClsSlotSubj_${i}" aria-label="과목" onchange="onClassSlotSubjectChange(${i}, this.value)">${classTtSubjectOptsHtml(selVal, true)}</select>
+        </div>
+        ${isCustom ? `<input type="text" class="input" id="mClsSlotCustom_${i}" value="${esc(sl.custom || '')}" placeholder="과목 직접 입력 (예: 물화생)" oninput="onClassSlotCustomInput(${i}, this.value)" style="margin-top:2px; padding:6px 8px; font-size:12.5px;">` : ''}
+      </div>
+    `;
+  }).join('');
+}
+
+function addClassSlot() {
+  if (!Array.isArray(window._clsSlots)) window._clsSlots = [];
+  if (window._clsSlots.length >= 8) {
+    showToast('시간 블록은 최대 8개까지 넣을 수 있어요');
+    return;
+  }
+  window._clsSlots.push({ days: [], sh: '', sm: '', eh: '', em: '', subject: '', custom: '' });
+  renderClassSlotEditors();
+  const wrap = document.getElementById('mClsSlotsWrap');
+  const cards = wrap ? wrap.querySelectorAll('.cls-slot-card') : [];
+  const last = cards[cards.length - 1];
+  if (last && last.scrollIntoView) { try { last.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {} }
+}
+
+function removeClassSlot(i) {
+  if (!Array.isArray(window._clsSlots)) return;
+  window._clsSlots.splice(i, 1);
+  renderClassSlotEditors();
+}
+
+function toggleClassSlotDay(i, label) {
+  const sl = (window._clsSlots || [])[i];
+  if (!sl) return;
+  if (!Array.isArray(sl.days)) sl.days = [];
+  const k = sl.days.indexOf(label);
+  if (k >= 0) sl.days.splice(k, 1); else sl.days.push(label);
+  renderClassSlotEditors();
+}
+
+function onClassSlotTimeChange(i, part, val) {
+  const sl = (window._clsSlots || [])[i];
+  if (!sl) return;
+  sl[part] = val || '';
+  // 시작 시를 비우면 분도 같이 비우고, 끝 시를 비우면 끝 분도 같이 비운다
+  if (part === 'sh' && !val) sl.sm = '';
+  if (part === 'eh' && !val) sl.em = '';
+  if (part === 'sm' && val && !sl.sh) sl.sm = '';
+  if (part === 'em' && val && !sl.eh) sl.em = '';
+  renderClassSlotEditors();
+}
+
+function onClassSlotSubjectChange(i, val) {
+  const sl = (window._clsSlots || [])[i];
+  if (!sl) return;
+  sl.subject = val || '';
+  if (val !== '__custom__') sl.custom = '';
+  renderClassSlotEditors();
+  if (val === '__custom__') {
+    const inp = document.getElementById(`mClsSlotCustom_${i}`);
+    if (inp) inp.focus();
+  }
+}
+
+function onClassSlotCustomInput(i, val) {
+  const sl = (window._clsSlots || [])[i];
+  if (sl) sl.custom = val || '';
 }
 
 function onClassTimePartChange(idx, part) {
@@ -3475,22 +3797,43 @@ function formatClassSchedule(c, dateStr) {
     const ov = String(c.dateOverrides[dateStr] || '').trim();
     return ov || '오늘 수업 없음';
   }
-  const tt = c.timetable || {};
-  const tsub = c.timetableSubjects || {};
-  const dayOrder = ['1','2','3','4','5','6','0'];
   const dayLabel = {'1':'월','2':'화','3':'수','4':'목','5':'금','6':'토','0':'일'};
-  const entries = dayOrder.filter(d => (tt[d] || '').trim()).map(d => ({ d, idx: dayOrder.indexOf(d), t: tt[d].trim(), s: (tsub[d] || '').trim() }));
-  if (!entries.length) return c.schedule || '시간 미정';
+  const dayOrder = ['1','2','3','4','5','6','0'];
   const rangeDays = idxs => {
+    const sorted = [...new Set(idxs)].sort((a, b) => a - b);
     const ranges = [];
-    let start = idxs[0], prev = idxs[0];
-    for (let i = 1; i < idxs.length; i++) {
-      if (idxs[i] === prev + 1) { prev = idxs[i]; }
-      else { ranges.push([start, prev]); start = prev = idxs[i]; }
+    let start = sorted[0], prev = sorted[0];
+    for (let i = 1; i < sorted.length; i++) {
+      if (sorted[i] === prev + 1) { prev = sorted[i]; }
+      else { ranges.push([start, prev]); start = prev = sorted[i]; }
     }
     ranges.push([start, prev]);
     return ranges.map(([s, e]) => s === e ? dayLabel[dayOrder[s]] : (e - s >= 2 ? `${dayLabel[dayOrder[s]]}~${dayLabel[dayOrder[e]]}` : `${dayLabel[dayOrder[s]]}·${dayLabel[dayOrder[e]]}`)).join('·');
   };
+  // ?v=297 시간 블록(scheduleSlots)이 있으면 그것으로 요약 (같은 시간·과목 요일은 묶어서)
+  const slotList = getScheduleSlots(c);
+  if (slotList.length) {
+    const sgroups = new Map();
+    slotList.forEach(sl => {
+      const sub = String(sl.subject || '').trim();
+      const key = `${sl.start}-${sl.end}||${sub}`;
+      if (!sgroups.has(key)) sgroups.set(key, { time: `${sl.start}-${sl.end}`, subj: sub, idxs: [] });
+      sl.days.forEach(lbl => {
+        const idx = dayOrder.indexOf(String(WEEKDAY_LABELS.indexOf(lbl)));
+        if (idx >= 0 && !sgroups.get(key).idxs.includes(idx)) sgroups.get(key).idxs.push(idx);
+      });
+    });
+    const parts = [];
+    sgroups.forEach(g => {
+      if (!g.idxs.length) return;
+      parts.push(`${rangeDays(g.idxs)} ${g.time}${g.subj ? `(${g.subj})` : ''}`);
+    });
+    if (parts.length) return parts.join(' / ');
+  }
+  const tt = c.timetable || {};
+  const tsub = c.timetableSubjects || {};
+  const entries = dayOrder.filter(d => (tt[d] || '').trim()).map(d => ({ d, idx: dayOrder.indexOf(d), t: tt[d].trim(), s: normalizeDaySubjectList(tsub[d]).join('·') }));
+  if (!entries.length) return c.schedule || '시간 미정';
   // 요일별 과목이 하나도 없으면 기존 형식 그대로
   if (!entries.some(e => e.s)) {
     const byTime = {};
@@ -5003,18 +5346,30 @@ async function sendNoticePush(notice, includeParent) {
 }
 
 // 진도·복습영상(인강) 등록 알림 — 학생 기기로만 보낸다(학부모 제외)
+// ?v=297 여러 과목·시간 블록을 한 번에 저장하면 알림은 1건으로 묶어 보낸다 ([물리학] … · [화학] …)
 async function sendProgressPushNotification(opts) {
   const o = opts || {};
   const classIds = (o.classIds || []).filter(Boolean);
   if (!classIds.length) return;
-  const hasVideo = !!o.hasVideo;
+  const items = Array.isArray(o.items) && o.items.length
+    ? o.items.filter(it => it && String(it.unit || '').trim())
+    : [{ subject: String(o.subject || '').trim(), unit: String(o.unit || '').trim(), videoUrl: o.hasVideo ? 'v' : '' }];
+  if (!items.length) return;
+  const hasVideo = o.hasVideo !== undefined ? !!o.hasVideo : items.some(it => String(it.videoUrl || '').trim());
   const isOnline = !!o.isOnline;
-  const subject = (o.subject || '').trim();
-  const unit = (o.unit || '').trim();
   const title = hasVideo
     ? (isOnline ? '🎬 새 인강이 올라왔어요!' : '🎬 새 복습 영상이 올라왔어요!')
     : '📘 오늘 수업 진도가 등록됐어요!';
-  const body = `${subject ? subject + ' · ' : ''}${unit}`;
+  let body;
+  if (items.length > 1) {
+    body = items.map(it => {
+      const sub = String(it.subject || '수업').trim() || '수업';
+      return `[${sub}] ${String(it.unit || '').trim()}`;
+    }).join(' · ');
+  } else {
+    const sub = String(items[0].subject || '').trim();
+    body = `${sub ? sub + ' · ' : ''}${String(items[0].unit || '').trim()}`;
+  }
   try {
     if (!isQuietPushHoursKst()) showToast('🔔 학생 기기로 알림을 보내는 중...');
     await dispatchStudentPushPayload({
@@ -5937,12 +6292,13 @@ function renderHome() {
   if (qpCard && qpList) {
     if (todayScheduled.length) {
       qpCard.style.display = 'block';
-      const tbs = typeof getTextbooks === 'function' ? getTextbooks() : [];
       qpList.innerHTML = todayScheduled.map(c => {
         const tm = getClassTimeForDate(c, t);
         const logged = todayProgs.filter(p => p.classId === c.id);
-        const defaultSub = c.subject || (tbs[0]?.name || '수업');
-        const subOpts = [...new Set([defaultSub, ...tbs.map(tb => tb.name || tb)].filter(Boolean))];
+        const rows = getQuickProgressRows(c, t);
+        const slotSubs = getClassSlotsOnDate(c, t).map(sl => sl.subject).filter(Boolean);
+        const daySubs = normalizeDaySubjectList((c.timetableSubjects || {})[getDayIndex(t)]);
+        const subOpts = getSubjectOptionList([c.subject, ...slotSubs, ...rows.map(r => r.subject), ...daySubs]);
         const formId = `qpForm_${c.id}`;
         return `
           <div class="list-row" style="background:#fff; padding:10px; border-radius:12px; margin-bottom:8px;">
@@ -5952,19 +6308,16 @@ function renderHome() {
             </div>
             ${logged.length ? `<div style="font-size:12.5px; color:var(--green); font-weight:700; margin-bottom:4px;">✅ 입력됨: ${logged.map(p => `${esc(p.subject)} · ${esc(p.unit)}`).join(' / ')}</div>` : ''}
             <div id="${formId}" style="display:${logged.length ? 'none' : 'block'};">
-              <div style="display:grid; grid-template-columns:110px 1fr; gap:6px; margin-bottom:6px;">
-                <select class="input" id="qpSub_${esc(c.id)}" style="padding:6px 8px; font-size:12.5px;">
-                  ${subOpts.map(s => `<option value="${esc(s)}" ${s === defaultSub ? 'selected' : ''}>${esc(s)}</option>`).join('')}
-                </select>
-                <input class="input" id="qpUnit_${esc(c.id)}" placeholder="오늘 나간 단원 · 내용" style="padding:6px 8px; font-size:12.5px;">
+              <div id="qpRows_${esc(c.id)}">${rows.map(r => quickProgressRowHtml(r, subOpts)).join('')}</div>
+              <div style="display:flex; justify-content:center; margin:2px 0 8px;">
+                <button type="button" class="btn btn-soft btn-sm" id="qpAdd_${esc(c.id)}" onclick="addQuickProgressRow(this, '${esc(c.id)}')" style="${rows.length >= 3 ? 'display:none;' : ''}">+ 과목 추가</button>
               </div>
               <label style="display:inline-flex; align-items:center; gap:5px; font-size:11.5px; font-weight:700; color:var(--primary); cursor:pointer; margin:0 0 6px;">
                 <input type="checkbox" id="qpPush_${esc(c.id)}" checked style="width:auto; margin:0;">
                 🔔 학생 기기로 알림 보내기${quietPushNoticeHtml(true)}
               </label>
               <div style="display:flex; gap:6px;">
-                <input class="input" id="qpVid_${esc(c.id)}" placeholder="복습 영상 링크 (선택)" style="flex:1; padding:6px 8px; font-size:12.5px;">
-                <button class="btn btn-primary btn-sm" onclick="saveQuickTodayProgress('${esc(c.id)}')">저장</button>
+                <button class="btn btn-primary" style="flex:1;" onclick="saveQuickTodayProgress('${esc(c.id)}')">저장</button>
               </div>
             </div>
           </div>
@@ -8353,6 +8706,7 @@ function renderProgressTab() {
             <span class="badge" style="background:${st.bg}; color:${st.color}; font-size:11px; padding:2px 6px;">${esc(p.subject || '수업')}</span>
             ${sharedClassIds.map(cid => `<span class="badge badge-primary" style="font-size:11px; padding:2px 6px;">${esc((clsMap[cid] || { name: '반 미정' }).name)}</span>`).join('')}
             ${p.date ? `<span class="stu-meta" style="font-size:11px; font-family:'JetBrains Mono',sans-serif;">${formatKorDate(p.date)}</span>` : `<span class="badge" style="background:#f3e8ff; color:#7e22ce; font-size:11px; padding:2px 6px;">인강</span>`}
+            ${p.slotLabel ? `<span class="badge" style="background:#F1F5F9; color:#475569; font-size:11px; padding:2px 6px;">🕐 ${esc(p.slotLabel)}</span>` : ''}
           </div>
           <div style="display:flex; align-items:center; gap:4px; flex-shrink:0;">
             <button class="btn btn-soft btn-sm" style="padding:3px 7px; font-size:11.5px;" onclick="openProgressEditModal('${esc(p.id)}')">수정</button>
@@ -8435,21 +8789,121 @@ function toggleProgReviewOnly() {
   renderProgressTab();
 }
 
+// ---------- ?v=297 홈 '오늘 수업 진도 바로 입력' — 시간 블록/과목 줄 ----------
+// 과목 드롭다운 옵션: 반 과목·블록 과목·요일별 과목을 앞에 두고 표준 과목 목록(수학·과학 15과목)
+function getSubjectOptionList(extra) {
+  const base = CLASS_TT_SUBJECT_GROUPS.flatMap(g => g.items);
+  const out = [];
+  (Array.isArray(extra) ? extra : [extra]).forEach(s => {
+    const v = String(s || '').trim();
+    if (v && !out.includes(v) && !base.includes(v)) out.push(v);
+  });
+  return [...out, ...base];
+}
+
+// 오늘 요일의 scheduleSlots(시간 블록)를 시간순으로 → 없으면 예전 요일별 과목 → 그것도 없으면 반 과목 1줄
+function getQuickProgressRows(c, t) {
+  const defaultSub = String(c.subject || '').trim() || '수업';
+  const slots = getClassSlotsOnDate(c, t);
+  if (slots.length) {
+    return slots.slice(0, 3).map(sl => ({
+      label: `${sl.start}~${sl.end}`,
+      subject: String(sl.subject || '').trim() || defaultSub
+    }));
+  }
+  const daySubs = normalizeDaySubjectList((c.timetableSubjects || {})[getDayIndex(t)]);
+  if (daySubs.length >= 2) return daySubs.slice(0, 3).map((s, i) => ({ label: `${i + 1}교시`, subject: s }));
+  return [{ label: '', subject: daySubs[0] || defaultSub }];
+}
+
+function quickProgressRowHtml(row, subOpts) {
+  const cur = String(row?.subject || '').trim() || subOpts[0] || '수업';
+  const opts = subOpts.includes(cur) ? subOpts : [cur, ...subOpts];
+  const label = String(row?.label || '').trim();
+  return `
+    <div class="qp-row" data-qp-row>
+      <div class="qp-row-head">
+        <span class="qp-row-period"${label ? '' : ' style="display:none;"'}>${esc(label)}</span>
+        <select class="input qp-sub" aria-label="과목" style="flex:1; min-width:0; padding:6px 8px; font-size:12.5px;">
+          ${opts.map(s => `<option value="${esc(s)}"${s === cur ? ' selected' : ''}>${esc(s)}</option>`).join('')}
+        </select>
+        <button type="button" class="qp-row-rm" onclick="removeQuickProgressRow(this)" aria-label="과목 줄 빼기">✕</button>
+      </div>
+      <input class="input qp-unit" placeholder="오늘 나간 단원 · 내용" style="padding:6px 8px; font-size:12.5px; margin-top:5px;">
+      <input class="input qp-vid" placeholder="복습 영상 링크 (선택)" style="padding:6px 8px; font-size:12.5px; margin-top:5px;">
+    </div>
+  `;
+}
+
+function addQuickProgressRow(btn, cid) {
+  const wrap = document.getElementById(`qpRows_${cid}`);
+  if (!wrap) return;
+  const rows = wrap.querySelectorAll('[data-qp-row]');
+  if (rows.length >= 3) {
+    showToast('진도는 한 반에 최대 3줄까지 넣을 수 있어요');
+    return;
+  }
+  const firstSel = rows[0]?.querySelector('.qp-sub');
+  const opts = firstSel ? [...firstSel.options].map(o => o.value) : ['수업'];
+  const lastSub = rows[rows.length - 1]?.querySelector('.qp-sub')?.value || opts[0];
+  const holder = document.createElement('div');
+  holder.innerHTML = quickProgressRowHtml({ label: `${rows.length + 1}교시`, subject: lastSub }, opts);
+  const newRow = holder.firstElementChild;
+  wrap.appendChild(newRow);
+  const addBtn = document.getElementById(`qpAdd_${cid}`);
+  if (addBtn) addBtn.style.display = wrap.querySelectorAll('[data-qp-row]').length >= 3 ? 'none' : '';
+  const unitInput = newRow.querySelector('.qp-unit');
+  if (unitInput) unitInput.focus();
+}
+
+function removeQuickProgressRow(btn) {
+  const row = btn.closest('[data-qp-row]');
+  const wrap = row?.parentElement;
+  if (!row || !wrap) return;
+  if (wrap.querySelectorAll('[data-qp-row]').length <= 1) {
+    showToast('진도 줄은 최소 1줄은 있어야 해요');
+    return;
+  }
+  const cid = (wrap.id || '').replace(/^qpRows_/, '');
+  row.remove();
+  const addBtn = document.getElementById(`qpAdd_${cid}`);
+  if (addBtn) addBtn.style.display = wrap.querySelectorAll('[data-qp-row]').length >= 3 ? 'none' : '';
+}
+
 function saveQuickTodayProgress(cid) {
-  const unit = (document.getElementById(`qpUnit_${cid}`)?.value || '').trim();
-  const subject = (document.getElementById(`qpSub_${cid}`)?.value || '수업').trim();
-  const videoUrl = (document.getElementById(`qpVid_${cid}`)?.value || '').trim();
-  if (!unit) {
+  const rowsWrap = document.getElementById(`qpRows_${cid}`);
+  if (!rowsWrap) return;
+  const rows = [...rowsWrap.querySelectorAll('[data-qp-row]')];
+  const items = rows.map(r => ({
+    label: (r.querySelector('.qp-row-period')?.textContent || '').trim(),
+    subject: (r.querySelector('.qp-sub')?.value || '수업').trim() || '수업',
+    unit: (r.querySelector('.qp-unit')?.value || '').trim(),
+    videoUrl: (r.querySelector('.qp-vid')?.value || '').trim()
+  })).filter(it => it.unit);
+  if (!items.length) {
     showToast('오늘 나간 단원·내용을 입력해 주세요');
     return;
   }
-  const id = uid('p');
-  lsSet(`prog:${id}`, { id, date: todayStr(), classId: cid, subject: subject || '수업', pages: '', unit, memo: '', videoUrl });
-  logActivity('진도 등록', `${subject || '수업'} · ${unit}${videoUrl ? ' · 영상' : ''}${attClassName(cid)}`);
+  const t = todayStr();
+  // 내용이 있는 줄마다 별도 prog:* 레코드로 분리 저장 (과목별 진도표·복습 영상 관리 그대로)
+  items.forEach(it => {
+    const id = uid('p');
+    const rec = { id, date: t, classId: cid, subject: it.subject, pages: '', unit: it.unit, memo: '', videoUrl: it.videoUrl };
+    const timeM = it.label.match(/^(\d{1,2}:\d{2})\s*~\s*(\d{1,2}:\d{2})$/);
+    if (timeM) {
+      rec.timeSlot = `${timeM[1]}-${timeM[2]}`;
+      rec.slotLabel = `${timeM[1]}~${timeM[2]}`;
+    } else if (it.label) {
+      rec.slotLabel = it.label;
+    }
+    lsSet(`prog:${id}`, rec);
+  });
+  logActivity('진도 등록', `${items.map(it => `${it.subject} · ${it.unit}${it.videoUrl ? ' · 영상' : ''}`).join(' / ')}${attClassName(cid)}`);
   const notify = !!document.getElementById(`qpPush_${cid}`)?.checked;
-  showToast('오늘 수업 진도를 저장했어요');
+  showToast(items.length > 1 ? `오늘 수업 진도 ${items.length}건을 저장했어요` : '오늘 수업 진도를 저장했어요');
   renderAll();
-  if (notify) sendProgressPushNotification({ classIds: [cid], subject: subject || '수업', unit, hasVideo: !!videoUrl, isOnline: false });
+  // 알림은 여러 줄이어도 1건으로 묶어 발송 (23~08시는 기존처럼 아침 8시 예약 큐 1건)
+  if (notify) sendProgressPushNotification({ classIds: [cid], items, hasVideo: items.some(it => it.videoUrl), isOnline: false });
 }
 
 function saveProgress() {
@@ -10592,12 +11046,24 @@ function deleteStudent(id) {
 function openClassModal(editId) {
   const existing = editId ? JSON.parse(localStorage.getItem(`cls:${editId}`) || 'null') : null;
   const defaultCode = existing ? getClassCode(existing) : Math.random().toString(36).slice(2, 8).toUpperCase();
-  const tt = existing?.timetable || {};
-  const ttSubj = existing?.timetableSubjects || {};
   const clsNoEnd = !existing?.endDate;
+  // ?v=297 시간 블록 초기값: scheduleSlots가 있으면 그대로, 없으면 기존 timetable에서 자동 변환
+  const existingSlots = getScheduleSlots(existing);
+  const initSlots = existingSlots.length ? existingSlots : buildSlotsFromLegacy(existing);
+  window._clsSlots = initSlots.map(sl => {
+    const r = parseClassTimeRange(`${sl.start}-${sl.end}`);
+    const subj = String(sl.subject || '').trim();
+    const isLegacyCustom = subj && !CLASS_TT_SUBJECT_GROUPS.flatMap(g => g.items).includes(subj);
+    return {
+      days: (sl.days || []).slice(),
+      sh: r.sh || '', sm: r.sm || '', eh: r.eh || '', em: r.em || '',
+      subject: isLegacyCustom ? '__custom__' : subj,
+      custom: isLegacyCustom ? subj : ''
+    };
+  });
   openModal(`
     <div class="modal-head">
-      <h3 class="modal-title">${existing ? '반 정보 · 요일별 시간표' : '새 반 추가'}</h3>
+      <h3 class="modal-title">${existing ? '반 정보 · 수업 시간표' : '새 반 추가'}</h3>
       <button class="btn btn-soft btn-sm" onclick="closeModal()">닫기</button>
     </div>
     <div class="field">
@@ -10624,27 +11090,10 @@ function openClassModal(editId) {
     </div>
     <div class="stu-meta" style="margin-bottom:8px;">수업 기간을 입력하면 해당 기간에만 오늘 수업·출결에 떠요. ‘계속’을 체크하면 계속 떠요.</div>
     <div class="field">
-      <label>요일별 수업 시간 (수업 있는 요일만 선택)</label>
-      <div style="display:flex; flex-direction:column; gap:6px;">
-        ${WEEKDAYS.map(w => {
-          const tr = parseClassTimeRange(tt[w.idx] || '');
-          const hasTt = !!(tr.sh && tr.sm && tr.eh && tr.em);
-          return `
-          <div class="cls-tt-row">
-            <span class="badge ${hasTt ? 'badge-primary' : 'badge-muted'} cls-tt-day" id="mClsDayBadge_${w.idx}">${w.label}</span>
-            <div class="cls-tt-time">
-              <select class="tt-sel" id="mClsStartH_${w.idx}" aria-label="${w.label}요일 시작 시" onchange="onClassTimePartChange('${w.idx}','sh')">${classTtOptsHtml(tr.sh, CLASS_TT_HOURS, '시')}</select>
-              <select class="tt-sel" id="mClsStartM_${w.idx}" aria-label="${w.label}요일 시작 분" onchange="onClassTimePartChange('${w.idx}','sm')">${classTtOptsHtml(tr.sm, CLASS_TT_MINS, '분')}</select>
-              <span class="cls-tt-sep">~</span>
-              <select class="tt-sel" id="mClsEndH_${w.idx}" aria-label="${w.label}요일 끝 시" onchange="onClassTimePartChange('${w.idx}','eh')">${classTtOptsHtml(tr.eh, CLASS_TT_HOURS, '시')}</select>
-              <select class="tt-sel" id="mClsEndM_${w.idx}" aria-label="${w.label}요일 끝 분" onchange="onClassTimePartChange('${w.idx}','em')">${classTtOptsHtml(tr.em, CLASS_TT_MINS, '분')}</select>
-            </div>
-            <select class="cls-tt-subj" id="mClsTtSubj_${w.idx}" aria-label="${w.label}요일 과목">${classTtSubjectOptsHtml(ttSubj[w.idx] || '')}</select>
-          </div>
-        `;
-        }).join('')}
-      </div>
-      <div class="stu-meta" style="margin-top:6px;">수업이 없는 요일은 그냥 비워 두세요. 시간을 지우려면 시작 ‘시’를 다시 ‘시’로 고르면 돼요. 과목이 시간마다 다르면 오른쪽 ‘과목’ 칸에서 골라 주세요. (예: 화 15:00 · 물리학)</div>
+      <label>수업 시간표 (+ 시간 추가)</label>
+      <div id="mClsSlotsWrap" style="display:flex; flex-direction:column; gap:7px;"></div>
+      <button type="button" class="btn btn-soft" id="mClsAddSlotBtn" onclick="addClassSlot()" style="width:100%; margin-top:7px; min-height:38px; font-size:13px; font-weight:800; color:var(--primary); border:1px dashed var(--primary);">+ 시간 추가</button>
+      <div class="stu-meta" style="margin-top:6px;">요일 칩은 여러 개를 한번에 고를 수 있어요(예: 월·수·금). 같은 요일에 시간대나 과목이 다른 수업이 여러 개면 블록을 따로 추가하세요(예: 토 10:00~11:30 물리학 / 토 11:30~13:00 화학).</div>
       ${existing && existing.dateOverrides && Object.keys(existing.dateOverrides).length ? (() => {
         const ovTxt = Object.keys(existing.dateOverrides).sort().map(ds => {
           const tm = String(existing.dateOverrides[ds] || '').trim();
@@ -10691,6 +11140,7 @@ function openClassModal(editId) {
       <button class="btn btn-primary" style="flex:1;" onclick="saveClass('${esc(existing?.id || '')}')">${existing ? '수정 저장하기' : '반 추가하기'}</button>
     </div>
   `);
+  renderClassSlotEditors();
 }
 
 function toggleStudentClassEnd(stuId, classId, setEnd) {
@@ -10717,48 +11167,49 @@ function deleteClass(id) {
 }
 
 function saveClass(editId) {
-  const name = document.getElementById('mClsName').value.trim();
-  const subject = document.getElementById('mClsSubject').value.trim();
-  const startDate = document.getElementById('mClsStartDate').value;
+  const name = (document.getElementById('mClsName')?.value || '').trim();
+  const subject = (document.getElementById('mClsSubject')?.value || '').trim();
+  const startDate = document.getElementById('mClsStartDate')?.value || '';
   const clsNoEnd = Boolean(document.getElementById('mClsNoEnd')?.checked);
-  const endDate = clsNoEnd ? '' : document.getElementById('mClsEndDate').value;
-  const timetable = {};
-  const timetableSubjects = {};
-  const incompleteDays = [];
-  let reversedDay = '';
-  WEEKDAYS.forEach(w => {
-    const part = p => (document.getElementById(`mCls${p}_${w.idx}`)?.value || '').trim();
-    const sh = part('StartH'), sm = part('StartM'), eh = part('EndH'), em = part('EndM');
-    let val = '';
-    if (sh || sm || eh || em) {
-      if (!(sh && sm && eh && em)) incompleteDays.push(w.label);
-      else if (`${eh}:${em}` <= `${sh}:${sm}`) { if (!reversedDay) reversedDay = w.label; }
-      else val = `${sh}:${sm}-${eh}:${em}`;
-    }
-    if (val) timetable[w.idx] = val;
-    const subj = (document.getElementById(`mClsTtSubj_${w.idx}`)?.value || '').trim();
-    if (val && subj) timetableSubjects[w.idx] = subj;
-  });
+  const endDate = clsNoEnd ? '' : (document.getElementById('mClsEndDate')?.value || '');
   if (!name) {
     showToast('반 이름을 입력해 주세요');
     return;
   }
-  if (incompleteDays.length) {
-    showToast(`${incompleteDays.join('·')}요일은 시작과 끝 시간을 모두 선택해 주세요`);
+  // ?v=297 '+ 시간 추가' 블록(scheduleSlots) 읽기
+  const drafts = Array.isArray(window._clsSlots) ? window._clsSlots : [];
+  const scheduleSlots = [];
+  let slotErr = '';
+  drafts.forEach((sl, i) => {
+    const days = WEEKDAYS.map(w => w.label).filter(l => (sl.days || []).includes(l));
+    const hasTime = !!(sl.sh || sl.sm || sl.eh || sl.em);
+    const rawSubj = sl.subject === '__custom__' ? String(sl.custom || '').trim() : String(sl.subject || '').trim();
+    const hasAny = days.length || hasTime || rawSubj;
+    if (!hasAny) return; // 완전 빈 블록은 무시
+    if (!slotErr && !days.length) slotErr = `${i + 1}번 블록의 요일을 골라 주세요`;
+    else if (!slotErr && !(sl.sh && sl.sm && sl.eh && sl.em)) slotErr = `${i + 1}번 블록의 시작·끝 시간을 모두 골라 주세요`;
+    else if (!slotErr && `${sl.eh}:${sl.em}` <= `${sl.sh}:${sl.sm}`) slotErr = `${i + 1}번 블록은 끝 시간이 시작 시간보다 늦어야 해요`;
+    if (slotErr) return;
+    scheduleSlots.push({ days, start: `${sl.sh}:${sl.sm}`, end: `${sl.eh}:${sl.em}`, subject: rawSubj });
+  });
+  if (slotErr) {
+    showToast(slotErr);
     return;
   }
-  if (reversedDay) {
-    showToast(`${reversedDay}요일은 끝 시간이 시작 시간보다 늦어야 해요`);
-    return;
-  }
-  const schedule = formatTimetableSummary(timetable);
+  // 기존 timetable은 scheduleSlots에서 요일별 가장 이른 시작~가장 늦은 끝으로 자동 동기화 (하위 호환)
+  const timetable = scheduleSlots.length ? buildTimetableFromSlots(scheduleSlots) : {};
+  const schedule = scheduleSlots.length
+    ? scheduleSlots.map(sl => `${sl.days.join('·')} ${sl.start}-${sl.end}${sl.subject ? `(${sl.subject})` : ''}`).join(' · ')
+    : formatTimetableSummary(timetable);
   const codeRaw = document.getElementById('mClsCode').value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
   const id = editId || uid('c');
   const code = codeRaw || getClassCode({ id });
   const prev = editId ? JSON.parse(localStorage.getItem(`cls:${editId}`) || 'null') : null;
   const nextCls = { ...(prev || {}), id, name, subject: subject || '수업', schedule, timetable, code, startDate, endDate };
-  if (Object.keys(timetableSubjects).length) nextCls.timetableSubjects = timetableSubjects;
-  else delete nextCls.timetableSubjects;
+  if (scheduleSlots.length) nextCls.scheduleSlots = scheduleSlots;
+  else delete nextCls.scheduleSlots;
+  // 요일별 과목은 scheduleSlots로 옮겨 갔으므로 옛 timetableSubjects는 정리
+  delete nextCls.timetableSubjects;
   lsSet(`cls:${id}`, nextCls);
   closeModal();
   showToast(editId ? '반 정보와 시간표를 저장했어요' : '새 반을 추가했어요');
@@ -12811,6 +13262,7 @@ function renderStudentHome(stu) {
                     <div style="padding:8px 10px; border-radius:10px; background:#fff; border:1px solid var(--border); margin-bottom:6px;">
                       <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
                         ${p.date ? `<span class="stu-meta" style="font-size:11px;">${formatKorDate(p.date)}</span>` : `<span class="badge" style="background:#f3e8ff; color:#7e22ce; font-size:10.5px; padding:2px 6px;">인강</span>`}
+                        ${p.slotLabel ? `<span class="badge" style="background:#F1F5F9; color:#475569; font-size:10.5px; padding:2px 6px;">🕐 ${esc(p.slotLabel)}</span>` : ''}
                         <span style="font-weight:700; font-size:13.5px;">${esc(p.unit)}${p.pages && p.pages !== p.subject ? ` <span class="stu-meta" style="font-size:12px;">(${esc(p.pages)})</span>` : ''}</span>
                       </div>
                       <div style="margin-top:6px; display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap;">
