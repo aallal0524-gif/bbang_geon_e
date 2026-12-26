@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- v301 · 2026-12-26 · ① 강사 모드 영상 버튼을 '▶ 재생'(학생과 같은 인앱 재생 모달) + '↗ Vimeo'/'↗ 링크'(수정·관리용 기존 외부 새 탭 링크) 두 개로 — teacherVideoBtnsHtml()·videoExternalBtnLabel(), 강사 영상 버튼 7곳(보강 목록·학생 상세·진도/자료 타임라인·복습영상 라이브러리·학생 놓친 수업·학생 수업·복습 영상 카드), 학생·학부모 분기는 기존 인앱 모달만 그대로. ② 강사용 빠른 화면 체험 학생 목록에서 오늘 기준 수강 종료(isStudentEnded) 학생 제외 — getQuickPreviewStudents(). ③ 출석·지각(present/late, 보강 출석 makeup)한 수업 날짜의 진도 영상은 시청 완료로 표시·집계 — getProgAttendanceWatch()·getAttendanceWatchLabel() + getEffectiveVideoWatch(), vwatch:* 레코드는 만들거나 덮어쓰지 않음(실제 클릭 시각 그대로) — 시청 현황 타일에 '출석' 배지·학생 화면 시청 완료·학부모 화면 '시청 완료 (출석)'. 날짜 없는 인강은 기존처럼 vwatch:* 만. ④ prog.excludeStudentIds 학생별 제외 + isProgExcludedForStudent() — 학생·학부모 영상 목록에서 제외(강사·다른 학생 그대로) -->
 <!-- v300 · 2026-12-26 · 홈 '오늘 수업 진도 · 영상' 바로 입력 폼을 진도/자료 탭과 같은 공용 '진도 · 영상 기록' 모달(openProgressRecordModal)로 통일 — 홈 카드는 오늘 수업 반마다 '+ 진도 · 영상' 버튼으로 모달을 열고(오늘 반·날짜·시간 블록 과목 자동 채움), 이미 기록된 오늘 항목은 목록+수정/삭제 버튼으로 표시. 모달은 홈·진도/자료 공용으로 날짜·반 선택·과목/단원 줄(1~3줄, 줄마다 시간 블록·과목·단원 드롭다운·페이지·메모·영상 링크 다중·prog:* 저장, 알림 1건 묶음)·알림 체크. 과목 선택에 '수업 과목'(scheduleSlots 과목 등) 그룹 추가 -->
 <!-- v299 · 2026-12-26 · 📊 출석부(출결 탭 반 선택·출석 달력 범위·📊 출석부 모달)에서 정규 수업 일정(scheduleSlots·timetable·timetablePhases)이 하나도 지정되지 않은 반을 자동으로 숨김 — hasClassRegularSchedule()·getAttendanceClasses() 도우미로 반 목록·반 선택 드롭다운·달력 범위·출석 현황·통계에서 제외(🔬 중등과학 시험대비·🧸 고2 과외는 수업 시간표가 비어 함께 숨김), 수업을 지정하면 자동으로 다시 표시. 진도·과제·학생 관리·교재 등 다른 화면과 DB는 그대로 -->
 <!-- v298 · 2026-12-26 · 반 학년/반 이름 분리 + 학년 순 자동 정렬 — cls:* 에 grade(학년)·className(반 이름) 추가(기존 name은 빵일상·맥가이 호환용으로 유지, 없으면 name에서 자동 파싱), 표시는 formatClassLabel()로 "고1 / alpha"(이름 앞 이모지 유지) · 반 추가·수정 모달의 단일 반 이름 칸을 학년 드롭다운(없음·중1~중3·중등·예비고1~3·고1~고3·직접 입력)+반 이름 입력칸으로 분리(+미리보기) · getClasses()가 학년 순(중1→중2→중3→중등→예비고1→고1→예비고2→고2→예비고3→고3→기타/없음, 같은 학년은 반 이름순)으로 자동 정렬 -->
@@ -1804,6 +1805,8 @@
   }
   .watch-tile-name { font-weight: 800; font-size: 14px; line-height: 1.25; }
   .watch-tile-sub { font-size: 11px; margin-top: 3px; opacity: 0.85; font-weight: 600; }
+  /* ?v=301 출석·지각으로 시청 완료 인정된 학생 표시 배지 */
+  .watch-att-badge { display: inline-block; padding: 1px 6px; border-radius: 999px; background: #fff; border: 1px solid var(--green); color: var(--green); font-size: 10px; font-weight: 800; line-height: 1.5; }
 
 html, body {
   touch-action: pan-x pan-y;
@@ -4040,6 +4043,11 @@ function isTutoringClass(classId) {
 
 function findProgressFor(date, classId) {
   return getProgressList().filter(p => p.date === date && p.classId === classId);
+}
+
+// ?v=301 학생별 진도 제외 — prog.excludeStudentIds 에 들어 있는 학생에게는 그 진도·영상을 보여 주지 않는다(강사·다른 학생은 그대로)
+function isProgExcludedForStudent(p, studentId) {
+  return !!(p && studentId && Array.isArray(p.excludeStudentIds) && p.excludeStudentIds.includes(studentId));
 }
 
 // ---------- Notices ----------
@@ -6310,7 +6318,7 @@ function renderHome() {
               <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; background:#fff; padding:5px 8px; border-radius:7px; border:1px solid #DBEAFE;">
                 <span style="font-size:11.5px; font-weight:700; color:var(--text); min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"><span style="color:var(--primary); font-weight:900; margin-right:4px;">${idx + 1}.</span>${esc(l.label)}</span>
                 ${isTeacherRoleView()
-                  ? `<a href="${esc(l.url)}" target="_blank" rel="noopener" class="btn btn-soft btn-sm" style="text-decoration:none; flex-shrink:0; padding:2px 7px; font-size:11px;">▶ 열기</a>`
+                  ? teacherVideoBtnsHtml(l.url, l.label, { style: 'flex-shrink:0; padding:2px 7px; font-size:11px;' })
                   : inAppVideoBtnHtml(l.url, l.label, { class: 'btn btn-soft btn-sm', style: 'flex-shrink:0; padding:2px 7px; font-size:11px;', text: '▶ 열기' })}
               </div>
             `).join('')}
@@ -8226,6 +8234,25 @@ function inAppVideoBtnHtml(rawUrl, title, opts = {}) {
   return `<button type="button" class="${cls}"${styleAttr} onclick="${track}openInAppVideoModal('${encodeVideoModalArg(rawUrl)}','${encodeVideoModalArg(title || '')}','${encodeVideoModalArg(opts.videoKey || '')}');">${opts.text || '▶ 영상 열기'}</button>`;
 }
 
+// ---------- ?v=301 강사 모드 영상 버튼 — ▶ 재생(학생과 같은 인앱 재생 모달) + ↗ Vimeo(수정·관리용 기존 외부 새 탭 링크) 한 쌍 ----------
+// 학생·학부모는 지금처럼 inAppVideoBtnHtml(인앱 모달) 하나만 쓴다. 강사 화면에서만 아래 teacherVideoBtnsHtml 을 쓴다.
+function videoExternalBtnLabel(rawUrl) {
+  return parseEmbedVideoInfo(rawUrl).provider === 'vimeo' ? '↗ Vimeo' : '↗ 링크';
+}
+
+// opts: { cls, style(▶ 재생 버튼 스타일 — padding·font-size·배경 등), playText, trackOnClick(↗ 외부 링크에만 붙인다) }
+function teacherVideoBtnsHtml(rawUrl, title, opts = {}) {
+  const cls = opts.cls || 'btn btn-soft btn-sm';
+  const baseStyle = String(opts.style || '').trim();
+  const playStyle = opts.playStyle || baseStyle;
+  const extBase = String(opts.extStyle != null ? opts.extStyle : baseStyle).trim();
+  const extStyle = `${extBase}${extBase && !extBase.endsWith(';') ? ';' : ''} background:#fff; color:#475569; border:1px solid var(--border);`;
+  const play = inAppVideoBtnHtml(rawUrl, title, { class: cls, style: playStyle, text: opts.playText || '▶ 재생' });
+  const track = opts.trackOnClick ? ` onclick="${opts.trackOnClick}"` : '';
+  const ext = `<a href="${esc(rawUrl)}" target="_blank" rel="noopener noreferrer"${track} class="${cls}" style="text-decoration:none; ${extStyle}">${esc(videoExternalBtnLabel(rawUrl))}</a>`;
+  return `<span class="vid-btn-pair" style="display:inline-flex; align-items:center; gap:4px; flex-shrink:0; max-width:100%;">${play}${ext}</span>`;
+}
+
 // 인앱 모달이 닫힐 때 iframe 을 비워 백그라운드 소리가 남지 않게 한다
 function stopInAppVideoPlayback() {
   const frame = document.getElementById('inAppVideoFrame');
@@ -8279,7 +8306,7 @@ function renderMultiReviewBox(raw, compact = false) {
             <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
               <span style="font-size:12px; font-weight:700; color:var(--text);">${esc(l.label)}</span>
               ${isTeacherView
-                ? `<a href="${esc(l.url)}" target="_blank" rel="noopener" style="font-size:12px; font-weight:700; color:var(--green); text-decoration:none; white-space:nowrap;">▶ 열기</a>`
+                ? teacherVideoBtnsHtml(l.url, l.label, { style: 'font-size:11.5px; padding:3px 8px; white-space:nowrap;' })
                 : inAppVideoBtnHtml(l.url, l.label, { class: 'btn btn-soft btn-sm', style: 'font-size:11.5px; padding:3px 8px; white-space:nowrap;', text: '▶ 열기' })}
             </div>
             ${(compact || !isTeacherView) ? '' : `<div style="font-size:11px; color:var(--text-muted); word-break:break-all; user-select:text; -webkit-user-select:text; margin-top:2px;">${esc(l.url)}</div>`}
@@ -8371,21 +8398,31 @@ function clearMyVideoWatch(videoKey) {
   renderAll();
 }
 
+// ?v=301 출석한 학생 = 영상 시청 완료 — 수업 날짜(prog.date)·반(prog.classId)에 출석/지각(att:* present·late, 보강 출석 makeup) 기록이
+// 있으면 시청 완료로 인정한다. 표시·집계용 판정일 뿐 vwatch:* 레코드는 만들거나 덮어쓰지 않는다(실제로 연 학생의 클릭 시각은 그대로).
+// 날짜 없는 인강(prog.date 빈 값)은 출석 기록이 없으므로 기존처럼 vwatch:* 클릭 여부로만 판정한다.
+function getAttendanceWatchLabel(attStatus) {
+  if (attStatus === 'present') return '출석';
+  if (attStatus === 'late') return '지각';
+  if (attStatus === 'makeup') return '보강 출석';
+  return '';
+}
+
+function getProgAttendanceWatch(videoKey, studentId) {
+  if (!videoKey || !studentId || !videoKey.startsWith('prog:')) return null;
+  let p = null;
+  try { p = JSON.parse(localStorage.getItem(videoKey) || 'null'); } catch (e) { p = null; }
+  if (!p || !p.date || !p.classId) return null;
+  const att = getAttendance(p.date, p.classId, studentId);
+  if (!att || (att.status !== 'present' && att.status !== 'late' && att.status !== 'makeup')) return null;
+  return { watched: true, date: p.date, watchedAt: getAttendanceWatchLabel(att.status), byAttendance: true, attStatus: att.status, confirmed: true };
+}
+
 function getEffectiveVideoWatch(videoKey, studentId) {
   const w = getVideoWatch(videoKey, studentId);
   if (w && w.manualUnwatched) return null;
-  if (w && w.watched) return w;
-  if (videoKey && videoKey.startsWith('prog:')) {
-    const p = JSON.parse(localStorage.getItem(videoKey) || 'null');
-    if (p && p.date && p.classId) {
-      const att = getAttendance(p.date, p.classId, studentId);
-      if (att && (att.status === 'present' || att.status === 'late' || att.status === 'makeup')) {
-        const label = att.status === 'late' ? '현장 출석(지각)' : (att.status === 'makeup' ? '보강 출석' : '현장 출석');
-        return { watched: true, date: p.date, watchedAt: label, byAttendance: true, confirmed: true };
-      }
-    }
-  }
-  return null;
+  if (w && w.watched) return w;   // 실제로 영상을 연 학생 — 클릭 시각 그대로
+  return getProgAttendanceWatch(videoKey, studentId);
 }
 
 function getVideoWatchSummary(videoKey, classId) {
@@ -8404,25 +8441,27 @@ function openVideoWatchStatusModal(videoKey, classId, title) {
   const students = getStudents().filter(s => !isStudentEnded(s) && (classId === 'all' || s.classId === classId));
   const watchedStudents = [];
   let watchedCount = 0;
+  let attWatchCount = 0;   // ?v=301 출석·지각으로 시청 완료 인정된 학생 수
 
   const tilesHtml = students.map(s => {
     const w = getEffectiveVideoWatch(videoKey, s.id);
     const isDone = !!(w && w.watched);
     if (isDone) {
       watchedCount++;
+      if (w.byAttendance) attWatchCount++;
       watchedStudents.push({ stu: s, w });
     }
     return `
       <button type="button" class="watch-tile ${isDone ? 'done' : 'todo'}" onclick="teacherToggleVideoWatch('${esc(videoKey)}', '${esc(s.id)}', '${esc(classId)}', '${esc(title)}')">
         <div class="watch-tile-name">${isDone ? '✓ ' : ''}${esc(s.name)}</div>
-        <div class="watch-tile-sub">${isDone ? esc(formatWatchTimeLabel(w)) : '미시청'}</div>
+        <div class="watch-tile-sub">${isDone ? (w.byAttendance ? `<span class="watch-att-badge">${esc(getAttendanceWatchLabel(w.attStatus) || '출석')}</span>` : esc(formatWatchTimeLabel(w))) : '미시청'}</div>
       </button>
     `;
   }).join('');
 
   const photoItems = watchedStudents.filter(x => (Array.isArray(x.w.proofImages) && x.w.proofImages.length > 0) || (x.w.memo && x.w.memo !== '선생님 확인 처리'));
   const photoCount = watchedStudents.filter(x => Array.isArray(x.w.proofImages) && x.w.proofImages.length > 0).length;
-  const noPhotoCount = watchedCount - photoCount;
+  const noPhotoCount = Math.max(0, watchedCount - photoCount - attWatchCount);
 
   openModal(`
     <div class="modal-head">
@@ -8434,6 +8473,7 @@ function openVideoWatchStatusModal(videoKey, classId, title) {
 
     <div style="display:flex; gap:8px; margin-bottom:12px; flex-wrap:wrap;">
       <span class="badge badge-green" style="padding:5px 10px;">✓ 시청 완료 ${watchedCount}명</span>
+      ${attWatchCount ? `<span class="badge badge-green" style="padding:5px 10px;">📍 출석 인정 ${attWatchCount}명</span>` : ''}
       <span class="badge badge-red" style="padding:5px 10px;">⏳ 미시청 ${students.length - watchedCount}명</span>
       <span class="badge badge-green" style="padding:5px 10px;">📸 사진 제출 ${photoCount}명</span>
       <span class="badge badge-amber" style="padding:5px 10px;">📷 사진 미제출 ${noPhotoCount}명</span>
@@ -8468,6 +8508,7 @@ function openMultiVideoWatchStatusModal(entries, title) {
   let totalWatched = 0;
   let totalCount = 0;
   let totalPhoto = 0;
+  let totalAttWatch = 0;   // ?v=301 출석·지각으로 시청 완료 인정된 학생 수
   const allPhotoItems = [];
 
   const sectionsHtml = entries.map(ent => {
@@ -8475,12 +8516,14 @@ function openMultiVideoWatchStatusModal(entries, title) {
     const students = allStudents.filter(s => s.classId === ent.classId);
     let watchedCount = 0;
     let photoCount = 0;
+    let attWatchCount = 0;
     const tilesHtml = students.map(s => {
       const w = getEffectiveVideoWatch(ent.videoKey, s.id);
       const isDone = !!(w && w.watched);
       const hasPhoto = Array.isArray(w?.proofImages) && w.proofImages.length > 0;
       if (isDone) {
         watchedCount++;
+        if (w.byAttendance) attWatchCount++;
         if (hasPhoto) photoCount++;
         if ((Array.isArray(w.proofImages) && w.proofImages.length > 0) || (w.memo && w.memo !== '선생님 확인 처리')) {
           allPhotoItems.push({ stu: s, w, cname });
@@ -8489,17 +8532,18 @@ function openMultiVideoWatchStatusModal(entries, title) {
       return `
         <button type="button" class="watch-tile ${isDone ? 'done' : 'todo'}" onclick="teacherToggleMultiVideoWatch('${esc(ent.videoKey)}', '${esc(s.id)}')">
           <div class="watch-tile-name">${isDone ? '✓ ' : ''}${esc(s.name)}</div>
-          <div class="watch-tile-sub">${isDone ? (w.byAttendance ? esc(w.watchedAt) : (hasPhoto ? `📸 사진 ${w.proofImages.length}장` : esc(formatWatchTimeLabel(w)))) : '미시청'}</div>
+          <div class="watch-tile-sub">${isDone ? (w.byAttendance ? `<span class="watch-att-badge">${esc(getAttendanceWatchLabel(w.attStatus) || '출석')}</span>` : (hasPhoto ? `📸 사진 ${w.proofImages.length}장` : esc(formatWatchTimeLabel(w)))) : '미시청'}</div>
         </button>
       `;
     }).join('');
     totalWatched += watchedCount;
     totalCount += students.length;
     totalPhoto += photoCount;
+    totalAttWatch += attWatchCount;
     return `
       <div style="margin-bottom:14px; padding:12px; border-radius:12px; background:#F8FAFC; border:1px solid var(--border);">
         <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
-          <div style="font-weight:800; font-size:14px;">🏫 ${esc(cname)}<div class="stu-meta" style="font-weight:600; margin-top:2px;">📸 사진 제출 ${photoCount}명 · 📷 사진 미제출 ${watchedCount - photoCount}명</div></div>
+          <div style="font-weight:800; font-size:14px;">🏫 ${esc(cname)}<div class="stu-meta" style="font-weight:600; margin-top:2px;">📸 사진 제출 ${photoCount}명 · 📷 사진 미제출 ${Math.max(0, watchedCount - photoCount - attWatchCount)}명${attWatchCount ? ` · 📍 출석 ${attWatchCount}명` : ''}</div></div>
           <span class="badge ${watchedCount === students.length && students.length > 0 ? 'badge-green' : 'badge-amber'}">${watchedCount} / ${students.length}명</span>
         </div>
         ${students.length ? `<div class="watch-tile-grid">${tilesHtml}</div>` : '<div class="empty-state" style="padding:10px;">수강 중인 학생이 없어요.</div>'}
@@ -8517,9 +8561,10 @@ function openMultiVideoWatchStatusModal(entries, title) {
 
     <div style="display:flex; gap:8px; margin-bottom:12px; flex-wrap:wrap;">
       <span class="badge badge-green" style="padding:5px 10px;">✓ 시청 완료 ${totalWatched}명</span>
+      ${totalAttWatch ? `<span class="badge badge-green" style="padding:5px 10px;">📍 출석 인정 ${totalAttWatch}명</span>` : ''}
       <span class="badge badge-red" style="padding:5px 10px;">⏳ 미시청 ${totalCount - totalWatched}명</span>
       <span class="badge badge-green" style="padding:5px 10px;">📸 사진 제출 ${totalPhoto}명</span>
-      <span class="badge badge-amber" style="padding:5px 10px;">📷 사진 미제출 ${totalWatched - totalPhoto}명</span>
+      <span class="badge badge-amber" style="padding:5px 10px;">📷 사진 미제출 ${Math.max(0, totalWatched - totalPhoto - totalAttWatch)}명</span>
     </div>
 
     ${sectionsHtml}
@@ -8787,9 +8832,8 @@ function renderProgressTab() {
     const isTeacherView = isTeacherRoleView();
     return links.map((l, i) => {
       const btnText = `▶ ${links.length > 1 ? esc(l.label || `영상 ${i + 1}`) : '영상 열기'}`;
-      if (isTeacherView) return `
-      <a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer" class="btn btn-sm" style="background:#ECFDF5; color:#047857; border:1px solid #A7F3D0; text-decoration:none; padding:5px 9px; font-size:12px;">${btnText}</a>
-    `;
+      // ?v=301 강사 모드 — ▶ 재생(인앱 모달) + ↗ Vimeo/↗ 링크(수정·관리용 외부 새 탭)
+      if (isTeacherView) return teacherVideoBtnsHtml(l.url, l.label || unitTitle, { cls: 'btn btn-sm', style: 'background:#ECFDF5; color:#047857; border:1px solid #A7F3D0; padding:5px 9px; font-size:12px;', playText: links.length > 1 ? `▶ 재생 ${i + 1}` : '▶ 재생' });
       // ?v=295 학생·학부모 — 원본 링크 노출 없이 인앱 플레이어 모달
       return inAppVideoBtnHtml(l.url, l.label || unitTitle, { class: 'btn btn-sm', style: 'background:#ECFDF5; color:#047857; border:1px solid #A7F3D0; padding:5px 9px; font-size:12px;', text: btnText, videoKey: '' });
     }).join('');
@@ -9269,7 +9313,7 @@ function renderReviewLibrary() {
                           ${isTeacherView ? `<div style="font-size:11px; color:var(--text-muted); word-break:break-all; user-select:text; -webkit-user-select:text;">${esc(l.url)}</div>` : ''}
                         </div>
                         ${isTeacherView
-                          ? `<a href="${esc(l.url)}" target="_blank" rel="noopener" class="btn btn-soft btn-sm" style="text-decoration:none;">▶ 열기</a>`
+                          ? teacherVideoBtnsHtml(l.url, l.label || v.title, { style: 'flex-shrink:0;' })
                           : inAppVideoBtnHtml(l.url, l.label || v.title, { class: 'btn btn-soft btn-sm', style: 'flex-shrink:0;', text: '▶ 열기' })}
                       </div>
                     `;
@@ -11941,7 +11985,7 @@ function openStudentDetail(id) {
                           <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; background:#fff; padding:5px 8px; border-radius:7px; border:1px solid #DBEAFE;">
                             <span style="font-size:11.5px; font-weight:700; color:var(--text); min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"><span style="color:var(--primary); font-weight:900; margin-right:4px;">${idx + 1}.</span>${esc(l.label)}</span>
                             ${isTeacherRoleView()
-                              ? `<a href="${esc(l.url)}" target="_blank" rel="noopener" class="btn btn-soft btn-sm" style="text-decoration:none; flex-shrink:0; padding:2px 7px; font-size:11px;">▶ 열기</a>`
+                              ? teacherVideoBtnsHtml(l.url, l.label, { style: 'flex-shrink:0; padding:2px 7px; font-size:11px;' })
                               : inAppVideoBtnHtml(l.url, l.label, { class: 'btn btn-soft btn-sm', style: 'flex-shrink:0; padding:2px 7px; font-size:11px;', text: '▶ 열기' })}
                           </div>
                         `).join('')}
@@ -13097,7 +13141,7 @@ function renderStudentHome(stu) {
       const obj = { vkey: `rev:${r.id}`, unit: r.title, date: r.date, subject: r.subject, textbook: r.subject, pages: r.subject, reviewVideoUrl: r.url };
       return { ...obj, revSubj: normalizeReviewSubject(obj) };
     }),
-    ...getProgressList().filter(p => p.classId === stu.classId && (p.videoUrl || p.reviewVideoUrl) && canViewByEndDate(p.date)).map(p => {
+    ...getProgressList().filter(p => p.classId === stu.classId && (p.videoUrl || p.reviewVideoUrl) && canViewByEndDate(p.date) && !isProgExcludedForStudent(p, stu.id)).map(p => {
       const obj = { ...p, vkey: `prog:${p.id}`, reviewVideoUrl: p.videoUrl || p.reviewVideoUrl };
       return { ...obj, revSubj: normalizeReviewSubject(obj) };
     })
@@ -13361,7 +13405,7 @@ function renderStudentHome(stu) {
                         <div style="margin-top:3px;">${vClicked ? '<span class="badge badge-green" style="font-size:10.5px; padding:1px 6px;">✅ 열람 완료</span>' : '<span class="badge badge-red" style="font-size:10.5px; padding:1px 6px;">열람 전</span>'}</div>
                       </div>
                       ${isTeacherRoleView()
-                        ? `<a href="${esc(l.url)}" target="_blank" rel="noopener" onclick="markMakeupVideoClicked('${esc(m.id)}', ${idx})" class="btn btn-soft btn-sm" style="text-decoration:none; flex-shrink:0; padding:3px 8px; font-size:11.5px;">▶ 열기</a>`
+                        ? teacherVideoBtnsHtml(l.url, l.label, { style: 'flex-shrink:0; padding:3px 8px; font-size:11.5px;', trackOnClick: `markMakeupVideoClicked('${esc(m.id)}', ${idx})` })
                         : inAppVideoBtnHtml(l.url, l.label, { class: 'btn btn-soft btn-sm', style: 'flex-shrink:0; padding:3px 8px; font-size:11.5px;', text: '▶ 열기', videoKey: `makeup:${m.id}:${idx}`, trackOnClick: `markMakeupVideoClicked('${esc(m.id)}', ${idx})` })}
                     </div>
                   `;
@@ -13497,7 +13541,7 @@ function renderStudentHome(stu) {
           ${dynamicSubjs.map(sj => {
             const items = myReviewProgs.filter(p => p.revSubj === sj);
             const st = getSubjectStyle(sj);
-            const watchedCnt = items.filter(p => getVideoWatch(p.vkey, stu.id)?.watched).length;
+            const watchedCnt = items.filter(p => getEffectiveVideoWatch(p.vkey, stu.id)?.watched).length;
             return `
               <div class="list-row" style="cursor:pointer; display:flex; align-items:center; justify-content:space-between; gap:10px; border-left:4px solid ${st.color};" onclick="setStudentVideoSubjFilter('${esc(sj)}')">
                 <div style="min-width:0; flex:1;">
@@ -13536,7 +13580,7 @@ function renderStudentHome(stu) {
               <div style="margin-top:6px;">
                 ${items.map(p => {
                   const links = parseVideoLinks(p.reviewVideoUrl, p.unit);
-                  const w = getVideoWatch(p.vkey, stu.id);
+                  const w = getEffectiveVideoWatch(p.vkey, stu.id);
                   return `
                     <div style="padding:8px 10px; border-radius:10px; background:#fff; border:1px solid var(--border); margin-bottom:6px;">
                       <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
@@ -13549,12 +13593,16 @@ function renderStudentHome(stu) {
                           ${links.map((l, i) => {
                             const btnText = `▶ ${links.length > 1 ? esc(l.label || `영상 ${i + 1}`) : '영상 열기'}`;
                             const trackCall = `recordVideoWatchOpen('${esc(p.vkey)}', '${esc(stu.id)}')`;
-                            if (isTeacherRoleView()) return `<a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer" onclick="${trackCall}" class="btn btn-sm" style="background:#ECFDF5; color:#047857; border:1px solid #A7F3D0; text-decoration:none; padding:4px 9px; font-size:12px;">${btnText}</a>`;
+                            // ?v=301 강사 모드 — ▶ 재생(인앱 모달) + ↗ Vimeo/↗ 링크(수정·관리용 외부 새 탭)
+                            if (isTeacherRoleView()) return teacherVideoBtnsHtml(l.url, l.label || p.unit || '수업 영상', { cls: 'btn btn-sm', style: 'background:#ECFDF5; color:#047857; border:1px solid #A7F3D0; padding:4px 9px; font-size:12px;', playText: links.length > 1 ? `▶ 재생 ${i + 1}` : '▶ 재생', trackOnClick: trackCall });
                             // ?v=295 학생·학부모 — 원본 링크 대신 빵돌이 인앱 플레이어 모달에서 재생(시청 기록은 그대로 남김)
                             return inAppVideoBtnHtml(l.url, l.label || p.unit || '수업 영상', { class: 'btn btn-sm', style: 'background:#ECFDF5; color:#047857; border:1px solid #A7F3D0; padding:4px 9px; font-size:12px;', text: btnText, videoKey: p.vkey, trackOnClick: trackCall });
                           }).join('')}
                         </div>
-                        ${w?.watched ? `<span class="badge badge-green" style="font-size:11px;">🕒 ${esc(formatWatchTimeLabel(w))} 시청</span>` : `<span class="stu-meta" style="font-size:11.5px;">아직 시청 기록 없음</span>`}
+                        ${w?.watched ? (w.byAttendance
+                          ? `<span class="badge badge-green" style="font-size:11px;">✅ 시청 완료 (${esc(getAttendanceWatchLabel(w.attStatus) || '출석')})</span>`
+                          : `<span class="badge badge-green" style="font-size:11px;">🕒 ${esc(formatWatchTimeLabel(w))} 시청</span>`)
+                          : `<span class="stu-meta" style="font-size:11.5px;">아직 시청 기록 없음</span>`}
                       </div>
                       ${Array.isArray(p.videoNotes) && p.videoNotes.length ? `
                         <div style="margin-top:6px; padding:6px 8px; border-radius:8px; background:#FFFBEB; border:1px solid #FDE68A;">
@@ -13921,7 +13969,7 @@ function renderParentHome(stu) {
 
     ${(() => {
       const parentVidItems = [
-        ...getProgressList().filter(p => p.classId === stu.classId && (p.videoUrl || p.reviewVideoUrl)).map(p => ({
+        ...getProgressList().filter(p => p.classId === stu.classId && (p.videoUrl || p.reviewVideoUrl) && !isProgExcludedForStudent(p, stu.id)).map(p => ({
           vkey: `prog:${p.id}`, title: p.unit || '수업 영상', date: p.date || ''
         })),
         ...getReviewLibraryList().filter(r => r.classId === 'all' || r.classId === stu.classId).map(r => ({
@@ -13937,12 +13985,13 @@ function renderParentHome(stu) {
           ${parentVidItems.length ? parentVidItems.map(({ title, date, w }) => {
             const imgs = Array.isArray(w.proofImages) ? w.proofImages : [];
             const timeTxt = formatWatchTimeLabel(w);
+            const attWatchLbl = w.byAttendance ? (getAttendanceWatchLabel(w.attStatus) || '출석') : '';
             return `<div class="list-row">
               <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
                 <span><strong>${esc(title)}</strong>${date ? ` <span class="stu-meta">(${formatKorDate(date)})</span>` : ''}</span>
-                ${w.confirmed ? '<span class="badge badge-green">✓ 선생님 확인</span>' : (w.watched ? '<span class="badge badge-primary">시청 완료</span>' : '<span class="badge badge-amber">인증 확인 중</span>')}
+                ${w.byAttendance ? `<span class="badge badge-green">✅ 시청 완료 (${esc(attWatchLbl)})</span>` : (w.confirmed ? '<span class="badge badge-green">✓ 선생님 확인</span>' : (w.watched ? '<span class="badge badge-primary">시청 완료</span>' : '<span class="badge badge-amber">인증 확인 중</span>'))}
               </div>
-              ${timeTxt ? `<div class="stu-meta" style="margin-top:3px;">${esc(timeTxt)}</div>` : ''}
+              ${timeTxt ? `<div class="stu-meta" style="margin-top:3px;">${w.byAttendance ? `${esc(formatKorDate(w.date || date || ''))} ${esc(attWatchLbl)} · 출석한 수업 영상은 시청 완료로 인정돼요` : esc(timeTxt)}</div>` : ''}
               ${w.memo ? `<div class="stu-meta" style="margin-top:2px;">메모: ${esc(w.memo)}</div>` : ''}
               ${imgs.length ? `
                 <div style="margin-top:6px;">
@@ -14849,7 +14898,7 @@ function openRoleSwitchModal() {
     ${(() => {
       const classes = getClasses();
       const firstClsId = classes[0]?.id || '';
-      const clsStudents = students.filter(s => s.classId === firstClsId);
+      const clsStudents = getQuickPreviewStudents(firstClsId);
       return `
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
           <select id="mQuickClsSelect" onchange="onQuickPreviewClassChange()" style="min-width:0;">
@@ -14872,11 +14921,16 @@ function openRoleSwitchModal() {
   `);
 }
 
+// ?v=301 강사용 빠른 화면 체험 — 오늘 기준 수강 종료(isStudentEnded)된 학생은 학생·학부모 체험 목록에서 뺀다(stu:* DB 레코드는 그대로)
+function getQuickPreviewStudents(clsId) {
+  return getStudents().filter(s => s.classId === clsId && !isStudentEnded(s));
+}
+
 function onQuickPreviewClassChange() {
   const clsId = document.getElementById('mQuickClsSelect')?.value || '';
   const stuSel = document.getElementById('mQuickStuSelect');
   if (!stuSel) return;
-  const list = getStudents().filter(s => s.classId === clsId);
+  const list = getQuickPreviewStudents(clsId);
   stuSel.innerHTML = list.length
     ? list.map(s => `<option value="${esc(s.id)}">${esc(s.name)} (${esc(s.grade || '')})</option>`).join('')
     : '<option value="">학생 없음</option>';
