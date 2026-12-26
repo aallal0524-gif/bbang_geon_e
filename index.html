@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- v300 · 2026-12-26 · 홈 '오늘 수업 진도 · 영상' 바로 입력 폼을 진도/자료 탭과 같은 공용 '진도 · 영상 기록' 모달(openProgressRecordModal)로 통일 — 홈 카드는 오늘 수업 반마다 '+ 진도 · 영상' 버튼으로 모달을 열고(오늘 반·날짜·시간 블록 과목 자동 채움), 이미 기록된 오늘 항목은 목록+수정/삭제 버튼으로 표시. 모달은 홈·진도/자료 공용으로 날짜·반 선택·과목/단원 줄(1~3줄, 줄마다 시간 블록·과목·단원 드롭다운·페이지·메모·영상 링크 다중·prog:* 저장, 알림 1건 묶음)·알림 체크. 과목 선택에 '수업 과목'(scheduleSlots 과목 등) 그룹 추가 -->
 <!-- v299 · 2026-12-26 · 📊 출석부(출결 탭 반 선택·출석 달력 범위·📊 출석부 모달)에서 정규 수업 일정(scheduleSlots·timetable·timetablePhases)이 하나도 지정되지 않은 반을 자동으로 숨김 — hasClassRegularSchedule()·getAttendanceClasses() 도우미로 반 목록·반 선택 드롭다운·달력 범위·출석 현황·통계에서 제외(🔬 중등과학 시험대비·🧸 고2 과외는 수업 시간표가 비어 함께 숨김), 수업을 지정하면 자동으로 다시 표시. 진도·과제·학생 관리·교재 등 다른 화면과 DB는 그대로 -->
 <!-- v298 · 2026-12-26 · 반 학년/반 이름 분리 + 학년 순 자동 정렬 — cls:* 에 grade(학년)·className(반 이름) 추가(기존 name은 빵일상·맥가이 호환용으로 유지, 없으면 name에서 자동 파싱), 표시는 formatClassLabel()로 "고1 / alpha"(이름 앞 이모지 유지) · 반 추가·수정 모달의 단일 반 이름 칸을 학년 드롭다운(없음·중1~중3·중등·예비고1~3·고1~고3·직접 입력)+반 이름 입력칸으로 분리(+미리보기) · getClasses()가 학년 순(중1→중2→중3→중등→예비고1→고1→예비고2→고2→예비고3→고3→기타/없음, 같은 학년은 반 이름순)으로 자동 정렬 -->
 <!-- v297 · 2026-12-26 · 요일별 시간 블록(scheduleSlots) — 반 추가·수정 모달의 7줄 고정 표를 '+ 시간 추가' 블록으로 개편(요일 다중 선택 칩 · 시작~끝 시간 · 과목 드롭다운+직접 입력 · ✕ 삭제, 같은 요일 다른 시간대/과목 2~3개 가능). scheduleSlots 저장 시 기존 timetable을 요일별 가장 이른 시작~가장 늦은 끝으로 자동 동기화(출결·시간표·맥가이·빵일상 하위 호환), scheduleSlots 없는 기존 반은 timetable로 자동 변환해 보여 줌. 홈 '📝 오늘 수업 진도 바로 입력'은 오늘 요일 시간 블록을 시간순으로 줄마다 표시(과목·단원·복습 영상·✕, '+ 과목 추가' 최대 3줄), 저장 1번에 줄마다 별도 prog:* 레코드(timeSlot·slotLabel 기록), 학생 푸시는 1건으로 묶어 발송 -->
@@ -1156,21 +1157,20 @@
     min-height: 36px;
   }
 
-  /* ?v=297 홈 '오늘 수업 진도 바로 입력' — 시간 블록/과목 줄 */
-  .qp-row {
+  /* ?v=300 홈·진도/자료 공용 '진도 · 영상 기록' 모달 — 과목 줄 · 홈 오늘 기록 목록 */
+  .pr-row {
     border: 1px solid var(--border);
     background: #F8FAFC;
-    border-radius: 10px;
-    padding: 7px 8px;
-    margin-bottom: 6px;
+    border-radius: 12px;
+    padding: 8px;
   }
-  .qp-row-head {
+  .pr-row-head {
     display: flex;
     align-items: center;
     gap: 5px;
     min-width: 0;
   }
-  .qp-row-period {
+  .pr-row-period {
     flex-shrink: 0;
     font-size: 11px;
     font-weight: 800;
@@ -1180,10 +1180,10 @@
     padding: 4px 6px;
     white-space: nowrap;
   }
-  .qp-row-rm {
+  .pr-row-rm {
     flex-shrink: 0;
-    width: 28px;
-    height: 28px;
+    width: 30px;
+    height: 38px;
     padding: 0;
     border: none;
     border-radius: 8px;
@@ -1192,6 +1192,17 @@
     font-size: 12px;
     font-weight: 800;
     cursor: pointer;
+  }
+  .qp-logged-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    margin-top: 6px;
+    padding: 7px 8px;
+    border-radius: 9px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
   }
 
   /* 📝 기출 시험지 보관함 */
@@ -2399,7 +2410,7 @@ input, select, textarea { font-size: 16px; }
       <div id="homeSub_today">
         <div class="card" id="homeQuickProgressCard" style="display:none; border:1.5px solid #BFDBFE; background:#F8FAFF;">
           <div class="card-head">
-            <h2 class="card-title">📝 오늘 수업 진도 바로 입력</h2>
+            <h2 class="card-title">📝 오늘 수업 진도 · 영상</h2>
           </div>
           <div id="homeQuickProgressList"></div>
         </div>
@@ -6390,31 +6401,33 @@ function renderHome() {
       qpList.innerHTML = todayScheduled.map(c => {
         const tm = getClassTimeForDate(c, t);
         const logged = todayProgs.filter(p => p.classId === c.id);
-        const rows = getQuickProgressRows(c, t);
-        const slotSubs = getClassSlotsOnDate(c, t).map(sl => sl.subject).filter(Boolean);
-        const daySubs = normalizeDaySubjectList((c.timetableSubjects || {})[getDayIndex(t)]);
-        const subOpts = getSubjectOptionList([c.subject, ...slotSubs, ...rows.map(r => r.subject), ...daySubs]);
-        const formId = `qpForm_${c.id}`;
+        const loggedHtml = logged.length ? logged.map(p => {
+          const st = getSubjectStyle(p.subject);
+          const hasVid = p.videoUrl || p.reviewVideoUrl;
+          return `
+            <div class="qp-logged-row">
+              <div style="min-width:0; flex:1;">
+                <div style="display:flex; align-items:center; gap:4px; flex-wrap:wrap;">
+                  <span class="badge" style="background:${st.bg}; color:${st.color}; font-size:10.5px; padding:2px 6px;">${esc(p.subject || '수업')}</span>
+                  ${p.slotLabel ? `<span class="badge" style="background:#F1F5F9; color:#475569; font-size:10.5px; padding:2px 6px;">🕐 ${esc(p.slotLabel)}</span>` : ''}
+                  ${hasVid ? '<span class="badge badge-green" style="font-size:10.5px; padding:2px 6px;">🎬 영상</span>' : ''}
+                </div>
+                <div style="font-size:12.5px; font-weight:700; margin-top:3px; line-height:1.35; word-break:keep-all;">${esc(p.unit)}${p.pages ? ` <span class="stu-meta" style="font-weight:600;">(${esc(p.pages)})</span>` : ''}</div>
+              </div>
+              <div style="display:flex; gap:4px; flex-shrink:0;">
+                <button class="btn btn-soft btn-sm" style="padding:4px 8px; font-size:11.5px; min-height:30px;" onclick="openProgressEditModal('${esc(p.id)}')">수정</button>
+                <button class="btn btn-danger-soft btn-sm" style="padding:4px 8px; font-size:11.5px; min-height:30px;" onclick="deleteProgress('${esc(p.id)}')">삭제</button>
+              </div>
+            </div>
+          `;
+        }).join('') : `<div class="stu-meta" style="margin-top:5px;">아직 오늘 진도 기록이 없어요</div>`;
         return `
           <div class="list-row" style="background:#fff; padding:10px; border-radius:12px; margin-bottom:8px;">
-            <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:6px;">
-              <div><strong>${esc(formatClassLabel(c))}</strong> <span class="badge badge-primary">${esc(tm)}</span></div>
-              ${logged.length ? `<button class="btn btn-soft btn-sm" onclick="document.getElementById('${formId}').style.display = document.getElementById('${formId}').style.display === 'none' ? 'block' : 'none'">+ 추가</button>` : ''}
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+              <div style="min-width:0; flex:1;"><strong style="font-size:13.5px;">${esc(formatClassLabel(c))}</strong> <span class="badge badge-primary">${esc(tm)}</span></div>
+              <button class="btn btn-primary btn-sm" style="flex-shrink:0; padding:5px 10px; font-size:12px;" onclick="openProgressRecordModal({ classId: '${esc(c.id)}' })">+ 진도 · 영상</button>
             </div>
-            ${logged.length ? `<div style="font-size:12.5px; color:var(--green); font-weight:700; margin-bottom:4px;">✅ 입력됨: ${logged.map(p => `${esc(p.subject)} · ${esc(p.unit)}`).join(' / ')}</div>` : ''}
-            <div id="${formId}" style="display:${logged.length ? 'none' : 'block'};">
-              <div id="qpRows_${esc(c.id)}">${rows.map(r => quickProgressRowHtml(r, subOpts)).join('')}</div>
-              <div style="display:flex; justify-content:center; margin:2px 0 8px;">
-                <button type="button" class="btn btn-soft btn-sm" id="qpAdd_${esc(c.id)}" onclick="addQuickProgressRow(this, '${esc(c.id)}')" style="${rows.length >= 3 ? 'display:none;' : ''}">+ 과목 추가</button>
-              </div>
-              <label style="display:inline-flex; align-items:center; gap:5px; font-size:11.5px; font-weight:700; color:var(--primary); cursor:pointer; margin:0 0 6px;">
-                <input type="checkbox" id="qpPush_${esc(c.id)}" checked style="width:auto; margin:0;">
-                🔔 학생 기기로 알림 보내기${quietPushNoticeHtml(true)}
-              </label>
-              <div style="display:flex; gap:6px;">
-                <button class="btn btn-primary" style="flex:1;" onclick="saveQuickTodayProgress('${esc(c.id)}')">저장</button>
-              </div>
-            </div>
+            ${loggedHtml}
           </div>
         `;
       }).join('');
@@ -8065,8 +8078,7 @@ function addTextbookItem() {
     }
   }
   saveTextbookGroups(groups);
-  const tbEl = document.getElementById('progTextbook');
-  if (tbEl) tbEl.innerHTML = getTextbookOptionsHtml(name);
+  refreshProgRowSubjectSelects(name);
   showToast('교과서를 추가했어요');
   openTextbookManagerModal();
 }
@@ -8077,15 +8089,13 @@ function removeTextbookItem(gi, ii) {
   groups[gi].items.splice(ii, 1);
   const cleaned = groups.filter(g => g.items.length > 0);
   saveTextbookGroups(cleaned);
-  const tbEl = document.getElementById('progTextbook');
-  if (tbEl) tbEl.innerHTML = getTextbookOptionsHtml('');
+  refreshProgRowSubjectSelects('');
   openTextbookManagerModal();
 }
 
 function resetTextbookGroups() {
   lsRemove('customTextbooks');
-  const tbEl = document.getElementById('progTextbook');
-  if (tbEl) tbEl.innerHTML = getTextbookOptionsHtml('');
+  refreshProgRowSubjectSelects('');
   showToast('기본 교과서 목록으로 되돌렸어요');
   openTextbookManagerModal();
 }
@@ -8891,17 +8901,9 @@ function toggleProgReviewOnly() {
   renderProgressTab();
 }
 
-// ---------- ?v=297 홈 '오늘 수업 진도 바로 입력' — 시간 블록/과목 줄 ----------
-// 과목 드롭다운 옵션: 반 과목·블록 과목·요일별 과목을 앞에 두고 표준 과목 목록(수학·과학 15과목)
-function getSubjectOptionList(extra) {
-  const base = CLASS_TT_SUBJECT_GROUPS.flatMap(g => g.items);
-  const out = [];
-  (Array.isArray(extra) ? extra : [extra]).forEach(s => {
-    const v = String(s || '').trim();
-    if (v && !out.includes(v) && !base.includes(v)) out.push(v);
-  });
-  return [...out, ...base];
-}
+// ---------- ?v=300 홈·진도/자료 공용 '진도 · 영상 기록' 모달 ----------
+// (?v=297 홈 바로 입력 폼을 진도/자료 탭과 같은 모달로 통일 — 줄마다 과목·단원·페이지·메모·영상 링크)
+let _progRowSeq = 0;
 
 // 오늘 요일의 scheduleSlots(시간 블록)를 시간순으로 → 없으면 예전 요일별 과목 → 그것도 없으면 반 과목 1줄
 function getQuickProgressRows(c, t) {
@@ -8918,126 +8920,244 @@ function getQuickProgressRows(c, t) {
   return [{ label: '', subject: daySubs[0] || defaultSub }];
 }
 
-function quickProgressRowHtml(row, subOpts) {
-  const cur = String(row?.subject || '').trim() || subOpts[0] || '수업';
-  const opts = subOpts.includes(cur) ? subOpts : [cur, ...subOpts];
-  const label = String(row?.label || '').trim();
+// 과목 · 교재 선택 옵션: 오늘 수업 과목(scheduleSlots·반 과목)을 맨 위 '수업 과목' 그룹으로, 그 아래 교과서 목록
+function getProgressSubjectOptionsHtml(selectedVal = '', extraSubjects = []) {
+  const sel = String(selectedVal || '').trim();
+  const ttItems = CLASS_TT_SUBJECT_GROUPS.flatMap(g => g.items);
+  const extra = (Array.isArray(extraSubjects) ? extraSubjects : [extraSubjects]).map(s => String(s || '').trim()).filter(Boolean);
+  const tbItems = getTextbookGroups().flatMap(g => g.items);
+  const known = !!sel && (ttItems.includes(sel) || extra.includes(sel) || tbItems.includes(sel));
+  const classSubs = [...new Set([...extra, ...ttItems])];
+  const selAttr = (v) => (v === sel ? ' selected' : '');
+  let html = '<option value="">과목 · 교재 선택</option>';
+  html += `<optgroup label="수업 과목">` + classSubs.map(v => `<option value="${esc(v)}"${selAttr(v)}>${esc(v)}</option>`).join('') + `</optgroup>`;
+  for (const g of getTextbookGroups()) {
+    html += `<optgroup label="${esc(g.group)}">` + g.items.map(item => `<option value="${esc(item)}"${selAttr(item)}>${esc(item)}</option>`).join('') + `</optgroup>`;
+  }
+  html += `<option value="__custom__"${sel && !known ? ' selected' : ''}>직접 입력...</option>`;
+  return html;
+}
+
+function onProgRowSubjectChange(sel) {
+  const row = sel.closest('[data-pr-row]');
+  const custom = row?.querySelector('.pr-subject-custom');
+  if (!custom) return;
+  const isCustom = sel.value === '__custom__';
+  custom.style.display = isCustom ? 'block' : 'none';
+  if (isCustom) custom.focus();
+}
+
+// 모달 안 과목 줄 하나 — 시간 블록(선택) · 과목/교재 · 단원 드롭다운+단원명 · 페이지 · 메모 · 영상 링크 여러 개
+function progRecordRowHtml(preset = {}, extraSubjects = []) {
+  const seq = ++_progRowSeq;
+  const prefix = `pr${seq}`;
+  const unitId = `prUnit${seq}`;
+  const vidBoxId = `prVid${seq}`;
+  const label = String(preset.label || '').trim();
+  const subject = String(preset.subject || '').trim();
+  const smallInput = 'padding:6px 8px; font-size:12.5px; min-height:38px;';
   return `
-    <div class="qp-row" data-qp-row>
-      <div class="qp-row-head">
-        <span class="qp-row-period"${label ? '' : ' style="display:none;"'}>${esc(label)}</span>
-        <select class="input qp-sub" aria-label="과목" style="flex:1; min-width:0; padding:6px 8px; font-size:12.5px;">
-          ${opts.map(s => `<option value="${esc(s)}"${s === cur ? ' selected' : ''}>${esc(s)}</option>`).join('')}
+    <div class="pr-row" data-pr-row data-prefix="${prefix}" data-unit-id="${unitId}" data-vid-box="${vidBoxId}">
+      <div class="pr-row-head">
+        <span class="pr-row-period"${label ? '' : ' style="display:none;"'}>${esc(label)}</span>
+        <select class="input pr-subject" aria-label="과목 · 교재" onchange="onProgRowSubjectChange(this)" style="flex:1; min-width:0; ${smallInput}">
+          ${getProgressSubjectOptionsHtml(subject, extraSubjects)}
         </select>
-        <button type="button" class="qp-row-rm" onclick="removeQuickProgressRow(this)" aria-label="과목 줄 빼기">✕</button>
+        <button type="button" class="pr-row-rm" onclick="removeProgRecordRow(this)" aria-label="과목 줄 빼기">✕</button>
       </div>
-      <input class="input qp-unit" placeholder="오늘 나간 단원 · 내용" style="padding:6px 8px; font-size:12.5px; margin-top:5px;">
-      <input class="input qp-vid" placeholder="복습 영상 링크 (선택)" style="padding:6px 8px; font-size:12.5px; margin-top:5px;">
+      <input type="text" class="input pr-subject-custom" placeholder="과목 · 교재 직접 입력" style="display:none; margin-top:5px; ${smallInput}">
+      <div style="margin-top:6px;">
+        ${unitNumberSelectsHtml(prefix, unitId)}
+        <input type="text" class="input pr-unit" id="${unitId}" placeholder="예: 1단원-02-01 화학 결합" style="${smallInput}">
+      </div>
+      <input type="text" class="input pr-pages" placeholder="교재 페이지 (선택) 예: p.42 ~ 49" style="margin-top:5px; ${smallInput}">
+      <textarea class="pr-memo" rows="2" placeholder="수업 내용 메모 (선택) — 핵심 개념, 학생들 반응, 다음 시간 이어갈 부분" style="margin-top:5px; min-height:52px; padding:6px 8px; font-size:12.5px;"></textarea>
+      <div style="margin-top:6px;">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:5px;">
+          <span style="font-size:12px; font-weight:700; color:var(--text-muted);">🎬 수업 · 보강 영상 링크 (선택)</span>
+          <button type="button" class="btn btn-soft btn-sm" style="min-height:28px; padding:3px 9px; font-size:11.5px;" onclick="addVideoLinkRow('${vidBoxId}')">+ 영상 링크 추가</button>
+        </div>
+        <div id="${vidBoxId}" style="display:flex; flex-direction:column; gap:6px;"></div>
+      </div>
     </div>
   `;
 }
 
-function addQuickProgressRow(btn, cid) {
-  const wrap = document.getElementById(`qpRows_${cid}`);
-  if (!wrap) return;
-  const rows = wrap.querySelectorAll('[data-qp-row]');
-  if (rows.length >= 3) {
-    showToast('진도는 한 반에 최대 3줄까지 넣을 수 있어요');
+function toggleProgRowAddBtn() {
+  const list = document.getElementById('progRowList');
+  const addBtn = document.getElementById('progRowAddBtn');
+  if (list && addBtn) addBtn.style.display = list.querySelectorAll('[data-pr-row]').length >= 3 ? 'none' : '';
+}
+
+function addProgRecordRow() {
+  const list = document.getElementById('progRowList');
+  if (!list) return;
+  if (list.querySelectorAll('[data-pr-row]').length >= 3) {
+    showToast('진도는 한 번에 최대 3줄까지 넣을 수 있어요');
     return;
   }
-  const firstSel = rows[0]?.querySelector('.qp-sub');
-  const opts = firstSel ? [...firstSel.options].map(o => o.value) : ['수업'];
-  const lastSub = rows[rows.length - 1]?.querySelector('.qp-sub')?.value || opts[0];
   const holder = document.createElement('div');
-  holder.innerHTML = quickProgressRowHtml({ label: `${rows.length + 1}교시`, subject: lastSub }, opts);
-  const newRow = holder.firstElementChild;
-  wrap.appendChild(newRow);
-  const addBtn = document.getElementById(`qpAdd_${cid}`);
-  if (addBtn) addBtn.style.display = wrap.querySelectorAll('[data-qp-row]').length >= 3 ? 'none' : '';
-  const unitInput = newRow.querySelector('.qp-unit');
+  holder.innerHTML = progRecordRowHtml({}, window._progRecordExtraSubjects || []);
+  const row = holder.firstElementChild;
+  list.appendChild(row);
+  initVideoLinkRows(row.dataset.vidBox, '');
+  toggleProgRowAddBtn();
+  const unitInput = document.getElementById(row.dataset.unitId);
   if (unitInput) unitInput.focus();
 }
 
-function removeQuickProgressRow(btn) {
-  const row = btn.closest('[data-qp-row]');
-  const wrap = row?.parentElement;
-  if (!row || !wrap) return;
-  if (wrap.querySelectorAll('[data-qp-row]').length <= 1) {
+function removeProgRecordRow(btn) {
+  const row = btn.closest('[data-pr-row]');
+  const list = row?.parentElement;
+  if (!row || !list) return;
+  if (list.querySelectorAll('[data-pr-row]').length <= 1) {
     showToast('진도 줄은 최소 1줄은 있어야 해요');
     return;
   }
-  const cid = (wrap.id || '').replace(/^qpRows_/, '');
   row.remove();
-  const addBtn = document.getElementById(`qpAdd_${cid}`);
-  if (addBtn) addBtn.style.display = wrap.querySelectorAll('[data-qp-row]').length >= 3 ? 'none' : '';
+  toggleProgRowAddBtn();
 }
 
-function saveQuickTodayProgress(cid) {
-  const rowsWrap = document.getElementById(`qpRows_${cid}`);
-  if (!rowsWrap) return;
-  const rows = [...rowsWrap.querySelectorAll('[data-qp-row]')];
-  const items = rows.map(r => ({
-    label: (r.querySelector('.qp-row-period')?.textContent || '').trim(),
-    subject: (r.querySelector('.qp-sub')?.value || '수업').trim() || '수업',
-    unit: (r.querySelector('.qp-unit')?.value || '').trim(),
-    videoUrl: (r.querySelector('.qp-vid')?.value || '').trim()
-  })).filter(it => it.unit);
-  if (!items.length) {
-    showToast('오늘 나간 단원·내용을 입력해 주세요');
-    return;
-  }
-  const t = todayStr();
-  // 내용이 있는 줄마다 별도 prog:* 레코드로 분리 저장 (과목별 진도표·복습 영상 관리 그대로)
-  items.forEach(it => {
-    const id = uid('p');
-    const rec = { id, date: t, classId: cid, subject: it.subject, pages: '', unit: it.unit, memo: '', videoUrl: it.videoUrl };
-    const timeM = it.label.match(/^(\d{1,2}:\d{2})\s*~\s*(\d{1,2}:\d{2})$/);
-    if (timeM) {
-      rec.timeSlot = `${timeM[1]}-${timeM[2]}`;
-      rec.slotLabel = `${timeM[1]}~${timeM[2]}`;
-    } else if (it.label) {
-      rec.slotLabel = it.label;
-    }
-    lsSet(`prog:${id}`, rec);
+// 교과서 목록을 편집했을 때 열려 있는 모달의 과목 선택지를 다시 채운다
+function refreshProgRowSubjectSelects(selectedVal = '') {
+  const list = document.getElementById('progRowList');
+  if (!list) return;
+  list.querySelectorAll('[data-pr-row]').forEach(r => {
+    const sel = r.querySelector('.pr-subject');
+    if (!sel) return;
+    const cur = selectedVal || sel.value;
+    sel.innerHTML = getProgressSubjectOptionsHtml(cur === '__custom__' ? '' : cur, window._progRecordExtraSubjects || []);
   });
-  logActivity('진도 등록', `${items.map(it => `${it.subject} · ${it.unit}${it.videoUrl ? ' · 영상' : ''}`).join(' / ')}${attClassName(cid)}`);
-  const notify = !!document.getElementById(`qpPush_${cid}`)?.checked;
-  showToast(items.length > 1 ? `오늘 수업 진도 ${items.length}건을 저장했어요` : '오늘 수업 진도를 저장했어요');
-  renderAll();
-  // 알림은 여러 줄이어도 1건으로 묶어 발송 (23~08시는 기존처럼 아침 8시 예약 큐 1건)
-  if (notify) sendProgressPushNotification({ classIds: [cid], items, hasVideo: items.some(it => it.videoUrl), isOnline: false });
 }
 
-function saveProgress() {
+function openProgressRecordModal(opts = {}) {
+  const classes = getClasses();
+  const o = opts || {};
+  const date = o.date || todayStr();
+  const cls = o.classId ? classes.find(c => c.id === o.classId) : null;
+  const defClassId = cls ? cls.id : getDefaultClassIdForModal(state.progFilterClassId);
+  let presets;
+  const extras = [];
+  if (cls) {
+    // 홈에서 열면 오늘 수업 기준 prefill: 날짜 오늘 · 반 그 반 · 과목은 오늘 시간 블록 순서대로
+    presets = getQuickProgressRows(cls, date);
+    const slotSubs = getClassSlotsOnDate(cls, date).map(sl => sl.subject).filter(Boolean);
+    const daySubs = normalizeDaySubjectList((cls.timetableSubjects || {})[getDayIndex(date)]);
+    extras.push(cls.subject, ...slotSubs, ...presets.map(r => r.subject), ...daySubs);
+  } else {
+    const lastTb = sessionStorage.getItem('lastTextbook') || '';
+    presets = [{ label: '', subject: lastTb }];
+  }
+  window._progRecordExtraSubjects = [...new Set(extras.map(s => String(s || '').trim()).filter(Boolean))];
+  _progRowSeq = 0;
+  const rows = presets.slice(0, 3);
+  const rowsHtml = rows.map(p => progRecordRowHtml(p, window._progRecordExtraSubjects)).join('');
+  openModal(`
+    <div class="modal-head">
+      <h3 class="modal-title">✍️ 진도 · 영상 기록</h3>
+      <button class="btn btn-soft btn-sm" onclick="closeModal()">닫기</button>
+    </div>
+    <div class="field">
+      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:5px;">
+        <label style="margin-bottom:0;">수업 날짜</label>
+        <label style="display:inline-flex; align-items:center; gap:5px; font-size:12px; font-weight:700; color:var(--primary); cursor:pointer; margin-bottom:0;">
+          <input type="checkbox" id="progNoDate" onchange="document.getElementById('progDate').disabled=this.checked; document.getElementById('progDate').style.opacity=this.checked?'0.4':'1';">
+          인강용 (날짜 없음)
+        </label>
+      </div>
+      <input type="date" class="input" id="progDate" value="${esc(date)}">
+    </div>
+    <div class="field">
+      <label>반 선택 (여러 반 동시 등록 가능)</label>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; background:var(--surface-2); border:1px solid var(--border); border-radius:12px; padding:8px;">
+        ${classes.map(c => `
+          <label style="display:flex; align-items:center; gap:6px; padding:7px 9px; border-radius:9px; border:1px solid var(--border); background:var(--surface); font-size:12.5px; font-weight:700; cursor:pointer; min-width:0; margin:0;">
+            <input type="checkbox" name="progClassMulti" value="${esc(c.id)}" ${c.id === defClassId ? 'checked' : ''} style="width:auto; min-height:0; margin:0;">
+            <span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(formatClassLabel(c))}</span>
+          </label>
+        `).join('')}
+      </div>
+    </div>
+    <div class="field">
+      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px;">
+        <label style="margin:0;">과목 · 단원 <span class="stu-meta" style="font-weight:600;">(줄마다 따로 저장 · 최대 3줄)</span></label>
+      </div>
+      <div id="progRowList" style="display:flex; flex-direction:column; gap:8px;">${rowsHtml}</div>
+      <div style="display:flex; justify-content:center; margin-top:7px;">
+        <button type="button" class="btn btn-soft btn-sm" id="progRowAddBtn" onclick="addProgRecordRow()" style="${rows.length >= 3 ? 'display:none;' : ''}">+ 과목 추가</button>
+      </div>
+    </div>
+    <label style="display:flex; align-items:center; gap:7px; font-size:13px; font-weight:700; color:var(--primary); cursor:pointer; margin:4px 0 10px; padding:10px 12px; border-radius:12px; background:#EFF6FF; border:1px solid #BFDBFE;">
+      <input type="checkbox" id="progPushChk" checked style="width:auto; margin:0;">
+      <span>🔔 학생 기기로 알림 보내기${quietPushNoticeHtml()}</span>
+    </label>
+    <button class="btn btn-primary btn-block" onclick="saveProgressRecordModal()">진도 저장하기</button>
+  `);
+  document.querySelectorAll('#progRowList [data-pr-row]').forEach(r => initVideoLinkRows(r.dataset.vidBox, ''));
+}
+
+function openNewProgressModal() {
+  openProgressRecordModal();
+}
+
+function collectProgRecordRows() {
+  return [...document.querySelectorAll('#progRowList [data-pr-row]')].map(r => {
+    const subSel = r.querySelector('.pr-subject');
+    const subVal = subSel ? subSel.value : '';
+    const custom = (r.querySelector('.pr-subject-custom')?.value || '').trim();
+    const subject = subVal === '__custom__' ? custom : subVal;
+    const unit = mergeUnitNumber(document.getElementById(r.dataset.unitId)?.value || '', r.dataset.prefix);
+    const pages = (r.querySelector('.pr-pages')?.value || '').trim();
+    const memo = (r.querySelector('.pr-memo')?.value || '').trim();
+    const videoUrl = collectVideoLinkRows(r.dataset.vidBox);
+    const label = (r.querySelector('.pr-row-period')?.textContent || '').trim();
+    return { label, subject, unit, pages, memo, videoUrl };
+  });
+}
+
+function saveProgressRecordModal() {
   const noDate = document.getElementById('progNoDate')?.checked;
   const date = noDate ? '' : (document.getElementById('progDate').value || todayStr());
   const classIds = [...document.querySelectorAll('input[name="progClassMulti"]:checked')].map(el => el.value).filter(Boolean);
-  const tbVal = document.getElementById('progTextbook').value;
-  const customVal = (document.getElementById('progSubjectCustom')?.value || '').trim();
-  const subject = tbVal === '__custom__' ? customVal : tbVal;
-  const pages = document.getElementById('progPages').value.trim();
-  const unit = mergeUnitNumber(document.getElementById('progUnit').value, 'prog');
-  const memo = document.getElementById('progMemo').value.trim();
-  const videoUrl = collectVideoLinkRows('progVideoRows');
-
-  if (!classIds.length || !unit) {
+  const items = collectProgRecordRows().filter(it => it.unit);
+  if (!classIds.length || !items.length) {
     showToast('반을 1개 이상 선택하고 단원명을 입력해 주세요');
     return;
   }
-
-  classIds.forEach(cid => {
-    const id = uid('p');
-    lsSet(`prog:${id}`, { id, date, classId: cid, subject: subject || '수업', pages, unit, memo, videoUrl });
+  let saved = 0;
+  items.forEach(it => {
+    const base = { date, subject: it.subject || '수업', pages: it.pages, unit: it.unit, memo: it.memo, videoUrl: it.videoUrl };
+    const timeM = it.label.match(/^(\d{1,2}:\d{2})\s*~\s*(\d{1,2}:\d{2})$/);
+    if (timeM) {
+      base.timeSlot = `${timeM[1]}-${timeM[2]}`;
+      base.slotLabel = `${timeM[1]}~${timeM[2]}`;
+    } else if (it.label) {
+      base.slotLabel = it.label;
+    }
+    classIds.forEach(cid => {
+      const id = uid('p');
+      lsSet(`prog:${id}`, { id, classId: cid, ...base });
+      saved++;
+    });
   });
-
-  if (subject) sessionStorage.setItem('lastTextbook', subject);
+  const firstSub = items.find(it => it.subject)?.subject || '';
+  if (firstSub) sessionStorage.setItem('lastTextbook', firstSub);
   const classNames = classIds.map(cid => attClassName(cid).replace(' · ', '')).filter(Boolean).join(', ');
-  logActivity('진도 등록', `${subject || '수업'} · ${unit}${videoUrl ? ' · 영상' : ''}${classNames ? ` · ${classNames}` : ''}`);
+  const actDesc = items.map(it => `${it.subject || '수업'} · ${it.unit}${it.videoUrl ? ' · 영상' : ''}`).join(' / ');
+  logActivity('진도 등록', `${actDesc}${classNames ? ` · ${classNames}` : ''}`);
   const notify = !!document.getElementById('progPushChk')?.checked;
   closeModal();
-  showToast(classIds.length > 1 ? `${classIds.length}개 반에 진도를 저장했어요` : '진도를 저장했어요');
+  const msg = items.length > 1 ? `진도 ${items.length}건을 저장했어요`
+    : (classIds.length > 1 ? `${classIds.length}개 반에 진도를 저장했어요` : '진도를 저장했어요');
+  showToast(msg);
   renderAll();
-  if (notify) sendProgressPushNotification({ classIds, subject: subject || '수업', unit, hasVideo: !!videoUrl, isOnline: !!noDate });
+  // 여러 줄이어도 알림은 1건으로 묶어 발송 (23~08시는 기존처럼 아침 8시 예약 큐 1건)
+  if (notify) sendProgressPushNotification({
+    classIds,
+    items: items.map(it => ({ subject: it.subject || '수업', unit: it.unit, videoUrl: it.videoUrl })),
+    hasVideo: items.some(it => it.videoUrl),
+    isOnline: !!noDate
+  });
 }
 
 function setRevSearch(q) {
@@ -14642,75 +14762,6 @@ function getDefaultClassIdForModal(preferredFilterId) {
   const today = todayStr();
   const todayCls = classes.find(c => isClassActiveOn(c, today) && !!getClassTimeForDate(c, today));
   return todayCls ? todayCls.id : (classes[0]?.id || '');
-}
-
-function openNewProgressModal() {
-  const classes = getClasses();
-  const defClassId = getDefaultClassIdForModal(state.progFilterClassId);
-  const lastTb = sessionStorage.getItem('lastTextbook') || '';
-  openModal(`
-    <div class="modal-head">
-      <h3 class="modal-title">✍️ 진도 · 영상 기록</h3>
-      <button class="btn btn-soft btn-sm" onclick="closeModal()">닫기</button>
-    </div>
-    <div class="field">
-      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:5px;">
-        <label style="margin-bottom:0;">수업 날짜</label>
-        <label style="display:inline-flex; align-items:center; gap:5px; font-size:12px; font-weight:700; color:var(--primary); cursor:pointer; margin-bottom:0;">
-          <input type="checkbox" id="progNoDate" onchange="document.getElementById('progDate').disabled=this.checked; document.getElementById('progDate').style.opacity=this.checked?'0.4':'1';">
-          인강용 (날짜 없음)
-        </label>
-      </div>
-      <input type="date" class="input" id="progDate" value="${todayStr()}">
-    </div>
-    <div class="field">
-      <label>반 선택 (여러 반 동시 등록 가능)</label>
-      <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; background:var(--surface-2); border:1px solid var(--border); border-radius:12px; padding:8px;">
-        ${classes.map(c => `
-          <label style="display:flex; align-items:center; gap:6px; padding:7px 9px; border-radius:9px; border:1px solid var(--border); background:var(--surface); font-size:12.5px; font-weight:700; cursor:pointer; min-width:0; margin:0;">
-            <input type="checkbox" name="progClassMulti" value="${esc(c.id)}" ${c.id === defClassId ? 'checked' : ''} style="width:auto; min-height:0; margin:0;">
-            <span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(formatClassLabel(c))}</span>
-          </label>
-        `).join('')}
-      </div>
-    </div>
-    <div class="grid-2" style="gap:10px;">
-      <div class="field">
-        <label>교과서 · 과목</label>
-        <select id="progTextbook" onchange="onProgTextbookChange()">
-          ${getTextbookOptionsHtml(lastTb)}
-        </select>
-        <input type="text" class="input" id="progSubjectCustom" placeholder="과목·교재 직접 입력" style="display:none; margin-top:6px;">
-      </div>
-      <div class="field">
-        <label>교재 페이지</label>
-        <input type="text" class="input" id="progPages" placeholder="예: p.42 ~ 49">
-      </div>
-    </div>
-    <div class="field">
-      <label>단원명</label>
-      ${unitNumberSelectsHtml('prog', 'progUnit')}
-      <input type="text" class="input" id="progUnit" placeholder="예: 1단원-02-01 화학 결합">
-      <div class="stu-meta" style="margin-top:5px; font-size:11px; line-height:1.45;">대단원·중단원·소단원을 고르면 자동으로 앞에 붙어요. 뒤에 제목만 이어서 적으세요!</div>
-    </div>
-    <div class="field">
-      <label>수업 내용 메모</label>
-      <textarea id="progMemo" placeholder="핵심 개념, 학생들 반응, 다음 시간 이어갈 부분 등"></textarea>
-    </div>
-    <div class="field">
-      <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px;">
-        <label style="margin:0;">🎬 수업 · 보강 영상 링크 (선택)</label>
-        <button type="button" class="btn btn-soft btn-sm" style="min-height:28px; padding:3px 9px; font-size:11.5px;" onclick="addVideoLinkRow('progVideoRows')">+ 영상 링크 추가</button>
-      </div>
-      <div id="progVideoRows" style="display:flex; flex-direction:column; gap:6px;"></div>
-    </div>
-    <label style="display:flex; align-items:center; gap:7px; font-size:13px; font-weight:700; color:var(--primary); cursor:pointer; margin:4px 0 10px; padding:10px 12px; border-radius:12px; background:#EFF6FF; border:1px solid #BFDBFE;">
-      <input type="checkbox" id="progPushChk" checked style="width:auto; margin:0;">
-      <span>🔔 학생 기기로 알림 보내기${quietPushNoticeHtml()}</span>
-    </label>
-    <button class="btn btn-primary btn-block" onclick="saveProgress()">진도 저장하기</button>
-  `);
-  initVideoLinkRows('progVideoRows', '');
 }
 
 function openNewHomeworkModal() {
