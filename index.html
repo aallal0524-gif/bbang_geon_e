@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- v304 · 2026-12-26 · 진도·영상 추가/수정 모달(진도 · 영상 기록 · 진도 · 링크 수정)과 과목별 진도표 추가 폼에 대단원/중단원/소단원 번호 드롭다운(unitNumberSelectsHtml 복원) — 데이터·표시 분리: 드롭다운 onchange는 '표시 미리보기' 줄만 갱신하고 단원명 입력칸(순수 제목)을 절대 바꾸지 않음(자동 삽입·병합·번호 넣기 버튼 없음). prog:* 저장은 unitCode(드롭다운 번호, 없으면 "") · unitTitle(순수 제목) · unit(하위 호환 표시용 = unitCode ? "unitCode unitTitle" : unitTitle) — 모든 화면은 기존처럼 unit을 그대로 표시. 수정 모달을 열면 기존 unit 앞 번호(범위 ~02 포함)를 떼어 드롭다운에 세팅하고 입력칸에는 순수 제목만 넣는다. v303 skipGpsCheck·checkedAt 그대로 유지 -->
 <!-- v303 · 2026-12-26 · ② 위치 기반 출석 체크 예외 skipGpsCheck — stu.skipGpsCheck === true(김정현 s4·s26) 학생은 studentCheckInAttendance·isGpsCheckSkipped가 navigator.geolocation 위치 권한·거리 확인 없이 바로 출석 처리(att memo '위치 출석' · checkedAt HH:MM · skipGps:true · distanceM 없음 → 맥가이 즉시 발송 조건 유지), 학생 홈 출석 카드 안내 "위치 확인 없이 바로 출석 체크할 수 있어요"·완료 표시 "(위치 확인 예외)"·강사 푸시 문구 분기. ③ 강사 직접 출석 누른 시각 checkedAt 저장·표시 — setAttendance(출석·지각)·markAllPresent(일괄 출석)에 checkedAt HH:MM(nowKstHHMM, KST) 저장, 출결 탭 배지(출석 · HH:MM / 지각 · HH:MM / 📍 HH:MM m · 위치예외)·학생 홈·내 출석 이력·학생 상세·학부모 출결 내역·출석부 툴팁에서 memo 제한 없이 모든 checkedAt 표시 -->
 <!-- v302 · 2026-12-26 · 진도·영상 추가/수정 모달(진도 · 영상 기록 · 진도 · 링크 수정)과 과목별 진도표 추가 폼의 단원명 입력에서 자동 번호 드롭다운(대단원·중단원·소단원 select: unitNumberSelectsHtml)과 앞자리 자동 삽입(applyUnitNumberToInput · applyCurrNumber · mergeUnitNumber)을 제거 — 단원명은 자유 입력 텍스트칸 하나(placeholder "예: 2단원-02-01 원소의 주기성")로 바꿔 수정할 때 번호가 중복으로 붙지 않는다. 관련 헬퍼(unitNumberSelectsHtml·currentUnitNumber·setUnitNumberSelects·parseCurrNumber·currNumOptionsHtml 등) 삭제, prog:* unit 값 형식·정렬(getMajorUnitForUnit·cmpUnitTitleAsc)은 그대로 -->
 <!-- v301 · 2026-12-26 · ① 강사 모드 영상 버튼을 '▶ 재생'(학생과 같은 인앱 재생 모달) + '↗ Vimeo'/'↗ 링크'(수정·관리용 기존 외부 새 탭 링크) 두 개로 — teacherVideoBtnsHtml()·videoExternalBtnLabel(), 강사 영상 버튼 7곳(보강 목록·학생 상세·진도/자료 타임라인·복습영상 라이브러리·학생 놓친 수업·학생 수업·복습 영상 카드), 학생·학부모 분기는 기존 인앱 모달만 그대로. ② 강사용 빠른 화면 체험 학생 목록에서 오늘 기준 수강 종료(isStudentEnded) 학생 제외 — getQuickPreviewStudents(). ③ 출석·지각(present/late, 보강 출석 makeup)한 수업 날짜의 진도 영상은 시청 완료로 표시·집계 — getProgAttendanceWatch()·getAttendanceWatchLabel() + getEffectiveVideoWatch(), vwatch:* 레코드는 만들거나 덮어쓰지 않음(실제 클릭 시각 그대로) — 시청 현황 타일에 '출석' 배지·학생 화면 시청 완료·학부모 화면 '시청 완료 (출석)'. 날짜 없는 인강은 기존처럼 vwatch:* 만. ④ prog.excludeStudentIds 학생별 제외 + isProgExcludedForStudent() — 학생·학부모 영상 목록에서 제외(강사·다른 학생 그대로) -->
@@ -9024,16 +9025,19 @@ function onProgRowSubjectChange(sel) {
   if (isCustom) custom.focus();
 }
 
-// 모달 안 과목 줄 하나 — 시간 블록(선택) · 과목/교재 · 단원명(자유 입력) · 페이지 · 메모 · 영상 링크 여러 개 (?v=302 자동 번호 드롭다운 제거)
+// 모달 안 과목 줄 하나 — 시간 블록(선택) · 과목/교재 · 대단원/중단원/소단원 번호 선택 + 단원명(번호 없이 순수 제목) · 페이지 · 메모 · 영상 링크 여러 개
+// (?v=304 번호 드롭다운 복원 — 고르는 것만으로 단원명 입력칸이 바뀌지 않고, 저장할 때만 unitCode+제목을 합쳐 unit에 표시)
 function progRecordRowHtml(preset = {}, extraSubjects = []) {
   const seq = ++_progRowSeq;
+  const prefix = `pr${seq}`;
   const unitId = `prUnit${seq}`;
+  const previewId = `${prefix}UnitPreview`;
   const vidBoxId = `prVid${seq}`;
   const label = String(preset.label || '').trim();
   const subject = String(preset.subject || '').trim();
   const smallInput = 'padding:6px 8px; font-size:12.5px; min-height:38px;';
   return `
-    <div class="pr-row" data-pr-row data-unit-id="${unitId}" data-vid-box="${vidBoxId}">
+    <div class="pr-row" data-pr-row data-prefix="${prefix}" data-unit-id="${unitId}" data-vid-box="${vidBoxId}">
       <div class="pr-row-head">
         <span class="pr-row-period"${label ? '' : ' style="display:none;"'}>${esc(label)}</span>
         <select class="input pr-subject" aria-label="과목 · 교재" onchange="onProgRowSubjectChange(this)" style="flex:1; min-width:0; ${smallInput}">
@@ -9043,7 +9047,9 @@ function progRecordRowHtml(preset = {}, extraSubjects = []) {
       </div>
       <input type="text" class="input pr-subject-custom" placeholder="과목 · 교재 직접 입력" style="display:none; margin-top:5px; ${smallInput}">
       <div style="margin-top:6px;">
-        <input type="text" class="input pr-unit" id="${unitId}" placeholder="예: 2단원-02-01 원소의 주기성" aria-label="단원명" style="${smallInput}">
+        ${unitNumberSelectsHtml(prefix)}
+        <input type="text" class="input pr-unit" id="${unitId}" placeholder="단원명 (번호 없이 제목만) 예: 원소의 주기성과 화학 결합" aria-label="단원명" oninput="refreshUnitPreview('${prefix}')" style="${smallInput}">
+        <div class="stu-meta" id="${previewId}" data-unit-preview="${prefix}" data-unit-input="${unitId}" style="margin:4px 2px 0; font-size:11px; line-height:1.4;">표시 미리보기: —</div>
       </div>
       <input type="text" class="input pr-pages" placeholder="교재 페이지 (선택) 예: p.42 ~ 49" style="margin-top:5px; ${smallInput}">
       <textarea class="pr-memo" rows="2" placeholder="수업 내용 메모 (선택) — 핵심 개념, 학생들 반응, 다음 시간 이어갈 부분" style="margin-top:5px; min-height:52px; padding:6px 8px; font-size:12.5px;"></textarea>
@@ -9181,12 +9187,15 @@ function collectProgRecordRows() {
     const subVal = subSel ? subSel.value : '';
     const custom = (r.querySelector('.pr-subject-custom')?.value || '').trim();
     const subject = subVal === '__custom__' ? custom : subVal;
-    const unit = (document.getElementById(r.dataset.unitId)?.value || '').trim();
+    // ?v=304 입력칸은 번호 없는 순수 제목(unitTitle) · 드롭다운 선택은 unitCode · 표시용 unit은 저장할 때만 합친다
+    const unitTitle = (document.getElementById(r.dataset.unitId)?.value || '').trim();
+    const unitCode = currentUnitNumber(r.dataset.prefix);
+    const unit = composeUnitDisplay(unitCode, unitTitle);
     const pages = (r.querySelector('.pr-pages')?.value || '').trim();
     const memo = (r.querySelector('.pr-memo')?.value || '').trim();
     const videoUrl = collectVideoLinkRows(r.dataset.vidBox);
     const label = (r.querySelector('.pr-row-period')?.textContent || '').trim();
-    return { label, subject, unit, pages, memo, videoUrl };
+    return { label, subject, unit, unitCode, unitTitle, pages, memo, videoUrl };
   });
 }
 
@@ -9201,7 +9210,7 @@ function saveProgressRecordModal() {
   }
   let saved = 0;
   items.forEach(it => {
-    const base = { date, subject: it.subject || '수업', pages: it.pages, unit: it.unit, memo: it.memo, videoUrl: it.videoUrl };
+    const base = { date, subject: it.subject || '수업', pages: it.pages, unit: it.unit, unitCode: it.unitCode, unitTitle: it.unitTitle, memo: it.memo, videoUrl: it.videoUrl };
     const timeM = it.label.match(/^(\d{1,2}:\d{2})\s*~\s*(\d{1,2}:\d{2})$/);
     if (timeM) {
       base.timeSlot = `${timeM[1]}-${timeM[2]}`;
@@ -9452,6 +9461,12 @@ function openProgressEditModal(id) {
   window._editProgSiblingMap = Object.fromEntries(siblings.map(x => [x.classId, x.id]));
   const classes = getClasses();
   const isCustom = p.subject && !getTextbookGroups().some(g => g.items.includes(p.subject));
+  // ?v=304 기존 unit('2단원-02-01 원소의 주기성', '2단원-02-01~02 …' 포함)에서 앞 번호를 떼어 드롭다운에 세팅하고 입력칸에는 순수 제목만 넣는다.
+  // (v304로 저장된 기록은 unitCode·unitTitle을 그대로 쓴다 — 제목이 우연히 숫자로 시작해도 다시 번호로 쪼개지지 않게)
+  const editUnitHasStored = (p.unitCode !== undefined || p.unitTitle !== undefined);
+  const editUnitParsed = splitUnitNumberFromText(p.unit || '');
+  const editUnitCode = editUnitHasStored ? (p.unitCode || '') : editUnitParsed.code;
+  const editUnitTitle = editUnitHasStored ? (p.unitTitle || '') : editUnitParsed.rest;
   openModal(`
     <div class="modal-head">
       <h3 class="modal-title">✏️ 진도 · 링크 수정</h3>
@@ -9492,8 +9507,11 @@ function openProgressEditModal(id) {
       </div>
     </div>
     <div class="field">
-      <label>단원명</label>
-      <input type="text" class="input" id="mEditProgUnit" value="${esc(p.unit || '')}" placeholder="예: 2단원-02-01 원소의 주기성">
+      <label>단원 번호 <span class="stu-meta" style="font-weight:600;">(선택 · 골라도 아래 단원명은 그대로예요)</span></label>
+      ${unitNumberSelectsHtml('mEditProg')}
+      <label style="margin-top:8px;">단원명 <span class="stu-meta" style="font-weight:600;">(번호 없이 제목만)</span></label>
+      <input type="text" class="input" id="mEditProgUnit" value="${esc(editUnitTitle)}" placeholder="예: 원소의 주기성과 화학 결합" aria-label="단원명" oninput="refreshUnitPreview('mEditProg')">
+      <div class="stu-meta" id="mEditProgUnitPreview" data-unit-preview="mEditProg" data-unit-input="mEditProgUnit" style="margin:5px 2px 0; font-size:11.5px; line-height:1.45;">표시 미리보기: —</div>
     </div>
     <div class="field">
       <label>수업 내용 메모</label>
@@ -9512,6 +9530,9 @@ function openProgressEditModal(id) {
     </label>
     <button class="btn btn-primary btn-block" onclick="saveProgressEdit('${esc(id)}')" style="margin-top:10px;">수정 저장하기</button>
   `);
+  // ?v=304 드롭다운은 기존 unit 앞 번호를 selected로 표시만 한다 — 입력칸에는 앞 번호를 뺀 순수 제목만
+  setUnitNumberSelects('mEditProg', editUnitCode);
+  refreshUnitPreview('mEditProg');
   initVideoLinkRows('mEditProgVideoRows', p.videoUrl || p.reviewVideoUrl || '');
 }
 
@@ -9522,7 +9543,10 @@ function saveProgressEdit(id) {
   const selectedClassIds = [...document.querySelectorAll('input[name="mEditProgClassMulti"]:checked')].map(el => el.value).filter(Boolean);
   const tb = document.getElementById('mEditProgTb').value;
   const custom = (document.getElementById('mEditProgSubCustom')?.value || '').trim();
-  const unit = (document.getElementById('mEditProgUnit').value || '').trim();
+  // ?v=304 저장: 입력칸은 순수 제목(unitTitle), 드롭다운은 unitCode, 표시용 unit은 둘을 합쳐 `N단원-NN-NN 제목`
+  const unitTitle = (document.getElementById('mEditProgUnit').value || '').trim();
+  const unitCode = currentUnitNumber('mEditProg');
+  const unit = composeUnitDisplay(unitCode, unitTitle);
   if (!selectedClassIds.length || !unit) {
     showToast('반을 1개 이상 선택하고 단원명을 입력해 주세요');
     return;
@@ -9538,6 +9562,8 @@ function saveProgressEdit(id) {
   p.subject = (tb === '__custom__' ? custom : tb) || p.subject;
   p.pages = document.getElementById('mEditProgPages').value.trim();
   p.unit = unit;
+  p.unitCode = unitCode;
+  p.unitTitle = unitTitle;
   p.memo = document.getElementById('mEditProgMemo').value.trim();
   p.videoUrl = collectVideoLinkRows('mEditProgVideoRows');
   delete p.reviewVideoUrl;
@@ -15523,6 +15549,7 @@ function openCurriculumModal(grp) {
         <input class="input" id="currSubjInp" placeholder="세부 과목/교시 (선택)">
       </div>
       <input class="input" id="currSecInp" placeholder="과목 탭 이름 (예: 통합과학1)" style="margin-bottom:6px;">
+      ${unitNumberSelectsHtml('curr')}
       <textarea class="input" id="currTitleInp" rows="2" placeholder="단원 및 진도 내용 (자유 입력 · 예: 2단원-02-01 원소의 주기성)" style="margin-bottom:6px; resize:vertical;"></textarea>
       <div style="display:flex; gap:6px;">
         <input class="input" id="currNoteInp" placeholder="메모 (선택)">
@@ -15534,6 +15561,108 @@ function openCurriculumModal(grp) {
   _sbModalTag = 'curr';
   sbRefreshHeavyByPrefix(['curr:'], 60000).then(n => {
     if (n && _sbModalTag === 'curr' && document.getElementById('modalBackdrop')?.classList.contains('open')) openCurriculumModal(_currModalGroup);
+  });
+}
+
+// ?v=304: 대단원(1단원~9단원) · 중단원(01~20) · 소단원(01~20) 번호 선택기 — 진도·영상 추가/수정 모달과 과목별 진도표 추가 폼에서 같이 쓴다.
+// 선택값은 참고용 보조 정보(unitCode)일 뿐, 단원명 입력칸 텍스트를 자동으로 바꾸지 않는다(자동 삽입·병합 없음 · 번호 넣기 버튼 없음).
+const CURR_MAJORS = ['1단원', '2단원', '3단원', '4단원', '5단원', '6단원', '7단원', '8단원', '9단원'];
+const CURR_ROMANS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX']; // 옛 로마자 표기(읽어서 표시만 한다)
+function currNumOptionsHtml(sel) {
+  const pick = String(sel === undefined || sel === null ? '' : sel).replace(/\s+/g, '');
+  return `<option value="">없음</option>` +
+    CURR_MAJORS.map(v => `<option value="${v}"${pick === v ? ' selected' : ''}>${v}</option>`).join('');
+}
+function currSubOptionsHtml(max, sel) {
+  const pick = sel ? String(sel).padStart(2, '0') : '';
+  let html = `<option value="">없음</option>`;
+  for (let i = 1; i <= max; i++) {
+    const v = String(i).padStart(2, '0');
+    html += `<option value="${v}"${pick === v ? ' selected' : ''}>${v}</option>`;
+  }
+  return html;
+}
+// '1단원-02-03' 을 대단원·중단원·소단원으로 나눈다. 옛 표기('II-02-03', '2-02-03')도 받아 준다.
+function parseCurrNumber(numStr) {
+  const s = String(numStr || '').replace(/\s+/g, '').trim();
+  const pad2 = v => (v === undefined || v === null || v === '') ? '' : String(parseInt(v, 10)).padStart(2, '0');
+  let m = s.match(/^(\d{1,2})단원(?:-(\d{1,2}))?(?:-(\d{1,2}))?$/);
+  if (m) {
+    const n = parseInt(m[1], 10);
+    return { a: (n >= 1 && n <= 9) ? `${n}단원` : '', b: pad2(m[2]), c: pad2(m[3]) };
+  }
+  m = s.match(/^([IVX]{1,4})(?:-(\d{1,2}))?(?:-(\d{1,2}))?$/i);
+  if (m) {
+    const idx = CURR_ROMANS.indexOf(m[1].toUpperCase());
+    return { a: idx >= 0 ? CURR_MAJORS[idx] : '', b: pad2(m[2]), c: pad2(m[3]) };
+  }
+  m = s.match(/^(\d{1,2})(?:-(\d{1,2}))?(?:-(\d{1,2}))?$/);
+  if (m) {
+    const n = parseInt(m[1], 10);
+    return { a: (n >= 1 && n <= 9) ? `${n}단원` : '', b: pad2(m[2]), c: pad2(m[3]) };
+  }
+  return { a: '', b: '', c: '' };
+}
+// 번호 선택기 HTML — onchange는 '표시 미리보기' 줄만 갱신한다(단원명 입력칸 값은 절대 바꾸지 않는다)
+function unitNumberSelectsHtml(prefix) {
+  const selStyle = 'min-width:0; width:100%; max-width:100%; box-sizing:border-box; min-height:38px; padding:6px 8px; font-size:13.5px;';
+  const onCh = ` onchange="refreshUnitPreview('${prefix}')"`;
+  return `
+    <div style="display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:5px; margin-bottom:3px; font-size:10.5px; color:var(--text-sub); font-weight:700; text-align:center; min-width:0;">
+      <span>대단원</span><span>중단원</span><span>소단원</span>
+    </div>
+    <div style="display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:5px; margin-bottom:6px; min-width:0;">
+      <select class="input" id="${prefix}NumA" aria-label="대단원" style="${selStyle}"${onCh}>${currNumOptionsHtml('')}</select>
+      <select class="input" id="${prefix}NumB" aria-label="중단원" style="${selStyle}"${onCh}>${currSubOptionsHtml(20, '')}</select>
+      <select class="input" id="${prefix}NumC" aria-label="소단원" style="${selStyle}"${onCh}>${currSubOptionsHtml(20, '')}</select>
+    </div>`;
+}
+// 지금 드롭다운에 선택돼 있는 번호(unitCode, 예: '2단원-02-01'). 대단원이 비어 있으면 ''.
+function currentUnitNumber(prefix) {
+  const a = document.getElementById(`${prefix}NumA`);
+  const b = document.getElementById(`${prefix}NumB`);
+  const c = document.getElementById(`${prefix}NumC`);
+  if (!a || !b || !c || !a.value) return '';
+  const parts = [a.value];
+  if (b.value) { parts.push(b.value); if (c.value) parts.push(c.value); }
+  return parts.join('-');
+}
+// 기존 단원명 앞 번호를 드롭다운에 selected로 세팅한다(입력칸 텍스트는 건드리지 않음)
+function setUnitNumberSelects(prefix, numStr) {
+  const p = parseCurrNumber(numStr);
+  const a = document.getElementById(`${prefix}NumA`);
+  const b = document.getElementById(`${prefix}NumB`);
+  const c = document.getElementById(`${prefix}NumC`);
+  if (!a || !b || !c) return;
+  a.innerHTML = currNumOptionsHtml(p.a);
+  b.innerHTML = currSubOptionsHtml(20, p.b);
+  c.innerHTML = currSubOptionsHtml(20, p.c);
+}
+// 단원명 글 맨 앞에 적힌 번호('2단원-02-01', '~02' 범위 표기 포함 · 옛 표기 'II-02-03', '2-02-03')를 떼어 낸다.
+// → { code: '2단원-02-01', rest: '원소의 주기성과 화학 결합' } · 번호가 없으면 { code: '', rest: 글 전체 }
+function splitUnitNumberFromText(text) {
+  const s = String(text || '').trim();
+  const m = s.match(/^((?:\d{1,2}\s*단원|[IVX]{1,4}|\d{1,2})(?:\s*-\s*\d{1,2}){0,2})(?:\s*~\s*\d{1,2})?(?=\s|$)\s*/i);
+  if (!m) return { code: '', rest: s };
+  return { code: m[1].replace(/\s+/g, ''), rest: s.slice(m[0].length).trim() };
+}
+// 단원명 앞 번호만 읽기(드롭다운 pre-select용)
+function unitNumberFromText(text) {
+  return splitUnitNumberFromText(text).code;
+}
+// 표시용 unit 문자열 — unitCode가 있으면 `N단원-NN-NN 제목`, 없으면 제목 그대로
+function composeUnitDisplay(unitCode, unitTitle) {
+  const c = String(unitCode || '').trim();
+  const t = String(unitTitle || '').trim();
+  return c ? (t ? `${c} ${t}` : c) : t;
+}
+// 모달의 '표시 미리보기' 줄만 다시 그린다 — 단원명 입력칸은 절대 건드리지 않는다
+function refreshUnitPreview(prefix) {
+  document.querySelectorAll(`[data-unit-preview="${prefix}"]`).forEach(el => {
+    const inp = document.getElementById(el.dataset.unitInput || '');
+    const code = currentUnitNumber(prefix);
+    const title = (inp?.value || '').trim();
+    el.textContent = `표시 미리보기: ${composeUnitDisplay(code, title) || '—'}`;
   });
 }
 
@@ -15600,6 +15729,7 @@ function toggleCurrAddForm() {
     document.getElementById('currSecInp').value = _currModalGroup || '';
     document.getElementById('currTitleInp').value = '';
     document.getElementById('currNoteInp').value = '';
+    setUnitNumberSelects('curr', '');
   }
 }
 
@@ -15616,6 +15746,7 @@ function editCurrItem(itemId) {
   const titleText = normalizeCurrTitleText(item.title || '');
   document.getElementById('currTitleInp').value = titleText;
   document.getElementById('currNoteInp').value = item.note || '';
+  setUnitNumberSelects('curr', unitNumberFromText(titleText) || item.unitCode || '');
   document.getElementById('currTitleInp').focus();
 }
 
@@ -15626,12 +15757,19 @@ function saveCurrForm() {
   const title = document.getElementById('currTitleInp').value.trim();
   const note = document.getElementById('currNoteInp').value.trim();
   if (!title) return showToast('진도 내용을 입력해 주세요');
+  const unitCode = currentUnitNumber('curr');
   const items = getCurriculumAll();
   if (_currEditItemId) {
     const idx = items.findIndex(x => x.id === _currEditItemId);
-    if (idx >= 0) items[idx] = { ...items[idx], group, week, subject, title, note };
+    if (idx >= 0) {
+      const next = { ...items[idx], group, week, subject, title, note };
+      if (unitCode) next.unitCode = unitCode; else delete next.unitCode;
+      items[idx] = next;
+    }
   } else {
-    items.push({ id: 'cu_' + Date.now(), group, week, subject, title, note, done: false });
+    const item = { id: 'cu_' + Date.now(), group, week, subject, title, note, done: false };
+    if (unitCode) item.unitCode = unitCode;
+    items.push(item);
   }
   saveCurriculumAll(items);
   openCurriculumModal(group);
