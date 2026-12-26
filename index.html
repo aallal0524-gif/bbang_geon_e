@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- v299 · 2026-12-26 · 📊 출석부(출결 탭 반 선택·출석 달력 범위·📊 출석부 모달)에서 정규 수업 일정(scheduleSlots·timetable·timetablePhases)이 하나도 지정되지 않은 반을 자동으로 숨김 — hasClassRegularSchedule()·getAttendanceClasses() 도우미로 반 목록·반 선택 드롭다운·달력 범위·출석 현황·통계에서 제외(🔬 중등과학 시험대비·🧸 고2 과외는 수업 시간표가 비어 함께 숨김), 수업을 지정하면 자동으로 다시 표시. 진도·과제·학생 관리·교재 등 다른 화면과 DB는 그대로 -->
 <!-- v298 · 2026-12-26 · 반 학년/반 이름 분리 + 학년 순 자동 정렬 — cls:* 에 grade(학년)·className(반 이름) 추가(기존 name은 빵일상·맥가이 호환용으로 유지, 없으면 name에서 자동 파싱), 표시는 formatClassLabel()로 "고1 / alpha"(이름 앞 이모지 유지) · 반 추가·수정 모달의 단일 반 이름 칸을 학년 드롭다운(없음·중1~중3·중등·예비고1~3·고1~고3·직접 입력)+반 이름 입력칸으로 분리(+미리보기) · getClasses()가 학년 순(중1→중2→중3→중등→예비고1→고1→예비고2→고2→예비고3→고3→기타/없음, 같은 학년은 반 이름순)으로 자동 정렬 -->
 <!-- v297 · 2026-12-26 · 요일별 시간 블록(scheduleSlots) — 반 추가·수정 모달의 7줄 고정 표를 '+ 시간 추가' 블록으로 개편(요일 다중 선택 칩 · 시작~끝 시간 · 과목 드롭다운+직접 입력 · ✕ 삭제, 같은 요일 다른 시간대/과목 2~3개 가능). scheduleSlots 저장 시 기존 timetable을 요일별 가장 이른 시작~가장 늦은 끝으로 자동 동기화(출결·시간표·맥가이·빵일상 하위 호환), scheduleSlots 없는 기존 반은 timetable로 자동 변환해 보여 줌. 홈 '📝 오늘 수업 진도 바로 입력'은 오늘 요일 시간 블록을 시간순으로 줄마다 표시(과목·단원·복습 영상·✕, '+ 과목 추가' 최대 3줄), 저장 1번에 줄마다 별도 prog:* 레코드(timeSlot·slotLabel 기록), 학생 푸시는 1건으로 묶어 발송 -->
 <!-- v295 · 2026-12-25 · 학생·학부모 인앱 영상 플레이어 — 학생·학부모 화면의 모든 영상 버튼(수업·복습 영상 카드, 배정 보강 영상)을 외부 링크(target=_blank) 대신 빵돌이 안 인앱 모달에서 재생. parseEmbedVideoInfo(Vimeo vimeo.com/{id}[/{hash}]·player.vimeo.com/video/{id}?h= → player.vimeo.com/video/{id}?h=…&title=0&byline=0&portrait=0&share=0&badge=0&dnt=1&playsinline=1, YouTube watch/youtu.be/shorts/embed → youtube-nocookie.com/embed/{id}?rel=0&modestbranding=1&playsinline=1) · openInAppVideoModal(16:9 iframe, allow fullscreen·pip·encrypted-media, referrerpolicy=origin, 우클릭·텍스트 선택 차단, 원본 URL·복사·외부 열기 버튼 없음, 닫을 때 iframe src 비움). 기존 클릭 추적(recordVideoWatchOpen·markMakeupVideoClicked)은 그대로 함께 호출, 강사 화면은 기존 외부 링크 그대로. Supabase 폴링·저장·스키마·DB 값 변경 없음 -->
@@ -3954,6 +3955,23 @@ function getClasses() {
   return sortClassesByGrade(lsGetAll('cls:').map(x => x.val));
 }
 
+// ---------- ?v=299 출석부 반 목록 — 정규 수업 일정이 지정된 반만 ----------
+// scheduleSlots·timetable·timetablePhases 중 시간이 하나라도 들어 있는 반만 ‘정규 수업이 있는 반’으로 본다.
+// 셋 다 비어 있으면(🔬 중등과학 시험대비·🧸 과외처럼 수업 시간을 정해 두지 않은 반) 출석부(출결 탭 반 선택·출석 달력 범위·📊 출석부 모달)의
+// 반 목록·통계에서 자동으로 빠지고, 반 관리에서 수업을 지정하면 다시 자동으로 나타난다.
+function hasClassRegularSchedule(cls) {
+  if (!cls) return false;
+  if (getScheduleSlots(cls).length > 0) return true;
+  const tt = cls.timetable;
+  if (tt && typeof tt === 'object' && Object.keys(tt).some(k => String(tt[k] || '').trim())) return true;
+  if (Array.isArray(cls.timetablePhases) && cls.timetablePhases.some(p => p && p.timetable && typeof p.timetable === 'object' && Object.keys(p.timetable).some(k => String(p.timetable[k] || '').trim()))) return true;
+  return false;
+}
+
+function getAttendanceClasses() {
+  return getClasses().filter(hasClassRegularSchedule);
+}
+
 function normalizeStudentGrade(grade) {
   const map = { '예비고1': '고1', '예비고2': '고2', '예비고3': '고3' };
   return map[grade] || grade || '고1';
@@ -7092,7 +7110,7 @@ function goClassAttendance(classId) {
 
 // ---------- Attendance ----------
 function autoPickClassForDate(dateStr) {
-  const classes = getClasses();
+  const classes = getAttendanceClasses();
   const scheduled = classes
     .filter(c => getClassTimeForDate(c, dateStr))
     .sort((a, b) => getClassTimeForDate(a, dateStr).localeCompare(getClassTimeForDate(b, dateStr), 'ko'));
@@ -7134,12 +7152,14 @@ function deleteHwSubRecord(hwId, studentId, detailStuId) {
 }
 
 function renderAttendance() {
-  const allClasses = getClasses();
+  const allClasses = getAttendanceClasses();
   if (!state.attCalScope) state.attCalScope = 'all';
+  // ?v=299 숨긴 반(정규 수업 일정 없음)이 달력 범위로 남아 있으면 전체 반으로 되돌린다
+  if (state.attCalScope !== 'all' && !allClasses.some(c => c.id === state.attCalScope)) state.attCalScope = 'all';
   const scopeId = state.attCalScope === 'all' ? '' : state.attCalScope;
   const scheduledToday = allClasses.filter(c => {
     if (!isClassActiveOn(c, state.attDate)) return false;
-    const hasTimetable = c.timetable && Object.keys(c.timetable).length > 0;
+    const hasTimetable = (c.timetable && Object.keys(c.timetable).length > 0) || getScheduleSlots(c).length > 0 || (Array.isArray(c.timetablePhases) && c.timetablePhases.length > 0);
     return hasTimetable ? !!getClassTimeForDate(c, state.attDate) : true;
   });
   const classes = scopeId ? scheduledToday.filter(c => c.id === scopeId) : scheduledToday;
@@ -7357,6 +7377,8 @@ function getClassDayOverrides(dateStr) {
 
 function setAttCalScope(scope) {
   state.attCalScope = scope || 'all';
+  // ?v=299 출석부에 안 뜨는 반은 범위로 고를 수 없다
+  if (state.attCalScope !== 'all' && !getAttendanceClasses().some(c => c.id === state.attCalScope)) state.attCalScope = 'all';
   if (state.attCalScope !== 'all') state.attClassId = state.attCalScope;
   renderAttendance();
 }
@@ -7373,7 +7395,8 @@ function renderAttMonthCalendar(curClass) {
   titleEl.textContent = `${year}년 ${month}월`;
 
   const today = todayStr();
-  const allClasses = getClasses();
+  const allClasses = getAttendanceClasses();
+  if (state.attCalScope !== 'all' && !allClasses.some(c => c.id === state.attCalScope)) state.attCalScope = 'all';
   const scopeId = state.attCalScope === 'all' ? '' : state.attCalScope;
   const targetClasses = scopeId ? allClasses.filter(c => c.id === scopeId) : allClasses;
   const targetClassIds = new Set(targetClasses.map(c => c.id));
@@ -7483,8 +7506,10 @@ function jumpToAttDate(dateStr) {
 }
 
 function openAttendanceSheetModal(targetClassId) {
-  const classes = getClasses();
-  const clsId = targetClassId || state.attClassId || (classes[0] && classes[0].id) || '';
+  const classes = getAttendanceClasses();
+  let clsId = targetClassId || state.attClassId || (classes[0] && classes[0].id) || '';
+  // ?v=299 출석부에 안 뜨는 반이면 첫 번째 표시 반으로
+  if (!classes.some(c => c.id === clsId)) clsId = (classes[0] && classes[0].id) || '';
   const cls = classes.find(c => c.id === clsId);
   const clsTitle = cls ? formatClassLabel(cls) : '반 출석부';
   const classTabsHtml = classes.length > 1 ? `
