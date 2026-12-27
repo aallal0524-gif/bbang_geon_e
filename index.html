@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <!-- v305 · 2026-12-26 · 복습 영상 과목 분류 오류 수정 — normalizeReviewSubject(item): 과목·교재(primary = subject + textbook)에서 과목을 먼저 찾고(통합과학1·통합과학2를 생명과학·화학·물리학·물리보다 앞에, 정확히 일치하는 과목명은 먼저 일치로 처리), 거기서 못 찾았을 때만 단원명(unit)으로 짐작한다. '2단원-02-01~02 원소의 주기성과 화학 결합'(subject 통합과학1)이 단원명의 '화학' 때문에 화학으로 새던 문제 해결. getSubjectStyle·getScoreTrendGroup은 이미 통합과학 우선이라 그대로, v304·v303 이하 그대로 유지 -->
 <!-- v306 · 2026-12-26 · 강사 모드 영상 버튼 1줄=1영상 정렬 — teacherVideoRowsHtml(links, fallbackTitle, opts) 추가: 영상이 2개 이상일 때 연한 박스 행 하나에 [N번] 번호 배지 + [▶ 재생][↗ Vimeo] 한 쌍(nowrap)만 놓고 행이 세로로 쌓인다(사용자 라벨이 있으면 번호와 버튼 사이에 말줄임 표시). 진도/자료 타임라인 카드(renderCompactVideoBtns)와 학생 화면 강사 뷰(수업 · 복습 영상)에 적용하고, 그 카드에서는 📌 댓글 버튼과 👀 n/m명 · 시청 현황 버튼을 영상 묶음 아래 줄로 내렸다(영상 1개·학생·학부모 화면은 기존 그대로). teacherVideoBtnsHtml opts.num → ↗ Vimeo/↗ 링크 aria-label·title "N번 Vimeo 열기"(링크는 "N번 링크 열기"), ▶ 재생 aria-label "N번 영상 재생". 강사 영상 버튼 7곳(보강 목록·renderMultiReviewBox·진도/자료 타임라인·복습영상 라이브러리·학생 상세 보강·학생 보강 영상·학생 수업/복습 영상) 모두 번호 전달. v305 normalizeReviewSubject · v304 단원 드롭다운 · v303 skipGpsCheck·checkedAt 그대로 유지 -->
+<!-- v307 · 2026-12-27 · 과제 항목별 제출 시각 — hwsub:* 에 itemSubmittedAt:{[itemId]:ms} 추가(기존 레코드는 건드리지 않고 itemSubmittedAt 없으면 submittedAt 으로 폴백). 헬퍼 formatHwTimeMs·getHwItemStatus·getHwItemSubmittedAt·isHwItemLate·hwMaxItemSubmittedAt 최상위 추가. setHwItemStatus: done/incomplete 로 바꿀 때 itemSubmittedAt[itemId] 없으면 Date.now() 기록(있으면 유지), pending 이면 delete, 전체 submittedAt = 비-pending 항목 시각 중 가장 늦은 시각으로 동기화, overall pending 이면 lateOverride=undefined. setHwSubStatus·markAllHwDone: pending 이면 itemSubmittedAt={}·submittedAt=null, done/incomplete 이면 각 항목에 itemSubmittedAt[it.id]||prev.submittedAt||Date.now(). updateHwItemSubmittedAt(hwId,studentId,itemId,val) 신규: 항목 시각 수정 → submittedAt 재동기화·lateOverride=undefined·updatedAt 갱신·토스트. updateHwSubmittedAt 은 항목 1개 과제일 때 itemSubmittedAt[it.id]도 같이 맞춤. UI: openHwCheckModal 다중 항목(items.length>1) 각 항목 카드 안에(상태 pending 아닐 때) 🕒 제출 시각 datetime-local + 제목 줄 옆 항목별 ⏰ 지각 M/D HH:mm / (M/D HH:mm), 학생 상단 단일 🕒 제출 시각 입력칸은 items.length===1 일 때만, 전부 완료 버튼·lateBtn 유지. 학생 내 과제·학부모 과제 제출 내역·강사 학생 상세의 항목 줄에 항목별 🕒 시각·⏰ 지각 배지. v306~v303 및 SYNC_PREFIXES·sbrev·2분 동기화 그대로 -->
 <!-- v304 · 2026-12-26 · 진도·영상 추가/수정 모달(진도 · 영상 기록 · 진도 · 링크 수정)과 과목별 진도표 추가 폼에 대단원/중단원/소단원 번호 드롭다운(unitNumberSelectsHtml 복원) — 데이터·표시 분리: 드롭다운 onchange는 '표시 미리보기' 줄만 갱신하고 단원명 입력칸(순수 제목)을 절대 바꾸지 않음(자동 삽입·병합·번호 넣기 버튼 없음). prog:* 저장은 unitCode(드롭다운 번호, 없으면 "") · unitTitle(순수 제목) · unit(하위 호환 표시용 = unitCode ? "unitCode unitTitle" : unitTitle) — 모든 화면은 기존처럼 unit을 그대로 표시. 수정 모달을 열면 기존 unit 앞 번호(범위 ~02 포함)를 떼어 드롭다운에 세팅하고 입력칸에는 순수 제목만 넣는다. v303 skipGpsCheck·checkedAt 그대로 유지 -->
 <!-- v303 · 2026-12-26 · ② 위치 기반 출석 체크 예외 skipGpsCheck — stu.skipGpsCheck === true(김정현 s4·s26) 학생은 studentCheckInAttendance·isGpsCheckSkipped가 navigator.geolocation 위치 권한·거리 확인 없이 바로 출석 처리(att memo '위치 출석' · checkedAt HH:MM · skipGps:true · distanceM 없음 → 맥가이 즉시 발송 조건 유지), 학생 홈 출석 카드 안내 "위치 확인 없이 바로 출석 체크할 수 있어요"·완료 표시 "(위치 확인 예외)"·강사 푸시 문구 분기. ③ 강사 직접 출석 누른 시각 checkedAt 저장·표시 — setAttendance(출석·지각)·markAllPresent(일괄 출석)에 checkedAt HH:MM(nowKstHHMM, KST) 저장, 출결 탭 배지(출석 · HH:MM / 지각 · HH:MM / 📍 HH:MM m · 위치예외)·학생 홈·내 출석 이력·학생 상세·학부모 출결 내역·출석부 툴팁에서 memo 제한 없이 모든 checkedAt 표시 -->
 <!-- v302 · 2026-12-26 · 진도·영상 추가/수정 모달(진도 · 영상 기록 · 진도 · 링크 수정)과 과목별 진도표 추가 폼의 단원명 입력에서 자동 번호 드롭다운(대단원·중단원·소단원 select: unitNumberSelectsHtml)과 앞자리 자동 삽입(applyUnitNumberToInput · applyCurrNumber · mergeUnitNumber)을 제거 — 단원명은 자유 입력 텍스트칸 하나(placeholder "예: 2단원-02-01 원소의 주기성")로 바꿔 수정할 때 번호가 중복으로 붙지 않는다. 관련 헬퍼(unitNumberSelectsHtml·currentUnitNumber·setUnitNumberSelects·parseCurrNumber·currNumOptionsHtml 등) 삭제, prog:* unit 값 형식·정렬(getMajorUnitForUnit·cmpUnitTitleAsc)은 그대로 -->
@@ -10458,15 +10459,64 @@ function isHwLateSub(hw, sub) {
   return false;
 }
 
-function formatHwSubTime(sub) {
-  if (!sub || !sub.submittedAt) return '';
-  const d = new Date(Number(sub.submittedAt));
+// ?v=307 과제 항목별 제출 시각 헬퍼 (최상위)
+function formatHwTimeMs(ms) {
+  if (!ms) return '';
+  const d = new Date(Number(ms));
   if (Number.isNaN(d.getTime())) return '';
   const mm = d.getMonth() + 1;
   const dd = d.getDate();
   const hh = String(d.getHours()).padStart(2, '0');
   const mi = String(d.getMinutes()).padStart(2, '0');
   return `${mm}/${dd} ${hh}:${mi}`;
+}
+
+// 항목 상태 — itemStatuses[itemId] → 없으면 전체 status → 'pending'
+function getHwItemStatus(sub, itemId) {
+  return (sub && sub.itemStatuses && sub.itemStatuses[itemId]) || (sub && sub.status) || 'pending';
+}
+
+// 항목 제출 시각 — itemSubmittedAt[itemId] → 없으면 예전 전체 submittedAt (해당 항목이 pending 이면 null)
+function getHwItemSubmittedAt(sub, itemId) {
+  if (!sub) return null;
+  if (getHwItemStatus(sub, itemId) === 'pending') return null;
+  return (sub.itemSubmittedAt && sub.itemSubmittedAt[itemId]) || sub.submittedAt || null;
+}
+
+// 항목별 지각 여부 — 항목 시각이 있으면 마감과 비교, 없으면 기존 lateOverride/submittedAt/updatedAt 규칙으로 폴백
+function isHwItemLate(hw, sub, itemId, itemStatus) {
+  if (!hw || !sub) return false;
+  const ist = itemStatus || getHwItemStatus(sub, itemId);
+  if (ist === 'pending') return false;
+  const itMs = sub.itemSubmittedAt && sub.itemSubmittedAt[itemId];
+  if (itMs) {
+    const dl = hwDeadlineMs(hw);
+    return dl ? Number(itMs) > dl : false;
+  }
+  if (sub.lateOverride === true) return true;
+  if (sub.lateOverride === false) return false;
+  if (sub.submittedAt) {
+    const dl = hwDeadlineMs(hw);
+    return dl ? Number(sub.submittedAt) > dl : false;
+  }
+  if (sub.updatedAt && hw.dueDate) {
+    return String(sub.updatedAt) > String(hw.dueDate);
+  }
+  return false;
+}
+
+// 비-pending 항목들의 itemSubmittedAt 중 가장 늦은 시각 (없으면 null) → 전체 대표 submittedAt 동기화용
+function hwMaxItemSubmittedAt(items, itemStatuses, itemSubmittedAt) {
+  const times = (items || [])
+    .filter(it => ((itemStatuses && itemStatuses[it.id]) || 'pending') !== 'pending')
+    .map(it => itemSubmittedAt && itemSubmittedAt[it.id])
+    .filter(Boolean);
+  return times.length ? Math.max(...times) : null;
+}
+
+function formatHwSubTime(sub) {
+  if (!sub || !sub.submittedAt) return '';
+  return formatHwTimeMs(sub.submittedAt);
 }
 
 function toDatetimeLocalValue(ms) {
@@ -10485,7 +10535,53 @@ function updateHwSubmittedAt(hwId, studentId, val) {
   if (!val) return;
   const ms = new Date(val).getTime();
   if (!Number.isFinite(ms)) return;
+  const rawHw = localStorage.getItem(`hw:${hwId}`);
+  const hw = rawHw ? JSON.parse(rawHw) : null;
+  const items = hwGetItems(hw);
   const prev = getHwSub(hwId, studentId);
+  const d = new Date(ms);
+  const yyyy = d.getFullYear();
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const dd = String(d.getDate()).padStart(2, '0');
+  // ?v=307 항목 1개 과제 — 항목 시각도 같이 맞춰 둔다(예전 다중 항목에서 줄어든 경우에도 어긋나지 않게)
+  const itemSubmittedAt = (items.length === 1)
+    ? { ...(prev.itemSubmittedAt || {}), [items[0].id]: ms }
+    : prev.itemSubmittedAt;
+  lsSet(`hwsub:${hwId}:${studentId}`, {
+    ...prev,
+    hwId,
+    studentId,
+    submittedAt: ms,
+    itemSubmittedAt,
+    lateOverride: undefined,
+    updatedAt: `${yyyy}-${mm}-${dd}`
+  });
+  showToast('제출 시각을 수정했어요');
+  openHwCheckModal(hwId);
+  renderAll();
+}
+
+// ?v=307 과제 항목별 제출 시각 수정 — 해당 항목 itemSubmittedAt[itemId]=ms, 전체 submittedAt 은 비-pending 항목 시각 중 가장 늦은 값으로 동기화
+function updateHwItemSubmittedAt(hwId, studentId, itemId, val) {
+  if (!val) return;
+  const ms = new Date(val).getTime();
+  if (!Number.isFinite(ms)) return;
+  const rawHw = localStorage.getItem(`hw:${hwId}`);
+  const hw = rawHw ? JSON.parse(rawHw) : null;
+  const items = hwGetItems(hw);
+  const prev = getHwSub(hwId, studentId);
+  const itemStatuses = { ...(prev.itemStatuses || {}) };
+  items.forEach(it => { if (!itemStatuses[it.id]) itemStatuses[it.id] = prev.status || 'pending'; });
+  const itemSubmittedAt = { ...(prev.itemSubmittedAt || {}) };
+  // 기존 레코드(itemSubmittedAt 없음) 호환: 다른 비-pending 항목들은 예전 전체 제출 시각을 그대로 유지
+  items.forEach(it => {
+    if (it.id !== itemId && itemStatuses[it.id] !== 'pending' && !itemSubmittedAt[it.id] && prev.submittedAt) {
+      itemSubmittedAt[it.id] = prev.submittedAt;
+    }
+  });
+  itemSubmittedAt[itemId] = ms;
+  items.forEach(it => { if (itemStatuses[it.id] === 'pending') delete itemSubmittedAt[it.id]; });
+  const submittedAt = hwMaxItemSubmittedAt(items, itemStatuses, itemSubmittedAt) || ms;
   const d = new Date(ms);
   const yyyy = d.getFullYear();
   const mm = String(d.getMonth() + 1).padStart(2, '0');
@@ -10494,7 +10590,9 @@ function updateHwSubmittedAt(hwId, studentId, val) {
     ...prev,
     hwId,
     studentId,
-    submittedAt: ms,
+    itemStatuses,
+    itemSubmittedAt,
+    submittedAt,
     lateOverride: undefined,
     updatedAt: `${yyyy}-${mm}-${dd}`
   });
@@ -10520,9 +10618,18 @@ function setHwSubStatus(hwId, studentId, status) {
   const prev = getHwSub(hwId, studentId);
   const itemStatuses = {};
   items.forEach(it => { itemStatuses[it.id] = status; });
-  const submittedAt = status === 'pending' ? null : (prev.submittedAt || Date.now());
+  // ?v=307 항목별 제출 시각 — pending 이면 {}, done/incomplete 이면 각 항목에 기존 항목 시각 || 예전 전체 시각 || 지금
+  let itemSubmittedAt = {};
+  let submittedAt = null;
+  if (status !== 'pending') {
+    const now = Date.now();
+    items.forEach(it => {
+      itemSubmittedAt[it.id] = (prev.itemSubmittedAt && prev.itemSubmittedAt[it.id]) || prev.submittedAt || now;
+    });
+    submittedAt = hwMaxItemSubmittedAt(items, itemStatuses, itemSubmittedAt) || (prev.submittedAt || now);
+  }
   const lateOverride = status === 'pending' ? undefined : prev.lateOverride;
-  lsSet(`hwsub:${hwId}:${studentId}`, { hwId, studentId, status, itemStatuses, submittedAt, lateOverride, updatedAt: todayStr() });
+  lsSet(`hwsub:${hwId}:${studentId}`, { hwId, studentId, status, itemStatuses, itemSubmittedAt, submittedAt, lateOverride, updatedAt: todayStr() });
   renderAll();
 }
 
@@ -10535,11 +10642,23 @@ function setHwItemStatus(hwId, studentId, itemId, status) {
   items.forEach(it => {
     if (!itemStatuses[it.id]) itemStatuses[it.id] = prev.status || 'pending';
   });
+  // ?v=307 항목 시각 — 기존(itemSubmittedAt 없음) 레코드: 바뀌는 항목 외 비-pending 항목은 예전 전체 시각을 깔아 둔다(바뀌는 항목은 아래에서 Date.now())
+  const itemSubmittedAt = { ...(prev.itemSubmittedAt || {}) };
+  items.forEach(it => {
+    if (it.id === itemId) return;
+    if (itemStatuses[it.id] !== 'pending' && !itemSubmittedAt[it.id] && prev.submittedAt) itemSubmittedAt[it.id] = prev.submittedAt;
+  });
   itemStatuses[itemId] = status;
+  if (status === 'pending') {
+    delete itemSubmittedAt[itemId];
+  } else if (!itemSubmittedAt[itemId]) {
+    itemSubmittedAt[itemId] = Date.now();
+  }
+  items.forEach(it => { if (itemStatuses[it.id] === 'pending') delete itemSubmittedAt[it.id]; });
   const overall = hwComputeOverallStatus(items, itemStatuses);
-  const submittedAt = overall === 'pending' ? null : (prev.submittedAt || Date.now());
+  const submittedAt = overall === 'pending' ? null : hwMaxItemSubmittedAt(items, itemStatuses, itemSubmittedAt);
   const lateOverride = overall === 'pending' ? undefined : prev.lateOverride;
-  lsSet(`hwsub:${hwId}:${studentId}`, { hwId, studentId, status: overall, itemStatuses, submittedAt, lateOverride, updatedAt: todayStr() });
+  lsSet(`hwsub:${hwId}:${studentId}`, { hwId, studentId, status: overall, itemStatuses, itemSubmittedAt, submittedAt, lateOverride, updatedAt: todayStr() });
   renderAll();
 }
 
@@ -10552,8 +10671,14 @@ function markAllHwDone(hwId) {
   students.forEach(s => {
     const prev = getHwSub(hwId, s.id);
     const itemStatuses = {};
-    items.forEach(it => { itemStatuses[it.id] = 'done'; });
-    lsSet(`hwsub:${hwId}:${s.id}`, { hwId, studentId: s.id, status: 'done', itemStatuses, submittedAt: prev.submittedAt || Date.now(), lateOverride: prev.lateOverride, updatedAt: todayStr() });
+    const itemSubmittedAt = {};
+    const now = Date.now();
+    items.forEach(it => {
+      itemStatuses[it.id] = 'done';
+      itemSubmittedAt[it.id] = (prev.itemSubmittedAt && prev.itemSubmittedAt[it.id]) || prev.submittedAt || now;
+    });
+    const submittedAt = hwMaxItemSubmittedAt(items, itemStatuses, itemSubmittedAt) || (prev.submittedAt || now);
+    lsSet(`hwsub:${hwId}:${s.id}`, { hwId, studentId: s.id, status: 'done', itemStatuses, itemSubmittedAt, submittedAt, lateOverride: prev.lateOverride, updatedAt: todayStr() });
   });
   showToast('전원 과제 완료로 체크했어요');
   openHwCheckModal(hwId);
@@ -10586,18 +10711,18 @@ function openHwCheckModal(hwId) {
       const lateBtn = sub.status !== 'pending'
         ? `<button class="btn btn-sm ${isLate ? 'btn-danger-soft' : 'btn-soft'}" style="padding:2px 7px; font-size:11px;" onclick="toggleHwLate('${esc(hwId)}','${esc(s.id)}')">${isLate ? '⏰ 지각' : '정시'}</button>`
         : '';
-      const subTimeEditHtml = sub.status !== 'pending'
+      const subTimeEditHtml = (items.length === 1 && sub.status !== 'pending')
         ? `<div style="display:flex; align-items:center; justify-content:space-between; gap:6px; margin-top:7px; padding-top:6px; border-top:1px dashed var(--border);">
              <span class="stu-meta" style="font-size:11px; flex-shrink:0;">🕒 제출 시각</span>
-             <input type="datetime-local" class="input" style="padding:3px 7px; font-size:11.5px; max-width:195px;" value="${esc(toDatetimeLocalValue(sub.submittedAt))}" onchange="updateHwSubmittedAt('${esc(hwId)}','${esc(s.id)}',this.value)">
+             <input type="datetime-local" class="input" data-hw-submitted-at="1" style="padding:3px 7px; font-size:11.5px; max-width:195px; min-width:0;" value="${esc(toDatetimeLocalValue(sub.submittedAt))}" onchange="updateHwSubmittedAt('${esc(hwId)}','${esc(s.id)}',this.value)">
            </div>`
         : '';
       if (items.length > 1) {
         return `
-          <div class="list-row">
+          <div class="list-row" data-hw-student="${esc(s.id)}">
             <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px;">
-              <span style="font-weight:800;">${esc(s.name)} <span class="stu-meta">${esc(s.grade)}</span> ${isLate ? `<span class="badge" style="background:#FFF7ED; color:#C2410C; border:1px solid #FDBA74; font-size:10px; padding:1px 6px;">⏰ 지각${subTm ? ` ${esc(subTm)}` : ''}</span>` : (subTm ? `<span class="stu-meta" style="font-size:10.5px;">(${esc(subTm)})</span>` : '')}</span>
-              <div style="display:flex; gap:4px; align-items:center;">
+              <span style="font-weight:800; min-width:0;">${esc(s.name)} <span class="stu-meta">${esc(s.grade)}</span> ${isLate ? `<span class="badge" style="background:#FFF7ED; color:#C2410C; border:1px solid #FDBA74; font-size:10px; padding:1px 6px;">⏰ 지각${subTm ? ` ${esc(subTm)}` : ''}</span>` : (subTm ? `<span class="stu-meta" style="font-size:10.5px;">(${esc(subTm)})</span>` : '')}</span>
+              <div style="display:flex; gap:4px; align-items:center; flex-shrink:0;">
                 ${lateBtn}
                 <button class="btn btn-green btn-sm" style="padding:2px 8px; font-size:11px;" onclick="setHwSubStatus('${esc(hwId)}','${esc(s.id)}','done'); openHwCheckModal('${esc(hwId)}');">전부 완료</button>
               </div>
@@ -10605,27 +10730,39 @@ function openHwCheckModal(hwId) {
             <div style="display:flex; flex-direction:column; gap:6px;">
               ${items.map(it => {
                 const ist = (sub.itemStatuses && sub.itemStatuses[it.id]) || sub.status || 'pending';
+                const itMs = getHwItemSubmittedAt(sub, it.id);
+                const itTm = formatHwTimeMs(itMs);
+                const itLate = isHwItemLate(hw, sub, it.id, ist);
+                const itTimeBadge = ist === 'pending' ? ''
+                  : (itLate ? `<span class="badge" style="background:#FFF7ED; color:#C2410C; border:1px solid #FDBA74; font-size:10px; padding:1px 6px; flex-shrink:0;">⏰ 지각${itTm ? ` ${esc(itTm)}` : ''}</span>`
+                    : (itTm ? `<span class="stu-meta" style="font-size:10.5px; flex-shrink:0;">(${esc(itTm)})</span>` : ''));
+                const itTimeEditHtml = ist === 'pending' ? ''
+                  : `<div style="display:flex; align-items:center; justify-content:space-between; gap:6px; margin-top:5px; padding-top:5px; border-top:1px dashed var(--border);">
+                       <span class="stu-meta" style="font-size:11px; flex-shrink:0;">🕒 제출 시각</span>
+                       <input type="datetime-local" class="input" data-hw-item-time="${esc(it.id)}" aria-label="${esc(it.text)} 제출 시각" style="padding:3px 7px; font-size:11.5px; max-width:195px; min-width:0;" value="${esc(toDatetimeLocalValue(itMs))}" onchange="updateHwItemSubmittedAt('${esc(hwId)}','${esc(s.id)}','${esc(it.id)}',this.value)">
+                     </div>`;
                 return `
-                  <div style="background:var(--bg-soft); border-radius:9px; padding:6px 8px;">
-                    <div style="display:flex; align-items:center; gap:5px; margin-bottom:5px; font-size:12px; font-weight:700;">
-                      <span class="badge ${it.type === '암기' ? 'badge-purple' : 'badge-primary'}" style="font-size:10px; padding:1px 5px;">${esc(it.type)}</span>
-                      <span>${esc(it.text)}</span>
+                  <div class="hw-sub-item" data-hw-item="${esc(it.id)}" data-item-status="${esc(ist)}" style="background:var(--bg-soft); border-radius:9px; padding:6px 8px; min-width:0;">
+                    <div style="display:flex; align-items:center; gap:5px; margin-bottom:5px; font-size:12px; font-weight:700; min-width:0;">
+                      <span class="badge ${it.type === '암기' ? 'badge-purple' : 'badge-primary'}" style="font-size:10px; padding:1px 5px; flex-shrink:0;">${esc(it.type)}</span>
+                      <span style="min-width:0; flex:1; overflow-wrap:anywhere;">${esc(it.text)}</span>
+                      ${itTimeBadge}
                     </div>
                     <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:5px;">
                       <button class="att-btn ${ist === 'done' ? 'sel-present' : ''}" style="padding:4px 0; font-size:11.5px;" onclick="setHwItemStatus('${esc(hwId)}','${esc(s.id)}','${esc(it.id)}','done'); openHwCheckModal('${esc(hwId)}');">완료</button>
                       <button class="att-btn ${ist === 'incomplete' ? 'sel-late' : ''}" style="padding:4px 0; font-size:11.5px;" onclick="setHwItemStatus('${esc(hwId)}','${esc(s.id)}','${esc(it.id)}','incomplete'); openHwCheckModal('${esc(hwId)}');">미흡</button>
                       <button class="att-btn ${ist === 'pending' ? 'sel-absent' : ''}" style="padding:4px 0; font-size:11.5px;" onclick="setHwItemStatus('${esc(hwId)}','${esc(s.id)}','${esc(it.id)}','pending'); openHwCheckModal('${esc(hwId)}');">미제출</button>
                     </div>
+                    ${itTimeEditHtml}
                   </div>
                 `;
               }).join('')}
             </div>
-            ${subTimeEditHtml}
           </div>
         `;
       }
       return `
-        <div class="list-row">
+        <div class="list-row" data-hw-student="${esc(s.id)}">
           <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px;">
             <span style="font-weight:700;">${esc(s.name)} <span class="stu-meta">${esc(s.grade)}</span> ${isLate ? `<span class="badge" style="background:#FFF7ED; color:#C2410C; border:1px solid #FDBA74; font-size:10px; padding:1px 6px;">⏰ 지각${subTm ? ` ${esc(subTm)}` : ''}</span>` : (subTm ? `<span class="stu-meta" style="font-size:10.5px;">(${esc(subTm)})</span>` : '')}</span>
             ${lateBtn}
@@ -12017,6 +12154,28 @@ function openStudentDetail(id) {
       const badge = sub.status === 'done'
         ? '<span class="badge badge-green">완료</span>'
         : (sub.status === 'incomplete' ? '<span class="badge badge-amber">미흡</span>' : '<span class="badge badge-red">미제출</span>');
+      // ?v=307 다중 항목 과제 — 항목별 상태·제출 시각·지각 배지
+      const dItems = hwGetItems(h);
+      const subItemsHtml = dItems.length > 1
+        ? `<div style="display:flex; flex-direction:column; gap:3px; margin-top:5px;">
+            ${dItems.map(it => {
+              const ist = (sub.itemStatuses && sub.itemStatuses[it.id]) || sub.status || 'pending';
+              const ib = ist === 'done' ? '<span class="badge badge-green" style="font-size:10px; padding:1px 5px;">완료</span>'
+                : (ist === 'incomplete' ? '<span class="badge badge-amber" style="font-size:10px; padding:1px 5px;">미흡</span>'
+                : '<span class="badge badge-red" style="font-size:10px; padding:1px 5px;">미제출</span>');
+              const itMs = getHwItemSubmittedAt(sub, it.id);
+              const itTm = formatHwTimeMs(itMs);
+              const itLate = isHwItemLate(h, sub, it.id, ist);
+              const itTime = ist === 'pending' ? ''
+                : (itLate ? `<span class="badge" style="background:#FFF7ED; color:#C2410C; border:1px solid #FDBA74; font-size:10px; padding:1px 5px; flex-shrink:0;">⏰ 지각${itTm ? ` ${esc(itTm)}` : ''}</span>`
+                  : (itTm ? `<span class="stu-meta" style="font-size:10.5px; flex-shrink:0;">🕒 ${esc(itTm)}</span>` : ''));
+              return `<div style="display:flex; align-items:center; justify-content:space-between; gap:6px; font-size:12px; min-width:0;">
+                <span style="min-width:0; flex:1; overflow-wrap:anywhere;"><span class="badge ${it.type === '암기' ? 'badge-purple' : 'badge-primary'}" style="font-size:10px; padding:1px 5px; margin-right:4px;">${esc(it.type)}</span>${esc(it.text)}</span>
+                <span style="display:flex; align-items:center; gap:4px; flex-shrink:0;">${itTime}${ib}</span>
+              </div>`;
+            }).join('')}
+          </div>`
+        : '';
       return `
         <div class="list-row">
           <div class="list-row-top">
@@ -12031,6 +12190,7 @@ function openStudentDetail(id) {
               ${localStorage.getItem(`hwsub:${h.id}:${id}`) ? `<button class="btn btn-sm btn-danger-soft" onclick="deleteHwSubRecord('${esc(h.id)}','${esc(id)}','${esc(id)}')">삭제</button>` : ''}
             </div>
           </div>
+          ${subItemsHtml}
         </div>
       `;
     }).join('') : '<div class="empty-state" style="padding:10px;">해당 기간 과제가 없어요.</div>'}
@@ -13622,9 +13782,15 @@ function renderStudentHome(stu) {
                 const ib = ist === 'done' ? '<span class="badge badge-green" style="font-size:10px; padding:1px 5px;">완료</span>'
                   : (ist === 'incomplete' ? '<span class="badge badge-amber" style="font-size:10px; padding:1px 5px;">미흡</span>'
                   : '<span class="badge badge-red" style="font-size:10px; padding:1px 5px;">미제출</span>');
-                return `<div style="display:flex; align-items:center; justify-content:space-between; gap:6px; font-size:12px;">
-                  <span><span class="badge ${it.type === '암기' ? 'badge-purple' : 'badge-primary'}" style="font-size:10px; padding:1px 5px; margin-right:4px;">${esc(it.type)}</span>${esc(it.text)}</span>
-                  ${ib}
+                const itMs = getHwItemSubmittedAt(sub, it.id);
+                const itTm = formatHwTimeMs(itMs);
+                const itLate = isHwItemLate(h, sub, it.id, ist);
+                const itTime = ist === 'pending' ? ''
+                  : (itLate ? `<span class="badge" style="background:#FFF7ED; color:#C2410C; border:1px solid #FDBA74; font-size:10px; padding:1px 5px; flex-shrink:0;">⏰ 지각${itTm ? ` ${esc(itTm)}` : ''}</span>`
+                    : (itTm ? `<span class="stu-meta" style="font-size:10.5px; flex-shrink:0;">🕒 ${esc(itTm)}</span>` : ''));
+                return `<div style="display:flex; align-items:center; justify-content:space-between; gap:6px; font-size:12px; min-width:0;">
+                  <span style="min-width:0; flex:1; overflow-wrap:anywhere;"><span class="badge ${it.type === '암기' ? 'badge-purple' : 'badge-primary'}" style="font-size:10px; padding:1px 5px; margin-right:4px;">${esc(it.type)}</span>${esc(it.text)}</span>
+                  <span style="display:flex; align-items:center; gap:4px; flex-shrink:0;">${itTime}${ib}</span>
                 </div>`;
               }).join('')}
             </div>`
@@ -14151,9 +14317,15 @@ function renderParentHome(stu) {
                 const ib = ist === 'done' ? '<span class="badge badge-green" style="font-size:10px; padding:1px 5px;">완료</span>'
                   : (ist === 'incomplete' ? '<span class="badge badge-amber" style="font-size:10px; padding:1px 5px;">미흡</span>'
                   : '<span class="badge badge-red" style="font-size:10px; padding:1px 5px;">미제출</span>');
-                return `<div style="display:flex; align-items:center; justify-content:space-between; gap:6px; font-size:12px;">
-                  <span><span class="badge ${it.type === '암기' ? 'badge-purple' : 'badge-primary'}" style="font-size:10px; padding:1px 5px; margin-right:4px;">${esc(it.type)}</span>${esc(it.text)}</span>
-                  ${ib}
+                const itMs = getHwItemSubmittedAt(sub, it.id);
+                const itTm = formatHwTimeMs(itMs);
+                const itLate = isHwItemLate(h, sub, it.id, ist);
+                const itTime = ist === 'pending' ? ''
+                  : (itLate ? `<span class="badge" style="background:#FFF7ED; color:#C2410C; border:1px solid #FDBA74; font-size:10px; padding:1px 5px; flex-shrink:0;">⏰ 지각${itTm ? ` ${esc(itTm)}` : ''}</span>`
+                    : (itTm ? `<span class="stu-meta" style="font-size:10.5px; flex-shrink:0;">🕒 ${esc(itTm)}</span>` : ''));
+                return `<div style="display:flex; align-items:center; justify-content:space-between; gap:6px; font-size:12px; min-width:0;">
+                  <span style="min-width:0; flex:1; overflow-wrap:anywhere;"><span class="badge ${it.type === '암기' ? 'badge-purple' : 'badge-primary'}" style="font-size:10px; padding:1px 5px; margin-right:4px;">${esc(it.type)}</span>${esc(it.text)}</span>
+                  <span style="display:flex; align-items:center; gap:4px; flex-shrink:0;">${itTime}${ib}</span>
                 </div>`;
               }).join('')}
             </div>`
