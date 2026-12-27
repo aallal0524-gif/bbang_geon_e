@@ -2,6 +2,7 @@
 <!-- v305 · 2026-12-26 · 복습 영상 과목 분류 오류 수정 — normalizeReviewSubject(item): 과목·교재(primary = subject + textbook)에서 과목을 먼저 찾고(통합과학1·통합과학2를 생명과학·화학·물리학·물리보다 앞에, 정확히 일치하는 과목명은 먼저 일치로 처리), 거기서 못 찾았을 때만 단원명(unit)으로 짐작한다. '2단원-02-01~02 원소의 주기성과 화학 결합'(subject 통합과학1)이 단원명의 '화학' 때문에 화학으로 새던 문제 해결. getSubjectStyle·getScoreTrendGroup은 이미 통합과학 우선이라 그대로, v304·v303 이하 그대로 유지 -->
 <!-- v306 · 2026-12-26 · 강사 모드 영상 버튼 1줄=1영상 정렬 — teacherVideoRowsHtml(links, fallbackTitle, opts) 추가: 영상이 2개 이상일 때 연한 박스 행 하나에 [N번] 번호 배지 + [▶ 재생][↗ Vimeo] 한 쌍(nowrap)만 놓고 행이 세로로 쌓인다(사용자 라벨이 있으면 번호와 버튼 사이에 말줄임 표시). 진도/자료 타임라인 카드(renderCompactVideoBtns)와 학생 화면 강사 뷰(수업 · 복습 영상)에 적용하고, 그 카드에서는 📌 댓글 버튼과 👀 n/m명 · 시청 현황 버튼을 영상 묶음 아래 줄로 내렸다(영상 1개·학생·학부모 화면은 기존 그대로). teacherVideoBtnsHtml opts.num → ↗ Vimeo/↗ 링크 aria-label·title "N번 Vimeo 열기"(링크는 "N번 링크 열기"), ▶ 재생 aria-label "N번 영상 재생". 강사 영상 버튼 7곳(보강 목록·renderMultiReviewBox·진도/자료 타임라인·복습영상 라이브러리·학생 상세 보강·학생 보강 영상·학생 수업/복습 영상) 모두 번호 전달. v305 normalizeReviewSubject · v304 단원 드롭다운 · v303 skipGpsCheck·checkedAt 그대로 유지 -->
 <!-- v307 · 2026-12-27 · 과제 항목별 제출 시각 — hwsub:* 에 itemSubmittedAt:{[itemId]:ms} 추가(기존 레코드는 건드리지 않고 itemSubmittedAt 없으면 submittedAt 으로 폴백). 헬퍼 formatHwTimeMs·getHwItemStatus·getHwItemSubmittedAt·isHwItemLate·hwMaxItemSubmittedAt 최상위 추가. setHwItemStatus: done/incomplete 로 바꿀 때 itemSubmittedAt[itemId] 없으면 Date.now() 기록(있으면 유지), pending 이면 delete, 전체 submittedAt = 비-pending 항목 시각 중 가장 늦은 시각으로 동기화, overall pending 이면 lateOverride=undefined. setHwSubStatus·markAllHwDone: pending 이면 itemSubmittedAt={}·submittedAt=null, done/incomplete 이면 각 항목에 itemSubmittedAt[it.id]||prev.submittedAt||Date.now(). updateHwItemSubmittedAt(hwId,studentId,itemId,val) 신규: 항목 시각 수정 → submittedAt 재동기화·lateOverride=undefined·updatedAt 갱신·토스트. updateHwSubmittedAt 은 항목 1개 과제일 때 itemSubmittedAt[it.id]도 같이 맞춤. UI: openHwCheckModal 다중 항목(items.length>1) 각 항목 카드 안에(상태 pending 아닐 때) 🕒 제출 시각 datetime-local + 제목 줄 옆 항목별 ⏰ 지각 M/D HH:mm / (M/D HH:mm), 학생 상단 단일 🕒 제출 시각 입력칸은 items.length===1 일 때만, 전부 완료 버튼·lateBtn 유지. 학생 내 과제·학부모 과제 제출 내역·강사 학생 상세의 항목 줄에 항목별 🕒 시각·⏰ 지각 배지. v306~v303 및 SYNC_PREFIXES·sbrev·2분 동기화 그대로 -->
+<!-- v308 · 2026-12-27 · 📊 시험 분석 카드 가시성 개편 — 카드 상단 요약 스트립: 점수 배지(89.7점, primary 강조)+선택형/서답형 breakdown, 틀린 문항은 줄글 대신 칩(1번 -5 (OMR) · 11번 -3.3 · 서답4(1) -2 — rec.wrongs 배열, 없으면 wrongInput 첫 줄 파싱), 채점 재확인은 별도 앰버 박스(rec.reviewNeeded, 없으면 wrongInput '재확인' 줄), 나머지 wrongInput 줄은 작은 메모로. 최상위 헬퍼 eaShortWrongNo·eaFmtPoints·eaWrongSummary·renderEaSummaryHtml·renderEaSectionText·eaSectionsHtml·EA_CARD_SECTIONS. renderEaSectionText(text, opts): esc() 먼저 이스케이프 후 **굵게**만 <strong> 변환, '- '/'· '/'• ' 불릿 · ①~⑳ · '1.'/'1)' 번호 · 일반 줄을 .ea-li 행으로. 카드 섹션 순서: 1 🧭 보완 방향(민트 박스·왼쪽 3px 선·✓ 체크 행·'다음 수업 액션') → 2 📉 취약 단원(핑크/코랄 박스) → 3 🔍 오답 원인(앰버/옐로 박스) → 4 🎯 출제 의도 및 문항 분석(<details> 기본 닫힘, 눌러서 펼치기). EA_SECTIONS(편집기·상담 메모 순서)·데이터 형식·동기화·v307~v303 그대로 (?v=308) -->
 <!-- v304 · 2026-12-26 · 진도·영상 추가/수정 모달(진도 · 영상 기록 · 진도 · 링크 수정)과 과목별 진도표 추가 폼에 대단원/중단원/소단원 번호 드롭다운(unitNumberSelectsHtml 복원) — 데이터·표시 분리: 드롭다운 onchange는 '표시 미리보기' 줄만 갱신하고 단원명 입력칸(순수 제목)을 절대 바꾸지 않음(자동 삽입·병합·번호 넣기 버튼 없음). prog:* 저장은 unitCode(드롭다운 번호, 없으면 "") · unitTitle(순수 제목) · unit(하위 호환 표시용 = unitCode ? "unitCode unitTitle" : unitTitle) — 모든 화면은 기존처럼 unit을 그대로 표시. 수정 모달을 열면 기존 unit 앞 번호(범위 ~02 포함)를 떼어 드롭다운에 세팅하고 입력칸에는 순수 제목만 넣는다. v303 skipGpsCheck·checkedAt 그대로 유지 -->
 <!-- v303 · 2026-12-26 · ② 위치 기반 출석 체크 예외 skipGpsCheck — stu.skipGpsCheck === true(김정현 s4·s26) 학생은 studentCheckInAttendance·isGpsCheckSkipped가 navigator.geolocation 위치 권한·거리 확인 없이 바로 출석 처리(att memo '위치 출석' · checkedAt HH:MM · skipGps:true · distanceM 없음 → 맥가이 즉시 발송 조건 유지), 학생 홈 출석 카드 안내 "위치 확인 없이 바로 출석 체크할 수 있어요"·완료 표시 "(위치 확인 예외)"·강사 푸시 문구 분기. ③ 강사 직접 출석 누른 시각 checkedAt 저장·표시 — setAttendance(출석·지각)·markAllPresent(일괄 출석)에 checkedAt HH:MM(nowKstHHMM, KST) 저장, 출결 탭 배지(출석 · HH:MM / 지각 · HH:MM / 📍 HH:MM m · 위치예외)·학생 홈·내 출석 이력·학생 상세·학부모 출결 내역·출석부 툴팁에서 memo 제한 없이 모든 checkedAt 표시 -->
 <!-- v302 · 2026-12-26 · 진도·영상 추가/수정 모달(진도 · 영상 기록 · 진도 · 링크 수정)과 과목별 진도표 추가 폼의 단원명 입력에서 자동 번호 드롭다운(대단원·중단원·소단원 select: unitNumberSelectsHtml)과 앞자리 자동 삽입(applyUnitNumberToInput · applyCurrNumber · mergeUnitNumber)을 제거 — 단원명은 자유 입력 텍스트칸 하나(placeholder "예: 2단원-02-01 원소의 주기성")로 바꿔 수정할 때 번호가 중복으로 붙지 않는다. 관련 헬퍼(unitNumberSelectsHtml·currentUnitNumber·setUnitNumberSelects·parseCurrNumber·currNumOptionsHtml 등) 삭제, prog:* unit 값 형식·정렬(getMajorUnitForUnit·cmpUnitTitleAsc)은 그대로 -->
@@ -62,6 +63,13 @@
     --red-soft: #FDEFEF;
     --purple: #8B72C8;
     --purple-soft: #F2EEFC;
+    /* ?v=308 시험 분석 카드 톤 — 보완(민트) · 취약(코랄) · 원인(앰버) · 재확인(노랑) */
+    --ea-fix-bg: #E9F7F1; --ea-fix-line: #34A88A; --ea-fix-ink: #1B7A61;
+    --ea-weak-bg: #FDEEF1; --ea-weak-line: #E37F92; --ea-weak-ink: #AE4359;
+    --ea-cause-bg: #FFF6E3; --ea-cause-line: #DFA03A; --ea-cause-ink: #8E5D10;
+    --ea-review-bg: #FFF7E6; --ea-review-line: #F0B55C; --ea-review-ink: #9A6109;
+    --ea-intent-line: #C7D8EA;
+    --ea-score-ink: #fff;
     --shadow: 0 2px 12px rgba(91, 155, 213, 0.08);
     --radius: 16px;
     --radius-sm: 11px;
@@ -86,6 +94,12 @@
       --red-soft: rgba(242, 139, 139, 0.16);
       --purple: #B19CE6;
       --purple-soft: rgba(177, 156, 230, 0.16);
+      --ea-fix-bg: rgba(56, 168, 137, 0.14); --ea-fix-line: #64CBAE; --ea-fix-ink: #8ADFC8;
+      --ea-weak-bg: rgba(227, 127, 146, 0.14); --ea-weak-line: #F08EA5; --ea-weak-ink: #F6B0BF;
+      --ea-cause-bg: rgba(223, 160, 58, 0.14); --ea-cause-line: #F5B864; --ea-cause-ink: #F3C680;
+      --ea-review-bg: rgba(240, 181, 92, 0.14); --ea-review-line: #F5B864; --ea-review-ink: #F3C680;
+      --ea-intent-line: #2D3D56;
+      --ea-score-ink: #0E1A28;
       --shadow: 0 2px 12px rgba(0, 0, 0, 0.25);
     }
   }
@@ -1413,6 +1427,95 @@
   .ea-sec-title { font-size: 12px; font-weight: 800; color: var(--text-muted); margin-bottom: 3px; }
 
   .ea-sec-body { font-size: 13px; line-height: 1.55; white-space: pre-wrap; word-break: break-word; }
+
+  /* ?v=308 시험 분석 카드 — 상단 요약 스트립(점수 배지 · 틀린 문항 칩 · 채점 재확인) */
+  .ea-sum {
+    margin-top: 7px;
+    padding: 7px 9px 8px;
+    border-radius: 12px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+  }
+  .ea-sum-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .ea-score {
+    display: inline-flex; align-items: baseline; gap: 1px;
+    padding: 1px 10px 2px; border-radius: 10px;
+    background: var(--primary); color: var(--ea-score-ink, #fff);
+    font-family: "JetBrains Mono", Pretendard, sans-serif;
+    font-size: 19px; font-weight: 900; line-height: 1.15; letter-spacing: -0.5px;
+    white-space: nowrap;
+  }
+  .ea-score small { font-size: 11px; font-weight: 800; margin-left: 2px; letter-spacing: 0; }
+  .ea-break { font-size: 11px; font-weight: 700; color: var(--text-muted); line-height: 1.4; min-width: 0; }
+  .ea-sum-line { display: flex; align-items: flex-start; gap: 7px; margin-top: 6px; }
+  .ea-sum-lab { flex-shrink: 0; font-size: 10.5px; font-weight: 800; color: var(--text-muted); padding-top: 2px; white-space: nowrap; }
+  .ea-chips { display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; }
+  .ea-wchip {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 1px 7px; border-radius: 999px;
+    background: var(--red-soft); color: var(--red);
+    font-size: 11px; font-weight: 800; line-height: 1.45; white-space: nowrap;
+    font-family: "JetBrains Mono", Pretendard, sans-serif;
+  }
+  .ea-wchip .ea-wpt { font-weight: 900; }
+  .ea-wchip em {
+    font-style: normal; font-size: 9.5px; font-weight: 800; letter-spacing: 0.2px;
+    padding: 0 4px; border-radius: 999px; background: var(--surface); color: var(--red);
+  }
+  .ea-review {
+    margin-top: 5px; padding: 5px 8px 6px;
+    border-radius: 11px;
+    background: var(--ea-review-bg);
+    border: 1px dashed var(--ea-review-line);
+  }
+  .ea-review-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+  .ea-review-lab { font-size: 10.5px; font-weight: 800; color: var(--ea-review-ink); white-space: nowrap; }
+  .ea-rchip {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 1px 7px; border-radius: 999px;
+    background: var(--surface); color: var(--ea-review-ink);
+    border: 1px solid var(--ea-review-line);
+    font-size: 11px; font-weight: 800; line-height: 1.45; white-space: nowrap;
+  }
+  .ea-review-note { margin-top: 4px; font-size: 11px; font-weight: 700; color: var(--ea-review-ink); line-height: 1.4; word-break: break-word; }
+  .ea-sum-note { margin-top: 5px; font-size: 11px; color: var(--text-muted); line-height: 1.4; word-break: break-word; }
+
+  /* ?v=308 시험 분석 카드 — 섹션 강조 박스(왼쪽 3px 선)와 리스트 행 */
+  .ea-box {
+    margin-top: 6px;
+    padding: 8px 10px 9px;
+    border-radius: 12px;
+    border-left: 3px solid var(--ea-line, var(--border));
+    background: var(--ea-bg, var(--surface-2));
+  }
+  .ea-box .ea-sec-title { color: var(--ea-ink, var(--text)); font-size: 12.5px; margin-bottom: 0; }
+  .ea-box .ea-sec-body { white-space: normal; }
+  .ea-fix { --ea-bg: var(--ea-fix-bg); --ea-line: var(--ea-fix-line); --ea-ink: var(--ea-fix-ink); }
+  .ea-weak { --ea-bg: var(--ea-weak-bg); --ea-line: var(--ea-weak-line); --ea-ink: var(--ea-weak-ink); }
+  .ea-cause { --ea-bg: var(--ea-cause-bg); --ea-line: var(--ea-cause-line); --ea-ink: var(--ea-cause-ink); }
+  .ea-box-intent { --ea-bg: var(--surface-2); --ea-line: var(--ea-intent-line); --ea-ink: var(--text-muted); }
+  .ea-sec-head { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; margin-bottom: 4px; }
+  .ea-sec-sub { font-size: 10.5px; font-weight: 800; color: var(--ea-ink, var(--text-muted)); opacity: .8; }
+  .ea-li { display: flex; align-items: flex-start; gap: 6px; font-size: 12.5px; line-height: 1.5; word-break: break-word; }
+  .ea-li + .ea-li { margin-top: 4px; }
+  .ea-li-mark {
+    flex-shrink: 0; min-width: 12px; text-align: center;
+    color: var(--ea-ink, var(--text-muted)); font-size: 12px; font-weight: 900; line-height: 1.56;
+  }
+  .ea-li-txt { min-width: 0; flex: 1; }
+  .ea-li-txt strong, .ea-sec-body strong { font-weight: 800; }
+  .ea-details { padding: 0; }
+  .ea-details > summary {
+    list-style: none; cursor: pointer; display: flex; align-items: center; gap: 6px;
+    padding: 8px 10px; min-height: 36px;
+  }
+  .ea-details > summary::-webkit-details-marker { display: none; }
+  .ea-details[open] > summary { padding-bottom: 4px; }
+  .ea-details-hint { font-size: 10.5px; font-weight: 700; color: var(--text-muted); }
+  .ea-details[open] .ea-details-hint { display: none; }
+  .ea-chev { margin-left: auto; font-size: 12px; color: var(--text-muted); transition: transform .15s; }
+  .ea-details[open] .ea-chev { transform: rotate(180deg); }
+  .ea-details > .ea-sec-body { padding: 0 10px 9px; }
 
   .ea-file-row {
     display: flex;
@@ -12408,6 +12511,14 @@ const EA_SECTIONS = [
   { key: 'fix', title: '🧭 보완 방향', ph: '다음 수업에서 다룰 내용, 연습 계획' }
 ];
 const EA_MEMO_LABELS = { intent: '🎯 출제 의도', weak: '📉 취약 단원', cause: '🔍 오답 원인', fix: '🧭 보완 방향' };
+// ?v=308 시험 분석 카드에 보여 주는 순서 — 보완 방향(다음 수업 액션) → 취약 단원 → 오답 원인 → (접힌) 출제 의도.
+// EA_SECTIONS(편집기 입력칸·상담 메모 순서)는 그대로 두고 카드 렌더링 순서만 따로 둔다.
+const EA_CARD_SECTIONS = [
+  { key: 'fix', title: '🧭 보완 방향', sub: '다음 수업 액션', cls: 'ea-fix', check: true },
+  { key: 'weak', title: '📉 취약 단원', cls: 'ea-weak' },
+  { key: 'cause', title: '🔍 오답 원인', cls: 'ea-cause' },
+  { key: 'intent', title: '🎯 출제 의도 및 문항 분석', collapsible: true }
+];
 // 시험지 출처 3종 — 매번 파일을 올리지 않고 골라서 쓴다.
 const EA_SOURCES = [
   { key: 'textbook', badge: '📚 교재' },
@@ -12549,6 +12660,161 @@ function renderExamAnalysis() {
   `;
 }
 
+// ---------- ?v=308 시험 분석 카드: 상단 요약 스트립(점수 배지·틀린 문항 칩·채점 재확인) ----------
+function eaShortWrongNo(no) {
+  const t = String(no ?? '').trim().replace(/^서답형\s*/, '서답').replace(/\s+/g, '');
+  if (/^\d+$/.test(t)) return `${t}번`;
+  return t;
+}
+
+function eaFmtPoints(p) {
+  const n = Number(p);
+  if (!isFinite(n) || n <= 0) return '';
+  return String(Math.round(n * 10) / 10);
+}
+
+// 최승호 레코드처럼 wrongs·reviewNeeded 배열이 있으면 그걸로, 없는 예전 기록은 wrongInput 글에서 칩을 만든다.
+function eaWrongSummary(rec) {
+  rec = rec || {};
+  const wrongs = (Array.isArray(rec.wrongs) ? rec.wrongs : []).filter(x => x && x.correct !== true);
+  const review = (Array.isArray(rec.reviewNeeded) ? rec.reviewNeeded : []).filter(Boolean);
+  const raw = String(rec.wrongInput ?? '').replace(/\r\n?/g, '\n').trim();
+  const lines = raw ? raw.split('\n').map(s => s.trim()).filter(Boolean) : [];
+  const wrongChips = [];
+  const reviewChips = [];
+  const notes = [];
+  let score = '';
+  let breakdown = '';
+
+  wrongs.forEach(x => {
+    const label = eaShortWrongNo(x.no);
+    const pts = eaFmtPoints(x.points);
+    if (!label) return;
+    // 문제지에 적은 답이 정답인데 OMR 만 다른 경우 → OMR 옮겨 적기 실수
+    const omr = !!(x.paper && x.answer && String(x.paper) === String(x.answer) && x.student && String(x.student) !== String(x.paper));
+    const tip = [x.note, x.student ? `내 답 ${x.student}` : '', x.answer ? `정답 ${x.answer}` : '', x.paper ? `문제지 ${x.paper}` : ''].filter(Boolean).join(' · ');
+    wrongChips.push(`<span class="ea-wchip" title="${esc(tip)}"><b>${esc(label)}</b>${pts ? ` <span class="ea-wpt">-${esc(pts)}</span>` : ''}${omr ? ' <em>OMR</em>' : ''}</span>`);
+  });
+  review.forEach(x => {
+    const label = eaShortWrongNo(x.no);
+    if (!label) return;
+    const vals = [x.student, x.answer].map(v => String(v ?? '').trim()).filter(Boolean);
+    const tip = [x.note, x.points ? `-${eaFmtPoints(x.points)}점` : ''].filter(Boolean).join(' · ');
+    reviewChips.push(`<span class="ea-rchip" title="${esc(tip)}"><b>${esc(label)}</b>${vals.length ? ` ${esc(vals.join(' → '))}` : ''}</span>`);
+  });
+
+  lines.forEach(l => {
+    const sm = l.match(/합\s*계\s*([0-9]+(?:\.[0-9]+)?)\s*점/) || l.match(/총점\s*([0-9]+(?:\.[0-9]+)?)\s*점?/);
+    if (sm && !score) score = sm[1];
+    const sel = l.match(/선택형\s*[0-9.]+\s*\/\s*[0-9]+/);
+    const seo = l.match(/서답(?:형)?\s*[0-9.]+\s*\/\s*[0-9]+/);
+    if (sel || seo) {
+      breakdown = [sel && sel[0], seo && seo[0]].filter(Boolean).join(' · ');
+      return;
+    }
+    if (/재확인/.test(l)) {
+      if (!reviewChips.length) {
+        l.replace(/^.*?재확인\s*(?:후보)?\s*[:\-]?\s*/, '').split(/\s*·\s*/)
+          .map(s => s.replace(/\s*O\s*표시\s*$/, '').trim()).filter(Boolean)
+          .forEach(seg => reviewChips.push(`<span class="ea-rchip">${esc(seg)}</span>`));
+      }
+      return;
+    }
+    if (/→/.test(l) && /-\s*[0-9]+(?:\.[0-9]+)?\s*점/.test(l)) {
+      if (!wrongChips.length) {
+        l.split(/\s*·\s*/).map(s => s.trim()).filter(Boolean).forEach(seg => {
+          const pm = seg.match(/-\s*([0-9]+(?:\.[0-9]+)?)\s*점/);
+          const label = eaShortWrongNo(seg.split(/→|\(|:/)[0].replace(/^[✍️\s]+/, ''));
+          if (!label || !pm) return;
+          const omr = /OMR/i.test(seg);
+          wrongChips.push(`<span class="ea-wchip" title="${esc(seg)}"><b>${esc(label)}</b> <span class="ea-wpt">-${esc(pm[1])}</span>${omr ? ' <em>OMR</em>' : ''}</span>`);
+        });
+      }
+      return;
+    }
+    notes.push(l);
+  });
+
+  if (!score) {
+    const g = String(rec.gradedFrom ?? '');
+    const gm = g.match(/합\s*계\s*([0-9]+(?:\.[0-9]+)?)\s*점/) || g.match(/=\s*([0-9]+(?:\.[0-9]+)?)\s*점/);
+    if (gm) score = gm[1];
+  }
+  if (!score && rec.score != null && String(rec.score).trim() !== '') score = String(rec.score).trim();
+  return { score, breakdown, wrongChips, reviewChips, notes };
+}
+
+function renderEaSummaryHtml(rec) {
+  const s = eaWrongSummary(rec);
+  if (!s.score && !s.breakdown && !s.wrongChips.length && !s.reviewChips.length && !s.notes.length) return '';
+  const top = (s.score || s.breakdown)
+    ? `<div class="ea-sum-top">${s.score ? `<span class="ea-score">${esc(s.score)}<small>점</small></span>` : ''}${s.breakdown ? `<span class="ea-break">${esc(s.breakdown)}</span>` : ''}</div>`
+    : '';
+  const chips = s.wrongChips.length
+    ? `<div class="ea-sum-line"><span class="ea-sum-lab">틀린 문항</span><div class="ea-chips">${s.wrongChips.join('')}</div></div>`
+    : '';
+  const notesHtml = s.notes.map(l => esc(l)).join('<br>');
+  const review = s.reviewChips.length
+    ? `<div class="ea-review"><div class="ea-review-head"><span class="ea-review-lab">⚠️ 채점 재확인</span><div class="ea-chips">${s.reviewChips.join('')}</div></div>${s.notes.length ? `<div class="ea-review-note">${notesHtml}</div>` : ''}</div>`
+    : (s.notes.length ? `<div class="ea-sum-note">${notesHtml}</div>` : '');
+  return `${(top || chips) ? `<div class="ea-sum">${top}${chips}</div>` : ''}${review}`;
+}
+
+// ?v=308 섹션 본문 글 → 리스트 행 HTML. esc() 로 먼저 이스케이프한 뒤 **굵게**만 <strong> 으로 바꾼다.
+// '- ' · '· ' · '• ' 불릿, ①~⑳ 동그라미 번호, '1.' / '1)' 번호 줄은 마크가 붙은 행, 나머지 줄은 문단 행.
+function renderEaSectionText(text, opts) {
+  opts = opts || {};
+  const raw = String(text ?? '').replace(/\r\n?/g, '\n').trim();
+  if (!raw) return '';
+  const circ = '①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳';
+  const safe = s => esc(s).replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+  return raw.split('\n').map(s => s.trim()).filter(Boolean).map(t => {
+    let m = t.match(/^(?:[-•*·▪▸▶]\s+)(.+)$/);
+    if (m) {
+      const mark = opts.check ? '✓' : '•';
+      return `<div class="ea-li${opts.check ? ' ea-li-check' : ''}"><span class="ea-li-mark">${mark}</span><span class="ea-li-txt">${safe(m[1])}</span></div>`;
+    }
+    if (circ.indexOf(t.charAt(0)) >= 0) {
+      return `<div class="ea-li"><span class="ea-li-mark">${esc(t.charAt(0))}</span><span class="ea-li-txt">${safe(t.slice(1).trim())}</span></div>`;
+    }
+    m = t.match(/^(\d{1,2})[.)]\s+(.+)$/);
+    if (m) {
+      return `<div class="ea-li"><span class="ea-li-mark">${esc(m[1])}.</span><span class="ea-li-txt">${safe(m[2])}</span></div>`;
+    }
+    return `<div class="ea-li ea-li-plain"><span class="ea-li-txt">${safe(t)}</span></div>`;
+  }).join('');
+}
+
+function eaSectionsHtml(rec) {
+  const a = (rec && rec.analysis) || {};
+  if (!EA_SECTIONS.some(s => String(a[s.key] ?? '').trim())) {
+    return `<div class="stu-meta" style="margin-top:8px;">아직 분석 내용이 없어요 · <strong>분석 작성</strong>으로 직접 채우거나 <strong>피클에 요청</strong>을 눌러 문구를 복사해 보내 주세요.</div>`;
+  }
+  return EA_CARD_SECTIONS.map(def => {
+    const text = String(a[def.key] ?? '').trim();
+    if (!text) return '';
+    if (def.collapsible) {
+      return `
+        <details class="ea-box ea-box-intent ea-details">
+          <summary class="ea-details-sum">
+            <span class="ea-sec-title">${esc(def.title)}</span>
+            <span class="ea-details-hint">눌러서 펼치기</span>
+            <span class="ea-chev">▾</span>
+          </summary>
+          <div class="ea-sec-body">${renderEaSectionText(text)}</div>
+        </details>`;
+    }
+    return `
+      <div class="ea-box ${def.cls}">
+        <div class="ea-sec-head">
+          <span class="ea-sec-title">${esc(def.title)}</span>
+          ${def.sub ? `<span class="ea-sec-sub">${esc(def.sub)}</span>` : ''}
+        </div>
+        <div class="ea-sec-body">${renderEaSectionText(text, { check: def.check })}</div>
+      </div>`;
+  }).join('');
+}
+
 function renderExamAnalysisCard(rec, stuMap, clsMap) {
   const stu = stuMap[rec.studentId] || null;
   const name = (stu && stu.name) || rec.studentName || '학생';
@@ -12587,7 +12853,7 @@ function renderExamAnalysisCard(rec, stuMap, clsMap) {
         ${esc(nameLine)}
       </div>
       ${detailLine ? `<div class="stu-meta" style="margin-top:2px; word-break:break-word;">${esc(detailLine)}</div>` : ''}
-      ${rec.wrongInput ? `<div style="font-size:12.5px; margin-top:5px; white-space:pre-wrap; word-break:break-word;">✍️ ${esc(rec.wrongInput)}</div>` : ''}
+      ${renderEaSummaryHtml(rec)}
       ${imgFiles.length ? `
         <div class="img-thumb-grid">
           ${imgFiles.map(f => `<div class="img-thumb-box"><img src="${f.src}" alt="시험지 사진" onclick="openImageViewer(this.src)"></div>`).join('')}
@@ -12600,12 +12866,7 @@ function renderExamAnalysisCard(rec, stuMap, clsMap) {
           <button class="btn btn-soft btn-sm" onclick="openExamAnalysisFile('${rid}', ${f.i})">열기</button>
         </div>
       `).join('')}
-      ${secs.length ? secs.map(s => `
-        <div class="ea-sec">
-          <div class="ea-sec-title">${s.title}</div>
-          <div class="ea-sec-body">${esc(a[s.key])}</div>
-        </div>
-      `).join('') : `<div class="stu-meta" style="margin-top:8px;">아직 분석 내용이 없어요 · <strong>분석 작성</strong>으로 직접 채우거나 <strong>피클에 요청</strong>을 눌러 문구를 복사해 보내 주세요.</div>`}
+      ${eaSectionsHtml(rec)}
       <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:10px;">
         <button class="btn btn-primary btn-sm" onclick="openExamAnalysisEditor('${rid}')">✍️ 분석 ${done ? '수정' : '작성'}</button>
         <button class="btn btn-green btn-sm" style="${secs.length ? '' : 'opacity:.45;'}" ${secs.length ? '' : 'disabled'} onclick="applyExamAnalysisToMemo('${rid}')">${rec.memoApplied ? '📝 메모 다시 반영' : '📝 메모에 반영'}</button>
