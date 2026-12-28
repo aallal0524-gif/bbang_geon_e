@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- v309 · 2026-12-28 · 📒 심플 오답노트(학생 + 강사) — 학생이 틀린 문제 사진을 찍어 올리면 문제만 모아 두고 다시 풀기/완료로 관리. 데이터: academy_kv의 wnote:<id>(가벼운 메타데이터, SYNC_PREFIXES에 'wnote:' 추가 — ownerType/studentId/classId/studentName/subject/sourceType/sourceLabel/point/caution/answer/memo/status(pending·review·done)/cleanImageUrl/driveUrl/createdAt/updatedAt/cleanedAt) + wnoteimg:<id>(Canvas 최대 1000px·JPEG 0.7 압축 사진 dataUrl, 서버에만 두고 카드가 보일 때 그때 받아 옴 — exampaper_img와 같은 방식, localStorage·벌크 동기화 제외). 학생 홈 상단 '📒 내 오답노트' 카드(오답노트 열기 / + 오답 올리기) → 모달: 과목(전체/📐 수학/🔬 과학) · 상태(전체/🔁 다시 풀기/✅ 완료) 필터 + 카드(사진 확대 뷰어·출처/과목/상태 배지·원탭 🔁 다시 풀기/✅ 완료 토글·💡 핵심 포인트·⚠️ 주의·정답 보기 details·📂 Drive 보기·메모 수정·삭제) + 올리기 모달(사진 선택/촬영·과목·출처 종류(완자/교과서/기출시험지/교재·프린트/기타)·교재명/학교·시험명(sourceName)·페이지(sourcePage)·문항 번호(sourceNumber) → sourceLabel 자동 조합(예: '통합과학1 완자 p.32 5번', '교과서 p.45 3번'), 사진 없이 출처만으로도 등록 가능(사진 또는 출처 중 하나 이상)·내가 체크한 답(myAnswer — 카드에 '❌ 체크한 답: 3번' 표시, 정답 details 안에서 '내 답 vs 정답' 비교, 강사 수정 모달에서 myAnswer·answer 둘 다 수정)·헷갈린 점 한 줄 → '⏳ 정리 대기'). 강사: 진도/자료 탭 '📒 오답노트' 버튼(내 오답·학생 건수) → 모달 두 탭 '📒 내 오답' / '🎒 학생 오답'(반·학생 드롭다운 필터, 학생 Drive 폴더 링크, 핵심 포인트·주의·정답·상태·메모·Drive 링크·정리된 이미지 URL 수정). 학부모·게스트에게는 버튼·모달 없음. 기존 📝 실수 노트(mistake_note:*)는 손대지 않음 (?v=309) -->
 <!-- v305 · 2026-12-26 · 복습 영상 과목 분류 오류 수정 — normalizeReviewSubject(item): 과목·교재(primary = subject + textbook)에서 과목을 먼저 찾고(통합과학1·통합과학2를 생명과학·화학·물리학·물리보다 앞에, 정확히 일치하는 과목명은 먼저 일치로 처리), 거기서 못 찾았을 때만 단원명(unit)으로 짐작한다. '2단원-02-01~02 원소의 주기성과 화학 결합'(subject 통합과학1)이 단원명의 '화학' 때문에 화학으로 새던 문제 해결. getSubjectStyle·getScoreTrendGroup은 이미 통합과학 우선이라 그대로, v304·v303 이하 그대로 유지 -->
 <!-- v306 · 2026-12-26 · 강사 모드 영상 버튼 1줄=1영상 정렬 — teacherVideoRowsHtml(links, fallbackTitle, opts) 추가: 영상이 2개 이상일 때 연한 박스 행 하나에 [N번] 번호 배지 + [▶ 재생][↗ Vimeo] 한 쌍(nowrap)만 놓고 행이 세로로 쌓인다(사용자 라벨이 있으면 번호와 버튼 사이에 말줄임 표시). 진도/자료 타임라인 카드(renderCompactVideoBtns)와 학생 화면 강사 뷰(수업 · 복습 영상)에 적용하고, 그 카드에서는 📌 댓글 버튼과 👀 n/m명 · 시청 현황 버튼을 영상 묶음 아래 줄로 내렸다(영상 1개·학생·학부모 화면은 기존 그대로). teacherVideoBtnsHtml opts.num → ↗ Vimeo/↗ 링크 aria-label·title "N번 Vimeo 열기"(링크는 "N번 링크 열기"), ▶ 재생 aria-label "N번 영상 재생". 강사 영상 버튼 7곳(보강 목록·renderMultiReviewBox·진도/자료 타임라인·복습영상 라이브러리·학생 상세 보강·학생 보강 영상·학생 수업/복습 영상) 모두 번호 전달. v305 normalizeReviewSubject · v304 단원 드롭다운 · v303 skipGpsCheck·checkedAt 그대로 유지 -->
 <!-- v307 · 2026-12-27 · 과제 항목별 제출 시각 — hwsub:* 에 itemSubmittedAt:{[itemId]:ms} 추가(기존 레코드는 건드리지 않고 itemSubmittedAt 없으면 submittedAt 으로 폴백). 헬퍼 formatHwTimeMs·getHwItemStatus·getHwItemSubmittedAt·isHwItemLate·hwMaxItemSubmittedAt 최상위 추가. setHwItemStatus: done/incomplete 로 바꿀 때 itemSubmittedAt[itemId] 없으면 Date.now() 기록(있으면 유지), pending 이면 delete, 전체 submittedAt = 비-pending 항목 시각 중 가장 늦은 시각으로 동기화, overall pending 이면 lateOverride=undefined. setHwSubStatus·markAllHwDone: pending 이면 itemSubmittedAt={}·submittedAt=null, done/incomplete 이면 각 항목에 itemSubmittedAt[it.id]||prev.submittedAt||Date.now(). updateHwItemSubmittedAt(hwId,studentId,itemId,val) 신규: 항목 시각 수정 → submittedAt 재동기화·lateOverride=undefined·updatedAt 갱신·토스트. updateHwSubmittedAt 은 항목 1개 과제일 때 itemSubmittedAt[it.id]도 같이 맞춤. UI: openHwCheckModal 다중 항목(items.length>1) 각 항목 카드 안에(상태 pending 아닐 때) 🕒 제출 시각 datetime-local + 제목 줄 옆 항목별 ⏰ 지각 M/D HH:mm / (M/D HH:mm), 학생 상단 단일 🕒 제출 시각 입력칸은 items.length===1 일 때만, 전부 완료 버튼·lateBtn 유지. 학생 내 과제·학부모 과제 제출 내역·강사 학생 상세의 항목 줄에 항목별 🕒 시각·⏰ 지각 배지. v306~v303 및 SYNC_PREFIXES·sbrev·2분 동기화 그대로 -->
@@ -2309,6 +2310,43 @@ input, select, textarea { font-size: 16px; }
   .mn-empty-emoji { font-size: 30px; margin-bottom: 6px; }
   .mn-empty-title { font-size: 14px; font-weight: 800; margin-bottom: 4px; }
 
+  /* 📒 심플 오답노트 (학생 + 강사, v309) */
+  .wn-entry-btn { width: 100%; justify-content: center; white-space: nowrap; margin-top: 6px; }
+  .wn-tab-mine.active { background: #F3E8FF; border-color: #C4B5FD; color: #6D28D9; }
+  .wn-tab-stu.active { background: #EAF3FF; border-color: #7FB0E8; color: #2F6BB3; }
+  .wn-student-filter { display: flex; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; align-items: center; }
+  .wn-student-filter select { flex: 1 1 140px; min-width: 0; font-size: 13px; padding: 8px 10px; min-height: 38px; }
+  .wn-student-filter .btn { text-decoration: none; }
+  .wn-top-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+  .wn-card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 11px; margin-bottom: 9px; }
+  .wn-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 6px; flex-wrap: wrap; margin-bottom: 4px; }
+  .wn-badges { display: flex; gap: 4px; flex-wrap: wrap; }
+  .wn-badges .badge { font-size: 10.5px; padding: 2px 6px; }
+  .wn-badge-src { background: #EEF4FF; color: #1F4E8C; }
+  .wn-source-line { font-size: 12px; font-weight: 800; color: var(--text-muted); margin-bottom: 6px; word-break: break-word; }
+  .wn-myanswer { margin: 0 0 6px; font-size: 12.5px; font-weight: 800; color: var(--red); word-break: break-word; }
+  .wn-myanswer strong { color: var(--red); }
+  .wn-ans-wrong { color: var(--red); text-decoration: line-through; text-decoration-thickness: 1.5px; }
+  .wn-ans-right { color: #047857; }
+  .wn-img-slot { position: relative; width: 100%; min-height: 90px; border-radius: 12px; overflow: hidden; border: 1px solid var(--border); background: var(--surface-2); display: flex; align-items: center; justify-content: center; cursor: zoom-in; }
+  .wn-img-slot img { display: block; width: 100%; max-height: 280px; object-fit: contain; background: #fff; }
+  .wn-img-loading, .wn-img-fallback { font-size: 11.5px; font-weight: 700; color: var(--text-muted); padding: 26px 0; text-align: center; line-height: 1.6; }
+  .wn-note { margin-top: 6px; padding: 7px 9px; border-radius: 9px; font-size: 12.5px; line-height: 1.5; white-space: pre-line; word-break: break-word; }
+  .wn-note-label { display: block; font-size: 10.5px; font-weight: 800; opacity: 0.8; margin-bottom: 1px; }
+  .wn-point { background: #EFF6FF; border: 1px solid #BFDBFE; color: #1E3A8A; }
+  .wn-caution { background: #FFF7ED; border: 1px solid #FED7AA; color: #7C2D12; }
+  .wn-memo { background: var(--surface-2); border: 1px dashed var(--border); color: var(--text); }
+  .wn-answer { margin-top: 6px; border-radius: 9px; background: #ECFDF5; border: 1px solid #A7F3D0; padding: 6px 9px; }
+  .wn-answer summary { cursor: pointer; font-size: 12px; font-weight: 800; color: #047857; list-style: none; }
+  .wn-answer summary::before { content: '▸ '; }
+  .wn-answer[open] summary::before { content: '▾ '; }
+  .wn-answer-body { margin-top: 5px; font-size: 13px; font-weight: 800; color: #064E3B; white-space: pre-line; word-break: break-word; }
+  .wn-actions { display: flex; gap: 5px; margin-top: 8px; flex-wrap: wrap; }
+  .wn-actions .btn { padding: 5px 10px; font-size: 11.5px; min-height: 30px; }
+  .wn-actions a.btn { text-decoration: none; }
+  .wn-preview-wrap img { display: block; width: 100%; max-height: 220px; object-fit: contain; border-radius: 10px; border: 1px solid var(--border); background: #fff; }
+  .wn-preview-empty { border: 1.5px dashed var(--border); border-radius: 10px; padding: 18px 8px; text-align: center; font-size: 12px; color: var(--text-muted); font-weight: 700; }
+
   /* ---------- 보강 확인 문제 카드 (강사용 · v285, 접기·펼치기 v286) ---------- */
   .mkquiz-card {
     margin-top: 10px;
@@ -2647,6 +2685,7 @@ input, select, textarea { font-size: 16px; }
           <button class="btn btn-soft btn-sm" style="width:100%; justify-content:center; white-space:nowrap; padding-left:4px; padding-right:4px;" onclick="openMaterialBankModal()">📚 교재 PDF</button>
         </div>
         <button class="btn btn-primary btn-sm" style="width:100%; justify-content:center; white-space:nowrap; margin-top:6px;" onclick="openNewProgressModal()">+ 진도 · 영상</button>
+        <div id="progWnoteEntry"></div>
         <div id="progMistakeNoteEntry"></div>
       </div>
 
@@ -3274,7 +3313,7 @@ function lsGetAll(prefix) {
 
 const SB_URL = "https://adhhvnlgolndcdpsahex.supabase.co/rest/v1/academy_kv";
 const SB_KEY = "sb_publishable_IkfcRUf4AEI0qYI5SgR8Eg_29CuTpxz";
-const SYNC_PREFIXES = ['cls:', 'stu:', 'att:', 'prog:', 'makeup:', 'hw:', 'hwsub:', 'stuNote:', 'q:', 'seeded:', 'teacherPin', 'rev:', 'customTextbooks', 'vwatch:', 'loginLog:', 'parentLoginLog:', 'scores:', 'scoresByPhone:', 'joinReq:', 'curr:', 'notice:', 'pushsub:', 'daily:schoolExams', 'daily:classOv:', 'daily:holidays', 'feedback:', 'actlog:', 'exampapers:', 'examan:', 'examanfile:', 'materials:', 'mistake_note:'];
+const SYNC_PREFIXES = ['cls:', 'stu:', 'att:', 'prog:', 'makeup:', 'hw:', 'hwsub:', 'stuNote:', 'q:', 'seeded:', 'teacherPin', 'rev:', 'customTextbooks', 'vwatch:', 'loginLog:', 'parentLoginLog:', 'scores:', 'scoresByPhone:', 'joinReq:', 'curr:', 'notice:', 'pushsub:', 'daily:schoolExams', 'daily:classOv:', 'daily:holidays', 'feedback:', 'actlog:', 'exampapers:', 'examan:', 'examanfile:', 'materials:', 'mistake_note:', 'wnote:'];
 // 교재 PDF 본문(materials:file:<id>)은 몇 MB라서 통째로 동기화하지 않고, 열 때 그때 받아 온다.
 const MAT_FILE_KEY_PREFIX = 'materials:file:';
 // 기출 시험지 사진(exampaper_img:<id>)도 몇 MB라서 v285부터 통째로 동기화하지 않는다.
@@ -5728,6 +5767,8 @@ function renderAll() {
   applyTabTheme(auth);
   // 📝 실수 노트는 강사 전용 — 강사 화면일 때만 버튼·모달을 DOM에 올리고, 다른 화면에서는 지운다.
   renderMistakeNoteEntry(auth);
+  // 📒 오답노트 진입 버튼(강사 전용) — 학생은 홈 카드에서 연다.
+  renderWnoteEntry(auth);
   const teacherMain = document.getElementById('teacherMain');
   const studentMain = document.getElementById('studentMain');
   const authGate = document.getElementById('authGate');
@@ -13717,6 +13758,7 @@ function renderStudentHome(stu) {
       </div>
     ` : ''}
     ${renderClassSkipNoticeCard(stu.classId)}
+    ${renderWnoteStudentCard(stu)}
 
     ${ended ? `
       <div class="card" style="padding:11px 14px; margin-bottom:12px; background:#FEF2F2; border-color:#FECACA;">
@@ -18913,6 +18955,927 @@ function deleteMistakeNote(id) {
   showToast('실수 노트를 지웠어요');
   openMistakeNotesModal();
   renderMistakeNoteEntry(getAuthSession());
+}
+
+
+
+// ================= 📒 심플 오답노트 (학생 + 강사, v309) =================
+// 학생이 틀린 문제 사진을 찍어 올리면 문제만 모아 두고, 다시 풀어 보며 완료 표시를 한다.
+// 강사는 '내 오답'(본인용)과 '학생 오답'(반·학생 필터 + 핵심 포인트·정답·상태 정리)을 본다.
+// 저장: academy_kv 의 wnote:<id> (가벼운 메타데이터, SYNC_PREFIXES 에 포함)
+//       + wnoteimg:<id> (압축 사진 dataUrl, 서버에만 두고 카드가 보일 때 그때 받아 온다 — exampaper_img 와 같은 방식)
+// 학생·학부모 화면에는 버튼·데이터를 절대 그리지 않는다 (강사 진입점은 진도/자료 탭).
+const WN_PREFIX = 'wnote:';
+const WN_IMG_PREFIX = 'wnoteimg:';
+const WN_SUBJECTS = ['수학', '과학', '기타'];
+const WN_SUBJ_EMOJI = { '수학': '📐', '과학': '🔬', '기타': '📒' };
+const WN_SOURCE_TYPES = ['완자', '교과서', '기출시험지', '교재·프린트', '기타'];
+const WN_SRC_EMOJI = { '완자': '📘', '교과서': '📗', '기출시험지': '📝', '교재·프린트': '📄', '기타': '📎' };
+const WN_SRC_PLACEHOLDER = {
+  '완자': '예: 통합과학1 완자',
+  '교과서': '예: 비상 교과서',
+  '기출시험지': '예: 쌍용고 2026 1학기 기말',
+  '교재·프린트': '예: 학원 프린트 · 교재명',
+  '기타': '예: 교재명 · 학교/시험명'
+};
+const WN_STATUS_LABEL = { pending: '⏳ 정리 대기', review: '🔁 다시 풀기', done: '✅ 완료' };
+const WN_STATUS_CLASS = { pending: 'badge-amber', review: 'badge-primary', done: 'badge-green' };
+// Google Drive '빵돌이 오답노트' 폴더 (2026-12-28 생성) — 강사 화면의 Drive 바로가기에만 쓴다.
+const WN_DRIVE_TEACHER_URL = 'https://drive.google.com/drive/folders/1-P1khjWZ9j8LXdpKjZ4VIfqO_F4JerwL';
+const WN_DRIVE_STUDENT_ROOT_URL = 'https://drive.google.com/drive/folders/1Kqb4f-KlFUfoUqosOpJqxbLgTrg80XH2';
+const WN_DRIVE_STUDENT_FOLDERS = {"강준우": "1mcugPLs1dQhdVBRwYepTHy1pbJDDoH4p", "강태율": "1gu2200QDdq4JDVuFqtwO3WrKvHA3CaeP", "권연우": "15Wl0zlfBjpBP7zfFpVgwGvWWR2jdouMx", "권예은": "1q-BkoVtrnbf4oOMCNxlo9Y2zb-FEQIx5", "김도현": "1LqVG1wbnmCPibiJ69g_tlQewWij5tLS8", "김민경": "12Irjos5nLkgDujUKcH8tQUOQMWRfo0bA", "김민준": "1kndkItN_U572GsSdtLNqNiNbPYpOaK_A", "김소혜": "1uUGLhB_LogivoXQ6yeyRafeP7l0xlGvW", "김수현": "191a3jvgjtmo7c7rmNi_1ouDKlm6hw-GQ", "김정현": "1BUdU2zs97S0ZItXxr9VbazjZv3BnkdlV", "김찬희": "1I-i1a-51rkNzJO1g5YsQLzmRkRyLaLoJ", "도시현": "1Tw_XrpEt72QNUMzCmgPgtsLdld7P9h4N", "문준원": "166Mw6tCbac8an3x4qObdF6vFnk08oTit", "박현지": "1LmNt8kGu1OWAdsjMTAXtUWDqCY7QEs7t", "백승호": "1ES3l6Cec9OZxpU23gxvWewDWyCi2-9cu", "송민규": "1eid_bCMPCbt5E8IFITRMDxnzbGvY4yiJ", "송서영": "1ulWs3sbBU1e8gOLTR3i5f8fDHtQa5UDC", "윤소은": "1r8_FMeuoWSn4cOyjj0zQwrYtZJjK7YuG", "윤시후": "1T2FoSitX0OzKr5BI3btupNx2NmErcxpk", "윤지후": "1EaQz9BbJhMbhHPjD6CM5MzedM7AFDjRb", "이다경": "1kOvX3mQ38KodEEcKIfY1jsctvFGdPwVj", "이다인": "1TX_4OTYbLa_L8GJdCw3uUBfzSs2xDcdo", "이록호": "1iMwKxSbJ8zQHDebKIgWWvgXvVyStyDqn", "이소의": "1o_HqU0MiwPB9BpfvhRy8TOAcYJd3irkZ", "이승연": "1Z-AN-hEye1YacLXJKvAvHCpd9fD6QgWV", "이예인": "16FwdW3XSSdnhtIcRcFJdJoE9UJoRQuH4", "이지효": "1Vc_bdG7TUwqodvnGeuq5EA_gTLlP04bZ", "장민호": "14F1j__POvZj14lwxJTI5M-W7mjyNuWYB", "장아린": "1gFoqKsF_n94Lct87GVsOZLBcszPfHFhn", "정다인": "1RM0w7wMeVbkHIQA1Jz44Y-15Ljd4nHEZ", "진윤하": "1cV8rJPLtCKtMHAI40-sQD0YBP4eYzgsN", "최승호": "1y80YqwrVyjsSplxM91eVoQxfxSte2evT", "최지성": "1WfUXA5QNr0xdle4RwXnHMorrJ5d8Tx_C", "최지향": "1DLnATm-5JAPRUASU1vYSqNYRbhcaKw_E", "함가온": "16XXrR2ZiqyvopP9c3XCdyxlICbsxQUkt", "홍현표": "1U9WtKB_0LLm4uLc_fNVsytH-qw7HL_2h"};
+
+let _wnScope = 'mine';          // 강사 모달 탭: 'mine' | 'students' (학생은 항상 본인)
+let _wnSubject = '전체';        // '전체' | '수학' | '과학' | '기타'
+let _wnStatus = '전체';         // '전체' | 'review' | 'done'
+let _wnClassId = 'all';
+let _wnStudentId = 'all';
+let _wnPreview = '';            // 업로드 모달에서 압축한 사진 dataUrl
+const _wnImgMem = new Map();    // id -> dataUrl (이번 실행 동안만)
+const _wnImgBusy = new Set();
+const _wnImgErr = new Set();
+let _wnObs = null;
+
+function wnSafeLink(u) {
+  const s = String(u || '').trim();
+  if (!s) return '';
+  if (/^(javascript|data|vbscript):/i.test(s)) return '';
+  return s;
+}
+
+function normalizeWnoteSourceType(t) {
+  const s = String(t || '').trim();
+  if (s === '교재/프린트' || s === '교재·프린트') return '교재·프린트';
+  return WN_SOURCE_TYPES.includes(s) ? s : '기타';
+}
+
+// 교재명 · 페이지 · 문항 번호를 카드에 보여 줄 한 줄(예: '통합과학1 완자 p.32 5번', '교과서 p.45 3번')로 합친다.
+function composeWnoteSourceLabel(sourceType, sourceName, sourcePage, sourceNumber, fallback) {
+  const type = normalizeWnoteSourceType(sourceType);
+  const name = String(sourceName || '').trim();
+  const pageRaw = String(sourcePage || '').trim().replace(/^p\.?\s*/i, '');
+  const numRaw = String(sourceNumber || '').trim();
+  if (!name && !pageRaw && !numRaw) return String(fallback || '').trim() || type;
+  const parts = [name || type];
+  if (pageRaw) parts.push('p.' + pageRaw);
+  if (numRaw) parts.push(/번$/.test(numRaw) ? numRaw : numRaw + '번');
+  return parts.join(' ');
+}
+
+function getWnoteList() {
+  return lsGetAll(WN_PREFIX)
+    .map(x => (x.val && typeof x.val === 'object') ? x.val : null)
+    .filter(n => n && n.id)
+    .map(n => ({ ...n, status: ['pending', 'review', 'done'].includes(n.status) ? n.status : 'pending' }))
+    .sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
+}
+
+function getWnote(id) {
+  return getWnoteList().find(n => n.id === id) || null;
+}
+
+function wnoteStudentName(n) {
+  if (!n) return '';
+  const stu = getStudents().find(s => s.id === n.studentId);
+  return (stu && stu.name) || n.studentName || '학생';
+}
+
+function canEditWnote(n, auth) {
+  if (!n || !auth) return false;
+  if (auth.role === 'teacher') return true;
+  return auth.role === 'student' && n.ownerType === 'student' && n.studentId === auth.studentId;
+}
+
+function updateWnote(id, patch) {
+  const n = getWnote(id);
+  if (!n) return null;
+  const next = { ...n, ...patch, updatedAt: Date.now() };
+  try { lsSet(WN_PREFIX + id, next); } catch (e) { return null; }
+  return next;
+}
+
+// ---------- 사진: 서버에만 두고 필요할 때 받아 온다 ----------
+async function fetchWnoteImage(id, force = false) {
+  if (!id) return '';
+  if (!force && _wnImgMem.has(id)) return _wnImgMem.get(id);
+  if (_wnImgBusy.has(id)) return '';
+  _wnImgBusy.add(id);
+  try {
+    const res = await fetch(`${SB_URL}?select=v&k=eq.${encodeURIComponent(WN_IMG_PREFIX + id)}`, {
+      headers: { 'apikey': SB_KEY }
+    });
+    if (!res.ok) return '';
+    const rows = await res.json();
+    let v = Array.isArray(rows) && rows.length ? rows[0].v : null;
+    if (typeof v === 'string') { try { v = JSON.parse(v); } catch (e) { v = null; } }
+    if (typeof v === 'string' && v.startsWith('data:')) {
+      _wnImgMem.set(id, v);
+      return v;
+    }
+    return '';
+  } catch (e) {
+    return '';
+  } finally {
+    _wnImgBusy.delete(id);
+  }
+}
+
+function applyWnoteImageToDom(id, src) {
+  if (!id) return;
+  document.querySelectorAll(`.wn-img-slot[data-wn-img-id="${id}"]`).forEach(slot => {
+    if (slot.dataset.wnDirect === '1') return;
+    if (src) {
+      let img = slot.querySelector('img');
+      if (!img) {
+        slot.innerHTML = '';
+        img = document.createElement('img');
+        img.alt = '오답 문제 사진';
+        img.loading = 'lazy';
+        slot.appendChild(img);
+      }
+      img.src = src;
+    } else {
+      slot.innerHTML = '<span class="wn-img-fallback">🖼️<br>사진 없음</span>';
+    }
+  });
+}
+
+function bindWnoteImageLoaders() {
+  if (_wnObs) { try { _wnObs.disconnect(); } catch (e) {} _wnObs = null; }
+  const slots = [...document.querySelectorAll('.wn-img-slot[data-wn-img-id]')];
+  if (!slots.length) return;
+  const pending = [];
+  slots.forEach(slot => {
+    if (slot.dataset.wnDirect === '1') return;
+    const id = slot.getAttribute('data-wn-img-id');
+    if (!id) return;
+    if (_wnImgMem.has(id)) { applyWnoteImageToDom(id, _wnImgMem.get(id)); return; }
+    if (_wnImgErr.has(id)) { applyWnoteImageToDom(id, ''); return; }
+    pending.push(slot);
+  });
+  if (!pending.length) return;
+  if (!('IntersectionObserver' in window)) {
+    pending.forEach(slot => {
+      const id = slot.getAttribute('data-wn-img-id');
+      fetchWnoteImage(id).then(src => { if (!src) _wnImgErr.add(id); applyWnoteImageToDom(id, src); });
+    });
+    return;
+  }
+  _wnObs = new IntersectionObserver(entries => {
+    entries.forEach(en => {
+      if (!en.isIntersecting) return;
+      const slot = en.target;
+      try { _wnObs && _wnObs.unobserve(slot); } catch (e) {}
+      const id = slot.getAttribute('data-wn-img-id');
+      if (!id || _wnImgMem.has(id) || _wnImgBusy.has(id)) return;
+      fetchWnoteImage(id).then(src => { if (!src) _wnImgErr.add(id); applyWnoteImageToDom(id, src); });
+    });
+  }, { root: null, rootMargin: '150px 0px' });
+  pending.forEach(slot => _wnObs.observe(slot));
+}
+
+// ---------- 진입점 ----------
+function renderWnoteEntry(auth) {
+  const box = document.getElementById('progWnoteEntry');
+  const isTeacher = !!(auth && auth.role === 'teacher');
+  if (!isTeacher) { if (box) box.innerHTML = ''; return; }
+  if (!box) return;
+  const all = getWnoteList();
+  const mine = all.filter(n => n.ownerType === 'teacher').length;
+  const stu = all.filter(n => n.ownerType === 'student').length;
+  box.innerHTML = `<button type="button" class="btn btn-soft btn-sm wn-entry-btn" onclick="openWnoteModal()">📒 오답노트 <span class="badge badge-purple" style="font-size:10px;">내 오답 <span id="wnEntryMineCnt">${mine}</span> · 학생 <span id="wnEntryStuCnt">${stu}</span></span></button>`;
+}
+
+function refreshWnoteEntryCounters() {
+  const auth = getAuthSession();
+  const all = getWnoteList();
+  const tMine = document.getElementById('wnEntryMineCnt');
+  const tStu = document.getElementById('wnEntryStuCnt');
+  if (tMine) tMine.textContent = all.filter(n => n.ownerType === 'teacher').length;
+  if (tStu) tStu.textContent = all.filter(n => n.ownerType === 'student').length;
+  const sCnt = document.getElementById('wnStuEntryCnt');
+  if (sCnt && auth && auth.role === 'student' && auth.studentId) {
+    sCnt.textContent = all.filter(n => n.ownerType === 'student' && n.studentId === auth.studentId && n.status !== 'done').length;
+  }
+}
+
+// 학생 홈 상단 카드 — 오답노트 열기 / 바로 올리기
+function renderWnoteStudentCard(stu) {
+  if (!stu) return '';
+  const mine = getWnoteList().filter(n => n.ownerType === 'student' && n.studentId === stu.id);
+  const todo = mine.filter(n => n.status !== 'done').length;
+  return `
+    <div class="card wn-home-card" style="padding:12px 14px; margin-bottom:12px;">
+      <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+        <div style="font-size:15px; font-weight:900; white-space:nowrap;">📒 내 오답노트</div>
+        <span class="badge badge-amber" style="white-space:nowrap;">다시 풀 <span id="wnStuEntryCnt">${todo}</span>개</span>
+      </div>
+      <div class="stu-meta" style="margin-top:2px;">틀린 문제 사진만 모아 두고 다시 풀어 봐요</div>
+      <div style="display:flex; gap:6px; margin-top:8px;">
+        <button type="button" class="btn btn-soft btn-sm" style="flex:1; justify-content:center;" onclick="openWnoteModal()">오답노트 열기</button>
+        <button type="button" class="btn btn-primary btn-sm" style="flex:1; justify-content:center;" onclick="openWnoteUploadModal()">+ 오답 올리기</button>
+      </div>
+      ${mine.length ? '' : '<div class="stu-meta" style="margin-top:6px; font-size:11px;">아직 올린 오답이 없어요. 틀린 문제를 사진으로 찍어 올려 보세요.</div>'}
+    </div>`;
+}
+
+// ---------- 목록 모달 ----------
+function openWnoteModal(scope) {
+  const auth = getAuthSession();
+  if (!auth) return;
+  const isTeacher = auth.role === 'teacher';
+  const isStudent = auth.role === 'student' && !!auth.studentId;
+  if (!isTeacher && !isStudent) return; // 학부모·게스트에게는 열지 않는다
+  if (isTeacher) {
+    _wnScope = (scope === 'students' || scope === 'mine') ? scope : ((_wnScope === 'students' || _wnScope === 'mine') ? _wnScope : 'mine');
+  } else {
+    _wnScope = 'student';
+  }
+  openModal(`
+    <div class="modal-head">
+      <h3 class="modal-title">📒 오답노트</h3>
+      <button class="btn btn-soft btn-sm" onclick="closeModal()">닫기</button>
+    </div>
+    <div id="wnModalBody"></div>
+  `);
+  _sbModalTag = 'wnote';
+  renderWnoteModalBody();
+  if (Date.now() - _sbLastSyncAt > 15000) {
+    sbSyncAll(true).then(ok => {
+      if (ok && document.getElementById('wnModalBody') && document.getElementById('modalBackdrop')?.classList.contains('open')) renderWnoteModalBody();
+    });
+  }
+}
+
+function renderWnoteModalBody() {
+  const box = document.getElementById('wnModalBody');
+  if (!box) return;
+  const auth = getAuthSession();
+  if (!auth) return;
+  const isTeacher = auth.role === 'teacher';
+  if (!isTeacher && !(auth.role === 'student' && auth.studentId)) { box.innerHTML = ''; return; }
+  const all = getWnoteList();
+  let html = '';
+  if (isTeacher) {
+    const mineCnt = all.filter(n => n.ownerType === 'teacher').length;
+    const stuCnt = all.filter(n => n.ownerType === 'student').length;
+    html += `
+      <div class="mn-cat-tabs" role="tablist" aria-label="오답노트 탭">
+        <button type="button" role="tab" class="mn-cat-tab wn-tab-mine${_wnScope === 'mine' ? ' active' : ''}" aria-selected="${_wnScope === 'mine' ? 'true' : 'false'}" onclick="setWnoteScope('mine')">📒 내 오답 <span class="mn-cat-count">(${mineCnt})</span></button>
+        <button type="button" role="tab" class="mn-cat-tab wn-tab-stu${_wnScope === 'students' ? ' active' : ''}" aria-selected="${_wnScope === 'students' ? 'true' : 'false'}" onclick="setWnoteScope('students')">🎒 학생 오답 <span class="mn-cat-count">(${stuCnt})</span></button>
+      </div>`;
+    html += `<div id="wnStudentFilterRow"></div>`;
+  } else {
+    html += `<div class="stu-meta" style="margin:-6px 0 9px;">틀린 문제 사진을 모아 두고, 다시 풀어 보면서 완료 표시를 해요.</div>`;
+  }
+  html += `<div id="wnFilterRow"></div>
+    <div class="wn-top-actions">
+      <span class="stu-meta" id="wnCountText" style="font-weight:800;"></span>
+      <button type="button" class="btn btn-primary btn-sm" onclick="openWnoteUploadModal()">+ 오답 올리기</button>
+    </div>
+    <div id="wnListArea"></div>`;
+  box.innerHTML = html;
+  renderWnoteFilters();
+  renderWnoteList();
+}
+
+function setWnoteScope(scope) {
+  if (scope !== 'mine' && scope !== 'students') return;
+  _wnScope = scope;
+  _wnSubject = '전체';
+  _wnStatus = '전체';
+  renderWnoteModalBody();
+}
+
+function onWnoteClassFilterChange(val) {
+  _wnClassId = val || 'all';
+  if (_wnStudentId !== 'all') {
+    const stu = getStudents().find(s => s.id === _wnStudentId);
+    if (!stu || (_wnClassId !== 'all' && stu.classId !== _wnClassId)) _wnStudentId = 'all';
+  }
+  renderWnoteFilters();
+  renderWnoteList();
+}
+
+function onWnoteStudentFilterChange(val) {
+  _wnStudentId = val || 'all';
+  renderWnoteFilters();
+  renderWnoteList();
+}
+
+function setWnoteSubjectFilter(s) {
+  _wnSubject = String(s || '전체') || '전체';
+  renderWnoteFilters();
+  renderWnoteList();
+}
+
+function setWnoteStatusFilter(s) {
+  _wnStatus = (s === 'review' || s === 'done') ? s : '전체';
+  renderWnoteFilters();
+  renderWnoteList();
+}
+
+function clearWnoteFilters() {
+  _wnSubject = '전체';
+  _wnStatus = '전체';
+  renderWnoteFilters();
+  renderWnoteList();
+}
+
+function wnoteScopedList() {
+  const auth = getAuthSession();
+  if (!auth) return [];
+  const all = getWnoteList();
+  if (auth.role === 'student' && auth.studentId) {
+    return all.filter(n => n.ownerType === 'student' && n.studentId === auth.studentId);
+  }
+  if (auth.role === 'teacher') {
+    if (_wnScope === 'mine') return all.filter(n => n.ownerType === 'teacher');
+    let list = all.filter(n => n.ownerType === 'student');
+    if (_wnClassId !== 'all') list = list.filter(n => n.classId === _wnClassId);
+    if (_wnStudentId !== 'all') list = list.filter(n => n.studentId === _wnStudentId);
+    return list;
+  }
+  return [];
+}
+
+function wnoteFilteredList() {
+  let list = wnoteScopedList();
+  if (_wnSubject !== '전체') list = list.filter(n => (WN_SUBJECTS.includes(n.subject) ? n.subject : '기타') === _wnSubject);
+  if (_wnStatus === 'review') list = list.filter(n => n.status !== 'done');
+  else if (_wnStatus === 'done') list = list.filter(n => n.status === 'done');
+  return list;
+}
+
+function renderWnoteFilters() {
+  const auth = getAuthSession();
+  if (!auth) return;
+  const isTeacher = auth.role === 'teacher';
+  const sf = document.getElementById('wnStudentFilterRow');
+  if (sf) {
+    if (isTeacher && _wnScope === 'students') {
+      const classes = getClasses();
+      const students = getStudents();
+      const stuNotes = getWnoteList().filter(n => n.ownerType === 'student');
+      const cntByStu = {};
+      stuNotes.forEach(n => { cntByStu[n.studentId] = (cntByStu[n.studentId] || 0) + 1; });
+      const stuInClass = students.filter(s => _wnClassId === 'all' || s.classId === _wnClassId);
+      if (_wnStudentId !== 'all' && !stuInClass.some(s => s.id === _wnStudentId)) _wnStudentId = 'all';
+      const clsOpts = `<option value="all"${_wnClassId === 'all' ? ' selected' : ''}>전체 반</option>` +
+        classes.map(c => `<option value="${esc(c.id)}"${c.id === _wnClassId ? ' selected' : ''}>${esc(formatClassLabel(c))}</option>`).join('');
+      const stuOpts = `<option value="all"${_wnStudentId === 'all' ? ' selected' : ''}>전체 학생</option>` +
+        stuInClass.slice().sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'ko')).map(s => {
+          const c = classes.find(x => x.id === s.classId);
+          const cnt = cntByStu[s.id] || 0;
+          const label = `${s.name || '이름 없음'}${_wnClassId === 'all' && c ? ' · ' + (c.className || c.name || '') : ''}${cnt ? ` (${cnt})` : ''}`;
+          return `<option value="${esc(s.id)}"${s.id === _wnStudentId ? ' selected' : ''}>${esc(label)}</option>`;
+        }).join('');
+      let driveLink = '';
+      if (_wnStudentId !== 'all') {
+        const stu = students.find(s => s.id === _wnStudentId);
+        const fid = stu && WN_DRIVE_STUDENT_FOLDERS[stu.name];
+        if (fid) driveLink = `<a class="btn btn-soft btn-sm" style="text-decoration:none;" href="https://drive.google.com/drive/folders/${esc(fid)}" target="_blank" rel="noopener noreferrer">📂 ${esc(stu.name)} Drive 폴더</a>`;
+      } else {
+        driveLink = `<a class="btn btn-soft btn-sm" style="text-decoration:none;" href="${WN_DRIVE_STUDENT_ROOT_URL}" target="_blank" rel="noopener noreferrer">📂 학생 오답노트 Drive</a>`;
+      }
+      sf.innerHTML = `<div class="wn-student-filter">
+        <select id="wnClassSelect" aria-label="오답노트 반 선택" onchange="onWnoteClassFilterChange(this.value)">${clsOpts}</select>
+        <select id="wnStudentSelect" aria-label="오답노트 학생 선택" onchange="onWnoteStudentFilterChange(this.value)">${stuOpts}</select>
+      </div>
+      <div class="wn-student-filter" style="justify-content:flex-end; margin-top:-2px;">${driveLink}</div>`;
+    } else if (isTeacher && _wnScope === 'mine') {
+      sf.innerHTML = `<div class="wn-student-filter" style="justify-content:flex-end;"><a class="btn btn-soft btn-sm" style="text-decoration:none;" href="${WN_DRIVE_TEACHER_URL}" target="_blank" rel="noopener noreferrer">📂 내 오답노트 Drive 폴더</a></div>`;
+    } else {
+      sf.innerHTML = '';
+    }
+  }
+  const fr = document.getElementById('wnFilterRow');
+  if (!fr) return;
+  const subjList = ['전체', '수학', '과학'];
+  const hasEtc = wnoteScopedList().some(n => !['수학', '과학'].includes(n.subject));
+  if (hasEtc) subjList.push('기타');
+  const subjChips = subjList.map(s => `<button type="button" class="chip chip-unit${_wnSubject === s ? ' active' : ''}" onclick="setWnoteSubjectFilter('${s}')">${s === '전체' ? '전체' : (WN_SUBJ_EMOJI[s] + ' ' + s)}</button>`).join('');
+  const statusList = [['전체', '전체'], ['review', '🔁 다시 풀기'], ['done', '✅ 완료']];
+  const statusChips = statusList.map(([v, l]) => `<button type="button" class="chip chip-unit${_wnStatus === v ? ' active' : ''}" onclick="setWnoteStatusFilter('${v}')">${l}</button>`).join('');
+  fr.innerHTML = `<div class="chip-strip chip-wrap" style="margin-bottom:6px;" role="group" aria-label="과목 필터">${subjChips}</div>
+    <div class="chip-strip chip-wrap" style="margin-bottom:6px;" role="group" aria-label="상태 필터">${statusChips}</div>`;
+}
+
+function renderWnoteList() {
+  const box = document.getElementById('wnListArea');
+  if (!box) return;
+  const auth = getAuthSession();
+  if (!auth) return;
+  const isTeacher = auth.role === 'teacher';
+  const scoped = wnoteScopedList();
+  const list = wnoteFilteredList();
+  const todoCnt = scoped.filter(n => n.status !== 'done').length;
+  const pendingCnt = scoped.filter(n => n.status === 'pending').length;
+  const cnt = document.getElementById('wnCountText');
+  if (cnt) {
+    let txt = scoped.length ? `${list.length}개` : '';
+    if (scoped.length) {
+      txt += ` · 다시 풀 문제 ${todoCnt}개`;
+      if (isTeacher && _wnScope === 'students' && pendingCnt) txt += ` · ⏳ 정리 대기 ${pendingCnt}`;
+      if (list.length !== scoped.length) txt += ` (전체 ${scoped.length}개)`;
+    }
+    cnt.textContent = txt;
+  }
+  if (!scoped.length) {
+    box.innerHTML = `
+      <div class="mn-empty">
+        <div class="mn-empty-emoji">📒</div>
+        <div class="mn-empty-title">${isTeacher && _wnScope === 'students' ? '학생이 올린 오답이 아직 없어요' : '아직 올린 오답이 없어요'}</div>
+        <div class="stu-meta" style="margin-bottom:10px;">틀린 문제를 사진으로 찍어 올리면 여기에 문제만 모여요.</div>
+        <button type="button" class="btn btn-primary btn-sm" onclick="openWnoteUploadModal()">+ 오답 올리기</button>
+      </div>`;
+    return;
+  }
+  if (!list.length) {
+    box.innerHTML = `
+      <div class="mn-empty">
+        <div class="mn-empty-title">조건에 맞는 오답이 없어요</div>
+        <div class="stu-meta" style="margin-bottom:10px;">과목이나 상태 필터를 바꿔 보세요.</div>
+        <button type="button" class="btn btn-soft btn-sm" onclick="clearWnoteFilters()">필터 지우기</button>
+      </div>`;
+    return;
+  }
+  const showStudent = isTeacher && _wnScope === 'students';
+  box.innerHTML = list.map(n => wnoteCardHtml(n, { isTeacher, showStudent })).join('');
+  bindWnoteImageLoaders();
+}
+
+function wnoteCardHtml(n, opts) {
+  opts = opts || {};
+  const isTeacher = !!opts.isTeacher;
+  const showStudent = !!opts.showStudent;
+  const idAttr = esc(n.id);
+  const status = ['pending', 'review', 'done'].includes(n.status) ? n.status : 'pending';
+  const subj = WN_SUBJECTS.includes(n.subject) ? n.subject : '기타';
+  const srcType = normalizeWnoteSourceType(n.sourceType);
+  const clean = wnSafeLink(n.cleanImageUrl);
+  const drive = wnSafeLink(n.driveUrl);
+  const hasPhoto = !!(clean || n.hasImg || n.rawImage);
+  const imgHtml = clean
+    ? `<div class="wn-img-slot" data-wn-direct="1" data-wn-id="${idAttr}" onclick="openWnoteViewer(this.dataset.wnId)" role="button" aria-label="문제 사진 크게 보기"><img src="${esc(clean)}" alt="오답 문제 사진" loading="lazy"></div>`
+    : (hasPhoto
+      ? `<div class="wn-img-slot" data-wn-img-id="${idAttr}" data-wn-id="${idAttr}" onclick="openWnoteViewer(this.dataset.wnId)" role="button" aria-label="문제 사진 크게 보기"><span class="wn-img-loading">🖼️ 불러오는 중...</span></div>`
+      : '');
+  return `
+    <div class="wn-card" data-wn-card="${idAttr}">
+      <div class="wn-card-head">
+        <div class="wn-badges">
+          <span class="badge wn-badge-src">${WN_SRC_EMOJI[srcType] || '📎'} ${esc(srcType)}</span>
+          <span class="badge badge-purple">${WN_SUBJ_EMOJI[subj]} ${esc(subj)}</span>
+          ${showStudent ? `<span class="badge badge-primary">👤 ${esc(wnoteStudentName(n))}</span>` : ''}
+        </div>
+        <span class="badge ${WN_STATUS_CLASS[status]}">${WN_STATUS_LABEL[status]}</span>
+      </div>
+      ${n.sourceLabel ? `<div class="wn-source-line">📚 ${esc(n.sourceLabel)}</div>` : ''}
+      ${n.myAnswer ? `<div class="wn-myanswer">❌ 체크한 답: <strong>${esc(n.myAnswer)}</strong></div>` : ''}
+      ${imgHtml}
+      ${n.memo ? `<div class="wn-note wn-memo"><span class="wn-note-label">📝 헷갈린 점 · 메모</span>${esc(n.memo)}</div>` : ''}
+      ${n.point ? `<div class="wn-note wn-point"><span class="wn-note-label">💡 핵심 포인트</span>${esc(n.point)}</div>` : ''}
+      ${n.caution ? `<div class="wn-note wn-caution"><span class="wn-note-label">⚠️ 주의</span>${esc(n.caution)}</div>` : ''}
+      ${n.answer ? `<details class="wn-answer" data-open-key="wnans_${idAttr}" ${isDetailOpen('wnans_' + n.id) ? 'open' : ''}><summary onclick="toggleDetailKey(event, 'wnans_${idAttr}')">👀 정답 보기</summary><div class="wn-answer-body">${n.myAnswer ? `내 답: <span class="wn-ans-wrong">${esc(n.myAnswer)}</span> vs 정답: <span class="wn-ans-right">${esc(n.answer)}</span>` : `정답: ${esc(n.answer)}`}</div></details>` : ''}
+      <div class="wn-actions">
+        <button type="button" class="btn btn-soft btn-sm wn-toggle-btn" data-id="${idAttr}" onclick="toggleWnoteStatus(this.dataset.id)">${status === 'done' ? '🔁 다시 풀기' : '✅ 완료'}</button>
+        ${drive ? `<a class="btn btn-soft btn-sm" href="${esc(drive)}" target="_blank" rel="noopener noreferrer">📂 Drive 보기</a>` : ''}
+        ${isTeacher
+          ? `<button type="button" class="btn btn-soft btn-sm" data-id="${idAttr}" onclick="openWnoteEditModal(this.dataset.id)">✏️ ${n.ownerType === 'student' ? '정리·수정' : '수정'}</button>`
+          : `<button type="button" class="btn btn-soft btn-sm" data-id="${idAttr}" onclick="openWnoteMemoModal(this.dataset.id)">✏️ 메모</button>`}
+        <button type="button" class="btn btn-soft btn-sm" style="color:var(--red);" data-id="${idAttr}" onclick="deleteWnote(this.dataset.id)">🗑 삭제</button>
+      </div>
+    </div>`;
+}
+
+function toggleWnoteStatus(id) {
+  const auth = getAuthSession();
+  const n = getWnote(id);
+  if (!n || !canEditWnote(n, auth)) return;
+  const next = n.status === 'done' ? 'review' : 'done';
+  if (!updateWnote(id, { status: next })) { showToast('저장하지 못했어요'); return; }
+  showToast(next === 'done' ? '✅ 완료 표시했어요' : '🔁 다시 풀기로 바꿨어요');
+  renderWnoteModalBody();
+  refreshWnoteEntryCounters();
+}
+
+// ---------- 문제 사진 크게 보기 ----------
+async function openWnoteViewer(id) {
+  const n = getWnote(id);
+  if (!n) return;
+  if (!wnSafeLink(n.cleanImageUrl) && !n.hasImg && !n.rawImage) { showToast('사진이 없어요 — 출처만 적어 둔 오답이에요'); return; }
+  let src = wnSafeLink(n.cleanImageUrl) || '';
+  if (!src) {
+    if (_wnImgMem.has(id)) src = _wnImgMem.get(id);
+    else {
+      src = await fetchWnoteImage(id);
+      if (src) _wnImgMem.set(id, src);
+    }
+  }
+  if (!src) { showToast('사진을 불러오지 못했어요'); return; }
+  openModal(`
+    <div class="modal-head">
+      <h3 class="modal-title" style="font-size:16px;">📒 ${esc(n.sourceLabel || '오답 문제')}</h3>
+      <button class="btn btn-soft btn-sm" onclick="openWnoteModal()">← 목록</button>
+    </div>
+    <div class="exam-viewer-stage" id="wnViewerStage" onclick="toggleWnoteZoom()">
+      <img src="${esc(src)}" alt="오답 문제 사진">
+    </div>
+    <div class="stu-meta" style="margin-top:6px;">사진을 누르면 크게 보기 / 원래 크기로 전환돼요.</div>
+    <button type="button" class="btn btn-soft btn-sm" style="margin-top:6px; width:100%; justify-content:center;" onclick="toggleWnoteZoom()">🔍 크게 보기 / 원래대로</button>
+  `);
+  const sheet = document.getElementById('modalSheet');
+  if (sheet) sheet.classList.add('exam-viewer');
+  _sbModalTag = 'wnote';
+}
+
+function toggleWnoteZoom() {
+  const sheet = document.getElementById('modalSheet');
+  if (sheet) sheet.classList.toggle('exam-zoomed');
+}
+
+// ---------- 올리기 모달 ----------
+function openWnoteUploadModal() {
+  const auth = getAuthSession();
+  if (!auth) return;
+  const isTeacher = auth.role === 'teacher';
+  const isStudent = auth.role === 'student' && !!auth.studentId;
+  if (!isTeacher && !isStudent) return;
+  _wnPreview = '';
+  let defSubj = '수학';
+  if (isStudent) {
+    const stu = getStudents().find(s => s.id === auth.studentId);
+    const cls = stu ? getClasses().find(c => c.id === stu.classId) : null;
+    if (cls && /과학|물리|화학|생명|물화생/.test(String(cls.subject || '') + ' ' + String(cls.className || ''))) defSubj = '과학';
+  }
+  openModal(`
+    <div class="modal-head">
+      <h3 class="modal-title">📒 오답 올리기</h3>
+      <button class="btn btn-soft btn-sm" onclick="openWnoteModal()">← 목록</button>
+    </div>
+    <div class="field">
+      <label>틀린 문제 사진 (선택)</label>
+      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+        <label class="btn btn-primary btn-sm" style="margin:0; cursor:pointer;">📷 사진 찍기 / 고르기<input type="file" accept="image/*" style="display:none;" onchange="pickWnoteImage(this)"></label>
+        <button type="button" class="btn btn-soft btn-sm" onclick="clearWnoteImage()">사진 빼기</button>
+      </div>
+      <div id="wnImagePreview" style="margin-top:8px;"></div>
+    </div>
+    <div class="field">
+      <label>과목</label>
+      <select id="wnFormSubject">${WN_SUBJECTS.map(s => `<option value="${s}"${s === defSubj ? ' selected' : ''}>${WN_SUBJ_EMOJI[s]} ${s}</option>`).join('')}</select>
+    </div>
+    <div class="field">
+      <label>출처 종류</label>
+      <select id="wnFormSourceType" onchange="onWnoteSourceTypeChange(this.value)">${WN_SOURCE_TYPES.map(s => `<option value="${s}">${WN_SRC_EMOJI[s]} ${s}</option>`).join('')}</select>
+    </div>
+    <div class="field">
+      <label>교재명 / 학교·시험명</label>
+      <input type="text" class="input" id="wnFormSourceName" placeholder="${esc(WN_SRC_PLACEHOLDER['완자'])}" oninput="renderWnoteSourcePreview()">
+    </div>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+      <div class="field">
+        <label>페이지 (p.)</label>
+        <input type="text" class="input" id="wnFormSourcePage" placeholder="예: 32" oninput="renderWnoteSourcePreview()">
+      </div>
+      <div class="field">
+        <label>문항 번호 (번)</label>
+        <input type="text" class="input" id="wnFormSourceNumber" placeholder="예: 5, 서술형 2" oninput="renderWnoteSourcePreview()">
+      </div>
+    </div>
+    <div class="field">
+      <label>내가 체크한 답 (선택)</label>
+      <input type="text" class="input" id="wnFormMyAnswer" placeholder="예: 3번, 12, x=2">
+    </div>
+    <div class="field">
+      <label>헷갈린 점 한 줄 (선택)</label>
+      <input type="text" class="input" id="wnFormMemo" placeholder="예: 부호를 반대로 씀">
+    </div>
+    <div class="stu-meta" id="wnSourcePreview" style="margin-bottom:6px;"></div>
+    <div class="stu-meta" style="margin-bottom:8px;">사진은 자동으로 줄여 저장돼요. 사진 없이 교재·페이지·문항만 적어도 올릴 수 있어요. 올리면 강사가 핵심 포인트를 한 줄로 짚어 줄게요.</div>
+    <button type="button" class="btn btn-primary btn-block" id="wnFormSaveBtn" onclick="saveWnoteForm()">오답노트에 올리기</button>
+  `);
+  _sbModalTag = 'wnote';
+  renderWnoteImagePreview();
+  renderWnoteSourcePreview();
+}
+
+function onWnoteSourceTypeChange(v) {
+  const t = normalizeWnoteSourceType(v);
+  const inp = document.getElementById('wnFormSourceName');
+  if (inp) inp.placeholder = WN_SRC_PLACEHOLDER[t] || WN_SRC_PLACEHOLDER['기타'];
+  renderWnoteSourcePreview();
+}
+
+function renderWnoteSourcePreview() {
+  const el = document.getElementById('wnSourcePreview');
+  if (!el) return;
+  const type = normalizeWnoteSourceType(document.getElementById('wnFormSourceType')?.value);
+  const name = document.getElementById('wnFormSourceName')?.value || '';
+  const page = document.getElementById('wnFormSourcePage')?.value || '';
+  const num = document.getElementById('wnFormSourceNumber')?.value || '';
+  if (!String(name).trim() && !String(page).trim() && !String(num).trim()) {
+    el.innerHTML = '📚 교재·페이지·문항을 넣으면 <strong>어떤 문제인지</strong> 한 줄로 보여요';
+    return;
+  }
+  const label = composeWnoteSourceLabel(type, name, page, num);
+  el.innerHTML = `📚 카드 표시: <strong>${esc(label)}</strong>`;
+}
+
+function renderWnoteImagePreview() {
+  const box = document.getElementById('wnImagePreview');
+  if (!box) return;
+  box.innerHTML = _wnPreview
+    ? `<div class="wn-preview-wrap"><img src="${esc(_wnPreview)}" alt="올린 사진 미리보기"><div class="stu-meta" style="margin-top:4px;">약 ${Math.max(1, Math.round(_wnPreview.length * 0.75 / 1024))}KB · 자동으로 줄여 저장</div></div>`
+    : `<div class="wn-preview-empty">사진(선택)을 고르면 여기에 미리 보여요</div>`;
+}
+
+function compressWnoteImage(file, cb) {
+  const reader = new FileReader();
+  reader.onerror = () => cb('');
+  reader.onload = ev => {
+    const img = new Image();
+    img.onerror = () => cb('');
+    img.onload = () => {
+      try {
+        const maxSide = 1000;
+        let w = img.naturalWidth || img.width || 0;
+        let h = img.naturalHeight || img.height || 0;
+        if (!w || !h) { cb(''); return; }
+        const scale = Math.min(1, maxSide / Math.max(w, h));
+        w = Math.max(1, Math.round(w * scale));
+        h = Math.max(1, Math.round(h * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(img, 0, 0, w, h);
+        let q = 0.7;
+        let out = canvas.toDataURL('image/jpeg', q);
+        while (out.length > 380000 && q > 0.35) {
+          q = Math.round((q - 0.1) * 10) / 10;
+          out = canvas.toDataURL('image/jpeg', q);
+        }
+        cb(out && out.startsWith('data:image/') ? out : '');
+      } catch (e) { cb(''); }
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function pickWnoteImage(inputEl) {
+  const file = (inputEl.files || [])[0];
+  try { inputEl.value = ''; } catch (e) {}
+  if (!file) return;
+  if (file.size > 25 * 1024 * 1024) { showToast('사진이 너무 커요 (25MB 이하)'); return; }
+  showToast('사진 준비 중...');
+  compressWnoteImage(file, dataUrl => {
+    if (!dataUrl) { showToast('사진을 불러오지 못했어요'); return; }
+    _wnPreview = dataUrl;
+    renderWnoteImagePreview();
+  });
+}
+
+function clearWnoteImage() {
+  _wnPreview = '';
+  renderWnoteImagePreview();
+}
+
+function saveWnoteForm() {
+  const auth = getAuthSession();
+  if (!auth) return;
+  const isTeacher = auth.role === 'teacher';
+  const isStudent = auth.role === 'student' && !!auth.studentId;
+  if (!isTeacher && !isStudent) return;
+  const subjSel = document.getElementById('wnFormSubject')?.value;
+  const srcSel = document.getElementById('wnFormSourceType')?.value;
+  const subject = WN_SUBJECTS.includes(subjSel) ? subjSel : '기타';
+  const sourceType = normalizeWnoteSourceType(srcSel);
+  const sourceName = (document.getElementById('wnFormSourceName')?.value || '').trim();
+  const sourcePage = (document.getElementById('wnFormSourcePage')?.value || '').trim();
+  const sourceNumber = (document.getElementById('wnFormSourceNumber')?.value || '').trim();
+  if (!_wnPreview && !sourceName && !sourcePage && !sourceNumber) {
+    showToast('사진 또는 교재·페이지·문항을 하나 이상 넣어 주세요');
+    return;
+  }
+  const sourceLabel = composeWnoteSourceLabel(sourceType, sourceName, sourcePage, sourceNumber);
+  const myAnswer = (document.getElementById('wnFormMyAnswer')?.value || '').trim();
+  const memo = (document.getElementById('wnFormMemo')?.value || '').trim();
+  const stu = isStudent ? getStudents().find(s => s.id === auth.studentId) : null;
+  const now = Date.now();
+  const id = 'wn_' + now.toString(36) + Math.random().toString(36).slice(2, 6);
+  const imgData = _wnPreview;
+  const note = {
+    id,
+    ownerType: isTeacher ? 'teacher' : 'student',
+    studentId: isStudent ? auth.studentId : '',
+    classId: isStudent ? (stu?.classId || '') : '',
+    studentName: isStudent ? (stu?.name || '') : '',
+    subject,
+    sourceType,
+    sourceName,
+    sourcePage,
+    sourceNumber,
+    sourceLabel,
+    myAnswer,
+    point: '',
+    caution: '',
+    answer: '',
+    memo,
+    status: 'pending',
+    hasImg: !!imgData,
+    cleanImageUrl: '',
+    driveUrl: '',
+    createdAt: now,
+    updatedAt: now,
+    cleanedAt: 0
+  };
+  try { lsSet(WN_PREFIX + id, note); } catch (e) { showToast('저장하지 못했어요 (기기 저장 공간 부족)'); return; }
+  if (imgData) {
+    _wnImgMem.set(id, imgData);
+    _wnImgErr.delete(id);
+    sbUpsertRaw(WN_IMG_PREFIX + id, JSON.stringify(imgData)).then(ok => {
+      if (!ok) showToast('사진을 서버에 올리지 못했어요. ☁️ 동기화 후 다시 시도해 주세요');
+    });
+  }
+  _wnPreview = '';
+  _wnSubject = '전체';
+  _wnStatus = '전체';
+  showToast('오답노트에 올렸어요!');
+  openWnoteModal(isTeacher ? 'mine' : undefined);
+  refreshWnoteEntryCounters();
+  renderWnoteStudentEntryOnly();
+}
+
+function renderWnoteStudentEntryOnly() {
+  const auth = getAuthSession();
+  if (auth && auth.role === 'student' && auth.studentId) {
+    const stu = getStudents().find(s => s.id === auth.studentId);
+    const card = document.querySelector('#studentMain .wn-home-card');
+    if (card && stu) {
+      const tmp = document.createElement('div');
+      tmp.innerHTML = renderWnoteStudentCard(stu);
+      if (tmp.firstElementChild) card.replaceWith(tmp.firstElementChild);
+    }
+  }
+}
+
+// ---------- 학생: 메모 수정 ----------
+function openWnoteMemoModal(id) {
+  const auth = getAuthSession();
+  const n = getWnote(id);
+  if (!n || !canEditWnote(n, auth)) return;
+  openModal(`
+    <div class="modal-head">
+      <h3 class="modal-title">✏️ 내가 체크한 답 · 메모</h3>
+      <button class="btn btn-soft btn-sm" onclick="openWnoteModal()">← 목록</button>
+    </div>
+    <div class="field">
+      <label>❌ 내가 체크한 답</label>
+      <input type="text" class="input" id="wnMemoMyAnswer" value="${esc(n.myAnswer || '')}" placeholder="예: 3번, 12, x=2">
+    </div>
+    <div class="field">
+      <label>📝 헷갈린 점 · 메모</label>
+      <textarea id="wnMemoInput" placeholder="헷갈렸던 점을 적어 두세요">${esc(n.memo || '')}</textarea>
+    </div>
+    <button type="button" class="btn btn-primary btn-block" onclick="saveWnoteMemo('${esc(n.id)}')">메모 저장</button>
+  `);
+  _sbModalTag = 'wnote';
+}
+
+function saveWnoteMemo(id) {
+  const auth = getAuthSession();
+  const n = getWnote(id);
+  if (!n || !canEditWnote(n, auth)) return;
+  const memo = (document.getElementById('wnMemoInput')?.value || '').trim();
+  const myAnswer = (document.getElementById('wnMemoMyAnswer')?.value || '').trim();
+  if (!updateWnote(id, { memo, myAnswer })) { showToast('저장하지 못했어요'); return; }
+  showToast('메모를 저장했어요');
+  openWnoteModal();
+}
+
+// ---------- 강사: 정리 · 수정 ----------
+function openWnoteEditModal(id) {
+  const auth = getAuthSession();
+  if (!auth || auth.role !== 'teacher') return;
+  const n = getWnote(id);
+  if (!n) return;
+  const status = ['pending', 'review', 'done'].includes(n.status) ? n.status : 'pending';
+  openModal(`
+    <div class="modal-head">
+      <h3 class="modal-title">✏️ 오답노트 정리${n.ownerType === 'student' ? ` · ${esc(wnoteStudentName(n))}` : ''}</h3>
+      <button class="btn btn-soft btn-sm" onclick="openWnoteModal()">← 목록</button>
+    </div>
+    ${n.sourceLabel ? `<div class="stu-meta" style="margin:-6px 0 9px;">📚 ${esc(n.sourceLabel)}</div>` : ''}
+    <div class="field">
+      <label>출처 종류</label>
+      <select id="wnEditSourceType">${WN_SOURCE_TYPES.map(s => `<option value="${s}"${s === normalizeWnoteSourceType(n.sourceType) ? ' selected' : ''}>${WN_SRC_EMOJI[s]} ${s}</option>`).join('')}</select>
+    </div>
+    <div class="field">
+      <label>교재명 / 학교·시험명</label>
+      <input type="text" class="input" id="wnEditSourceName" value="${esc(n.sourceName || '')}" placeholder="예: 통합과학1 완자 / 쌍용고 2026 1학기 기말">
+    </div>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+      <div class="field">
+        <label>페이지 (p.)</label>
+        <input type="text" class="input" id="wnEditSourcePage" value="${esc(n.sourcePage || '')}" placeholder="예: 32">
+      </div>
+      <div class="field">
+        <label>문항 번호 (번)</label>
+        <input type="text" class="input" id="wnEditSourceNumber" value="${esc(n.sourceNumber || '')}" placeholder="예: 5">
+      </div>
+    </div>
+    <div class="field">
+      <label>💡 핵심 포인트 (1줄)</label>
+      <input type="text" class="input" id="wnEditPoint" value="${esc(n.point || '')}" placeholder="한 줄로 짚어 주기">
+    </div>
+    <div class="field">
+      <label>⚠️ 주의 (1줄)</label>
+      <input type="text" class="input" id="wnEditCaution" value="${esc(n.caution || '')}" placeholder="자주 하는 실수 한 줄">
+    </div>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+      <div class="field">
+        <label>❌ 내가 체크한 답</label>
+        <input type="text" class="input" id="wnEditMyAnswer" value="${esc(n.myAnswer || '')}" placeholder="예: 3번">
+      </div>
+      <div class="field">
+        <label>✅ 정답</label>
+        <input type="text" class="input" id="wnEditAnswer" value="${esc(n.answer || '')}" placeholder="예: 2번 / ③ / 2√3">
+      </div>
+    </div>
+    <div class="field">
+      <label>상태</label>
+      <select id="wnEditStatus">
+        ${['pending', 'review', 'done'].map(s => `<option value="${s}"${s === status ? ' selected' : ''}>${WN_STATUS_LABEL[s]}</option>`).join('')}
+      </select>
+    </div>
+    <div class="field">
+      <label>📝 메모 · 헷갈린 점</label>
+      <input type="text" class="input" id="wnEditMemo" value="${esc(n.memo || '')}">
+    </div>
+    <div class="field">
+      <label>📂 Drive 링크 (선택)</label>
+      <input type="text" class="input" id="wnEditDriveUrl" value="${esc(n.driveUrl || '')}" placeholder="https://drive.google.com/...">
+    </div>
+    <div class="field">
+      <label>🖼️ 정리된 문제 이미지 URL (선택)</label>
+      <input type="text" class="input" id="wnEditCleanUrl" value="${esc(n.cleanImageUrl || '')}" placeholder="잘라 낸 문제 이미지 주소 (비우면 올린 사진 그대로)">
+    </div>
+    <button type="button" class="btn btn-primary btn-block" onclick="saveWnoteEdit('${esc(n.id)}')">저장</button>
+  `);
+  _sbModalTag = 'wnote';
+}
+
+function saveWnoteEdit(id) {
+  const auth = getAuthSession();
+  if (!auth || auth.role !== 'teacher') return;
+  const n = getWnote(id);
+  if (!n) return;
+  const statusSel = document.getElementById('wnEditStatus')?.value;
+  const eType = normalizeWnoteSourceType(document.getElementById('wnEditSourceType')?.value || n.sourceType);
+  const eName = (document.getElementById('wnEditSourceName')?.value || '').trim();
+  const ePage = (document.getElementById('wnEditSourcePage')?.value || '').trim();
+  const eNum = (document.getElementById('wnEditSourceNumber')?.value || '').trim();
+  const patch = {
+    sourceType: eType,
+    sourceName: eName,
+    sourcePage: ePage,
+    sourceNumber: eNum,
+    sourceLabel: composeWnoteSourceLabel(eType, eName, ePage, eNum, n.sourceLabel),
+    myAnswer: (document.getElementById('wnEditMyAnswer')?.value || '').trim(),
+    point: (document.getElementById('wnEditPoint')?.value || '').trim(),
+    caution: (document.getElementById('wnEditCaution')?.value || '').trim(),
+    answer: (document.getElementById('wnEditAnswer')?.value || '').trim(),
+    status: ['pending', 'review', 'done'].includes(statusSel) ? statusSel : n.status,
+    memo: (document.getElementById('wnEditMemo')?.value || '').trim(),
+    driveUrl: wnSafeLink(document.getElementById('wnEditDriveUrl')?.value || ''),
+    cleanImageUrl: wnSafeLink(document.getElementById('wnEditCleanUrl')?.value || '')
+  };
+  if (patch.cleanImageUrl !== (n.cleanImageUrl || '')) patch.cleanedAt = patch.cleanImageUrl ? Date.now() : 0;
+  if (!updateWnote(id, patch)) { showToast('저장하지 못했어요'); return; }
+  showToast('오답노트를 정리했어요');
+  openWnoteModal(_wnScope === 'students' ? 'students' : 'mine');
+  refreshWnoteEntryCounters();
+}
+
+function deleteWnote(id) {
+  const auth = getAuthSession();
+  const n = getWnote(id);
+  if (!n || !canEditWnote(n, auth)) return;
+  if (!confirm('이 오답노트를 지울까요? 올린 사진도 함께 지워져요.')) return;
+  lsDel(WN_PREFIX + id);
+  sbDeleteKey(WN_IMG_PREFIX + id);
+  _wnImgMem.delete(id);
+  _wnImgErr.delete(id);
+  showToast('오답노트를 지웠어요');
+  if (auth.role === 'teacher') openWnoteModal(_wnScope === 'students' ? 'students' : 'mine');
+  else openWnoteModal();
+  refreshWnoteEntryCounters();
+  renderWnoteStudentEntryOnly();
 }
 
 
