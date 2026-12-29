@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- v314 · 2026-12-29 · 🗓️ 학생·학부모 월간 출석 달력(기본=달력, [달력 | 목록] 전환) — 사용자 선택: "월간 달력 기본 + 상단 이번 달 출석 N회 요약 (목록 보기 전환 버튼 포함)". 최상위 공용 도우미 getStudentAttUi·setStudentAttView·shiftStudentAttMonth·selectStudentAttCalDate·getStudentMonthAttMap·studentAttStatusMeta·renderStudentAttViewToggleHtml·renderStudentMonthAttSummaryHtml·renderStudentAttDetailBarHtml·renderStudentMonthAttCalendar(stu, opts). 보기 상태는 메모리 전용 state.stuAttView/stuAttYm/stuAttSelDate · parentAttView/parentAttYm/parentAttSelDate (기본 'cal' · 이번 달). 기존 .att-cal-* CSS 재사용 + 상단 요약(이번 달 출석 N회 = 출석+지각+보강완료, 출석 X·지각 Y·결석 Z·보강 W 파스텔 배지), ◀ 2026년 12월 ▶ 월 이동, 일~토 그리드(출석 초록·지각 노랑·결석 빨강·보강 파랑 pill), 기록 있는 날짜 탭 → 달력 아래 1줄 상세(날짜·상태·getAttTimeDisplay(rec) 시각 — ?v=313 과외반 출석시간 숨김 유지, 일반 반은 표시). 학생 홈 '내 출석 이력' details 카드 안: 카드를 펼친 상태에서 달력/목록·◀/▶를 눌러도 isDetailOpen('stuAttHistory') 로 열림 유지. 학부모 '출결 · 과제' 탭의 '출결 · 보강 내역' 카드 안에 같은 달력, '목록'은 기존 출결·보강 목록 그대로(아래 보강·영상·과제 카드 그대로). Supabase 데이터·저장 스키마 변경 없음 (?v=314) -->
 <!-- v313 · 2026-12-29 · ① 진도 작성 단원 필수조건 해제 — "그 단원 나간 게 아닐 경우도 있어서". 진도·영상 기록 모달(saveProgressRecordModal)과 진도 수정 모달(saveProgressEdit)에서 단원명이 비어 있어도 저장: 줄에 단원·메모·페이지·영상·과목 중 하나라도 있으면 저장(hasProgRowContent), 반만 고르면 수정 저장 가능. 단원명 칸 라벨·placeholder에 (선택) 표시, '표시 미리보기'에 '(단원 없이 저장 가능)'. prog:* 에 unit='' 로 저장되며 새 헬퍼 getProgDisplayTitle(p)·getProgPagesSuffix(p)가 빈 단원 대신 메모 → 페이지 → 과목 순으로 대체 제목을 쓰고 진도 카드·홈 오늘 진도·학생·학부모·보강·시청 현황·복습영상 라이브러리·푸시 알림(sendProgressPushNotification)까지 빈 제목/undefined 없이 표시. ② 과외반 출석시간 숨김 — isSeparateFromAcademyClass(🧸 고2 과외 c_mxkszx8h_6ml7) 반은 출석시간(checkedAt HH:MM)을 화면에서 표시하지 않음(getAttTimeDisplay): 강사 출결 탭 배지·📊 출석부 툴팁·학생 상세·학생 홈(오늘 출석·내 출석 이력)·학부모 출결·보강 내역. 저장된 checkedAt 값은 지우지 않고 그대로 두며, 과외반 강사 직접 출석(setAttendance)·일괄 출석(markAllPresent)에는 새 checkedAt 을 남기지 않는다(기존 checkedAt 은 보존). 일반 반(c1·c2·c3·c4·c_sutk_dec·c_msci_exam)의 출석시간 표시·기록은 기존 그대로 (?v=313) -->
 <!-- v312 · 2026-12-29 · 🧸 고2 과외반을 학원 휴일·방학(daily:holidays)에서 분리 — "과외반은 학원 일정과 별도로 움직이는 반". 공지는 사용자가 반별 체크로 직접 관리하므로 공지 로직(getActiveNoticesForClass•팝업•알림)은 손대지 않는다. 최상위 도우미 isSeparateFromAcademyClass(clsOrId) 추가(cls.separateFromAcademy 이거나 id==='c_mxkszx8h_6ml7' → true). getAcademyHolidayForDate(dateStr, skipCustom=false) 두 번째 인자 추가(skipCustom=true 면 daily:holidays 의 학원 자체 휴일·방학을 건너뛰고 공휴일 KR_HOLIDAYS_BB 표만 본다 — 공휴일 처리는 기존 그대로). ① renderClassSkipNoticeCard(classId): 별도 반은 getAcademyHolidays()(daily:holidays, 예: 12/31~1/3 학원 방학)의 upcomingHols 를 섞지 않는다 — 그 반 자체 휴강(daily:classOv:*[classId].skipped) 항목은 그대로 보여 준다. ② renderAttendance: curHoliday = getAcademyHolidayForDate(state.attDate, isSeparateFromAcademyClass(curClass)) → 별도 반은 학원 방학/휴일 배너•출석 인원 숨김 없음. ③ renderAttMonthCalendar: 별도 반만 범위로 보고 있거나(scopeIsSeparateOnly) 그 날 별도 반 수업이 있으면(sepActiveOnDay) 그 날짜는 skipCustom=true 로 계산해 학원 방학 '방학' 표시 대신 수업일로 그린다. ④ 학생 위치 출석 제외 — renderStudentHome 의 '📍 오늘 출석 체크' GPS 카드는 isSeparateFromAcademyClass(stu.classId) 면 아예 그리지 않고, studentCheckInAttendance 도 과외반이면 토스트만 띄우고 거부한다(출석은 강사 출결 탭 직접 체크 — 강사 출결•수동 출석•월간 달력•출석부는 그대로). 일반 반(c1·c2·c3·c4·c_sutk_dec·c_msci_exam)의 공지•팝업•알림•위치 출석•dateOverrides 로직과 v311 이하 기능은 그대로 (?v=312) -->
 <!-- v311 · 2026-12-29 · 🧸 고2 과외반 출결 노출 수정 — 날짜별 예외 시간표(dateOverrides)에 시간이 있는 날만 수업이 있는 반(과외반: timetable {} + dateOverrides 12/29·12/30·1/7 11:00-12:30, 12/26은 빈 값=수업 없음)이 ?v=299의 hasClassRegularSchedule()에서 정규 일정이 없다고 빠져 출결 탭에서 통째로 사라지던 문제. 최상위 도우미 hasDateOverrideSchedule(cls) 추가(dateOverrides 중 YYYY-MM-DD 키에 시간이 하나라도 있으면 true) → hasClassRegularSchedule(cls)이 이 도우미도 true면 포함, renderAttendance()의 hasTimetable 판정에도 hasDateOverrideSchedule(c) 추가해 getClassTimeForDate(c, state.attDate)가 빈 날(12/26·12/28·12/31 등)에는 오늘 반 목록에 넣지 않고 12/29·12/30·1/7에만 '🧸 고2 과외 · 11:00-12:30'으로 표시(강태율). 출석 달력·📊 출석부 모달도 getAttendanceClasses()를 쓰므로 과외반 반 범위 선택·예외 수업일 열이 함께 살아난다. 일정·dateOverrides가 없는 🔬 중등과학 시험대비(c_msci_exam)는 그대로 숨김. DB·시간표 데이터·v310 이하 기능 그대로 (?v=311) -->
@@ -760,6 +761,22 @@
   .att-cal-stat.sub { font-size: 8.5px; padding: 0 3px; }
   .att-cal-dots { display: flex; gap: 2px; align-items: center; justify-content: center; min-height: 6px; }
   .att-cal-dot { width: 5px; height: 5px; border-radius: 50%; display: inline-block; }
+
+  /* ?v=314 학생·학부모 월간 출석 달력 — [달력|목록] 전환·월 이동·보강(파랑) 배지·선택 날짜 상세 */
+  .badge-mk { background: #DBEAFE; color: #1D4ED8; }
+  .att-view-toggle { display: inline-flex; background: var(--surface-2); border: 1px solid var(--border); border-radius: 999px; padding: 2px; gap: 2px; }
+  .att-view-toggle button { border: 0; background: transparent; color: var(--text-muted); font-weight: 800; font-size: 12px; padding: 5px 12px; border-radius: 999px; cursor: pointer; line-height: 1.1; }
+  .att-view-toggle button.active { background: var(--primary); color: #fff; }
+  .att-cal-nav { display: inline-flex; align-items: center; gap: 4px; }
+  .att-cal-nav .att-cal-nav-btn { border: 1px solid var(--border); background: var(--surface-2); color: var(--text); border-radius: 9px; width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 900; cursor: pointer; padding: 0; line-height: 1; }
+  .att-cal-nav .att-cal-nav-btn:active { background: var(--primary-soft); }
+  .att-cal-nav .att-cal-nav-ym { font-size: 13.5px; font-weight: 900; min-width: 92px; text-align: center; letter-spacing: -0.02em; color: var(--text); }
+  .att-cal-stat.mk { background: #DBEAFE; color: #1D4ED8; }
+  div.att-cal-cell { cursor: default; }
+  .att-cal-cell.att-cal-rec { cursor: pointer; }
+  .att-cal-detail { margin-top: 8px; padding: 8px 10px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12.5px; color: var(--text); }
+  .att-cal-detail.is-pick { background: var(--primary-soft); border-color: var(--primary); }
+  .att-cal-month-empty { margin-top: 8px; text-align: center; font-size: 12px; font-weight: 700; color: var(--text-muted); padding: 4px 0 0; }
 
   .att-top {
     display: flex;
@@ -4037,7 +4054,14 @@ let state = {
   studentMatCategory: '전체', // 학생 교재 PDF 교육과정 칩 (전체·통합과학·공통·일반선택·진로선택)
   studentMatSubject: '전체',  // 학생 교재 PDF 세부 과목 칩
   studentTab: 'home',         // 학생 하단 탭 (home·study·materials·myinfo)
-  parentTab: 'home'           // 학부모 하단 탭 (home·attendance·scores·questions)
+  parentTab: 'home',          // 학부모 하단 탭 (home·attendance·scores·questions)
+  // ?v=314 학생·학부모 월간 출석 달력 보기 상태 (메모리 전용·새로고침하면 달력·이번 달로 돌아감)
+  stuAttView: 'cal',          // 'cal' | 'list'
+  stuAttYm: '',               // '' = 이번 달 YYYY-MM
+  stuAttSelDate: '',
+  parentAttView: 'cal',       // 'cal' | 'list'
+  parentAttYm: '',
+  parentAttSelDate: ''
 };
 
 function getAuthSession() {
@@ -13915,6 +13939,188 @@ function renderClassSkipNoticeCard(classId) {
   `;
 }
 
+// ---------- ?v=314 학생·학부모 월간 출석 달력 ----------
+// 학생 홈 '내 출석 이력'과 학부모 '출결 · 과제' 탭의 출결 화면을 월간 달력(기본) + 상단 이번 달 출석 요약 + [달력 | 목록] 전환으로 보여 준다.
+// 보기 상태(state.stuAttView / parentAttView · *_AttYm · *_AttSelDate)는 메모리 전용 — 새로고침하면 달력·이번 달로 돌아간다. Supabase 저장 없음.
+function getStudentAttUi(ctx) {
+  const isParent = ctx === 'parent';
+  const ymNow = todayStr().slice(0, 7);
+  const view = (isParent ? state.parentAttView : state.stuAttView) === 'list' ? 'list' : 'cal';
+  const ymRaw = String((isParent ? state.parentAttYm : state.stuAttYm) || '');
+  const ym = /^\d{4}-\d{2}$/.test(ymRaw) ? ymRaw : ymNow;
+  return { ctx: isParent ? 'parent' : 'stu', view, ym, sel: String((isParent ? state.parentAttSelDate : state.stuAttSelDate) || '') };
+}
+
+function setStudentAttView(ctx, view) {
+  const v = view === 'list' ? 'list' : 'cal';
+  if (ctx === 'parent') { state.parentAttView = v; state.parentAttSelDate = ''; }
+  else { state.stuAttView = v; state.stuAttSelDate = ''; }
+  renderAll();
+}
+
+function shiftStudentAttMonth(ctx, delta) {
+  const isParent = ctx === 'parent';
+  const cur = getStudentAttUi(ctx).ym;
+  const [y, m] = cur.split('-').map(n => parseInt(n, 10));
+  const d = new Date(y, m - 1 + Number(delta || 0), 1);
+  const nym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+  if (isParent) { state.parentAttYm = nym; state.parentAttSelDate = ''; }
+  else { state.stuAttYm = nym; state.stuAttSelDate = ''; }
+  renderAll();
+}
+
+function selectStudentAttCalDate(ctx, ds) {
+  const isParent = ctx === 'parent';
+  const cur = isParent ? state.parentAttSelDate : state.stuAttSelDate;
+  const next = cur === ds ? '' : ds;
+  if (isParent) state.parentAttSelDate = next;
+  else state.stuAttSelDate = next;
+  renderAll();
+}
+
+function studentAttStatusMeta(entry) {
+  const st = entry && entry.status;
+  if (st === 'present') return { label: '출석', cell: '출석', badge: 'badge-green', stat: 'ok', color: '#10B981' };
+  if (st === 'late') return { label: '지각', cell: '지각', badge: 'badge-amber', stat: 'warn', color: '#F59E0B' };
+  if (st === 'absent') return { label: '결석', cell: '결석', badge: 'badge-red', stat: 'bad', color: '#EF4444' };
+  if (st === 'makeupDone') return { label: '보강완료', cell: '보강', badge: 'badge-mk', stat: 'mk', color: '#3B82F6' };
+  if (st === 'makeupPending') return { label: '보강대기', cell: '보강', badge: 'badge-mk', stat: 'mk', color: '#3B82F6' };
+  return { label: '기록', cell: '기록', badge: 'badge-muted', stat: 'plan', color: '#94A3B8' };
+}
+
+// 한 달 치(ym) 학생 출석 기록 지도 — key: YYYY-MM-DD, value: { status, rawStatus, rec, mk, classId }
+// status: present | late | absent | makeupDone(결석·보강 + 보강 완료) | makeupPending(보강 대기/예정)
+function getStudentMonthAttMap(stu, ym) {
+  const month = String(ym || '').slice(0, 7);
+  const map = {};
+  if (!stu) return map;
+  const mkByKey = {};
+  getMakeups().filter(m => m && m.studentId === stu.id && m.date && isStudentActiveOn(stu, m.date)).forEach(m => {
+    mkByKey[`${m.classId}__${m.date}`] = m;
+  });
+  getStudentAttendances(stu.id)
+    .filter(a => a && a.status && a.status !== 'none' && a.status !== 'unmarked' && a.date && isStudentActiveOn(stu, a.date) && String(a.date).slice(0, 7) === month)
+    .forEach(a => {
+      const mk = mkByKey[`${a.classId}__${a.date}`] || null;
+      let stt = a.status;
+      if ((a.status === 'absent' || a.status === 'makeup') && mk && mk.done) stt = 'makeupDone';
+      else if (a.status === 'makeup') stt = 'makeupPending';
+      map[a.date] = { status: stt, rawStatus: a.status, rec: a, mk, classId: a.classId };
+    });
+  // 출결 레코드 없이 보강 기록만 있는 날도 달력에 표시한다(학부모 출결 목록과 같은 기준)
+  Object.values(mkByKey).forEach(m => {
+    if (!m || !m.date || String(m.date).slice(0, 7) !== month || map[m.date]) return;
+    map[m.date] = { status: m.done ? 'makeupDone' : 'makeupPending', rawStatus: 'makeup', rec: null, mk: m, classId: m.classId };
+  });
+  return map;
+}
+
+function renderStudentAttViewToggleHtml(ctx, view) {
+  const c = ctx === 'parent' ? 'parent' : 'stu';
+  const isCal = view !== 'list';
+  return `<div class="att-view-toggle" role="tablist" aria-label="출결 보기 방식">
+    <button type="button" role="tab" aria-selected="${isCal}" class="${isCal ? 'active' : ''}" onclick="setStudentAttView('${c}','cal')">달력</button>
+    <button type="button" role="tab" aria-selected="${!isCal}" class="${!isCal ? 'active' : ''}" onclick="setStudentAttView('${c}','list')">목록</button>
+  </div>`;
+}
+
+function renderStudentMonthAttSummaryHtml(monthMap, ym) {
+  let cPresent = 0, cLate = 0, cAbsent = 0, cMakeup = 0, cMakeupDone = 0;
+  Object.values(monthMap).forEach(e => {
+    if (e.status === 'present') cPresent++;
+    else if (e.status === 'late') cLate++;
+    else if (e.status === 'absent') cAbsent++;
+    else if (e.status === 'makeupDone') { cMakeup++; cMakeupDone++; }
+    else if (e.status === 'makeupPending') cMakeup++;
+  });
+  const attended = cPresent + cLate + cMakeupDone;
+  const monthNum = parseInt(String(ym).slice(5, 7), 10);
+  const isCurMonth = ym === todayStr().slice(0, 7);
+  const lb = isCurMonth ? '이번 달' : `${monthNum}월`;
+  return `<div class="att-cal-summary" style="margin-bottom:8px; gap:5px 6px;">
+    <span style="font-size:12px; color:var(--text);">${lb} 출석 <strong class="kpi-rate" style="font-size:15px;">${attended}</strong>회</span>
+    <span class="badge badge-green" style="font-size:10.5px; padding:2px 7px;">출석 ${cPresent}</span>
+    <span class="badge badge-amber" style="font-size:10.5px; padding:2px 7px;">지각 ${cLate}</span>
+    <span class="badge badge-red" style="font-size:10.5px; padding:2px 7px;">결석 ${cAbsent}</span>
+    <span class="badge badge-mk" style="font-size:10.5px; padding:2px 7px;">보강 ${cMakeup}</span>
+  </div>`;
+}
+
+function renderStudentAttDetailBarHtml(monthMap, ym, selDate) {
+  const monthNum = parseInt(String(ym).slice(5, 7), 10);
+  const e = selDate ? monthMap[selDate] : null;
+  if (!e) {
+    if (!Object.keys(monthMap).length) return `<div class="att-cal-month-empty">${monthNum}월에는 출석 기록이 없어요</div>`;
+    return `<div class="att-cal-month-empty">날짜를 누르면 그날 출석 정보를 볼 수 있어요</div>`;
+  }
+  const meta = studentAttStatusMeta(e);
+  const rec = e.rec;
+  const parts = [];
+  const time = rec ? getAttTimeDisplay(rec) : '';
+  const memo = rec ? String(rec.memo || '').trim() : '';
+  if (time) {
+    if (rec.skipGps) parts.push(`위치 확인 예외 출석 ${time}`);
+    else if (memo === '위치 출석') parts.push(`위치 출석 ${time}`);
+    else parts.push(time);
+  } else if (memo && !(isSeparateFromAcademyClass(rec ? rec.classId : e.classId) && memo === '위치 출석')) {
+    parts.push(memo);
+  }
+  if (e.status === 'makeupDone' && e.mk) {
+    const dd = e.mk.doneDate || e.mk.videoWatchedDate || '';
+    if (dd) parts.push(`보강 완료 ${formatKorDate(dd)}`);
+  } else if (e.status === 'makeupPending') {
+    parts.push('보강 대기 중');
+  }
+  return `<div class="att-cal-detail is-pick">
+    <span style="min-width:0;"><strong>${esc(formatKorDate(selDate))}</strong>${parts.length ? ` <span class="stu-meta">· ${esc(parts.join(' · '))}</span>` : ''}</span>
+    <span class="badge ${meta.badge}" style="flex-shrink:0;">${esc(meta.label)}</span>
+  </div>`;
+}
+
+// 공용: 학생(stu)·학부모(parent) 월간 출석 달력 — [달력|목록] 토글 + ◀ YYYY년 M월 ▶ + 이번 달 출석 요약 + 날짜별 상태 + 선택 날짜 상세
+function renderStudentMonthAttCalendar(stu, opts) {
+  opts = opts || {};
+  const ctx = opts.ctx === 'parent' ? 'parent' : 'stu';
+  const ui = getStudentAttUi(ctx);
+  const ym = /^\d{4}-\d{2}$/.test(String(opts.ym || '')) ? opts.ym : ui.ym;
+  const sel = opts.sel !== undefined ? String(opts.sel || '') : ui.sel;
+  const [year, month] = ym.split('-').map(n => parseInt(n, 10));
+  const monthMap = getStudentMonthAttMap(stu, ym);
+  const today = todayStr();
+
+  const firstDow = new Date(year, month - 1, 1).getDay();
+  const daysInMonth = new Date(year, month, 0).getDate();
+  const prevDays = new Date(year, month - 1, 0).getDate();
+  const cells = [];
+  for (let i = firstDow - 1; i >= 0; i--) cells.push({ day: prevDays - i, other: true, ds: '' });
+  for (let d = 1; d <= daysInMonth; d++) cells.push({ day: d, other: false, ds: `${year}-${String(month).padStart(2, '0')}-${String(d).padStart(2, '0')}` });
+  while (cells.length % 7 !== 0) cells.push({ day: cells.length - (firstDow + daysInMonth) + 1, other: true, ds: '' });
+
+  const dowHtml = ['일', '월', '화', '수', '목', '금', '토'].map((w, i) => `<div class="att-cal-dow ${i === 0 ? 'sun' : (i === 6 ? 'sat' : '')}">${w}</div>`).join('');
+  const cellsHtml = cells.map((c, idx) => {
+    const dow = idx % 7;
+    if (c.other) return `<div class="att-cal-cell other ${dow === 0 ? 'sun' : (dow === 6 ? 'sat' : '')}"><span class="cal-day">${c.day}</span></div>`;
+    const e = monthMap[c.ds];
+    const isSel = c.ds === sel && !!e;
+    const isToday = c.ds === today;
+    const clsNames = ['att-cal-cell', dow === 0 ? 'sun' : (dow === 6 ? 'sat' : ''), e ? 'att-cal-rec' : '', isToday ? 'is-today' : '', isSel ? 'is-selected' : ''].filter(Boolean).join(' ');
+    if (!e) return `<div class="${clsNames}"><span class="cal-day">${c.day}</span></div>`;
+    const meta = studentAttStatusMeta(e);
+    return `<button type="button" class="${clsNames}" onclick="selectStudentAttCalDate('${ctx}','${esc(c.ds)}')" aria-label="${esc(formatKorDate(c.ds))} ${esc(meta.label)}" title="${esc(formatKorDate(c.ds))} ${esc(meta.label)}"><span class="cal-day">${c.day}</span><span class="att-cal-stat ${meta.stat}">${meta.cell}</span></button>`;
+  }).join('');
+
+  const topHtml = `<div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
+    ${renderStudentAttViewToggleHtml(ctx, 'cal')}
+    <div class="att-cal-nav">
+      <button type="button" class="att-cal-nav-btn" onclick="shiftStudentAttMonth('${ctx}', -1)" aria-label="이전 달">◀</button>
+      <span class="att-cal-nav-ym">${year}년 ${month}월</span>
+      <button type="button" class="att-cal-nav-btn" onclick="shiftStudentAttMonth('${ctx}', 1)" aria-label="다음 달">▶</button>
+    </div>
+  </div>`;
+
+  return `${topHtml}${renderStudentMonthAttSummaryHtml(monthMap, ym)}<div class="att-cal-grid">${dowHtml}${cellsHtml}</div>${renderStudentAttDetailBarHtml(monthMap, ym, sel)}`;
+}
+
 function renderStudentHome(stu) {
   const classes = getClasses();
   const clsMap = Object.fromEntries(classes.map(c => [c.id, c]));
@@ -14044,14 +14250,8 @@ function renderStudentHome(stu) {
       const total = myAttList.length;
       const rate = total ? Math.round((attOk / total) * 100) : 0;
       const lMap = { present: ['출석', 'badge-green'], late: ['지각', 'badge-amber'], absent: ['결석', 'badge-red'], makeup: ['보강대기', 'badge-amber'] };
-      return `
-        <details class="card" data-open-key="stuAttHistory" ${isDetailOpen('stuAttHistory') ? 'open' : ''} style="margin-bottom:12px; padding:11px 14px;">
-          <summary onclick="toggleDetailKey(event, 'stuAttHistory')" style="cursor:pointer; list-style:none; display:flex; align-items:center; justify-content:space-between; gap:8px;">
-            <span style="font-size:14.5px; font-weight:800; color:var(--text);">📅 내 출석 이력</span>
-            <span class="badge badge-primary">출석률 ${rate}% · ${total}회 ▾</span>
-          </summary>
-          <div style="margin-top:10px; border-top:1px dashed var(--border); padding-top:8px;">
-            <div class="stu-meta" style="margin-bottom:8px; font-weight:700;">출석 ${cnt.present} · 지각 ${cnt.late} · 결석 ${cnt.absent} · 보강 ${cnt.makeup}${mkDoneCnt ? ` (완료 ${mkDoneCnt})` : ''}</div>
+      const attUi = getStudentAttUi('stu');
+      const stuAttListHtml = `<div class="stu-meta" style="margin-bottom:8px; font-weight:700;">출석 ${cnt.present} · 지각 ${cnt.late} · 결석 ${cnt.absent} · 보강 ${cnt.makeup}${mkDoneCnt ? ` (완료 ${mkDoneCnt})` : ''}</div>
             <div style="display:flex; flex-direction:column; gap:5px;">
               ${myAttList.map(a => {
                 const mkRec = doneMkByKey[`${a.classId}__${a.date}`];
@@ -14073,7 +14273,17 @@ function renderStudentHome(stu) {
                   </div>
                 `;
               }).join('')}
-            </div>
+            </div>`;
+      return `
+        <details class="card" data-open-key="stuAttHistory" ${isDetailOpen('stuAttHistory') ? 'open' : ''} style="margin-bottom:12px; padding:11px 14px;">
+          <summary onclick="toggleDetailKey(event, 'stuAttHistory')" style="cursor:pointer; list-style:none; display:flex; align-items:center; justify-content:space-between; gap:8px;">
+            <span style="font-size:14.5px; font-weight:800; color:var(--text);">📅 내 출석 이력</span>
+            <span class="badge badge-primary">출석률 ${rate}% · ${total}회 ▾</span>
+          </summary>
+          <div style="margin-top:10px; border-top:1px dashed var(--border); padding-top:8px;">
+            ${attUi.view === 'cal'
+              ? renderStudentMonthAttCalendar(stu, { ctx: 'stu' })
+              : `<div style="margin-bottom:8px;">${renderStudentAttViewToggleHtml('stu', 'list')}</div>${stuAttListHtml}`}
           </div>
         </details>
       `;
@@ -14719,12 +14929,17 @@ function renderParentHome(stu) {
   `;
 
   // 📅 출결·과제 — 출결 · 보강 통합 내역 · 복습 영상 · 과제 제출
+  // ?v=314 기본은 월간 출석 달력, '목록'으로 전환하면 기존 출결·보강 목록 그대로
+  const parentAttUi = getStudentAttUi('parent');
+  const parentAttToggleHtml = `<div style="margin-bottom:8px;">${renderStudentAttViewToggleHtml('parent', parentAttUi.view)}</div>`;
   const attendanceHtml = `
     <div class="card" style="margin-bottom:12px;">
       <div class="card-head">
         <h2 class="card-title">📅 출결 · 보강 내역 ${st.makeups.length ? `<span class="badge ${st.pendingMakeups ? 'badge-red' : 'badge-green'}">${st.pendingMakeups ? `미보강 ${st.pendingMakeups}건` : '보강 모두 완료'}</span>` : ''}</h2>
       </div>
-      ${(() => {
+      ${parentAttUi.view === 'cal'
+        ? renderStudentMonthAttCalendar(stu, { ctx: 'parent' })
+        : parentAttToggleHtml + (() => {
         const mkByKey = {};
         (st.makeups || []).forEach(m => { mkByKey[`${m.classId}__${m.date}`] = m; });
         const attByKey = {};
