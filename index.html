@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- v313 · 2026-12-29 · ① 진도 작성 단원 필수조건 해제 — "그 단원 나간 게 아닐 경우도 있어서". 진도·영상 기록 모달(saveProgressRecordModal)과 진도 수정 모달(saveProgressEdit)에서 단원명이 비어 있어도 저장: 줄에 단원·메모·페이지·영상·과목 중 하나라도 있으면 저장(hasProgRowContent), 반만 고르면 수정 저장 가능. 단원명 칸 라벨·placeholder에 (선택) 표시, '표시 미리보기'에 '(단원 없이 저장 가능)'. prog:* 에 unit='' 로 저장되며 새 헬퍼 getProgDisplayTitle(p)·getProgPagesSuffix(p)가 빈 단원 대신 메모 → 페이지 → 과목 순으로 대체 제목을 쓰고 진도 카드·홈 오늘 진도·학생·학부모·보강·시청 현황·복습영상 라이브러리·푸시 알림(sendProgressPushNotification)까지 빈 제목/undefined 없이 표시. ② 과외반 출석시간 숨김 — isSeparateFromAcademyClass(🧸 고2 과외 c_mxkszx8h_6ml7) 반은 출석시간(checkedAt HH:MM)을 화면에서 표시하지 않음(getAttTimeDisplay): 강사 출결 탭 배지·📊 출석부 툴팁·학생 상세·학생 홈(오늘 출석·내 출석 이력)·학부모 출결·보강 내역. 저장된 checkedAt 값은 지우지 않고 그대로 두며, 과외반 강사 직접 출석(setAttendance)·일괄 출석(markAllPresent)에는 새 checkedAt 을 남기지 않는다(기존 checkedAt 은 보존). 일반 반(c1·c2·c3·c4·c_sutk_dec·c_msci_exam)의 출석시간 표시·기록은 기존 그대로 (?v=313) -->
 <!-- v312 · 2026-12-29 · 🧸 고2 과외반을 학원 휴일·방학(daily:holidays)에서 분리 — "과외반은 학원 일정과 별도로 움직이는 반". 공지는 사용자가 반별 체크로 직접 관리하므로 공지 로직(getActiveNoticesForClass•팝업•알림)은 손대지 않는다. 최상위 도우미 isSeparateFromAcademyClass(clsOrId) 추가(cls.separateFromAcademy 이거나 id==='c_mxkszx8h_6ml7' → true). getAcademyHolidayForDate(dateStr, skipCustom=false) 두 번째 인자 추가(skipCustom=true 면 daily:holidays 의 학원 자체 휴일·방학을 건너뛰고 공휴일 KR_HOLIDAYS_BB 표만 본다 — 공휴일 처리는 기존 그대로). ① renderClassSkipNoticeCard(classId): 별도 반은 getAcademyHolidays()(daily:holidays, 예: 12/31~1/3 학원 방학)의 upcomingHols 를 섞지 않는다 — 그 반 자체 휴강(daily:classOv:*[classId].skipped) 항목은 그대로 보여 준다. ② renderAttendance: curHoliday = getAcademyHolidayForDate(state.attDate, isSeparateFromAcademyClass(curClass)) → 별도 반은 학원 방학/휴일 배너•출석 인원 숨김 없음. ③ renderAttMonthCalendar: 별도 반만 범위로 보고 있거나(scopeIsSeparateOnly) 그 날 별도 반 수업이 있으면(sepActiveOnDay) 그 날짜는 skipCustom=true 로 계산해 학원 방학 '방학' 표시 대신 수업일로 그린다. ④ 학생 위치 출석 제외 — renderStudentHome 의 '📍 오늘 출석 체크' GPS 카드는 isSeparateFromAcademyClass(stu.classId) 면 아예 그리지 않고, studentCheckInAttendance 도 과외반이면 토스트만 띄우고 거부한다(출석은 강사 출결 탭 직접 체크 — 강사 출결•수동 출석•월간 달력•출석부는 그대로). 일반 반(c1·c2·c3·c4·c_sutk_dec·c_msci_exam)의 공지•팝업•알림•위치 출석•dateOverrides 로직과 v311 이하 기능은 그대로 (?v=312) -->
 <!-- v311 · 2026-12-29 · 🧸 고2 과외반 출결 노출 수정 — 날짜별 예외 시간표(dateOverrides)에 시간이 있는 날만 수업이 있는 반(과외반: timetable {} + dateOverrides 12/29·12/30·1/7 11:00-12:30, 12/26은 빈 값=수업 없음)이 ?v=299의 hasClassRegularSchedule()에서 정규 일정이 없다고 빠져 출결 탭에서 통째로 사라지던 문제. 최상위 도우미 hasDateOverrideSchedule(cls) 추가(dateOverrides 중 YYYY-MM-DD 키에 시간이 하나라도 있으면 true) → hasClassRegularSchedule(cls)이 이 도우미도 true면 포함, renderAttendance()의 hasTimetable 판정에도 hasDateOverrideSchedule(c) 추가해 getClassTimeForDate(c, state.attDate)가 빈 날(12/26·12/28·12/31 등)에는 오늘 반 목록에 넣지 않고 12/29·12/30·1/7에만 '🧸 고2 과외 · 11:00-12:30'으로 표시(강태율). 출석 달력·📊 출석부 모달도 getAttendanceClasses()를 쓰므로 과외반 반 범위 선택·예외 수업일 열이 함께 살아난다. 일정·dateOverrides가 없는 🔬 중등과학 시험대비(c_msci_exam)는 그대로 숨김. DB·시간표 데이터·v310 이하 기능 그대로 (?v=311) -->
 <!-- v310 · 2026-12-29 · ① 강사 '🚨 미보강 학생' 카드 접기 — 카드를 <details class="list-row mk-card"><summary class="mk-head">로 바꿔 기본 접힘, 헤더 한 줄(이름·반 배지·결석일·🎬/📝/📸 아이콘·상태 배지(인증 제출/↩️ 반려/🔔 재촉/미제출/보강 완료)·▾)만 표시하고 탭하면 기존 카드 내용(버튼 4칸·보강 영상·보강 확인 문제·반려·옛 사진) 그대로 펼침. 카드 오른쪽에 '모두 펼치기/모두 접기' 버튼(homeMakeupFoldAllBtn·toggleAllMakeupCards) 추가. 펼침 상태는 메모리 Set _openMakeupCards(최상위 isMakeupCardOpen·toggleMakeupCardKey·updateMakeupFoldAllBtn)만 사용 — DB·localStorage 저장 없음, 2분 동기화 재렌더에도 유지. ② 과제 관리 '진행 중' 분류 — 마감일(dueDate)이 지났어도 미제출(pendCnt>0)이 남아 있으면 진행 중에 유지하고 카드에 '⏰ 마감 지남'·'🚨 미제출 N명'(pendStuCnt) 배지 표시. 전원 제출(doneCnt===total)이거나 마감 지났고 미제출 0일 때만 📦 지난 이력으로. 진행 중/지난 이력 칩 개수(activeList·archivedList)도 같은 기준으로 자동 일치. v309 이하 그대로 (?v=310) -->
@@ -4250,6 +4251,14 @@ function isSeparateFromAcademyClass(clsOrId) {
   return Boolean((cls && cls.separateFromAcademy) || id === 'c_mxkszx8h_6ml7');
 }
 
+// ?v=313 과외반(학원 일정과 별도로 움직이는 반)은 화면에 출석시간(checkedAt HH:MM)을 보여 주지 않는다.
+// 저장된 checkedAt 값은 지우지 않는다(표시만 숨김). 일반 반은 기존 그대로 보여 준다.
+function getAttTimeDisplay(rec) {
+  if (!rec) return '';
+  if (isSeparateFromAcademyClass(rec.classId)) return '';
+  return String(rec.checkedAt || '').trim();
+}
+
 function hasDateOverrideSchedule(cls) {
   const ov = cls && cls.dateOverrides;
   if (!ov || typeof ov !== 'object') return false;
@@ -5749,9 +5758,19 @@ async function sendProgressPushNotification(opts) {
   const o = opts || {};
   const classIds = (o.classIds || []).filter(Boolean);
   if (!classIds.length) return;
+  // ?v=313 단원이 비어 있어도 메모·페이지·과목만으로 알림 내용을 만들어 보낸다
+  const labelOf = (it) => {
+    const unit = String((it && it.unit) || '').trim();
+    if (unit) return unit;
+    const memo = String((it && it.memo) || '').replace(/\s+/g, ' ').trim();
+    if (memo) return memo.length > 60 ? (memo.slice(0, 59) + '…') : memo;
+    const pages = String((it && it.pages) || '').trim();
+    if (pages) return pages;
+    return '';
+  };
   const items = Array.isArray(o.items) && o.items.length
-    ? o.items.filter(it => it && String(it.unit || '').trim())
-    : [{ subject: String(o.subject || '').trim(), unit: String(o.unit || '').trim(), videoUrl: o.hasVideo ? 'v' : '' }];
+    ? o.items.filter(it => it && (String(it.unit || '').trim() || String(it.memo || '').trim() || String(it.pages || '').trim() || String(it.subject || '').trim() || String(it.videoUrl || '').trim()))
+    : [{ subject: String(o.subject || '').trim(), unit: String(o.unit || '').trim(), memo: String(o.memo || ''), pages: String(o.pages || ''), videoUrl: o.hasVideo ? 'v' : '' }];
   if (!items.length) return;
   const hasVideo = o.hasVideo !== undefined ? !!o.hasVideo : items.some(it => String(it.videoUrl || '').trim());
   const isOnline = !!o.isOnline;
@@ -5762,11 +5781,13 @@ async function sendProgressPushNotification(opts) {
   if (items.length > 1) {
     body = items.map(it => {
       const sub = String(it.subject || '수업').trim() || '수업';
-      return `[${sub}] ${String(it.unit || '').trim()}`;
+      const lbl = labelOf(it);
+      return lbl ? (lbl === sub ? `[${sub}]` : `[${sub}] ${lbl}`) : `[${sub}]`;
     }).join(' · ');
   } else {
     const sub = String(items[0].subject || '').trim();
-    body = `${sub ? sub + ' · ' : ''}${String(items[0].unit || '').trim()}`;
+    const lbl = labelOf(items[0]);
+    body = (sub && lbl && lbl !== sub) ? `${sub} · ${lbl}` : (lbl || sub || '수업');
   }
   try {
     if (!isQuietPushHoursKst()) showToast('🔔 학생 기기로 알림을 보내는 중...');
@@ -6628,7 +6649,7 @@ function renderHome() {
       const progText = (m.customProgress !== undefined && m.customProgress !== null)
         ? (m.customProgress.trim() ? esc(m.customProgress.trim()) : '직접 지정된 진도 없음')
         : (progs.length
-          ? progs.map(p => `${esc(p.unit)} (${esc(p.pages || '페이지 미기입')})`).join(' · ')
+          ? progs.map(p => `${esc(getProgDisplayTitle(p))} (${esc(p.pages || '페이지 미기입')})`).join(' · ')
           : (isTutoringClass(m.classId) ? '개별 진도 미지정 (진도·영상 지정으로 선택)' : '해당 날짜 진도 미기록 (진도 탭에서 기록하면 자동 연동)'));
       const hws = findHomeworkFor(m.date, m.classId);
       const hwText = hws.length
@@ -6639,7 +6660,7 @@ function renderHome() {
         allVidLinks.push(...parseVideoLinks(m.videoUrl, (m.customProgress || '').trim() || '보강 영상'));
       } else if (!isTutoringClass(m.classId)) {
         progs.forEach(p => {
-          if (p.videoUrl) allVidLinks.push(...parseVideoLinks(p.videoUrl, p.unit || '수업'));
+          if (p.videoUrl) allVidLinks.push(...parseVideoLinks(p.videoUrl, getProgDisplayTitle(p)));
         });
       }
       const videoHtml = allVidLinks.length ? `
@@ -6781,7 +6802,7 @@ function renderHome() {
                   ${p.slotLabel ? `<span class="badge" style="background:#F1F5F9; color:#475569; font-size:10.5px; padding:2px 6px;">🕐 ${esc(p.slotLabel)}</span>` : ''}
                   ${hasVid ? '<span class="badge badge-green" style="font-size:10.5px; padding:2px 6px;">🎬 영상</span>' : ''}
                 </div>
-                <div style="font-size:12.5px; font-weight:700; margin-top:3px; line-height:1.35; word-break:keep-all;">${esc(p.unit)}${p.pages ? ` <span class="stu-meta" style="font-weight:600;">(${esc(p.pages)})</span>` : ''}</div>
+                <div style="font-size:12.5px; font-weight:700; margin-top:3px; line-height:1.35; word-break:keep-all;">${esc(getProgDisplayTitle(p))}${getProgPagesSuffix(p) ? ` <span class="stu-meta" style="font-weight:600;">(${esc(getProgPagesSuffix(p))})</span>` : ''}</div>
               </div>
               <div style="display:flex; gap:4px; flex-shrink:0;">
                 <button class="btn btn-soft btn-sm" style="padding:4px 8px; font-size:11.5px; min-height:30px;" onclick="openProgressEditModal('${esc(p.id)}')">수정</button>
@@ -6989,7 +7010,7 @@ function getMakeupAssignedVideos(m) {
     links = parseVideoLinks(m.videoUrl, (m.customProgress || '').trim() || '보강 영상');
   } else if (!isTutoringClass(m.classId)) {
     findProgressFor(m.date, m.classId).forEach(p => {
-      if ((p.videoUrl || '').trim()) links.push(...parseVideoLinks(p.videoUrl, p.unit || '수업'));
+      if ((p.videoUrl || '').trim()) links.push(...parseVideoLinks(p.videoUrl, getProgDisplayTitle(p)));
     });
   }
   const seen = new Set();
@@ -7618,6 +7639,9 @@ function renderAttendance() {
     const rec = getAttendance(state.attDate, state.attClassId, s.id);
     counts[rec.status] = (counts[rec.status] || 0) + 1;
     const isAbsent = rec.status === 'absent';
+    // ?v=313 과외반은 출석시간을 표시하지 않는다(상태만)
+    const attTime = getAttTimeDisplay(rec);
+    const hidePosAtt = isSeparateFromAcademyClass(state.attClassId);
     const stCls = rec.status === 'present' ? 'st-present' : (rec.status === 'absent' ? 'st-absent' : (rec.status === 'late' ? 'st-late' : (rec.status === 'makeup' ? 'st-makeup' : '')));
     return `
       <div class="att-item ${stCls}">
@@ -7626,7 +7650,7 @@ function renderAttendance() {
             <span class="stu-name" style="font-size:14.5px;">${esc(s.name)}</span>
             <span class="stu-meta" style="font-size:11.5px;">${esc(normalizeStudentGrade(s.grade))}${s.school ? ` · ${esc(s.school)}` : ''}</span>
           </div>
-          ${isAbsent ? '<span class="badge badge-red">결석 · 보강연동</span>' : (rec.status === 'none' ? (curOv.skipped ? '<span class="badge" style="background:#FFF7ED; color:#9A3412; border:1px solid #FED7AA;">🚫 휴강</span>' : '<span class="badge" style="background:#F1F5F9; color:#64748B;">미지정</span>') : (rec.memo === '위치 출석' ? `<span class="badge badge-green">📍 ${esc(rec.checkedAt || '위치')}${rec.distanceM != null ? ` ${rec.distanceM}m` : (rec.skipGps ? ' · 위치예외' : '')}</span>` : (rec.status === 'present' ? `<span class="badge badge-green">출석${rec.checkedAt ? ` · ${esc(rec.checkedAt)}` : ''}</span>` : (rec.status === 'late' ? `<span class="badge badge-amber">지각${rec.checkedAt ? ` · ${esc(rec.checkedAt)}` : ''}</span>` : (rec.status === 'makeup' ? `<span class="badge badge-purple">보강${rec.checkedAt ? ` · ${esc(rec.checkedAt)}` : ''}</span>` : '')))))}
+          ${isAbsent ? '<span class="badge badge-red">결석 · 보강연동</span>' : (rec.status === 'none' ? (curOv.skipped ? '<span class="badge" style="background:#FFF7ED; color:#9A3412; border:1px solid #FED7AA;">🚫 휴강</span>' : '<span class="badge" style="background:#F1F5F9; color:#64748B;">미지정</span>') : (!hidePosAtt && rec.memo === '위치 출석' ? `<span class="badge badge-green">📍 ${esc(attTime || '위치')}${rec.distanceM != null ? ` ${rec.distanceM}m` : (rec.skipGps ? ' · 위치예외' : '')}</span>` : (rec.status === 'present' ? `<span class="badge badge-green">출석${attTime ? ` · ${esc(attTime)}` : ''}</span>` : (rec.status === 'late' ? `<span class="badge badge-amber">지각${attTime ? ` · ${esc(attTime)}` : ''}</span>` : (rec.status === 'makeup' ? `<span class="badge badge-purple">보강${attTime ? ` · ${esc(attTime)}` : ''}</span>` : '')))))}
         </div>
         <div class="att-btns">
           <button class="att-btn ${rec.status === 'present' ? 'sel-present' : ''}" onclick="setAttendance('${esc(s.id)}','present')">출석</button>
@@ -7984,7 +8008,8 @@ function openAttendanceSheetModal(targetClassId) {
         else if (st === 'absent') { absent++; if (mkDone) { attOk++; mkDoneCnt++; } }
         else if (st === 'makeup') { makeup++; if (mkDone) { attOk++; mkDoneCnt++; } }
         const info = iconOf(st, mkDone);
-        const tip = rec ? `${stu.name} · ${ds} ${info.title}${rec.checkedAt ? ' ' + rec.checkedAt : ''}${rec.memo ? ' (' + rec.memo + ')' : ''}` : `${stu.name} · ${ds} 미지정`;
+        const recTime = rec ? getAttTimeDisplay(rec) : '';
+        const tip = rec ? `${stu.name} · ${ds} ${info.title}${recTime ? ' ' + recTime : ''}${rec.memo ? ' (' + rec.memo + ')' : ''}` : `${stu.name} · ${ds} 미지정`;
         return `<td onclick="jumpToAttDate('${esc(ds)}')" title="${esc(tip)}" style="cursor:pointer; padding:6px 3px; text-align:center; font-size:13px; background:${info.bg}; color:${info.color}; border-bottom:1px solid #F1F5F9; border-left:1px solid #fff;">${info.sym}</td>`;
       }).join('');
       const total = present + late + absent + makeup;
@@ -8239,7 +8264,10 @@ function setAttendance(studentId, status) {
     memo: status === 'absent' ? (prev.memo || '') : ''
   };
   // ?v=303 강사가 직접 누른 출석·지각도 학생 위치 출석처럼 누른 시각(KST HH:MM)을 저장
-  if (status === 'present' || status === 'late') next.checkedAt = nowKstHHMM();
+  // ?v=313 과외반은 출석시간을 새로 남기지 않는다(기존 checkedAt 값은 지우지 않고 그대로 두고 화면에서만 숨긴다)
+  const hideAttTime = isSeparateFromAcademyClass(state.attClassId);
+  if (!hideAttTime && (status === 'present' || status === 'late')) next.checkedAt = nowKstHHMM();
+  else if (hideAttTime && prev && prev.checkedAt) next.checkedAt = prev.checkedAt;
   lsSet(attKey, next);
   if (status === 'absent') {
     const existing = localStorage.getItem(mkKey);
@@ -8339,13 +8367,15 @@ function updateAbsentMemo(studentId, memo) {
 
 function markAllPresent() {
   const students = getStudents().filter(s => s.classId === state.attClassId && isStudentActiveOn(s, state.attDate));
+  // ?v=313 과외반은 일괄 출석에도 출석시간을 남기지 않는다
+  const hideAttTime = isSeparateFromAcademyClass(state.attClassId);
   let changed = 0;
   students.forEach(s => {
     const cur = getAttendance(state.attDate, state.attClassId, s.id);
     if (cur.status !== 'none') return;
-    lsSet(`att:${state.attDate}:${state.attClassId}:${s.id}`, {
-      date: state.attDate, classId: state.attClassId, studentId: s.id, status: 'present', memo: '', checkedAt: nowKstHHMM()
-    });
+    const rec = { date: state.attDate, classId: state.attClassId, studentId: s.id, status: 'present', memo: '' };
+    if (!hideAttTime) rec.checkedAt = nowKstHHMM();
+    lsSet(`att:${state.attDate}:${state.attClassId}:${s.id}`, rec);
     changed++;
   });
   showToast(changed ? `미지정 ${changed}명을 출석으로 체크했어요` : '이미 모든 학생의 출결이 지정되어 있어요');
@@ -9197,7 +9227,7 @@ function renderProgressTab() {
             <div class="list-row" style="cursor:pointer; display:flex; align-items:center; justify-content:space-between; gap:10px; border-left:4px solid ${st.color};" onclick="setProgSubjectFilter('${esc(sub)}')">
               <div style="min-width:0; flex:1;">
                 <div style="font-size:15.5px; font-weight:800; color:${st.color};">${esc(sub)} <span class="badge" style="background:${st.bg}; color:${st.color}; margin-left:4px;">${items.length}개</span></div>
-                <div class="stu-meta" style="margin-top:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">최근: ${esc(latest?.unit || '')}</div>
+                <div class="stu-meta" style="margin-top:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">최근: ${esc(latest ? getProgDisplayTitle(latest) : '')}</div>
                 <div class="stu-meta" style="margin-top:2px; font-size:11.5px; opacity:0.85;">${latest?.date ? '📅 ' + esc(latestDate) : '🎬 인강'}</div>
               </div>
               <span class="btn btn-soft btn-sm" style="flex-shrink:0;">열기 ›</span>
@@ -9255,7 +9285,11 @@ function renderProgressTab() {
     }
     const entriesJson = esc(JSON.stringify(watchEntries));
     const videoRaw = p.videoUrl || p.reviewVideoUrl;
-    const videoLinks = hasAnyVideo ? parseVideoLinks(videoRaw, p.unit) : [];
+    // ?v=313 단원이 비어 있으면 메모 → 페이지 → 과목 순으로 대체 제목 (이미 메모를 제목으로 쓴 줄은 메모를 또 쓰지 않는다)
+    const progTitle = getProgDisplayTitle(p);
+    const progPages = getProgPagesSuffix(p);
+    const memoIsTitle = !String(p.unit || '').trim() && !!String(p.memo || '').trim();
+    const videoLinks = hasAnyVideo ? parseVideoLinks(videoRaw, progTitle) : [];
     // ?v=306 강사 모드 + 영상 2개 이상 — 영상 묶음은 1줄 1영상으로 먼저 깔고, 댓글·시청 현황은 아래 줄에 배치
     const teacherMultiVid = hasAnyVideo && isTeacherRoleView() && videoLinks.length > 1;
     const commentBtnHtml = hasAnyVideo ? `<button class="btn btn-soft btn-sm" style="padding:4px 8px; font-size:11.5px;" onclick="openProgressVideoModal('${esc(p.id)}')">📌 댓글${Array.isArray(p.videoNotes) && p.videoNotes.length ? ` (${p.videoNotes.length})` : ''}</button>` : '';
@@ -9263,8 +9297,8 @@ function renderProgressTab() {
             <div style="display:flex; align-items:center; gap:5px;">
               <span class="badge ${sumW === sumT && sumT > 0 ? 'badge-green' : 'badge-amber'}" style="font-size:11px; padding:3px 7px;">👀 ${sumW}/${sumT}명</span>
               ${g.items.length > 1
-                ? `<button class="btn btn-soft btn-sm" style="padding:4px 8px; font-size:11.5px;" onclick="openMultiVideoWatchStatusModal(JSON.parse(this.dataset.entries), '${esc(p.unit)}')" data-entries="${entriesJson}">시청 현황</button>`
-                : `<button class="btn btn-soft btn-sm" style="padding:4px 8px; font-size:11.5px;" onclick="openVideoWatchStatusModal('prog:${esc(p.id)}', '${esc(p.classId)}', '${esc(p.unit)}')">시청 현황</button>`
+                ? `<button class="btn btn-soft btn-sm" style="padding:4px 8px; font-size:11.5px;" onclick="openMultiVideoWatchStatusModal(JSON.parse(this.dataset.entries), '${esc(progTitle)}')" data-entries="${entriesJson}">시청 현황</button>`
+                : `<button class="btn btn-soft btn-sm" style="padding:4px 8px; font-size:11.5px;" onclick="openVideoWatchStatusModal('prog:${esc(p.id)}', '${esc(p.classId)}', '${esc(progTitle)}')">시청 현황</button>`
               }
             </div>
           ` : '';
@@ -9282,8 +9316,8 @@ function renderProgressTab() {
             <button class="btn btn-danger-soft btn-sm" style="padding:3px 7px; font-size:11.5px;" onclick="deleteProgress('${esc(p.id)}')">삭제</button>
           </div>
         </div>
-        <div style="font-size:14.5px; font-weight:800; margin-top:5px; line-height:1.35;">${esc(p.unit)}${p.pages ? ` <span class="stu-meta" style="font-weight:600; font-size:12.5px;">(${esc(p.pages)})</span>` : ''}</div>
-        ${p.memo ? `<div style="font-size:12.5px; margin-top:3px; color:var(--muted); white-space:pre-wrap;">${esc(p.memo)}</div>` : ''}
+        <div style="font-size:14.5px; font-weight:800; margin-top:5px; line-height:1.35;">${esc(progTitle)}${progPages ? ` <span class="stu-meta" style="font-weight:600; font-size:12.5px;">(${esc(progPages)})</span>` : ''}</div>
+        ${p.memo && !memoIsTitle ? `<div style="font-size:12.5px; margin-top:3px; color:var(--muted); white-space:pre-wrap;">${esc(p.memo)}</div>` : ''}
         ${Array.isArray(p.videoNotes) && p.videoNotes.length ? `
           <div style="margin-top:6px; padding:6px 9px; border-radius:8px; background:#FFFBEB; border:1px solid #FDE68A;">
             <div style="font-size:11px; font-weight:800; color:#B45309; margin-bottom:2px;">📌 정정 · 안내 댓글 (${p.videoNotes.length})</div>
@@ -9292,7 +9326,7 @@ function renderProgressTab() {
         ` : ''}
         ${teacherMultiVid ? `
         <div style="margin-top:7px; display:flex; flex-direction:column; gap:5px;">
-          ${renderCompactVideoBtns(videoRaw, p.unit)}
+          ${renderCompactVideoBtns(videoRaw, progTitle)}
           <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap;">
             <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">${commentBtnHtml}</div>
             ${watchToolsHtml}
@@ -9301,7 +9335,7 @@ function renderProgressTab() {
         ` : `
         <div style="margin-top:7px; display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap;">
           <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
-            ${hasAnyVideo ? renderCompactVideoBtns(videoRaw, p.unit) : `<button class="btn btn-soft btn-sm" style="padding:4px 8px; font-size:12px;" onclick="openProgressVideoModal('${esc(p.id)}')">+ 영상</button>`}
+            ${hasAnyVideo ? renderCompactVideoBtns(videoRaw, progTitle) : `<button class="btn btn-soft btn-sm" style="padding:4px 8px; font-size:12px;" onclick="openProgressVideoModal('${esc(p.id)}')">+ 영상</button>`}
             ${commentBtnHtml}
           </div>
           ${watchToolsHtml}
@@ -9429,7 +9463,7 @@ function progRecordRowHtml(preset = {}, extraSubjects = []) {
       <input type="text" class="input pr-subject-custom" placeholder="과목 · 교재 직접 입력" style="display:none; margin-top:5px; ${smallInput}">
       <div style="margin-top:6px;">
         ${unitNumberSelectsHtml(prefix)}
-        <input type="text" class="input pr-unit" id="${unitId}" placeholder="단원명 (번호 없이 제목만) 예: 원소의 주기성과 화학 결합" aria-label="단원명" oninput="refreshUnitPreview('${prefix}')" style="${smallInput}">
+        <input type="text" class="input pr-unit" id="${unitId}" placeholder="단원명 (선택 · 번호 없이 제목만) 예: 원소의 주기성과 화학 결합" aria-label="단원명 (선택)" oninput="refreshUnitPreview('${prefix}')" style="${smallInput}">
         <div class="stu-meta" id="${previewId}" data-unit-preview="${prefix}" data-unit-input="${unitId}" style="margin:4px 2px 0; font-size:11px; line-height:1.4;">표시 미리보기: —</div>
       </div>
       <input type="text" class="input pr-pages" placeholder="교재 페이지 (선택) 예: p.42 ~ 49" style="margin-top:5px; ${smallInput}">
@@ -9542,7 +9576,7 @@ function openProgressRecordModal(opts = {}) {
     </div>
     <div class="field">
       <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px;">
-        <label style="margin:0;">과목 · 단원 <span class="stu-meta" style="font-weight:600;">(줄마다 따로 저장 · 최대 3줄)</span></label>
+        <label style="margin:0;">과목 · 단원 <span class="stu-meta" style="font-weight:600;">(줄마다 따로 저장 · 최대 3줄 · 단원명은 선택)</span></label>
       </div>
       <div id="progRowList" style="display:flex; flex-direction:column; gap:8px;">${rowsHtml}</div>
       <div style="display:flex; justify-content:center; margin-top:7px;">
@@ -9584,9 +9618,14 @@ function saveProgressRecordModal() {
   const noDate = document.getElementById('progNoDate')?.checked;
   const date = noDate ? '' : (document.getElementById('progDate').value || todayStr());
   const classIds = [...document.querySelectorAll('input[name="progClassMulti"]:checked')].map(el => el.value).filter(Boolean);
-  const items = collectProgRecordRows().filter(it => it.unit);
-  if (!classIds.length || !items.length) {
-    showToast('반을 1개 이상 선택하고 단원명을 입력해 주세요');
+  // ?v=313 단원 필수조건 해제 — 단원명이 비어 있어도 메모·페이지·영상·과목 중 하나만 있으면 저장한다
+  const items = collectProgRecordRows().filter(hasProgRowContent);
+  if (!classIds.length) {
+    showToast('반을 1개 이상 선택해 주세요');
+    return;
+  }
+  if (!items.length) {
+    showToast('과목 · 단원 · 메모 · 페이지 · 영상 중 하나는 입력해 주세요');
     return;
   }
   let saved = 0;
@@ -9608,7 +9647,7 @@ function saveProgressRecordModal() {
   const firstSub = items.find(it => it.subject)?.subject || '';
   if (firstSub) sessionStorage.setItem('lastTextbook', firstSub);
   const classNames = classIds.map(cid => attClassName(cid).replace(' · ', '')).filter(Boolean).join(', ');
-  const actDesc = items.map(it => `${it.subject || '수업'} · ${it.unit}${it.videoUrl ? ' · 영상' : ''}`).join(' / ');
+  const actDesc = items.map(it => `${it.subject || '수업'} · ${getProgDisplayTitle(it)}${it.videoUrl ? ' · 영상' : ''}`).join(' / ');
   logActivity('진도 등록', `${actDesc}${classNames ? ` · ${classNames}` : ''}`);
   const notify = !!document.getElementById('progPushChk')?.checked;
   closeModal();
@@ -9619,7 +9658,7 @@ function saveProgressRecordModal() {
   // 여러 줄이어도 알림은 1건으로 묶어 발송 (23~08시는 기존처럼 아침 8시 예약 큐 1건)
   if (notify) sendProgressPushNotification({
     classIds,
-    items: items.map(it => ({ subject: it.subject || '수업', unit: it.unit, videoUrl: it.videoUrl })),
+    items: items.map(it => ({ subject: it.subject || '수업', unit: it.unit, memo: it.memo, pages: it.pages, videoUrl: it.videoUrl })),
     hasVideo: items.some(it => it.videoUrl),
     isOnline: !!noDate
   });
@@ -9645,7 +9684,7 @@ function renderReviewLibrary() {
       source: 'prog',
       id: p.id,
       subject: p.subject || '수업',
-      title: p.unit + (p.pages ? ` (${p.pages})` : ''),
+      title: getProgDisplayTitle(p) + (getProgPagesSuffix(p) ? ` (${getProgPagesSuffix(p)})` : ''),
       url: p.videoUrl || p.reviewVideoUrl,
       classId: p.classId,
       date: p.date,
@@ -9890,8 +9929,8 @@ function openProgressEditModal(id) {
     <div class="field">
       <label>단원 번호 <span class="stu-meta" style="font-weight:600;">(선택 · 골라도 아래 단원명은 그대로예요)</span></label>
       ${unitNumberSelectsHtml('mEditProg')}
-      <label style="margin-top:8px;">단원명 <span class="stu-meta" style="font-weight:600;">(번호 없이 제목만)</span></label>
-      <input type="text" class="input" id="mEditProgUnit" value="${esc(editUnitTitle)}" placeholder="예: 원소의 주기성과 화학 결합" aria-label="단원명" oninput="refreshUnitPreview('mEditProg')">
+      <label style="margin-top:8px;">단원명 <span class="stu-meta" style="font-weight:600;">(선택 · 번호 없이 제목만)</span></label>
+      <input type="text" class="input" id="mEditProgUnit" value="${esc(editUnitTitle)}" placeholder="선택 · 예: 원소의 주기성과 화학 결합" aria-label="단원명 (선택)" oninput="refreshUnitPreview('mEditProg')">
       <div class="stu-meta" id="mEditProgUnitPreview" data-unit-preview="mEditProg" data-unit-input="mEditProgUnit" style="margin:5px 2px 0; font-size:11.5px; line-height:1.45;">표시 미리보기: —</div>
     </div>
     <div class="field">
@@ -9928,8 +9967,9 @@ function saveProgressEdit(id) {
   const unitTitle = (document.getElementById('mEditProgUnit').value || '').trim();
   const unitCode = currentUnitNumber('mEditProg');
   const unit = composeUnitDisplay(unitCode, unitTitle);
-  if (!selectedClassIds.length || !unit) {
-    showToast('반을 1개 이상 선택하고 단원명을 입력해 주세요');
+  // ?v=313 단원 필수조건 해제 — 단원명이 비어 있어도 반만 고르면 수정 저장된다
+  if (!selectedClassIds.length) {
+    showToast('반을 1개 이상 선택해 주세요');
     return;
   }
   const prevSiblingMap = window._editProgSiblingMap || {};
@@ -9977,9 +10017,9 @@ function saveProgressEdit(id) {
 
   closeModal();
   showToast(extraCids.length ? `수정 저장 완료 (${selectedClassIds.length}개 반에 반영)` : '진도를 수정했어요');
-  logActivity('진도 수정', `${p.subject || '수업'} · ${p.unit}`);
+  logActivity('진도 수정', `${p.subject || '수업'} · ${getProgDisplayTitle(p)}`);
   renderAll();
-  if (notify) sendProgressPushNotification({ classIds: selectedClassIds, subject: p.subject, unit: p.unit, hasVideo: !!p.videoUrl, isOnline: !p.date });
+  if (notify) sendProgressPushNotification({ classIds: selectedClassIds, subject: p.subject, unit: p.unit, memo: p.memo, pages: p.pages, hasVideo: !!p.videoUrl, isOnline: !p.date });
 }
 
 function findSiblingProgressGroup(p) {
@@ -10009,7 +10049,7 @@ function openProgressVideoModal(id) {
       <h3 class="modal-title">보강 · 복습 영상 및 댓글</h3>
       <button class="btn btn-soft btn-sm" onclick="closeModal()">닫기</button>
     </div>
-    <div class="stu-meta" style="margin-bottom:10px;">${esc(p.unit)}</div>
+    <div class="stu-meta" style="margin-bottom:10px;">${esc(getProgDisplayTitle(p))}</div>
     <div class="field">
       <label>적용할 반 (체크된 반 전부 함께 수정돼요)</label>
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; background:var(--surface-2); border:1px solid var(--border); border-radius:12px; padding:8px;">
@@ -10161,11 +10201,11 @@ function saveProgressVideo(id, clear) {
     }
   });
 
-  logActivity(clear ? '복습영상 삭제' : '복습영상 등록', `${p.subject || '수업'} · ${p.unit}`);
+  logActivity(clear ? '복습영상 삭제' : '복습영상 등록', `${p.subject || '수업'} · ${getProgDisplayTitle(p)}`);
   closeModal();
   showToast(clear ? `영상 링크를 지웠어요 (${selectedClassIds.length}개 반)` : `영상·댓글을 저장했어요 (${selectedClassIds.length}개 반)`);
   renderAll();
-  if (notify && newUrl) sendProgressPushNotification({ classIds: selectedClassIds, subject: p.subject, unit: p.unit, hasVideo: true, isOnline: !p.date });
+  if (notify && newUrl) sendProgressPushNotification({ classIds: selectedClassIds, subject: p.subject, unit: p.unit, memo: p.memo, pages: p.pages, hasVideo: true, isOnline: !p.date });
 }
 
 function openMakeupVideoModal(id, reopenStuId = '') {
@@ -10177,7 +10217,7 @@ function openMakeupVideoModal(id, reopenStuId = '') {
   const autoProgs = isTutoringClass(m.classId) ? [] : findProgressFor(m.date, m.classId);
   const initProgText = (m.customProgress !== undefined && m.customProgress !== null)
     ? m.customProgress
-    : autoProgs.map(p => `${p.unit}${p.pages ? ` (${p.pages})` : ''}`).join(' · ');
+    : autoProgs.map(p => `${getProgDisplayTitle(p)}${getProgPagesSuffix(p) ? ` (${getProgPagesSuffix(p)})` : ''}`).join(' · ');
 
   const pool = [];
   const seenUrl = new Set();
@@ -10186,10 +10226,10 @@ function openMakeupVideoModal(id, reopenStuId = '') {
     if (!rawUrl) return;
     const subj = (p.subject || clsMap[p.classId]?.subject || '기타').trim();
     const unitGroup = typeof getProgUnitGroup === 'function' ? getProgUnitGroup(p) : '기타 단원';
-    parseVideoLinks(rawUrl, p.unit || '수업').forEach(l => {
+    parseVideoLinks(rawUrl, getProgDisplayTitle(p)).forEach(l => {
       if (seenUrl.has(l.url)) return;
       seenUrl.add(l.url);
-      const label = l.label || p.unit || '수업';
+      const label = l.label || getProgDisplayTitle(p);
       pool.push({ subject: subj, unitGroup, unitTitle: p.unit || label, label, sub: p.date ? formatKorDate(p.date) : '', url: l.url });
     });
   });
@@ -10409,7 +10449,7 @@ function deleteProgress(id) {
   const raw = localStorage.getItem(`prog:${id}`);
   const p = raw ? JSON.parse(raw) : null;
   lsDel(`prog:${id}`);
-  if (p) logActivity('진도 삭제', `${p.subject || '수업'} · ${p.unit}`);
+  if (p) logActivity('진도 삭제', `${p.subject || '수업'} · ${getProgDisplayTitle(p)}`);
   showToast('진도 기록을 삭제했어요');
   renderAll();
 }
@@ -12547,12 +12587,12 @@ function openStudentDetail(id) {
           const progs = isTutoringClass(m.classId) ? [] : findProgressFor(m.date, m.classId);
           const pTxt = (m.customProgress !== undefined && m.customProgress !== null)
             ? (m.customProgress.trim() ? esc(m.customProgress.trim()) : '직접 지정된 진도 없음')
-            : (progs.length ? progs.map(p => `${esc(p.unit)} (${esc(p.pages || '-')})`).join(' · ') : '진도 기록 없음');
+            : (progs.length ? progs.map(p => `${esc(getProgDisplayTitle(p))} (${esc(p.pages || '-')})`).join(' · ') : '진도 기록 없음');
           const hws = findHomeworkFor(m.date, m.classId);
           const hTxt = hws.length ? hws.map(h => esc(h.title)).join(' · ') : '';
           const detailVids = [];
           if (m.videoUrl) detailVids.push(...parseVideoLinks(m.videoUrl, (m.customProgress || '').trim() || '보강 영상'));
-          else if (!isTutoringClass(m.classId)) progs.forEach(p => { if (p.videoUrl) detailVids.push(...parseVideoLinks(p.videoUrl, p.unit || '수업')); });
+          else if (!isTutoringClass(m.classId)) progs.forEach(p => { if (p.videoUrl) detailVids.push(...parseVideoLinks(p.videoUrl, getProgDisplayTitle(p))); });
           const proofImgs = getMakeupLegacyPhotos(m);
           const hasProof = proofImgs.length > 0;
           const doneDt = m.doneDate || m.videoWatchedDate || '';
@@ -12621,13 +12661,14 @@ function openStudentDetail(id) {
           `;
         }
         const [lbl, cls] = labelMap[a.status] || [a.status, 'badge-primary'];
+        const attTime = getAttTimeDisplay(a);
         return `
           <div class="list-row">
             <div class="list-row-top">
               <div style="min-width:0; flex:1;">
                 <span style="font-weight:700; font-size:13px;">${formatKorDate(a.date)}</span>
                 <span class="badge ${cls}" style="margin-left:6px;">${lbl}</span>
-                ${(a.memo || a.checkedAt) ? `<div class="stu-meta" style="margin-top:2px;">${a.memo ? `사유: ${esc(a.memo)}` : ''}${a.memo && a.checkedAt ? ' · ' : ''}${a.checkedAt ? esc(a.checkedAt) : ''}</div>` : ''}
+                ${(a.memo || attTime) ? `<div class="stu-meta" style="margin-top:2px;">${a.memo ? `사유: ${esc(a.memo)}` : ''}${a.memo && attTime ? ' · ' : ''}${attTime ? esc(attTime) : ''}</div>` : ''}
               </div>
               <button class="btn btn-sm btn-danger-soft" onclick="deleteAttendanceRecord('${esc(a.date)}','${esc(a.classId)}','${esc(a.studentId)}','${esc(id)}')">삭제</button>
             </div>
@@ -13972,7 +14013,7 @@ function renderStudentHome(stu) {
             <div style="font-size:16px; font-weight:800;">📍 오늘 출석 체크</div>
             <div class="stu-meta" style="margin-top:3px;">
               ${isDone
-                ? `✅ <strong>${statusLabel}</strong>${todayAtt.checkedAt ? ` · ${esc(todayAtt.checkedAt)}` : ''}${todayAtt.distanceM != null ? ` (학원 ${todayAtt.distanceM}m)` : (todayAtt.skipGps ? ' (위치 확인 예외)' : '')}`
+                ? `✅ <strong>${statusLabel}</strong>${getAttTimeDisplay(todayAtt) ? ` · ${esc(getAttTimeDisplay(todayAtt))}` : ''}${todayAtt.distanceM != null ? ` (학원 ${todayAtt.distanceM}m)` : (todayAtt.skipGps ? ' (위치 확인 예외)' : '')}`
                 : `${todayTime ? `오늘 수업 ${esc(todayTime)} · ` : ''}${isGpsCheckSkipped(stu) ? '위치 확인 없이 바로 출석 체크할 수 있어요' : '학원(검은들3길 60) 반경 100m 이내에서 누르면 자동 출석돼요'}`
               }
             </div>
@@ -14017,7 +14058,10 @@ function renderStudentHome(stu) {
                 const isMkDone = (a.status === 'absent' || a.status === 'makeup') && !!mkRec;
                 const [lbl, cls] = isMkDone ? ['보강완료', 'badge-purple'] : (lMap[a.status] || [a.status, 'badge-primary']);
                 const doneDateTxt = isMkDone && (mkRec.doneDate || mkRec.videoWatchedDate) ? formatKorDate(mkRec.doneDate || mkRec.videoWatchedDate) : '';
-                const note = a.checkedAt ? `${a.skipGps ? '위치 확인 예외 출석 ' : (a.memo === '위치 출석' ? '위치 출석 ' : '')}${a.checkedAt}` : (a.memo || '');
+                // ?v=313 과외반은 출석시간을 보여 주지 않는다(기록은 남아 있어도 표시만 숨김)
+                const attTime = getAttTimeDisplay(a);
+                const memoNote = (isSeparateFromAcademyClass(a.classId) && a.memo === '위치 출석') ? '' : (a.memo || '');
+                const note = attTime ? `${a.skipGps ? '위치 확인 예외 출석 ' : (a.memo === '위치 출석' ? '위치 출석 ' : '')}${attTime}` : memoNote;
                 return `
                   <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:6px 9px; border-radius:10px; background:#F8FAFC; font-size:12.5px;">
                     <div style="min-width:0;">
@@ -14107,7 +14151,7 @@ function renderStudentHome(stu) {
         const progText = (m.customProgress !== undefined && m.customProgress !== null)
           ? (m.customProgress.trim() ? esc(m.customProgress.trim()) : '지정된 진도 없음')
           : (progs.length
-            ? progs.map(p => `${esc(p.unit)} (${esc(p.pages || '페이지 미기입')})`).join(' · ')
+            ? progs.map(p => `${esc(getProgDisplayTitle(p))} (${esc(p.pages || '페이지 미기입')})`).join(' · ')
             : '진도 기록 확인 중');
         const hws = findHomeworkFor(m.date, m.classId);
         const hwText = hws.length ? hws.map(h => esc(h.title)).join(' · ') : '';
@@ -14232,7 +14276,7 @@ function renderStudentHome(stu) {
               const progs = isTutoringClass(m.classId) ? [] : findProgressFor(m.date, m.classId);
               const progText = (m.customProgress !== undefined && m.customProgress !== null)
                 ? (m.customProgress.trim() ? esc(m.customProgress.trim()) : '지정된 진도 없음')
-                : (progs.length ? progs.map(p => `${esc(p.unit)} (${esc(p.pages || '페이지 미기입')})`).join(' · ') : '진도 기록 없음');
+                : (progs.length ? progs.map(p => `${esc(getProgDisplayTitle(p))} (${esc(p.pages || '페이지 미기입')})`).join(' · ') : '진도 기록 없음');
               const doneDt = m.doneDate || m.videoWatchedDate || '';
               return `
                 <div class="list-row" style="background:#F0FDF4; border-radius:10px; padding:10px 12px; margin-bottom:6px;">
@@ -14353,7 +14397,9 @@ function renderStudentHome(stu) {
               </summary>
               <div style="margin-top:6px;">
                 ${items.map(p => {
-                  const links = parseVideoLinks(p.reviewVideoUrl, p.unit);
+                  const stuProgTitle = getProgDisplayTitle(p);
+                  const stuProgPages = getProgPagesSuffix(p);
+                  const links = parseVideoLinks(p.reviewVideoUrl, stuProgTitle);
                   const w = getEffectiveVideoWatch(p.vkey, stu.id);
                   const isTeacherView = isTeacherRoleView();
                   // ?v=306 강사 뷰 + 영상 2개 이상 — 1줄 1영상 행으로 쌓고 시청 상태는 아래로
@@ -14367,11 +14413,11 @@ function renderStudentHome(stu) {
                       <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
                         ${p.date ? `<span class="stu-meta" style="font-size:11px;">${formatKorDate(p.date)}</span>` : `<span class="badge" style="background:#f3e8ff; color:#7e22ce; font-size:10.5px; padding:2px 6px;">인강</span>`}
                         ${p.slotLabel ? `<span class="badge" style="background:#F1F5F9; color:#475569; font-size:10.5px; padding:2px 6px;">🕐 ${esc(p.slotLabel)}</span>` : ''}
-                        <span style="font-weight:700; font-size:13.5px;">${esc(p.unit)}${p.pages && p.pages !== p.subject ? ` <span class="stu-meta" style="font-size:12px;">(${esc(p.pages)})</span>` : ''}</span>
+                        <span style="font-weight:700; font-size:13.5px;">${esc(stuProgTitle)}${stuProgPages && stuProgPages !== p.subject ? ` <span class="stu-meta" style="font-size:12px;">(${esc(stuProgPages)})</span>` : ''}</span>
                       </div>
                       ${teacherMultiVid ? `
                       <div style="margin-top:6px; display:flex; flex-direction:column; gap:5px;">
-                        ${teacherVideoRowsHtml(links, p.unit || '수업 영상', { cls: 'btn btn-sm', style: 'background:#ECFDF5; color:#047857; border:1px solid #A7F3D0; padding:4px 9px; font-size:12px;', trackOnClick: () => `recordVideoWatchOpen('${esc(p.vkey)}', '${esc(stu.id)}')` })}
+                        ${teacherVideoRowsHtml(links, stuProgTitle || '수업 영상', { cls: 'btn btn-sm', style: 'background:#ECFDF5; color:#047857; border:1px solid #A7F3D0; padding:4px 9px; font-size:12px;', trackOnClick: () => `recordVideoWatchOpen('${esc(p.vkey)}', '${esc(stu.id)}')` })}
                         <div style="display:flex; justify-content:flex-end;">${watchStateHtml}</div>
                       </div>` : `
                       <div style="margin-top:6px; display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap;">
@@ -14380,9 +14426,9 @@ function renderStudentHome(stu) {
                             const btnText = `▶ ${links.length > 1 ? esc(l.label || `영상 ${i + 1}`) : '영상 열기'}`;
                             const trackCall = `recordVideoWatchOpen('${esc(p.vkey)}', '${esc(stu.id)}')`;
                             // ?v=301 강사 모드 — ▶ 재생(인앱 모달) + ↗ Vimeo/↗ 링크(수정·관리용 외부 새 탭)
-                            if (isTeacherView) return teacherVideoBtnsHtml(l.url, l.label || p.unit || '수업 영상', { cls: 'btn btn-sm', style: 'background:#ECFDF5; color:#047857; border:1px solid #A7F3D0; padding:4px 9px; font-size:12px;', playText: '▶ 재생', trackOnClick: trackCall });
+                            if (isTeacherView) return teacherVideoBtnsHtml(l.url, l.label || stuProgTitle || '수업 영상', { cls: 'btn btn-sm', style: 'background:#ECFDF5; color:#047857; border:1px solid #A7F3D0; padding:4px 9px; font-size:12px;', playText: '▶ 재생', trackOnClick: trackCall });
                             // ?v=295 학생·학부모 — 원본 링크 대신 빵돌이 인앱 플레이어 모달에서 재생(시청 기록은 그대로 남김)
-                            return inAppVideoBtnHtml(l.url, l.label || p.unit || '수업 영상', { class: 'btn btn-sm', style: 'background:#ECFDF5; color:#047857; border:1px solid #A7F3D0; padding:4px 9px; font-size:12px;', text: btnText, videoKey: p.vkey, trackOnClick: trackCall });
+                            return inAppVideoBtnHtml(l.url, l.label || stuProgTitle || '수업 영상', { class: 'btn btn-sm', style: 'background:#ECFDF5; color:#047857; border:1px solid #A7F3D0; padding:4px 9px; font-size:12px;', text: btnText, videoKey: p.vkey, trackOnClick: trackCall });
                           }).join('')}
                         </div>
                         ${watchStateHtml}
@@ -14717,7 +14763,7 @@ function renderParentHome(stu) {
             const progs = isTutoringClass(m.classId) ? [] : findProgressFor(m.date, m.classId);
             const pTxt = (m.customProgress !== undefined && m.customProgress !== null)
               ? (m.customProgress.trim() ? esc(m.customProgress.trim()) : '지정된 진도 없음')
-              : (progs.length ? progs.map(p => esc(p.unit)).join(' · ') : '진도 기록 없음');
+              : (progs.length ? progs.map(p => esc(getProgDisplayTitle(p))).join(' · ') : '진도 기록 없음');
             const hws = findHomeworkFor(m.date, m.classId);
             const hTxt = hws.length ? hws.map(h => esc(h.title)).join(' · ') : '';
             const parentRejected = !m.done && !!m.quizRejected;
@@ -14741,7 +14787,7 @@ function renderParentHome(stu) {
           })() : '';
           return `<div class="list-row">
             <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
-              <span><strong>${formatKorDate(date)}</strong>${memoTxt ? ` <span class="stu-meta">· ${esc(memoTxt)}</span>` : ''}${r && r.checkedAt ? ` <span class="stu-meta">· ${esc(r.checkedAt)}</span>` : ''}</span>
+              <span><strong>${formatKorDate(date)}</strong>${memoTxt ? ` <span class="stu-meta">· ${esc(memoTxt)}</span>` : ''}${r && getAttTimeDisplay(r) ? ` <span class="stu-meta">· ${esc(getAttTimeDisplay(r))}</span>` : ''}</span>
               ${badgeHtml}
             </div>
             ${mkDetailHtml}
@@ -14753,7 +14799,7 @@ function renderParentHome(stu) {
     ${(() => {
       const parentVidItems = [
         ...getProgressList().filter(p => p.classId === stu.classId && (p.videoUrl || p.reviewVideoUrl) && !isProgExcludedForStudent(p, stu.id)).map(p => ({
-          vkey: `prog:${p.id}`, title: p.unit || '수업 영상', date: p.date || ''
+          vkey: `prog:${p.id}`, title: getProgDisplayTitle(p) || '수업 영상', date: p.date || ''
         })),
         ...getReviewLibraryList().filter(r => r.classId === 'all' || r.classId === stu.classId).map(r => ({
           vkey: `rev:${r.id}`, title: r.title || '복습 영상', date: r.date || ''
@@ -16390,13 +16436,37 @@ function composeUnitDisplay(unitCode, unitTitle) {
   const t = String(unitTitle || '').trim();
   return c ? (t ? `${c} ${t}` : c) : t;
 }
+// ?v=313 진도 단원 필수조건 해제 — 단원명이 비어 있어도 기록을 저장하고, 카드·목록에서는 메모 → 페이지 → 과목 순으로 대체 제목을 보여 준다.
+function getProgDisplayTitle(p, maxLen = 0) {
+  const unit = String((p && p.unit) || '').trim();
+  if (unit) return unit;
+  const memo = String((p && p.memo) || '').replace(/\s+/g, ' ').trim();
+  if (memo) return (maxLen && memo.length > maxLen) ? (memo.slice(0, maxLen - 1) + '…') : memo;
+  const pages = String((p && p.pages) || '').trim();
+  if (pages) return pages;
+  const subject = String((p && p.subject) || '').trim();
+  return subject || '수업';
+}
+// 제목이 페이지로 대체된 경우엔 괄호 페이지를 두 번 보여 주지 않는다
+function getProgPagesSuffix(p) {
+  const pages = String((p && p.pages) || '').trim();
+  if (!pages) return '';
+  const unit = String((p && p.unit) || '').trim();
+  if (!unit && getProgDisplayTitle(p) === pages) return '';
+  return pages;
+}
+// 저장할 진도 줄에 내용이 하나라도 있는지 (단원은 선택 — 메모·페이지·영상·과목 만으로도 저장)
+function hasProgRowContent(it) {
+  if (!it) return false;
+  return !!(String(it.unit || '').trim() || String(it.unitCode || '').trim() || String(it.pages || '').trim() || String(it.memo || '').trim() || String(it.videoUrl || '').trim() || String(it.subject || '').trim());
+}
 // 모달의 '표시 미리보기' 줄만 다시 그린다 — 단원명 입력칸은 절대 건드리지 않는다
 function refreshUnitPreview(prefix) {
   document.querySelectorAll(`[data-unit-preview="${prefix}"]`).forEach(el => {
     const inp = document.getElementById(el.dataset.unitInput || '');
     const code = currentUnitNumber(prefix);
     const title = (inp?.value || '').trim();
-    el.textContent = `표시 미리보기: ${composeUnitDisplay(code, title) || '—'}`;
+    el.textContent = `표시 미리보기: ${composeUnitDisplay(code, title) || '— (단원 없이 저장 가능)'}`;
   });
 }
 
