@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- v330 · 2026-12-29 · 🔒 학생 로그인 기기 2대 제한 · 강사 기기 초기화 — ① 학생 로그인(gateStudentJoin · 승인 대기→자동 입장)에서 서버의 stuDevice:{stuId} 를 직접 GET 해 기기를 검사: 이미 등록된 기기면 lastSeenAt 갱신 후 통과 · 2대 미만이면 내 기기 추가 후 통과 · 2대가 이미 있고 내 기기가 아니면 로그인 차단 + 안내 문구(이미 다른 기기 2대에 등록된 학생 계정이에요 / 새 기기(폰·태블릿)로 바꾸셨다면 선생님께 기기 초기화를 요청해 주세요) ② 기기 ID 는 기존 getPushDeviceId(dev_…) 재사용 · 라벨 getStuDeviceLabel(iPhone · Safari / iPad · Safari / Android · Chrome / PC · Chrome 등) · 저장 { maxDevices:2, devices:[{deviceId,label,boundAt,lastSeenAt}] } · SYNC_PREFIXES 에 'stuDevice:' 추가 ③ 강사 모드·강사→학생 화면 체험(preview)·강사→학부모 체험·학부모 로그인(gateParentLogin)·이미 인증된 학생의 반 전환 칩(switchStudentClassSession)은 검사·기기 등록 없음(강사 기기는 stuDevice 에 등록하지 않음) ④ 네트워크 오류로 서버 GET 실패 시 제한 없이 통과 + 콘솔 경고 ⑤ 강사 학생 정보 수정 모달에 📱 등록된 기기 (N / 2대) 섹션 · 라벨 · 등록일(YYYY-MM-DD) · 최근 접속 · 기기별 ✕ 삭제 · 🔓 기기 초기화(확인 후 빈 목록 저장, 토스트 '등록 기기를 초기화했어요. 학생이 새 기기에서 로그인할 수 있어요.') ⑥ 서버 쓰기는 로그인(기기 등록·lastSeenAt)·강사 초기화/삭제 때만, v329 기능 100% 보존 (?v=330) -->
 <!-- v329 · 2026-12-29 · 📂 단일 대단원 폴더 자동 건너뛰기 — 교재(교과서) 폴더 안 대단원 그룹이 1개뿐이면 '📂 대단원 폴더' 타일 단계를 건너뛰고 바로 4단계 접힌 영상 카드 목록을 보여 준다 (강사 진도/자료 · 학생 수업·복습 영상 공통). 대단원이 2개 이상인 교재(예: 통합과학1 > 완자 = 1단원·2단원)는 지금처럼 대단원 폴더 타일 유지. ① 강사: progUnitPicked · progAutoSingleUnit · activeProgUnit — 자동 1단원일 때 빵부스러기 ‹ 단원 폴더 버튼·📂 단원 숨김(‹ 과목 폴더 · ‹ 교재 폴더 + 📁 과목 · 📚 교재 (N)), 제목 📂 단원 · 영상 N개 · ✏️ 이름 바꾸기 · 모두 펼치기/모두 접기 유지 ② 학생: activeVidUnitPick · stuAutoSingleUnit · activeVidUnit · stuShowUnitBackBtn — 2개 이상에서 단원을 고른 경우에만 ‹ 단원 폴더 표시 ③ state.progFilterUnit · state.studentVideoUnitFilter 는 메모리 전용 그대로, 과목·교재 변경 시 초기화 그대로, 빠른 검색 진도 점프 그대로 ④ Supabase 쓰기·스키마 변경 없음, v325~v328 기능 100% 보존 (?v=329) -->
 <!-- v328 · 2026-12-29 · 📷 공지 사진 첨부 기능 — ① 공지 작성·수정 모달(openNoticeModal)에 📷 사진 첨부 버튼(<input type="file" accept="image/*" multiple> · 최대 5장) + 압축 미리보기 썸네일 그리드(개별 ✕ 삭제) — 기존 compressImageFiles 재사용(maxSide 1000px·JPEG quality 0.72) → notice.images: [{url, caption}] 배열에 저장(수정 시 기존 notice.images 불러와 추가·삭제) · 압축 후 1장 600,000자·합계 2,000,000자 용량 체크 · 공지 미리보기(previewNoticeDraft)는 noZoom 옵션 · 공지 표시(강사 홈 아코디언·학생/학부모 카드·팝업)는 기존 renderNoticeImagesHtml 그대로(잘림 없는 원본 비율, 탭하면 openImageViewer 크게 보기) · notice.images 없는 기존 공지 100% 하위 호환 · textarea 제목/본문/대상 반/고정/알림 발송 그대로 · Supabase 쓰기 없음 -->
 <!-- v327 · 2026-12-29 · 📂 대단원 폴더 3단계 정리 — ① 강사 진도/자료 + 학생 수업·복습 영상: 과목 폴더(1단계, v325 순서) → 교재(교과서) 폴더(2단계, v326) → 📂 대단원 폴더 타일(3단계 — 기존 단원 그룹 getProgUnitGroup 기준: 1단원·2단원·기타 · 일반, N개 배지, 강사는 최근 진도 / 학생은 시청 완료 X / N) → 대단원 폴더를 누르면 그 단원의 영상 카드만(4단계, 기존 긴 <details> 아코디언 나열 제거) ② 빵부스러기: 단원 목록 ‹ 과목 폴더 · ‹ 교재 폴더 · 📁 과목 · 📚 교재 (N) / 영상 목록 ‹ 과목 폴더 · ‹ 교재 폴더 · ‹ 단원 폴더 · 📁 과목 · 📚 교재 · 📂 단원 (N) ③ 단원 폴더 ✏️ 이름 바꾸기 유지(타일 안 ✏️ · 4단계 빵부스러기 옆 ✏️) ④ 선택 상태는 메모리 전용(state.progFilterUnit · state.studentVideoUnitFilter) · 과목/교재 변경 시 단원 초기화 · 빠른 검색 진도 점프 시 과목·교재·단원 3단계 자동 선택해 해당 영상 카드로 바로 이동 ⑤ v326 학생별 🎬 영상/📝 문제 체크박스 2개·영상 모두 열면 문제 열림·📌 봐야 할 영상 중복 방지·📌 지정 N명 · 📝 M명 배지 100% 보존, Supabase 쓰기·스키마 변경 없음 (?v=327) -->
@@ -3770,7 +3771,7 @@ function lsGetAll(prefix) {
 
 const SB_URL = "https://adhhvnlgolndcdpsahex.supabase.co/rest/v1/academy_kv";
 const SB_KEY = "sb_publishable_IkfcRUf4AEI0qYI5SgR8Eg_29CuTpxz";
-const SYNC_PREFIXES = ['cls:', 'stu:', 'att:', 'prog:', 'makeup:', 'vquiz:', 'hw:', 'hwsub:', 'stuNote:', 'q:', 'seeded:', 'teacherPin', 'rev:', 'customTextbooks', 'vwatch:', 'loginLog:', 'parentLoginLog:', 'scores:', 'scoresByPhone:', 'joinReq:', 'curr:', 'notice:', 'pushsub:', 'daily:schoolExams', 'daily:classOv:', 'daily:holidays', 'feedback:', 'actlog:', 'exampapers:', 'examan:', 'examanfile:', 'materials:', 'mistake_note:', 'wnote:'];
+const SYNC_PREFIXES = ['cls:', 'stu:', 'att:', 'prog:', 'makeup:', 'vquiz:', 'hw:', 'hwsub:', 'stuNote:', 'q:', 'seeded:', 'teacherPin', 'rev:', 'customTextbooks', 'vwatch:', 'loginLog:', 'parentLoginLog:', 'scores:', 'scoresByPhone:', 'joinReq:', 'curr:', 'notice:', 'pushsub:', 'daily:schoolExams', 'daily:classOv:', 'daily:holidays', 'feedback:', 'actlog:', 'exampapers:', 'examan:', 'examanfile:', 'materials:', 'mistake_note:', 'wnote:', 'stuDevice:'];
 // 교재 PDF 본문(materials:file:<id>)은 몇 MB라서 통째로 동기화하지 않고, 열 때 그때 받아 온다.
 const MAT_FILE_KEY_PREFIX = 'materials:file:';
 // 기출 시험지 사진(exampaper_img:<id>)도 몇 MB라서 v285부터 통째로 동기화하지 않는다.
@@ -7048,10 +7049,25 @@ function renderAll() {
     if (req && req.status === 'approved') {
       const matched = getStudents().find(s => req.classIds?.includes(s.classId) && s.name === req.name && (!req.phone || normalizePhone(s.phone) === normalizePhone(req.phone)));
       if (matched) {
-        recordStudentLogin(matched.id);
-        setAuthSession({ role: 'student', studentId: matched.id });
-        renderAll();
-        return;
+        // ?v=330 승인된 학생의 자동 입장도 기기 2대 제한 검사를 거친다.
+        if (!_stuDeviceBlockedInfo && _pendingDeviceCheckReqId !== req.joinReqId) {
+          _pendingDeviceCheckReqId = req.joinReqId;
+          checkStudentDeviceGate(matched).then(res => {
+            _pendingDeviceCheckReqId = '';
+            if (res && res.allowed) {
+              recordStudentLogin(matched.id);
+              setAuthSession({ role: 'student', studentId: matched.id });
+            } else if (res && res.allowed === false) {
+              _stuDeviceBlockedInfo = { name: matched.name, count: res.deviceCount || STU_DEVICE_MAX, message: res.message || STU_DEVICE_BLOCK_MESSAGE };
+            }
+            renderAll();
+          }).catch(() => {
+            _pendingDeviceCheckReqId = '';
+            recordStudentLogin(matched.id);
+            setAuthSession({ role: 'student', studentId: matched.id });
+            renderAll();
+          });
+        }
       }
     }
     document.body.dataset.mode = 'gate';
@@ -7063,6 +7079,7 @@ function renderAll() {
     const sBtn = document.getElementById('settingsBtn'); if (sBtn) sBtn.style.display = 'none';
     brandTitle.textContent = '빵돌이';
     document.getElementById('headerDateSub').textContent = '선생님 승인 대기 중';
+    if (_stuDeviceBlockedInfo) { renderStudentDeviceBlockedGate(_stuDeviceBlockedInfo); return; }
     renderPendingJoinGate(req);
     return;
   }
@@ -14291,6 +14308,10 @@ function openStudentModal(editId) {
         <span>📍 위치 출석 예외 (어디서나 출석)<br><span class="stu-meta" style="font-weight:600; font-size:11px;">위치 권한·거리 확인 없이 바로 출석 체크돼요</span></span>
       </label>
     </div>
+    ${existing ? `
+    <div class="field" id="mStuDeviceField">
+      ${renderStuDeviceSectionHtml(existing.id)}
+    </div>` : ''}
     <div style="display:flex; gap:8px; margin-top:14px;">
       ${existing ? `<button class="btn btn-danger-soft" onclick="deleteStudent('${esc(existing.id)}')">삭제</button>` : ''}
       <button class="btn btn-primary" style="flex:1;" onclick="saveStudent('${esc(existing?.id || '')}')">저장하기</button>
@@ -14299,6 +14320,8 @@ function openStudentModal(editId) {
   // ?v=320 수강 과목 · 영상/교재 공개 매트릭스 — 과목별 기본값 + 저장된 subjectPrefs
   window._stuExcludedExtra = getStudentExcludedSubjects(existing).filter(e => !canonicalStuSubjectKeysFromText(e).length);
   renderStudentSubjectMatrix(existing?.classId || classes[0]?.id || '', existing);
+  // ?v=330 학생 정보 수정 — 등록된 기기 섹션을 서버 최신 목록으로 갱신
+  if (existing) refreshStuDeviceSectionFromServer(existing.id);
 }
 
 function saveStudent(editId) {
@@ -17976,6 +17999,11 @@ function gateParentLogin() {
 function renderAuthGate() {
   const gate = document.getElementById('authGate');
   if (!gate) return;
+  // ?v=330 기기 2대 한도 초과 차단 화면은 동기화 재렌더에도 그대로 유지한다.
+  if (_stuDeviceBlockedInfo) {
+    if (!gate.querySelector('#stuDeviceBlockedMsg')) renderStudentDeviceBlockedGate(_stuDeviceBlockedInfo);
+    return;
+  }
   // 이름·전화번호·PIN을 입력 중인데 15초 동기화 때문에 화면을 다시 그리면 입력값이 지워진다.
   // 입력된 칸이 하나라도 있으면 다시 그리지 않고 그대로 둔다.
   const hasTypedValue = Array.from(gate.querySelectorAll('input')).some(i => String(i.value || '').trim());
@@ -18100,6 +18128,208 @@ function recordParentLogin(studentId, throttleMs = 0) {
     loginCount: (prev.loginCount || 0) + 1
   });
 }
+
+// ========== ?v=330 학생 로그인 기기 2대 제한 · 강사 기기 초기화 ==========
+// 학생 계정(강사 · 강사 화면 체험 · 학부모 제외)은 새 기기 2대까지 로그인할 수 있다.
+// 기기 식별자는 기기 알림(getPushDeviceId → localStorage 'pushDeviceId', dev_…)을 그대로 재사용한다.
+// 저장: academy_kv 의 stuDevice:{stuId} = { maxDevices: 2, devices: [{ deviceId, label, boundAt, lastSeenAt }] }
+const STU_DEVICE_MAX = 2;
+const STU_DEVICE_PREFIX = 'stuDevice:';
+const STU_DEVICE_BLOCK_MESSAGE = '이미 다른 기기 2대에 등록된 학생 계정이에요.\n새 기기(폰·태블릿)로 바꾸셨다면 선생님께 기기 초기화를 요청해 주세요.';
+let _stuDeviceBlockedInfo = null;   // 차단 화면 상태(메모리 전용)
+let _pendingDeviceCheckReqId = '';  // 승인 대기 → 자동 입장 시 중복 검사 방지
+let _gateStuJoinBusy = false;       // 학생 입장 버튼 연타 방지
+
+function getStuDeviceLabel(ua) {
+  const s = String(ua || (typeof navigator !== 'undefined' ? navigator.userAgent : '') || '');
+  const touchMac = /Macintosh/i.test(s) && typeof navigator !== 'undefined' && navigator.maxTouchPoints > 1;
+  let os = '';
+  if (/iPhone|iPod/i.test(s)) os = 'iPhone';
+  else if (/iPad/i.test(s) || touchMac) os = 'iPad';
+  else if (/Android/i.test(s)) os = /Mobile/i.test(s) ? 'Android' : 'Android 태블릿';
+  else if (/Windows/i.test(s)) os = 'PC';
+  else if (/CrOS/i.test(s)) os = 'Chromebook';
+  else if (/Macintosh|Mac OS X/i.test(s)) os = 'Mac';
+  else if (/Linux/i.test(s)) os = 'PC';
+  let br = '';
+  if (/Edg\//i.test(s) || /EdgiOS\//i.test(s)) br = 'Edge';
+  else if (/SamsungBrowser/i.test(s)) br = 'Samsung Internet';
+  else if (/Whale/i.test(s)) br = 'Whale';
+  else if (/OPR\/|Opera/i.test(s)) br = 'Opera';
+  else if (/CriOS/i.test(s)) br = 'Chrome';
+  else if (/FxiOS|Firefox/i.test(s)) br = 'Firefox';
+  else if (/Chrome/i.test(s)) br = 'Chrome';
+  else if (/Safari/i.test(s)) br = 'Safari';
+  return [os, br].filter(Boolean).join(' · ') || '알 수 없는 기기';
+}
+
+function normalizeStuDeviceRec(rec) {
+  const devices = (rec && Array.isArray(rec.devices) ? rec.devices : [])
+    .filter(d => d && typeof d === 'object' && d.deviceId)
+    .map(d => ({
+      deviceId: String(d.deviceId),
+      label: String(d.label || '기기'),
+      boundAt: d.boundAt ? String(d.boundAt) : '',
+      lastSeenAt: d.lastSeenAt ? String(d.lastSeenAt) : (d.boundAt ? String(d.boundAt) : '')
+    }));
+  return { maxDevices: STU_DEVICE_MAX, devices };
+}
+
+function getStuDeviceRecordLocal(stuId) {
+  if (!stuId) return { maxDevices: STU_DEVICE_MAX, devices: [] };
+  return normalizeStuDeviceRec(lsGet(`${STU_DEVICE_PREFIX}${stuId}`, null));
+}
+
+function saveStuDeviceRecord(stuId, rec) {
+  const out = normalizeStuDeviceRec(rec);
+  lsSet(`${STU_DEVICE_PREFIX}${stuId}`, out);
+  return out;
+}
+
+// 학생 로그인 때는 다른 기기의 등록을 놓치지 않도록 서버의 최신 stuDevice:{stuId} 를 직접 GET 한다.
+async function sbFetchStuDeviceRecord(stuId) {
+  const key = `${STU_DEVICE_PREFIX}${stuId}`;
+  try {
+    const res = await fetch(`${SB_URL}?select=k,v&k=eq.${encodeURIComponent(key)}`, { headers: { 'apikey': SB_KEY } });
+    if (!res.ok) return { ok: false, status: res.status, record: null };
+    const rows = await res.json();
+    if (!Array.isArray(rows)) return { ok: false, status: res.status, record: null };
+    if (!rows.length) return { ok: true, record: { maxDevices: STU_DEVICE_MAX, devices: [] }, found: false };
+    let parsed = rows[0] && rows[0].v;
+    if (typeof parsed === 'string') {
+      try { parsed = JSON.parse(parsed); } catch (e) { parsed = null; }
+    }
+    return { ok: true, record: normalizeStuDeviceRec(parsed), found: true };
+  } catch (e) {
+    return { ok: false, status: 0, record: null };
+  }
+}
+
+async function checkStudentDeviceGate(stu) {
+  const stuId = stu && stu.id;
+  if (!stuId) return { allowed: true, action: 'skip' };
+  const deviceId = getPushDeviceId();
+  const label = getStuDeviceLabel();
+  const nowIso = new Date().toISOString();
+  const fetched = await sbFetchStuDeviceRecord(stuId);
+  if (!fetched.ok) {
+    // 네트워크 오류로 서버 확인이 실패하면 억울하게 잠그지 않는다 — 경고만 남기고 통과.
+    console.warn(`[stuDevice] 기기 확인 실패 — 제한 없이 통과 (${stuId})`, fetched.status || 'network');
+    return { allowed: true, action: 'offline' };
+  }
+  const rec = fetched.record;
+  const devices = rec.devices;
+  const mine = devices.find(d => d.deviceId === deviceId);
+  if (mine) {
+    mine.lastSeenAt = nowIso;
+    if (label) mine.label = label;
+    saveStuDeviceRecord(stuId, rec);
+    return { allowed: true, action: 'seen', deviceCount: devices.length };
+  }
+  if (devices.length < STU_DEVICE_MAX) {
+    devices.push({ deviceId, label, boundAt: nowIso, lastSeenAt: nowIso });
+    saveStuDeviceRecord(stuId, rec);
+    return { allowed: true, action: 'added', deviceCount: devices.length };
+  }
+  // 차단 — 서버 기준 최신 목록을 이 기기 로컬 캐시에만 맞춰 둔다(서버 쓰기 없음).
+  try { sbSafeLocalSet(`${STU_DEVICE_PREFIX}${stuId}`, JSON.stringify(rec)); } catch (e) {}
+  console.warn(`[stuDevice] 기기 ${STU_DEVICE_MAX}대 한도 초과 — 로그인 차단 (${stuId})`);
+  return { allowed: false, action: 'blocked', message: STU_DEVICE_BLOCK_MESSAGE, deviceCount: devices.length, devices };
+}
+
+function renderStudentDeviceBlockedGate(info) {
+  if (info) _stuDeviceBlockedInfo = info;
+  const cur = _stuDeviceBlockedInfo || { name: '', count: STU_DEVICE_MAX, message: STU_DEVICE_BLOCK_MESSAGE };
+  const gate = document.getElementById('authGate');
+  if (!gate) return;
+  gate.innerHTML = `
+    <div class="card" style="margin-top:16px; text-align:center;">
+      <div style="font-size:40px; margin-bottom:4px;">📵</div>
+      <h2 class="card-title" style="justify-content:center; font-size:18px;">새 기기에서 로그인할 수 없어요</h2>
+      <p id="stuDeviceBlockedMsg" style="white-space:pre-line; font-size:13.5px; font-weight:700; color:#B45309; background:#FFF7ED; border:1px solid #FED7AA; border-radius:12px; padding:11px 12px; margin:10px 0 12px; line-height:1.55; text-align:left;">${esc(cur.message || STU_DEVICE_BLOCK_MESSAGE)}</p>
+      <div class="stu-meta" style="margin-bottom:12px;">${cur.name ? esc(cur.name) + ' 학생 · ' : ''}등록된 기기 ${Number(cur.count) || STU_DEVICE_MAX} / ${STU_DEVICE_MAX}대</div>
+      <button class="btn btn-primary btn-block" onclick="resetStudentDeviceBlockGate()">다시 입력하기</button>
+    </div>
+  `;
+}
+
+function resetStudentDeviceBlockGate() {
+  _stuDeviceBlockedInfo = null;
+  const cur = getAuthSession();
+  if (cur && cur.role === 'pending') setAuthSession(null);
+  const gate = document.getElementById('authGate');
+  if (gate) gate.querySelectorAll('input').forEach(i => { i.value = ''; });
+  renderAll();
+}
+
+// 강사 학생 정보 수정 모달용 — 등록일 · 최근 접속 표시(YYYY-MM-DD, KST)
+function formatStuDeviceDate(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  const k = new Date(d.getTime() + 9 * 3600 * 1000);
+  return `${k.getUTCFullYear()}-${String(k.getUTCMonth() + 1).padStart(2, '0')}-${String(k.getUTCDate()).padStart(2, '0')}`;
+}
+
+function renderStuDeviceSectionHtml(stuId) {
+  const rec = getStuDeviceRecordLocal(stuId);
+  const devices = rec.devices;
+  return `
+    <div id="mStuDeviceBox" data-stu-id="${esc(stuId)}">
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px;">
+        <span style="font-weight:800; font-size:13px;">📱 등록된 기기 (${devices.length} / ${STU_DEVICE_MAX}대)</span>
+        ${devices.length ? `<button type="button" class="btn btn-sm" id="mStuDeviceResetBtn" style="background:#FEF3C7; color:#92400E; border:1px solid #FDE68A; flex-shrink:0;" onclick="resetStuDevices('${esc(stuId)}')">🔓 기기 초기화</button>` : ''}
+      </div>
+      ${devices.length ? devices.map(d => `
+        <div class="list-row stu-device-row" data-device-id="${esc(d.deviceId)}" style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:7px 9px; margin-bottom:5px;">
+          <div style="min-width:0;">
+            <div style="font-weight:800; font-size:12.5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${esc(d.label || '기기')}</div>
+            <div class="stu-meta" style="margin-top:1px;">등록 ${esc(formatStuDeviceDate(d.boundAt))} · 최근 접속 ${esc(formatStuDeviceDate(d.lastSeenAt || d.boundAt))}</div>
+          </div>
+          <button type="button" class="btn btn-sm btn-danger-soft stu-device-remove-btn" style="flex-shrink:0;" onclick="removeStuDevice('${esc(stuId)}', '${esc(d.deviceId)}')" aria-label="이 기기 삭제" title="이 기기 삭제">✕</button>
+        </div>`).join('') : `<div class="stu-meta" style="padding:8px 9px; border-radius:10px; background:var(--surface-2);">아직 등록된 기기가 없어요. 학생이 처음 로그인하면 자동으로 등록돼요.</div>`}
+      <div class="stu-meta" style="margin-top:5px;">학생 계정은 새 기기 ${STU_DEVICE_MAX}대까지 로그인할 수 있어요. 기기를 바꿨다면 🔓 기기 초기화 후 새 기기에서 로그인하게 해 주세요.</div>
+    </div>
+  `;
+}
+
+function refreshStuDeviceBoxDom(stuId) {
+  const box = document.getElementById('mStuDeviceBox');
+  if (!box || box.dataset.stuId !== stuId) return;
+  box.outerHTML = renderStuDeviceSectionHtml(stuId);
+}
+
+async function refreshStuDeviceSectionFromServer(stuId) {
+  const res = await sbFetchStuDeviceRecord(stuId);
+  if (!res || !res.ok || !res.record) return;
+  const box = document.getElementById('mStuDeviceBox');
+  if (!box || box.dataset.stuId !== stuId) return;
+  sbSafeLocalSet(`${STU_DEVICE_PREFIX}${stuId}`, JSON.stringify(res.record));
+  box.outerHTML = renderStuDeviceSectionHtml(stuId);
+}
+
+function resetStuDevices(stuId) {
+  const rec = getStuDeviceRecordLocal(stuId);
+  if (!rec.devices.length) { showToast('초기화할 등록 기기가 없어요'); return; }
+  const stu = lsGet(`stu:${stuId}`, null);
+  const nm = stu && stu.name ? `${stu.name} 학생` : '학생';
+  if (!confirm(`${nm}의 등록된 기기 ${rec.devices.length}대를 모두 초기화할까요?\n초기화 후 학생이 새 기기에서 로그인할 수 있어요.`)) return;
+  saveStuDeviceRecord(stuId, { maxDevices: STU_DEVICE_MAX, devices: [] });
+  refreshStuDeviceBoxDom(stuId);
+  showToast('등록 기기를 초기화했어요. 학생이 새 기기에서 로그인할 수 있어요.');
+}
+
+function removeStuDevice(stuId, deviceId) {
+  const rec = getStuDeviceRecordLocal(stuId);
+  const target = rec.devices.find(d => d.deviceId === deviceId);
+  if (!target) return;
+  if (!confirm(`'${target.label || '기기'}' 기기를 삭제할까요?\n삭제하면 그 기기는 다시 로그인할 때 새 기기로 등록돼요.`)) return;
+  rec.devices = rec.devices.filter(d => d.deviceId !== deviceId);
+  saveStuDeviceRecord(stuId, rec);
+  refreshStuDeviceBoxDom(stuId);
+  showToast('기기를 삭제했어요');
+}
+
 // 학생 로그인 최근 시각(같은 연락처로 묶인 두 반 기록까지 함께 본다)
 function getStudentActivityAt(target) {
   const members = Array.isArray(target && target.members) ? target.members : [target];
@@ -18315,7 +18545,18 @@ function switchStudentClassSession(targetStudentId) {
   renderAll();
 }
 
-function gateStudentJoin() {
+// ?v=330 학생 입장 버튼 연타 방지 래퍼 — 실제 처리는 gateStudentJoinInner (기기 2대 제한 검사가 async)
+async function gateStudentJoin() {
+  if (_gateStuJoinBusy) return;
+  _gateStuJoinBusy = true;
+  try {
+    await gateStudentJoinInner();
+  } finally {
+    _gateStuJoinBusy = false;
+  }
+}
+
+async function gateStudentJoinInner() {
   const code1 = normalizeClassCode(document.getElementById('gateJoinCode')?.value || '');
   const code2 = normalizeClassCode(document.getElementById('gateJoinCode2')?.value || '');
   const name = (document.getElementById('gateJoinName')?.value || '').trim();
@@ -18365,6 +18606,17 @@ function gateStudentJoin() {
   if (!isValidPhoneInput(finalPhone) || !isValidPhoneInput(finalParentPhone)) {
     showToast('본인 연락처와 학부모 연락처를 모두 입력해 주세요');
     return;
+  }
+
+  // ?v=330 학생 로그인 기기 2대 제한 — 명단에 이미 있는 학생만 검사(신규 입장 요청은 stuId 없음).
+  // 학생 본인 로그인 경로라면(강사 화면 체험·학부모 로그인·반 전환 칩은 이 함수를 쓰지 않음) 서버의 최신 stuDevice:{stuId} 로 막는다.
+  if (existingMatches.length) {
+    const gateRes = await checkStudentDeviceGate(existingMatches[0]);
+    if (gateRes && gateRes.allowed === false) {
+      renderStudentDeviceBlockedGate({ name: existingMatches[0].name, count: gateRes.deviceCount || STU_DEVICE_MAX, message: gateRes.message || STU_DEVICE_BLOCK_MESSAGE });
+      showToast('등록된 기기 2대를 초과해 로그인할 수 없어요');
+      return;
+    }
   }
 
   let primaryStu = null;
