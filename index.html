@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- v331 · 2026-12-29 · 🚪 학생 전원 1회 로그아웃 — academy_kv 의 meta:studentForceLogoutAt(ISO 시각)을 기준으로, 그 시각 이전에 로그인한 실제 학생 세션(authSession.role==='student' && !preview · loggedInAt 이 없는 예전 세션은 0으로 간주)만 로그인 게이트로 로그아웃 + 토스트 '보안 업데이트로 다시 한 번 로그인해 주세요'. 강사(role==='teacher') · 학부모(role==='parent') · 강사→학생/학부모 화면 체험(preview:true)은 절대 로그아웃하지 않는다. 학생이 다시 로그인하면 loggedInAt = new Date().toISOString()(기기 시계가 기준 시각보다 늦으면 기준+1초)을 세션에 기록해 두 번 다시 튕기지 않고, v330 기기 2대 검사(checkStudentDeviceGate)를 그대로 거쳐 stuDevice:{stuId} 에 정상 등록된다. 확인 위치: renderAll 첫머리(앱 시작·모든 렌더) + sbSyncAll 끝(동기화로 새 기준 시각이 들어오면 모달이 열려 있어도 즉시). SYNC_PREFIXES 에 'meta:studentForceLogoutAt' 추가. 서버 쓰기 없음, v330 기능 100% 보존 (?v=331) -->
 <!-- v330 · 2026-12-29 · 🔒 학생 로그인 기기 2대 제한 · 강사 기기 초기화 — ① 학생 로그인(gateStudentJoin · 승인 대기→자동 입장)에서 서버의 stuDevice:{stuId} 를 직접 GET 해 기기를 검사: 이미 등록된 기기면 lastSeenAt 갱신 후 통과 · 2대 미만이면 내 기기 추가 후 통과 · 2대가 이미 있고 내 기기가 아니면 로그인 차단 + 안내 문구(이미 다른 기기 2대에 등록된 학생 계정이에요 / 새 기기(폰·태블릿)로 바꾸셨다면 선생님께 기기 초기화를 요청해 주세요) ② 기기 ID 는 기존 getPushDeviceId(dev_…) 재사용 · 라벨 getStuDeviceLabel(iPhone · Safari / iPad · Safari / Android · Chrome / PC · Chrome 등) · 저장 { maxDevices:2, devices:[{deviceId,label,boundAt,lastSeenAt}] } · SYNC_PREFIXES 에 'stuDevice:' 추가 ③ 강사 모드·강사→학생 화면 체험(preview)·강사→학부모 체험·학부모 로그인(gateParentLogin)·이미 인증된 학생의 반 전환 칩(switchStudentClassSession)은 검사·기기 등록 없음(강사 기기는 stuDevice 에 등록하지 않음) ④ 네트워크 오류로 서버 GET 실패 시 제한 없이 통과 + 콘솔 경고 ⑤ 강사 학생 정보 수정 모달에 📱 등록된 기기 (N / 2대) 섹션 · 라벨 · 등록일(YYYY-MM-DD) · 최근 접속 · 기기별 ✕ 삭제 · 🔓 기기 초기화(확인 후 빈 목록 저장, 토스트 '등록 기기를 초기화했어요. 학생이 새 기기에서 로그인할 수 있어요.') ⑥ 서버 쓰기는 로그인(기기 등록·lastSeenAt)·강사 초기화/삭제 때만, v329 기능 100% 보존 (?v=330) -->
 <!-- v329 · 2026-12-29 · 📂 단일 대단원 폴더 자동 건너뛰기 — 교재(교과서) 폴더 안 대단원 그룹이 1개뿐이면 '📂 대단원 폴더' 타일 단계를 건너뛰고 바로 4단계 접힌 영상 카드 목록을 보여 준다 (강사 진도/자료 · 학생 수업·복습 영상 공통). 대단원이 2개 이상인 교재(예: 통합과학1 > 완자 = 1단원·2단원)는 지금처럼 대단원 폴더 타일 유지. ① 강사: progUnitPicked · progAutoSingleUnit · activeProgUnit — 자동 1단원일 때 빵부스러기 ‹ 단원 폴더 버튼·📂 단원 숨김(‹ 과목 폴더 · ‹ 교재 폴더 + 📁 과목 · 📚 교재 (N)), 제목 📂 단원 · 영상 N개 · ✏️ 이름 바꾸기 · 모두 펼치기/모두 접기 유지 ② 학생: activeVidUnitPick · stuAutoSingleUnit · activeVidUnit · stuShowUnitBackBtn — 2개 이상에서 단원을 고른 경우에만 ‹ 단원 폴더 표시 ③ state.progFilterUnit · state.studentVideoUnitFilter 는 메모리 전용 그대로, 과목·교재 변경 시 초기화 그대로, 빠른 검색 진도 점프 그대로 ④ Supabase 쓰기·스키마 변경 없음, v325~v328 기능 100% 보존 (?v=329) -->
 <!-- v328 · 2026-12-29 · 📷 공지 사진 첨부 기능 — ① 공지 작성·수정 모달(openNoticeModal)에 📷 사진 첨부 버튼(<input type="file" accept="image/*" multiple> · 최대 5장) + 압축 미리보기 썸네일 그리드(개별 ✕ 삭제) — 기존 compressImageFiles 재사용(maxSide 1000px·JPEG quality 0.72) → notice.images: [{url, caption}] 배열에 저장(수정 시 기존 notice.images 불러와 추가·삭제) · 압축 후 1장 600,000자·합계 2,000,000자 용량 체크 · 공지 미리보기(previewNoticeDraft)는 noZoom 옵션 · 공지 표시(강사 홈 아코디언·학생/학부모 카드·팝업)는 기존 renderNoticeImagesHtml 그대로(잘림 없는 원본 비율, 탭하면 openImageViewer 크게 보기) · notice.images 없는 기존 공지 100% 하위 호환 · textarea 제목/본문/대상 반/고정/알림 발송 그대로 · Supabase 쓰기 없음 -->
@@ -3771,7 +3772,7 @@ function lsGetAll(prefix) {
 
 const SB_URL = "https://adhhvnlgolndcdpsahex.supabase.co/rest/v1/academy_kv";
 const SB_KEY = "sb_publishable_IkfcRUf4AEI0qYI5SgR8Eg_29CuTpxz";
-const SYNC_PREFIXES = ['cls:', 'stu:', 'att:', 'prog:', 'makeup:', 'vquiz:', 'hw:', 'hwsub:', 'stuNote:', 'q:', 'seeded:', 'teacherPin', 'rev:', 'customTextbooks', 'vwatch:', 'loginLog:', 'parentLoginLog:', 'scores:', 'scoresByPhone:', 'joinReq:', 'curr:', 'notice:', 'pushsub:', 'daily:schoolExams', 'daily:classOv:', 'daily:holidays', 'feedback:', 'actlog:', 'exampapers:', 'examan:', 'examanfile:', 'materials:', 'mistake_note:', 'wnote:', 'stuDevice:'];
+const SYNC_PREFIXES = ['cls:', 'stu:', 'att:', 'prog:', 'makeup:', 'vquiz:', 'hw:', 'hwsub:', 'stuNote:', 'q:', 'seeded:', 'teacherPin', 'rev:', 'customTextbooks', 'vwatch:', 'loginLog:', 'parentLoginLog:', 'scores:', 'scoresByPhone:', 'joinReq:', 'curr:', 'notice:', 'pushsub:', 'daily:schoolExams', 'daily:classOv:', 'daily:holidays', 'feedback:', 'actlog:', 'exampapers:', 'examan:', 'examanfile:', 'materials:', 'mistake_note:', 'wnote:', 'stuDevice:', 'meta:studentForceLogoutAt'];
 // 교재 PDF 본문(materials:file:<id>)은 몇 MB라서 통째로 동기화하지 않고, 열 때 그때 받아 온다.
 const MAT_FILE_KEY_PREFIX = 'materials:file:';
 // 기출 시험지 사진(exampaper_img:<id>)도 몇 MB라서 v285부터 통째로 동기화하지 않는다.
@@ -4154,6 +4155,8 @@ async function sbSyncAll(silent = true, opts = {}) {
     sbSaveHeavyKeys(heavy);
     sbSaveRevMap(revMap);
     setSyncBadge('☁️');
+    // ?v=331 동기화로 새 기준 시각이 들어오면 모달이 열려 있어도 학생 세션을 즉시 로그아웃시킨다.
+    if (enforceStudentForceLogout()) { _syncInFlight = false; return true; }
     const modalOpen = document.getElementById('modalBackdrop')?.classList.contains('open');
     if (!modalOpen) renderAll();
     if (!silent) showToast('서버와 동기화했어요');
@@ -7006,7 +7009,13 @@ function applyTabTheme(auth) {
 }
 
 function renderAll() {
-  const auth = getAuthSession();
+  let auth = getAuthSession();
+  // ?v=331 기준 시각(meta:studentForceLogoutAt) 이전에 로그인한 학생 세션은 로그인 게이트로 — 강사·학부모·체험(preview)은 제외.
+  if (isStudentForceLogoutTarget(auth)) {
+    setAuthSession(null);
+    auth = null;
+    showToast(STUDENT_FORCE_LOGOUT_MSG);
+  }
   applyTabTheme(auth);
   // ?v=322 📝 실수 노트 진입 버튼 제거 — 📒 오답노트 하나로 통합 (mistake_note:* 데이터·기존 함수는 보존)
   renderMistakeNoteEntry(auth);
@@ -7056,7 +7065,7 @@ function renderAll() {
             _pendingDeviceCheckReqId = '';
             if (res && res.allowed) {
               recordStudentLogin(matched.id);
-              setAuthSession({ role: 'student', studentId: matched.id });
+              setAuthSession({ role: 'student', studentId: matched.id, loggedInAt: getStudentFreshLoginIso() });
             } else if (res && res.allowed === false) {
               _stuDeviceBlockedInfo = { name: matched.name, count: res.deviceCount || STU_DEVICE_MAX, message: res.message || STU_DEVICE_BLOCK_MESSAGE };
             }
@@ -7064,7 +7073,7 @@ function renderAll() {
           }).catch(() => {
             _pendingDeviceCheckReqId = '';
             recordStudentLogin(matched.id);
-            setAuthSession({ role: 'student', studentId: matched.id });
+            setAuthSession({ role: 'student', studentId: matched.id, loggedInAt: getStudentFreshLoginIso() });
             renderAll();
           });
         }
@@ -18330,6 +18339,81 @@ function removeStuDevice(stuId, deviceId) {
   showToast('기기를 삭제했어요');
 }
 
+// ========== ?v=331 학생 전원 1회 로그아웃 — meta:studentForceLogoutAt ==========
+// academy_kv 의 meta:studentForceLogoutAt(ISO 시각)이 있으면, 그 시각보다 이전에 로그인한
+// 실제 학생 세션(로그인 시각 loggedInAt 이 없는 예전 세션 포함)만 로그인 게이트로 돌려보낸다.
+// 강사(role === 'teacher') · 학부모(role === 'parent') · 강사 화면 체험(preview: true)은 절대 로그아웃하지 않는다.
+const STUDENT_FORCE_LOGOUT_KEY = 'meta:studentForceLogoutAt';
+const STUDENT_FORCE_LOGOUT_MSG = '보안 업데이트로 다시 한 번 로그인해 주세요';
+
+// DB 값은 따옴표 없는 ISO 문자열 그대로일 수도, JSON 문자열("…")·{at:…} 객체일 수도 있어 모두 읽는다.
+function parseStudentForceLogoutAt(raw) {
+  if (raw == null) return '';
+  let v = raw;
+  if (typeof v === 'string') {
+    const s = v.trim();
+    if (!s) return '';
+    try {
+      const parsed = JSON.parse(s);
+      if (typeof parsed === 'string') v = parsed;
+      else if (parsed && typeof parsed === 'object') v = parsed.at || parsed.iso || parsed.value || parsed.t || '';
+      else v = '';
+    } catch (e) {
+      v = s; // 따옴표 없는 ISO 문자열 그대로
+    }
+  } else if (v && typeof v === 'object') {
+    v = v.at || v.iso || v.value || v.t || '';
+  }
+  const s = String(v || '').trim();
+  if (!s) return '';
+  const ms = Date.parse(s);
+  return Number.isFinite(ms) ? new Date(ms).toISOString() : '';
+}
+
+function getStudentForceLogoutAtIso() {
+  try {
+    return parseStudentForceLogoutAt(localStorage.getItem(STUDENT_FORCE_LOGOUT_KEY));
+  } catch (e) {
+    return '';
+  }
+}
+
+function getStudentForceLogoutCutMs() {
+  const iso = getStudentForceLogoutAtIso();
+  const ms = iso ? Date.parse(iso) : 0;
+  return Number.isFinite(ms) ? ms : 0;
+}
+
+// 로그인 세션(authSession)이 강제 로그아웃 대상인지 — 실제 학생 세션만.
+//   · 기준 시각(meta:studentForceLogoutAt)이 없으면 아무도 로그아웃하지 않는다.
+//   · loggedInAt 이 없는 예전 세션은 0(기준 시각 이전 로그인)으로 간주 → 대상.
+function isStudentForceLogoutTarget(auth) {
+  if (!auth || auth.role !== 'student' || auth.preview === true || !auth.studentId) return false;
+  const cutMs = getStudentForceLogoutCutMs();
+  if (!cutMs) return false;
+  const loggedMs = Date.parse(String(auth.loggedInAt || ''));
+  if (!Number.isFinite(loggedMs)) return true;
+  return loggedMs < cutMs;
+}
+
+// 새 학생 로그인에 기록할 loggedInAt — 기기 시계가 기준 시각보다 조금 늦어도 방금 로그인한 학생이 또 튕기지 않게.
+function getStudentFreshLoginIso() {
+  const nowMs = Date.now();
+  const cutMs = getStudentForceLogoutCutMs();
+  return new Date(cutMs && nowMs <= cutMs ? cutMs + 1000 : nowMs).toISOString();
+}
+
+// 강제 로그아웃 대상 세션이면 authSession 을 지우고 로그인 게이트로 돌린다. 실제로 로그아웃시켰으면 true.
+function enforceStudentForceLogout() {
+  const auth = getAuthSession();
+  if (!isStudentForceLogoutTarget(auth)) return false;
+  setAuthSession(null);
+  try { closeModal(); } catch (e) {}
+  showToast(STUDENT_FORCE_LOGOUT_MSG);
+  renderAll();
+  return true;
+}
+
 // 학생 로그인 최근 시각(같은 연락처로 묶인 두 반 기록까지 함께 본다)
 function getStudentActivityAt(target) {
   const members = Array.isArray(target && target.members) ? target.members : [target];
@@ -18541,7 +18625,7 @@ function switchStudentClassSession(targetStudentId) {
   if (!curAuth || !curAuth.preview) {
     recordStudentLogin(targetStudentId, 60000);
   }
-  setAuthSession({ role: 'student', studentId: targetStudentId, ...(curAuth?.preview ? { preview: true } : {}) });
+  setAuthSession({ role: 'student', studentId: targetStudentId, ...(curAuth?.preview ? { preview: true } : {}), ...(curAuth && curAuth.role === 'student' && curAuth.loggedInAt ? { loggedInAt: curAuth.loggedInAt } : {}) });
   renderAll();
 }
 
@@ -18703,7 +18787,7 @@ async function gateStudentJoinInner() {
     }
   });
 
-  setAuthSession({ role: 'student', studentId: primaryStu.id });
+  setAuthSession({ role: 'student', studentId: primaryStu.id, loggedInAt: getStudentFreshLoginIso() });
   renderAll();
 }
 
@@ -19024,7 +19108,7 @@ function studentJoinWithCode() {
   } else {
     showToast(`${stu.name} 학생으로 입장했어요`);
   }
-  setAuthSession({ role: 'student', studentId: stu.id });
+  setAuthSession({ role: 'student', studentId: stu.id, loggedInAt: getStudentFreshLoginIso() });
   closeModal();
   renderAll();
 }
