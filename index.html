@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- v322 · 2026-12-29 · 🚀 2차 묶음 + 수정사항 전체 — ① 반별 입장 안내 원클릭 복사(📋 입장 안내 복사 → 반 이름·반 코드·앱 주소·QR 안내·아이폰 홈 화면 추가/알림 단계, 토스트 '복사됐어요!') ② 강사 홈 오늘 수업 반 옆 빵일상 연동 배지(빵일상 ✓ 초록 / dateOverrides 만 있으면 '빵일상 △ 날짜예외' 노랑) ③ 보강 사진 업로드 UI 없음 유지 + 기존 proofImages 읽기 전용 보기 유지 ④ 학부모 홈 최상단 3칸 요약(이번 달 출석 N회 · 미제출 과제 N건 · 다음 수업) ⑤ 수강 과목 매트릭스 — 과학 5과목도 접기/펼치기, 수학 7과목 2022 개정(공통수학1·공통수학2·대수·미적분1·미적분2·기하·확률과 통계; 수학1→대수, 수학2→미적분1), 7개 반별 기본 영상·교재 오픈 기준(중등과학·c4 공수2/미적1·c1 통합과학·과외 모두·c2/c3 과학 전체·수능특강은 수특 대수/미적1 영상과 수특 교재만) ⑥ 📌 지정 시청 영상(prog.assignedStudentIds · 👤 학생 지정 모달 · 학생 홈 상단 📌 봐야 할 영상, 시청 완료 시 자동 숨김) ⑦ 영상 목록 과목 × 교재 2단 드롭다운 필터(강사 진도/자료·학생 수업·복습 영상) ⑧ 영상 카드/행의 진도 날짜 표시 숨김(DB date 유지) ⑨ 강사 진도 카드 중복 📌 댓글 버튼 제거(진도 수정 모달의 📌 학생 정정·안내만 유지) ⑩ 학교명 자동 통일(~고등학교→~고, ~중학교→~중) + placeholder '예: 배방고, 신당고' ⑪ 🎬 영상 있는 것만 토글 제거 — 강사 진도/자료는 기본 영상 있는 진도만(빠른 검색 점프 시만 전체 표시), DB 유지 ⑫ 📝 실수 노트 진입 버튼 제거 — 📒 오답노트 하나로 통합 ⑬ [긴급] 반 규칙 skipGpsCheck = 위치 확인만 건너뛰고 학생 홈 '오늘 출석 체크' 카드·출석 버튼 유지(즉시 출석) — 체크박스 이름 '📍 위치 확인 없이 출석 버튼만 사용', hideAttTime 그대로. Supabase 쓰기·스키마 변경 없음, v312~v321 기능 그대로 (?v=322) -->
 <!-- v321 · 2026-12-29 · 🚀 1차 편의성 묶음(2·3·4·5·11·13번) — ② 진도 수정 모달에 '📌 학생 정정·안내 (선택)' 입력칸 — 기존 prog.videoNotes 저장소를 그대로 읽고 쓴다(카드 📌 댓글·학생 화면 📌 선생님 정정·안내와 같은 곳, 한 줄에 하나씩·비우면 삭제·기존 댓글 id/createdAt 유지, 선택 반 전부에 함께 저장). ③ 반·학생 개별 규칙 체크박스 — 반 모달에 🏫 학원 휴일·방학에서 분리(cls.separateFromAcademy)·📍 학생 위치 출석 끄기(cls.skipGpsCheck)·⏱ 출석시간 숨김(cls.hideAttTime), 학생 모달에 📍 위치 출석 예외(stu.skipGpsCheck). 최상위 getClassRuleFlag·isClassSkipGpsCheck·isClassHideAttTime 추가, isSeparateFromAcademyClass 는 cls.separateFromAcademy 가 boolean 이면 그 값을 따르고 undefined 일 때만 c_mxkszx8h_6ml7=true(기본값은 과외반만 true — ?v=312·313 동작 그대로). 위치 출석 카드 숨김·studentCheckInAttendance·hidePosAtt → isClassSkipGpsCheck, getAttTimeDisplay·checkedAt 기록·'위치 출석' memo 숨김 → isClassHideAttTime. ④ 강사 홈 상단 '🔍 빠른 검색' 한 줄 — 학생(이름·학교)·진도/영상(과목·단원명·메모)·과제(제목·항목) 실시간 최대 10건(homeQuickSearchInput·homeQuickSearchResults·✕ 지우기), 학생 → openStudentModal, 영상 → openVideoWatchStatusModal, 영상 없는 진도 → 진도/자료 탭(progReviewOnly 해제), 과제 → 과제 탭 카드(data-hw-id)로 이동. ⑤ 점검 배지 — 학생 탭 카드에 pushsub:<stuId>:* 가 없으면 작은 '🔕 알림 꺼짐' 배지, 강사 홈에 getStateCheckList() 불일치(보강 done·videoWatched 인데 실제 시청 판정 없음 / vwatch watched:true 인데 effective 없음)가 있으면 '⚠️ 상태 점검 N건' 배너(0건이면 숨김, openStateCheckModal). ⑪ 학생 탭 퇴원·수강종료 학생은 목록 아래 접힘 <details id="stuArchivedDetails"> '📦 퇴원 · 수강종료 (N명)' 보관함으로 분리(기록 100% 그대로, 펼치면 기존 카드). ⑬ normalizeClassCode(공백 제거·대문자) — 반 코드 입력·저장·조회·QR ?code 전부 자동 보정("sci 101" → SCI101). Supabase 쓰기·스키마 변경 없음, v312~v320 기능 그대로 (?v=321) -->
 <!-- v320 · 2026-12-29 · 📚 학생별 과목 · 영상/교재 공개 매트릭스 — ① 학생 정보 수정 모달의 '수강 과목' 칩 체크박스(?v=319)를 '📚 수강 과목 · 영상/교재 공개' 카드로 교체: 과학 5과목(통합과학·물리학·화학·생명과학·지구과학) + 수학 7과목(공통수학·대수·미적분1·수학1·수학2·확률과 통계·기하 — 접힌 details, 수학 반/수학 교재·영상 켜짐이면 자동 펼침)마다 🎬 영상 · 📚 교재 를 따로 체크. 과학/수학 '전체 켜기·전체 해제' 칩. 진로선택 과목(역학과 에너지·전자기와 양자→물리학, 물질과 에너지·화학반응의 세계→화학, 세포와 물질대사·생물의 유전→생명과학, 지구시스템과학·행성우주과학→지구과학)과 공통수학1·2→공통수학, 통합과학1·2→통합과학, 미적분→미적분1 로 부모 과목에 묶음. ② 저장: stu.subjectPrefs = { 과목: { v, m } } — 기본값과 다른 과목만 저장, stu.excludedSubjects 는 영상(v)을 끈 과목으로 자동 동기화(v319 호환, 옛 비표준 값은 그대로 보존). ③ 영상 판정 isStudentExcludedFromVideoKey 가 subjectPrefs.v 를 우선 적용(없으면 excludedSubjects 기본값 = v319 그대로) — 묶은 과목('물리/화학/생명과학')은 하나라도 보이면 표시. 시청 현황 집계·명단·전체 시청 현황·학생 수업·복습 영상 모두 이 함수를 쓴다. ④ 교재 판정 materialIsForStudentSubject 가 subjectPrefs.m 을 우선 적용(없으면 v319 기본 규칙 그대로: 강태율 수학+과학 37, 최지성·이소의·최승호 과학 20, 나머지 반 과목 규칙) — m:true 면 classIds 지키는 학생용 교재 전체, m:false 면 숨김, 교사용·다른 반 지정 교재는 절대 누출 안 함. ⑤ 과목별 기본값: 영상 v 는 excludedSubjects 에 없으면 true, 교재 m 은 v319 결과와 동일(과학/수학 범위·반 과목·실제 보이는 교재 기준). DB 쓰기·스키마 변경 없음, v312~v319 기능 그대로 (?v=320) -->
 <!-- v319 · 2026-12-29 · 🧬 학생별 제외 과목(수강 과목 체크박스) + 교재 PDF 전체 공개 — ① 학생 정보 수정 모달에 '수강 과목' 체크박스(반 과목·시간표·진도 과목에서 뽑은 과목, 기본 모두 체크) — 체크를 푼 과목은 stu.excludedSubjects 에 저장되고 학생 화면 수업·복습 영상 목록과 강사 시청 현황(집계·명단·전체 시청 현황)에서 빠진다. '물리/화학/생명과학'처럼 묶어 적은 과목은 하나라도 제외 과목이 아니면 숨기지 않는다. ② DB: stu:s15(최지성) 에 excludedSubjects:["생명과학"] 추가(나머지 필드 그대로). ③ 교재 PDF: 강태율(s_mxkt0jt0_ojq8)은 학생용 수학+과학 전체, 최지성(s15)·이소의(s16)·최승호(s14)는 학생용 과학 전체(반 지정 classIds 그대로, 교사용 제외; excludedSubjects 는 교재 PDF 에 쓰지 않음). saveStudent 는 기존 stu: 필드를 보존. v312~v318 기능 그대로 (?v=319) -->
@@ -2696,7 +2697,7 @@ input, select, textarea { font-size: 16px; }
     color: var(--primary);
     background: #fff;
   }
-  .stu-subj-math > summary {
+  .stu-subj-fold > summary {
     list-style: none;
     cursor: pointer;
     display: flex;
@@ -2709,7 +2710,18 @@ input, select, textarea { font-size: 16px; }
     font-weight: 800;
     color: var(--purple);
   }
-  .stu-subj-math > summary::-webkit-details-marker { display: none; }
+  .stu-subj-fold > summary::-webkit-details-marker { display: none; }
+  /* ?v=322 과학 섹션도 접기/펼치기 — 초록 계열 */
+  .stu-subj-sci > summary { background: var(--green-soft); color: var(--green); }
+  .stu-subj-sci .stu-subj-caret { color: var(--green); }
+  .stu-subj-rule-note {
+    padding: 6px 10px;
+    border-top: 1px solid var(--border);
+    background: #F8FAFF;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--primary);
+  }
   .stu-subj-count {
     font-size: 10.5px;
     font-weight: 700;
@@ -2728,7 +2740,7 @@ input, select, textarea { font-size: 16px; }
     color: var(--purple);
     transition: transform 0.15s ease;
   }
-  .stu-subj-math[open] > summary .stu-subj-caret { transform: rotate(180deg); }
+  .stu-subj-fold[open] > summary .stu-subj-caret { transform: rotate(180deg); }
   @media (prefers-reduced-motion: reduce) {
     .stu-subj-caret { transition: none; }
   }
@@ -2976,7 +2988,6 @@ input, select, textarea { font-size: 16px; }
         </div>
         <button class="btn btn-primary btn-sm" style="width:100%; justify-content:center; white-space:nowrap; margin-top:6px;" onclick="openNewProgressModal()">+ 진도 · 영상</button>
         <div id="progWnoteEntry"></div>
-        <div id="progMistakeNoteEntry"></div>
       </div>
 
       <div class="chip-groups">
@@ -2986,6 +2997,17 @@ input, select, textarea { font-size: 16px; }
             <select id="progClassSelect" class="chip-select" aria-label="진도 반 선택" onchange="setProgFilter(this.value)"></select>
           </label>
           <div class="filter-toggle" id="progViewChips"></div>
+        </div>
+        <!-- ?v=322 영상 목록 과목 × 교재 2단 필터 -->
+        <div class="filter-row" id="progTwoDropRow" style="margin-top:6px;">
+          <label class="filter-field" style="flex:1 1 0; min-width:0;">
+            <span class="chip-group-label">과목</span>
+            <select id="progSubjectDrop" class="chip-select" aria-label="진도 과목 필터" onchange="setProgSubjectDrop(this.value)"></select>
+          </label>
+          <label class="filter-field" style="flex:1 1 0; min-width:0;">
+            <span class="chip-group-label">교재</span>
+            <select id="progBookDrop" class="chip-select" aria-label="진도 교재 필터" onchange="setProgBookDrop(this.value)"></select>
+          </label>
         </div>
         <div class="chip-strip" id="progSubjectFilterChips" style="display:none;"></div>
       </div>
@@ -4235,7 +4257,12 @@ let state = {
   attClassId: 'c1',
   progFilterClassId: 'all',
   progFilterSubject: 'all',
-  progReviewOnly: true,    // ?v=317 강사 진도/자료 '🎬 영상 있는 것만' 기본 ON (끄면 영상 없는 진도까지 전부 표시)
+  progReviewOnly: true,    // ?v=317 강사 진도/자료 '🎬 영상 있는 것만' 기본 ON (?v=322 토글 UI 제거 — 항상 영상 있는 진도만 보여 준다)
+  progSubjectDrop: 'all',  // ?v=322 진도/자료 과목 드롭다운
+  progBookDrop: 'all',     // ?v=322 진도/자료 교재 드롭다운
+  progRevealNoVideo: false,// ?v=322 빠른 검색으로 영상 없는 진도에 점프했을 때만 전체 표시
+  studentVideoDropSubject: 'all', // ?v=322 학생 수업·복습 영상 과목 드롭다운
+  studentVideoDropBook: 'all',    // ?v=322 학생 수업·복습 영상 교재 드롭다운
   progSubView: 'timeline',
   revFilterSubject: 'all',
   revSearch: '',
@@ -4295,6 +4322,14 @@ function logoutSession() {
 // ?v=321 반 코드 자동 보정 — 소문자·공백을 무시한다("sci 101" · "alp 101" · "msci26 " → SCI101 · ALP101 · MSCI26)
 function normalizeClassCode(v) {
   return String(v == null ? '' : v).replace(/\s+/g, '').toUpperCase();
+}
+
+// ?v=322 학교명 자동 통일 — '~고등학교' → '~고', '~중학교' → '~중', 앞뒤 공백 제거 ('배방고등학교' → '배방고')
+function normalizeSchoolName(v) {
+  let s = String(v == null ? '' : v).trim().replace(/\s+/g, ' ');
+  if (!s) return '';
+  s = s.replace(/\s*고등학교$/, '고').replace(/\s*중학교$/, '중');
+  return s.trim();
 }
 
 function getClassCode(cls) {
@@ -4527,6 +4562,33 @@ function getAttendanceClasses() {
   return getClasses().filter(hasClassRegularSchedule);
 }
 
+// ---------- ?v=322 빵일상 연동 상태 배지 (읽기 전용) ----------
+// 빵일상은 같은 academy_kv 의 cls:* 를 읽어 timetable·timetablePhases 로 시간표를 그리지만, dateOverrides(날짜별 예외 시간표)는 읽지 않는다.
+// 오늘 수업 시간이 어디서 왔는지로 빵일상에 자동으로 뜨는지 판단한다 — timetable/timetablePhases → '빵일상 ✓', dateOverrides 만 → '빵일상 △ 날짜예외'.
+function getBbangDailySyncInfo(cls, dateStr) {
+  if (!cls) return null;
+  const tm = getClassTimeForDate(cls, dateStr);
+  if (!tm) return null;
+  const ov = (cls.dateOverrides && typeof cls.dateOverrides === 'object' && Object.prototype.hasOwnProperty.call(cls.dateOverrides, dateStr))
+    ? String(cls.dateOverrides[dateStr] || '').trim() : '';
+  if (ov) {
+    return { status: 'override', pill: '빵일상 △ 날짜예외', title: '날짜별 예외 시간표(dateOverrides)로 잡힌 수업 — 빵일상 자동 시간표에는 안 떠요. 빵일상에 직접 일정으로 넣어 주세요' };
+  }
+  const hol = getAcademyHolidayForDate(dateStr, isSeparateFromAcademyClass(cls));
+  if (hol) {
+    return { status: 'holiday', pill: '빵일상 휴일', title: '학원 휴일·방학이라 빵일상 시간표에도 수업이 안 떠요' };
+  }
+  return { status: 'synced', pill: '빵일상 ✓', title: '빵일상 시간표에 오늘 수업이 그대로 떠요' };
+}
+function bbangDailySyncBadgeHtml(cls, dateStr) {
+  const info = getBbangDailySyncInfo(cls, dateStr);
+  if (!info) return '';
+  const style = info.status === 'synced'
+    ? 'background:#DCFCE7; color:#047857; border:1px solid #A7F3D0;'
+    : (info.status === 'override' ? 'background:#FEF3C7; color:#B45309; border:1px solid #FDE68A;' : 'background:#F1F5F9; color:#64748B; border:1px solid #E2E8F0;');
+  return `<span class="bd-sync-badge" data-sync="${info.status}" title="${esc(info.title)}" style="display:inline-flex; align-items:center; gap:3px; font-size:10.5px; font-weight:800; padding:2px 7px; border-radius:999px; white-space:nowrap; ${style}">${esc(info.pill)}</span>`;
+}
+
 function normalizeStudentGrade(grade) {
   const map = { '예비고1': '고1', '예비고2': '고2', '예비고3': '고3' };
   return map[grade] || grade || '고1';
@@ -4636,7 +4698,7 @@ function getVideoKeySubjectText(videoKey) {
   try {
     if (key.startsWith('prog:')) {
       const p = JSON.parse(localStorage.getItem(key) || 'null');
-      if (p) return [p.subject, p.textbook].filter(Boolean).join(' ');
+      if (p) return [p.subject, p.textbook, p.series].filter(Boolean).join(' ');
     } else if (key.startsWith('rev:')) {
       const r = JSON.parse(localStorage.getItem(key) || 'null');
       if (r) return r.subject || r.title || '';
@@ -4645,9 +4707,10 @@ function getVideoKeySubjectText(videoKey) {
   return '';
 }
 // ?v=320 과목별 영상/교재 공개 — canonical 과목 12개(과학 5 · 수학 7)
+// ?v=322 수학 7과목을 2022 개정 교육과정 그대로: 공통수학1 · 공통수학2 · 대수 · 미적분1 · 미적분2 · 기하 · 확률과 통계
 const STU_SUBJECT_GROUPS = [
   { domain: '과학', label: '과학', icon: '🔬', keys: ['통합과학', '물리학', '화학', '생명과학', '지구과학'] },
-  { domain: '수학', label: '수학', icon: '📐', keys: ['공통수학', '대수', '미적분1', '수학1', '수학2', '확률과 통계', '기하'] }
+  { domain: '수학', label: '수학', icon: '📐', keys: ['공통수학1', '공통수학2', '대수', '미적분1', '미적분2', '기하', '확률과 통계'] }
 ];
 const STU_SCIENCE_KEYS = STU_SUBJECT_GROUPS[0].keys;
 const STU_MATH_KEYS = STU_SUBJECT_GROUPS[1].keys;
@@ -4664,8 +4727,7 @@ const STU_SUBJECT_ALIAS = {
   '물리학1': '물리학', '물리학2': '물리학', '화학1': '화학', '화학2': '화학',
   '생명과학1': '생명과학', '생명과학2': '생명과학', '지구과학1': '지구과학', '지구과학2': '지구과학',
   '통합과학1': '통합과학', '통합과학2': '통합과학', '통합과학1·2': '통합과학',
-  '공통수학1': '공통수학', '공통수학2': '공통수학',
-  '미적분': '미적분1', '미적분2': '미적분1'
+  '미적분': '미적분1'
 };
 
 // 과목 글(진도·복습영상 과목/교재명)에서 canonical 과목 key 들을 뽑는다.
@@ -4683,13 +4745,25 @@ function canonicalStuSubjectKeysFromText(text) {
   if (/세포와물질대사|생물의유전/.test(q)) add('생명과학');
   if (/지구시스템과학|행성우주과학/.test(q)) add('지구과학');
   if (/통합과학/.test(q)) add('통합과학');
-  if (/공통수학/.test(q)) add('공통수학');
-  if (/대수/.test(q)) add('대수');
-  if (/미적분/.test(q)) add('미적분1');
-  if (!/공통수학/.test(q)) {
-    if (/수학1|수학Ⅰ|수학I(?!I)/.test(q)) add('수학1');
-    if (/수학2|수학Ⅱ|수학II/.test(q)) add('수학2');
+  if (/중등과학|중등수학|중등/.test(q)) add('중등과학'); // ?v=322 중등/과학 시험대비반
+  // ?v=322 2022 개정 수학 7과목 — 공통수학1·2 는 따로, '수학1'·'수학2' 옛 표기는 수능특강 수학1→대수 · 수학2→미적분1 로 매핑
+  if (/공통수학/.test(q)) {
+    const cm1 = /공통수학(?:1|Ⅰ|I(?!I))/.test(q);
+    const cm2 = /공통수학(?:2|Ⅱ|II)/.test(q);
+    if (cm1) add('공통수학1');
+    if (cm2) add('공통수학2');
+    if (!cm1 && !cm2) { add('공통수학1'); add('공통수학2'); }
   }
+  if (/대수/.test(q)) add('대수');
+  if (/미적분/.test(q)) {
+    const has2 = /미적분(?:2|Ⅱ|II)/.test(q);
+    const has1 = /미적분(?:1|Ⅰ|I(?!I))/.test(q);
+    if (has2) add('미적분2');
+    if (has1 || !has2) add('미적분1');
+  }
+  const qNoCommon = q.replace(/공통수학(?:1|2|Ⅰ|Ⅱ|I|II)?/g, '');
+  if (/수학1|수학Ⅰ|수학I(?!I)/.test(qNoCommon)) add('대수');   // 수능특강 수학1 → 대수 (2022 개정)
+  if (/수학2|수학Ⅱ|수학II/.test(qNoCommon)) add('미적분1');  // 수능특강 수학2 → 미적분1
   if (/확률과통계|확통/.test(q)) add('확률과 통계');
   if (/기하/.test(q)) add('기하');
   if (/물리/.test(q)) add('물리학');
@@ -4718,22 +4792,43 @@ function getStuSubjectPrefs(stu) {
   const p = stu && stu.subjectPrefs;
   return (p && typeof p === 'object' && !Array.isArray(p)) ? p : {};
 }
-// 영상 공개 여부 — subjectPrefs.v 우선, 없으면 v319 excludedSubjects 기본값
+// ?v=322 7개 반별 기본 영상·교재 오픈 기준 — stu.subjectPrefs 가 없을 때 이 기준을 기본값으로 쓴다.
+//   v/m: 공개할 과목 key 목록 또는 'all' · vText/mText: 그 안에서도 과목·교재 글이 맞아야 하는 정규식(수능특강=수특만, 중등과학=중등과학만)
+const STU_CLASS_DEFAULT_RULES = {
+  c_msci_exam: { label: '중등과학', v: ['중등과학'], m: ['중등과학'], vText: /중등\s*과학/, mText: /중등\s*과학/ },
+  c4: { label: '공통수학2 · 미적분1', v: ['공통수학2', '미적분1'], m: ['공통수학2', '미적분1'] },
+  c1: { label: '통합과학', v: ['통합과학'], m: ['통합과학'] },
+  c_mxkszx8h_6ml7: { label: '수학 + 과학 전체', v: 'all', m: 'all' },
+  c2: { label: '과학 전체', v: ['통합과학', '물리학', '화학', '생명과학', '지구과학'], m: ['통합과학', '물리학', '화학', '생명과학', '지구과학'] },
+  c3: { label: '과학 전체', v: ['통합과학', '물리학', '화학', '생명과학', '지구과학'], m: ['통합과학', '물리학', '화학', '생명과학', '지구과학'] },
+  c_sutk_dec: { label: '수능특강(대수 · 미적분1)', v: ['대수', '미적분1'], m: ['대수', '미적분1'], vText: /수특|수능특강|수눙특강/, mText: /수특|수능특강|수눙특강/ }
+};
+function getStuClassDefaultRule(clsOrId) {
+  const id = (clsOrId && typeof clsOrId === 'object') ? clsOrId.id : clsOrId;
+  return STU_CLASS_DEFAULT_RULES[id] || null;
+}
+// 영상 공개 여부 — subjectPrefs.v 우선 → 반별 기본 규칙(v322) → 규칙 없는 반은 v319 excludedSubjects
 function getStuVideoPrefForCanonical(stu, key) {
   if (!stu || !key) return undefined;
   const e = getStuSubjectPrefs(stu)[key];
   if (e && typeof e.v === 'boolean') return e.v;
   const ex = getStudentExcludedSubjects(stu);
-  if (!ex.length) return true;
-  const exKeys = [];
-  ex.forEach(t => canonicalStuSubjectKeysFromText(t).forEach(k => { if (!exKeys.includes(k)) exKeys.push(k); }));
-  return !exKeys.includes(key);
+  if (ex.length) {
+    const exKeys = [];
+    ex.forEach(t => canonicalStuSubjectKeysFromText(t).forEach(k => { if (!exKeys.includes(k)) exKeys.push(k); }));
+    if (exKeys.includes(key)) return false;
+  }
+  const rule = getStuClassDefaultRule(stu.classId);
+  if (rule) return rule.v === 'all' || (Array.isArray(rule.v) && rule.v.includes(key));
+  return true;
 }
-// 교재 공개 여부 — subjectPrefs.m 이 있을 때만 명시값, 없으면 undefined(v319 기본 규칙)
+// 교재 공개 여부 — subjectPrefs.m 우선, 없으면 반별 기본 규칙(v322), 규칙 없는 반은 undefined(v319 기본 규칙)
 function getStuMatPrefForCanonical(stu, key) {
   if (!stu || !key) return undefined;
   const e = getStuSubjectPrefs(stu)[key];
   if (e && typeof e.m === 'boolean') return e.m;
+  const rule = getStuClassDefaultRule(stu.classId);
+  if (rule) return rule.m === 'all' || (Array.isArray(rule.m) && rule.m.includes(key));
   return undefined;
 }
 function stuHasAnyMatPref(stu) {
@@ -4746,42 +4841,64 @@ function isStudentExcludedFromVideoKey(stu, videoKey) {
   const keys = canonicalStuSubjectKeysFromText(text);
   if (!keys.length) return isStudentExcludedFromSubject(stu, text);
   // ?v=320 묶은 과목('물리/화학/생명과학')은 하나라도 보이는 과목이 있으면 숨기지 않는다
-  return !keys.some(k => getStuVideoPrefForCanonical(stu, k) === true);
+  const allowed = keys.some(k => getStuVideoPrefForCanonical(stu, k) === true);
+  if (!allowed) return true;
+  // ?v=322 반별 기본 규칙의 교재 제한(수능특강=수특 영상만 · 중등과학=중등과학 영상만) — 그 과목을 직접 건드리지 않았을 때만
+  const prefs = getStuSubjectPrefs(stu);
+  const hasExplicit = keys.some(k => prefs[k] && typeof prefs[k].v === 'boolean');
+  if (!hasExplicit) {
+    const rule = getStuClassDefaultRule(stu.classId);
+    if (rule && rule.vText && !rule.vText.test(text)) return true;
+  }
+  return false;
 }
 
-// ?v=320 과목별 기본값 —
-//   v(영상): excludedSubjects 에 없으면 true
-//   m(교재): v319 의 교재 공개 결과와 똑같이 (강태율 수학+과학 전체 · 최지성/이소의/최승호 과학 전체 · 그 외 반 과목 규칙)
+// ?v=322 과목별 기본값 — 7개 반별 기본 규칙(STU_CLASS_DEFAULT_RULES) 우선, 규칙 없는 반은 v320 과목별 기본값 그대로
 function getStuSubjectDefaults(stu, classId) {
   const v = {}, m = {};
   STU_SUBJECT_KEYS.forEach(k => { v[k] = true; m[k] = false; });
+  const clsId = classId || (stu && stu.classId) || '';
+  const rule = getStuClassDefaultRule(clsId);
+  if (rule) {
+    STU_SUBJECT_KEYS.forEach(k => {
+      v[k] = rule.v === 'all' || (Array.isArray(rule.v) && rule.v.includes(k));
+      m[k] = rule.m === 'all' || (Array.isArray(rule.m) && rule.m.includes(k));
+    });
+    if (Array.isArray(rule.v) && rule.v.includes('중등과학')) v['중등과학'] = true; // 매트릭스 밖 중등과학 key
+    if (Array.isArray(rule.m) && rule.m.includes('중등과학')) m['중등과학'] = true;
+  } else {
+    const cls = getClasses().find(c => c.id === clsId) || null;
+    const scope = stu ? studentMaterialSubjectScope(stu) : '';
+    if (scope === 'all') { STU_SUBJECT_KEYS.forEach(k => { m[k] = true; }); }
+    else if (scope === 'science') { STU_SCIENCE_KEYS.forEach(k => { m[k] = true; }); }
+    else if (!cls) { STU_SUBJECT_KEYS.forEach(k => { m[k] = true; }); }
+    else {
+      const spec = matClassSubjectSpec(cls);
+      if (!spec.raw) { STU_SUBJECT_KEYS.forEach(k => { m[k] = true; }); }
+      else {
+        if (spec.domain === '과학') {
+          // 물화생(일반·진로): 일반선택·진로선택 과학 과목 → 통합과학 제외 4과목
+          ['물리학', '화학', '생명과학', '지구과학'].forEach(k => { m[k] = true; });
+        }
+        (spec.subjects || []).forEach(s => canonicalStuSubjectKeysFromText(s).forEach(k => { if (k in m) m[k] = true; }));
+        // 실제 보이는 학생용 교재의 과목도 포함(책 기반 반: 수능특강 등)
+        getMaterials().forEach(mat => {
+          if (materialIsTeacherOnly(mat)) return;
+          if (!materialIsForClass(mat, clsId)) return;
+          if (!materialIsForStudentSubjectBase(mat, cls, stu)) return;
+          const k = materialCanonicalSubjectKey(mat);
+          if (k && (k in m)) m[k] = true;
+        });
+      }
+    }
+  }
+  // stu.excludedSubjects — 기본으로 켜져 있던 과목을 끈 것(최지성 생명과학 등)을 영상(v)에서 뺀다
   const ex = getStudentExcludedSubjects(stu);
   if (ex.length) {
     const exKeys = [];
     ex.forEach(t => canonicalStuSubjectKeysFromText(t).forEach(k => { if (!exKeys.includes(k)) exKeys.push(k); }));
     exKeys.forEach(k => { if (k in v) v[k] = false; });
   }
-  const clsId = classId || (stu && stu.classId) || '';
-  const cls = getClasses().find(c => c.id === clsId) || null;
-  const scope = stu ? studentMaterialSubjectScope(stu) : '';
-  if (scope === 'all') { STU_SUBJECT_KEYS.forEach(k => { m[k] = true; }); return { v, m }; }
-  if (scope === 'science') { STU_SCIENCE_KEYS.forEach(k => { m[k] = true; }); return { v, m }; }
-  if (!cls) { STU_SUBJECT_KEYS.forEach(k => { m[k] = true; }); return { v, m }; }
-  const spec = matClassSubjectSpec(cls);
-  if (!spec.raw) { STU_SUBJECT_KEYS.forEach(k => { m[k] = true; }); return { v, m }; }
-  if (spec.domain === '과학') {
-    // 물화생(일반·진로): 일반선택·진로선택 과학 과목 → 통합과학 제외 4과목
-    ['물리학', '화학', '생명과학', '지구과학'].forEach(k => { m[k] = true; });
-  }
-  (spec.subjects || []).forEach(s => canonicalStuSubjectKeysFromText(s).forEach(k => { if (k in m) m[k] = true; }));
-  // 실제 보이는 학생용 교재의 과목도 포함(책 기반 반: 수능특강 등)
-  getMaterials().forEach(mat => {
-    if (materialIsTeacherOnly(mat)) return;
-    if (!materialIsForClass(mat, clsId)) return;
-    if (!materialIsForStudentSubjectBase(mat, cls, stu)) return;
-    const k = materialCanonicalSubjectKey(mat);
-    if (k && (k in m)) m[k] = true;
-  });
   return { v, m };
 }
 function buildStuSubjectState(stu, classId) {
@@ -4798,24 +4915,35 @@ function buildStuSubjectState(stu, classId) {
   return out;
 }
 
-// ?v=320 학생 정보 수정 모달 — 📚 수강 과목 · 영상/교재 공개 매트릭스
-function stuShouldOpenMathSection(stu, classId, state) {
-  if (state && STU_MATH_KEYS.some(k => state[k] && (state[k].m || !state[k].v))) return true;
+// ?v=322 수강 과목 매트릭스 — 과학·수학 둘 다 <details> 접기/펼치기. 기본은 그 반이 열어 둔 과목이 있는 쪽을 펼친다
+// (과학반 = 과학 펼침·수학 접힘, 수학반 = 수학 펼침·과학 접힘, 과외반 = 둘 다 펼침)
+function stuShouldOpenSubjectGroup(domain, stu, classId, state) {
+  const keys = domain === '과학' ? STU_SCIENCE_KEYS : STU_MATH_KEYS;
+  if (state && keys.some(k => state[k] && (state[k].v || state[k].m))) return true;
   const cid = classId || (stu && stu.classId) || '';
+  const rule = getStuClassDefaultRule(cid);
+  if (rule) {
+    if (rule.v === 'all' || rule.m === 'all') return true;
+    return (Array.isArray(rule.v) && rule.v.some(k => keys.includes(k))) || (Array.isArray(rule.m) && rule.m.some(k => keys.includes(k)));
+  }
   const cls = getClasses().find(c => c.id === cid) || null;
   if (cls) {
     const txt = [cls.subject].concat((Array.isArray(cls.scheduleSlots) ? cls.scheduleSlots : []).map(sl => sl && sl.subject)).filter(Boolean).join(' ');
-    if (canonicalStuSubjectKeysFromText(txt).some(k => STU_MATH_KEYS.includes(k))) return true;
+    if (canonicalStuSubjectKeysFromText(txt).some(k => keys.includes(k))) return true;
   }
-  const hasMathVideo = getProgressList().some(p => p && (p.classId === cid || (Array.isArray(p.classIds) && p.classIds.includes(cid))) && (p.videoUrl || p.reviewVideoUrl)
-    && canonicalStuSubjectKeysFromText([p.subject, p.textbook].filter(Boolean).join(' ')).some(k => STU_MATH_KEYS.includes(k)));
-  if (hasMathVideo) return true;
-  const hasMathRev = getReviewLibraryList().some(r => r && (r.classId === 'all' || r.classId === cid)
-    && canonicalStuSubjectKeysFromText([r.subject, r.title].filter(Boolean).join(' ')).some(k => STU_MATH_KEYS.includes(k)));
-  if (hasMathRev) return true;
+  const hasVideo = getProgressList().some(p => p && (p.classId === cid || (Array.isArray(p.classIds) && p.classIds.includes(cid))) && (p.videoUrl || p.reviewVideoUrl)
+    && canonicalStuSubjectKeysFromText([p.subject, p.textbook].filter(Boolean).join(' ')).some(k => keys.includes(k)));
+  if (hasVideo) return true;
+  const hasRev = getReviewLibraryList().some(r => r && (r.classId === 'all' || r.classId === cid)
+    && canonicalStuSubjectKeysFromText([r.subject, r.title].filter(Boolean).join(' ')).some(k => keys.includes(k)));
+  if (hasRev) return true;
   const prefs = getStuSubjectPrefs(stu);
-  if (Object.keys(prefs).some(k => STU_MATH_KEYS.includes(k))) return true;
+  if (Object.keys(prefs).some(k => keys.includes(k))) return true;
   return false;
+}
+function stuShouldOpenMathSection(stu, classId, state) {
+  // ?v=322 예전 이름 호환
+  return stuShouldOpenSubjectGroup('수학', stu, classId, state);
 }
 function renderStudentSubjectMatrix(classId, stu, stateOverride) {
   const box = document.getElementById('mStuSubjectMatrix');
@@ -4844,18 +4972,22 @@ function renderStudentSubjectMatrix(classId, stu, stateOverride) {
   const sci = STU_SUBJECT_GROUPS[0], math = STU_SUBJECT_GROUPS[1];
   const sciAllOn = sci.keys.every(k => state[k].v && state[k].m);
   const mathAllOn = math.keys.every(k => state[k].v && state[k].m);
-  const mathOpen = stuShouldOpenMathSection(stu, classId, state);
+  const sciOpen = stuShouldOpenSubjectGroup('과학', stu, classId, state);
+  const mathOpen = stuShouldOpenSubjectGroup('수학', stu, classId, state);
+  const rule = getStuClassDefaultRule(classId || (stu && stu.classId));
   box.innerHTML = `<div class="stu-subj-card">`
     + `<div class="stu-subj-headrow"><div>과목</div><div class="stu-subj-col">🎬 영상</div><div class="stu-subj-col">📚 교재</div></div>`
-    + `<div class="stu-subj-group" data-stu-group="과학">`
-    + `<div class="stu-subj-grouphead"><span>🔬 과학</span><button type="button" class="stu-subj-allbtn ${sciAllOn ? 'is-on' : ''}" data-stu-allbtn="과학" onclick="toggleStuSubjectGroup('과학')">${sciAllOn ? '전체 해제' : '전체 켜기'}</button></div>`
+    + `<details class="stu-subj-fold stu-subj-sci" id="mStuSciDetails" data-stu-group="과학" ${sciOpen ? 'open' : ''}>`
+    + `<summary><span>🔬 과학 <span class="stu-subj-count">${sci.keys.length}과목</span></span>`
+    + `<span class="stu-subj-sumright"><button type="button" class="stu-subj-allbtn ${sciAllOn ? 'is-on' : ''}" data-stu-allbtn="과학" onclick="event.preventDefault(); event.stopPropagation(); toggleStuSubjectGroup('과학')">${sciAllOn ? '전체 해제' : '전체 켜기'}</button><span class="stu-subj-caret">▾</span></span></summary>`
     + sci.keys.map(rowHtml).join('')
-    + `</div>`
-    + `<details class="stu-subj-math" id="mStuMathDetails" ${mathOpen ? 'open' : ''}>`
+    + `</details>`
+    + `<details class="stu-subj-fold stu-subj-math" id="mStuMathDetails" data-stu-group="수학" ${mathOpen ? 'open' : ''}>`
     + `<summary><span>📐 수학 <span class="stu-subj-count">${math.keys.length}과목</span></span>`
     + `<span class="stu-subj-sumright"><button type="button" class="stu-subj-allbtn ${mathAllOn ? 'is-on' : ''}" data-stu-allbtn="수학" onclick="event.preventDefault(); event.stopPropagation(); toggleStuSubjectGroup('수학')">${mathAllOn ? '전체 해제' : '전체 켜기'}</button><span class="stu-subj-caret">▾</span></span></summary>`
     + math.keys.map(rowHtml).join('')
     + `</details>`
+    + (rule ? `<div class="stu-subj-rule-note" id="mStuSubjectRuleNote">📌 이 반 기본: ${esc(rule.label)} 영상·교재 열림</div>` : '')
     + `</div>`;
 }
 function onStuSubjectMatrixChange(cb) {
@@ -4928,7 +5060,8 @@ function readStuSubjectMatrixAndPrefs(before, id, classId) {
   STU_SUBJECT_KEYS.forEach(k => {
     const st = state[k] || { v: true, m: false };
     if (st.v !== defs.v[k] || st.m !== defs.m[k]) prefs[k] = { v: !!st.v, m: !!st.m };
-    if (!st.v) excluded.push(k);
+    // ?v=322 기본으로 켜져 있던 과목을 끈 경우만 제외 과목으로 저장 — 반 기본으로 닫힌 과목까지 excludedSubjects 에 쌓지 않는다
+    if (!st.v && defs.v[k]) excluded.push(k);
   });
   (window._stuExcludedExtra || []).forEach(e => {
     if (e && !excluded.includes(e)) excluded.push(e);
@@ -6607,7 +6740,7 @@ function applyTabTheme(auth) {
 function renderAll() {
   const auth = getAuthSession();
   applyTabTheme(auth);
-  // 📝 실수 노트는 강사 전용 — 강사 화면일 때만 버튼·모달을 DOM에 올리고, 다른 화면에서는 지운다.
+  // ?v=322 📝 실수 노트 진입 버튼 제거 — 📒 오답노트 하나로 통합 (mistake_note:* 데이터·기존 함수는 보존)
   renderMistakeNoteEntry(auth);
   // 📒 오답노트 진입 버튼(강사 전용) — 학생은 홈 카드에서 연다.
   renderWnoteEntry(auth);
@@ -6797,9 +6930,9 @@ function getJoinRequests() {
 // 단원명의 '화학' 때문에 화학으로 새지 않게 한다.
 function normalizeReviewSubject(item) {
   const ordered = [
-    '세포와 물질대사', '생물의 유전', '물질과 에너지', '화학반응의 세계',
+    '중등과학', '세포와 물질대사', '생물의 유전', '물질과 에너지', '화학반응의 세계',
     '통합과학1', '통합과학2', '생명과학', '화학', '물리학', '물리',
-    '공통수학1', '공통수학2', '대수', '미적분1', '확률과 통계', '기하'
+    '공통수학1', '공통수학2', '대수', '미적분2', '미적분1', '확률과 통계', '기하'
   ];
   const canon = (key) => key === '물리' ? '물리학' : key;
   const matchIn = (text) => {
@@ -6851,11 +6984,9 @@ function isGpsCheckSkipped(stu) {
 function studentCheckInAttendance(studentId) {
   const stu = getStudents().find(s => s.id === studentId);
   if (!stu) return;
-  // ?v=312·321: 반 규칙 '📍 학생 위치 출석 끄기'(cls.skipGpsCheck, 기본값 과외반만 true) 반은 위치 기반 출석 체크를 쓰지 않는다 — 출석은 강사가 출결 탭에서 직접 체크한다.
-  if (isClassSkipGpsCheck(stu.classId)) {
-    showToast(`${isTutoringClass(stu.classId) ? '과외반은' : '이 반은'} 선생님이 출석을 직접 체크해요`);
-    return;
-  }
+  // ?v=322 [긴급] 반 규칙 skipGpsCheck 는 '위치 확인만 건너뛰기' — 출석 버튼은 그대로 두고 GPS·거리 확인만 건너뛴다
+  // (v321에서는 카드·버튼을 통째로 숨겼는데, 사용자: "위치만 제거하고 출석 버튼은 활성화 하라는거").
+  const skipGpsByRule = isGpsCheckSkipped(stu) || isClassSkipGpsCheck(stu.classId);
   // 정규 수업일(수강 기간 안 + 오늘 요일 시간표 있음)에만 위치 출석을 허용한다.
   // 보강·특강으로 온 날이나 시간표가 없는 반은 눌려도 아무것도 하지 않는다.
   const checkDate = todayStr();
@@ -6871,8 +7002,8 @@ function studentCheckInAttendance(studentId) {
     return;
   }
   const btn = document.getElementById('stuCheckInBtn');
-  // ?v=303 skipGpsCheck: 위치 권한·거리 확인 없이 바로 출석 처리 (memo '위치 출석' → 맥가이 즉시 발송 조건 유지)
-  if (isGpsCheckSkipped(stu)) {
+  // ?v=303·322 skipGpsCheck(학생 예외 또는 반 규칙): 위치 권한·거리 확인 없이 바로 출석 처리 (memo '위치 출석' → 맥가이 즉시 발송 조건 유지)
+  if (skipGpsByRule) {
     const today = todayStr();
     const hhmm = nowKstHHMM();
     lsSet(`att:${today}:${stu.classId}:${stu.id}`, {
@@ -6948,6 +7079,49 @@ function studentCheckInAttendance(studentId) {
 
 function setStudentVideoSubjFilter(subj) {
   state.studentVideoSubjFilter = subj || 'all';
+  state.studentVideoDropSubject = 'all';
+  state.studentVideoDropBook = 'all';
+  renderAll();
+}
+// ?v=322 영상 목록 과목 × 교재 2단 필터 — 과목은 canonical key(통합과학·물리학·화학·생명과학·대수·미적분1 …), 교재는 과목 글에서 뽑은 교재명
+function getProgFilterSubjectKey(item) {
+  if (!item) return '';
+  const txt = [item.subject, item.textbook, item.series].filter(Boolean).join(' ');
+  const keys = canonicalStuSubjectKeysFromText(txt);
+  if (keys.length) return keys[0];
+  const ns = normalizeReviewSubject(item);
+  return (ns && ns !== '기타') ? ns : '기타';
+}
+function getProgFilterBookName(item) {
+  if (!item) return '';
+  const txt = [item.subject, item.textbook, item.series, item.title].filter(Boolean).join(' ');
+  if (/기출\s*픽|기출\s*pick/i.test(txt)) return '기출픽';
+  if (/수능\s*특강|수특|수눙특강/.test(txt)) return '수능특강';
+  if (/마플\s*교과서|마플교과서/.test(txt)) return '마플교과서';
+  if (/마플\s*시너지|마플시너지/.test(txt)) return '마플시너지';
+  if (/마플/.test(txt)) return '마플';
+  if (/완자/.test(txt)) return '완자';
+  if (/쎈/.test(txt)) return '쎈';
+  if (/하이탑/.test(txt)) return '하이탑';
+  if (/시발점/.test(txt)) return '시발점';
+  if (/1등급\s*만들기/.test(txt)) return '1등급 만들기';
+  if (/개인제작|beta\s*2|베타\s*2|유형노트|개념완성|서브노트/i.test(txt)) return '개인제작';
+  return '';
+}
+function setStudentVideoDropSubject(subj) {
+  state.studentVideoDropSubject = subj || 'all';
+  state.studentVideoDropBook = 'all';
+  state.studentVideoSubjFilter = 'all';
+  renderAll();
+}
+function setStudentVideoDropBook(book) {
+  state.studentVideoDropBook = book || 'all';
+  renderAll();
+}
+function resetStudentVideoDrops() {
+  state.studentVideoDropSubject = 'all';
+  state.studentVideoDropBook = 'all';
+  state.studentVideoSubjFilter = 'all';
   renderAll();
 }
 
@@ -7340,7 +7514,10 @@ function pickHomeQuickSearchResult(idx) {
     state.progFilterClassId = p.classId;
     state.progFilterSubject = normalizeReviewSubject(p) || '__all_flat__';
     state.progShowAllInFolder = state.progFilterSubject === '__all_flat__';
-    state.progReviewOnly = false;
+    state.progReviewOnly = true;
+    state.progRevealNoVideo = true;  // ?v=322 빠른 검색으로 영상 없는 진도도 볼 수 있게
+    state.progSubjectDrop = 'all';
+    state.progBookDrop = 'all';
     // 해당 단원 폴더를 펴서 카드가 바로 보이게 한다
     try { _openDetailsKeys.add(`prog:all:${state.progFilterSubject || 'all'}:${getProgUnitGroup(p)}`); } catch (e) {}
     switchTab('progress');
@@ -7753,7 +7930,7 @@ function renderHome() {
         return `
           <div class="list-row" style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
             <div>
-              <div style="font-weight:700;">${esc(formatClassLabel(c))}</div>
+              <div style="font-weight:700;">${esc(formatClassLabel(c))} ${bbangDailySyncBadgeHtml(c, t)}</div>
               <div class="stu-meta">${esc(c.schedule)} · ${cnt}명</div>
             </div>
             <div style="display:flex; gap:6px; align-items:center;">
@@ -7775,7 +7952,7 @@ function renderHome() {
         return `
           <div class="list-row" style="display:flex; align-items:center; justify-content:space-between; gap:10px; border-left:4px solid var(--primary);">
             <div style="min-width:0; flex:1;">
-              <div style="font-weight:700;">${esc(formatClassLabel(c))} <span class="badge badge-primary">${esc(timeTxt)}</span>${subjTxt ? ` <span class="badge badge-amber">${esc(subjTxt)}</span>` : ''}</div>
+              <div style="font-weight:700;">${esc(formatClassLabel(c))} <span class="badge badge-primary">${esc(timeTxt)}</span>${subjTxt ? ` <span class="badge badge-amber">${esc(subjTxt)}</span>` : ''} ${bbangDailySyncBadgeHtml(c, t)}</div>
               <div class="stu-meta">${cnt}명 · ${esc(formatClassSchedule(c, t))}</div>
             </div>
             <div style="display:flex; gap:6px; align-items:center; flex-shrink:0;">
@@ -9810,7 +9987,7 @@ function openVideoWatchStatusModal(videoKey, classId, title) {
     return `
       <button type="button" class="watch-tile ${isDone ? 'done' : 'todo'}" onclick="teacherToggleVideoWatch('${esc(videoKey)}', '${esc(s.id)}', '${esc(classId)}', '${esc(title)}')">
         <div class="watch-tile-name">${isDone ? '✓ ' : ''}${esc(s.name)}</div>
-        <div class="watch-tile-sub">${isDone ? (w.byAttendance ? `<span class="watch-att-badge">${esc(getAttendanceWatchLabel(w.attStatus) || '출석')}</span>` : esc(formatWatchTimeLabel(w))) : '미시청'}</div>
+        <div class="watch-tile-sub">${isDone ? (w.byAttendance ? `<span class="watch-att-badge">출석</span>` : '시청') : '미시청'}</div>
       </button>
     `;
   }).join('');
@@ -9825,7 +10002,7 @@ function openVideoWatchStatusModal(videoKey, classId, title) {
       <button class="btn btn-soft btn-sm" onclick="closeModal()">닫기</button>
     </div>
     <div style="font-weight:800; font-size:15px; margin-bottom:4px;">${esc(title)}</div>
-    <div class="stu-meta" style="margin-bottom:12px;">이름 블럭을 터치하면 시청 완료 ↔ 미시청이 바로 전환돼요.${excludedStudents.length ? ` · 제외 과목 ${excludedStudents.length}명(${excludedStudents.map(s => esc(s.name)).join(', ')})은 빠짐` : ''}</div>
+    <div class="stu-meta" style="margin-bottom:12px;">이름 블럭을 터치하면 시청 ↔ 미시청이 바로 전환돼요. · 현장 출석한 학생은 출석으로 표시되고 미시청으로 바뀌지 않아요.${excludedStudents.length ? ` · 제외 과목 ${excludedStudents.length}명(${excludedStudents.map(s => esc(s.name)).join(', ')})은 빠짐` : ''}</div>
 
     <div style="display:flex; gap:8px; margin-bottom:12px; flex-wrap:wrap;">
       <span class="badge badge-green" style="padding:5px 10px;">✓ 시청 완료 ${watchedCount}명</span>
@@ -9891,7 +10068,7 @@ function openMultiVideoWatchStatusModal(entries, title) {
       return `
         <button type="button" class="watch-tile ${isDone ? 'done' : 'todo'}" onclick="teacherToggleMultiVideoWatch('${esc(ent.videoKey)}', '${esc(s.id)}')">
           <div class="watch-tile-name">${isDone ? '✓ ' : ''}${esc(s.name)}</div>
-          <div class="watch-tile-sub">${isDone ? (w.byAttendance ? `<span class="watch-att-badge">${esc(getAttendanceWatchLabel(w.attStatus) || '출석')}</span>` : (hasPhoto ? `📸 사진 ${w.proofImages.length}장` : esc(formatWatchTimeLabel(w)))) : '미시청'}</div>
+          <div class="watch-tile-sub">${isDone ? (w.byAttendance ? `<span class="watch-att-badge">출석</span>` : '시청') : '미시청'}</div>
         </button>
       `;
     }).join('');
@@ -9947,7 +10124,26 @@ function openMultiVideoWatchStatusModal(entries, title) {
   `);
 }
 
+// ?v=322 시청 현황 토글 가드 — 그 수업 날짜(prog.date)에 현장 출석(present·late)한 학생은 미시청으로 바뀌지 않는다.
+// 보강 출석(makeup)·결석·인강(날짜 없음)·지정 영상은 기존처럼 자유롭게 토글된다.
+function getProgAttendanceStatus(videoKey, studentId, classId) {
+  if (!videoKey || !studentId || !String(videoKey).startsWith('prog:')) return '';
+  let p = null;
+  try { p = JSON.parse(localStorage.getItem(videoKey) || 'null'); } catch (e) { p = null; }
+  if (!p || !p.date) return '';
+  const att = getAttendance(p.date, p.classId || classId || '', studentId);
+  return (att && att.status) ? att.status : '';
+}
+function isWatchLockedByAttendance(videoKey, studentId, classId) {
+  const st = getProgAttendanceStatus(videoKey, studentId, classId);
+  return st === 'present' || st === 'late';
+}
 function teacherToggleMultiVideoWatch(videoKey, studentId) {
+  // ?v=322 현장 출석한 수업 날짜의 영상은 선생님이 눌러도 미시청으로 바뀌지 않는다
+  if (isWatchLockedByAttendance(videoKey, studentId)) {
+    showToast('현장 출석한 수업이라 미시청으로 바뀌지 않아요');
+    return;
+  }
   const eff = getEffectiveVideoWatch(videoKey, studentId);
   if (eff && eff.watched) setVideoWatch(videoKey, studentId, { watched: false, manualUnwatched: true });
   else setVideoWatch(videoKey, studentId, { watched: true, date: todayStr(), memo: '선생님 확인 처리', proofImages: [], confirmed: true });
@@ -9958,6 +10154,11 @@ function teacherToggleMultiVideoWatch(videoKey, studentId) {
 }
 
 function teacherToggleVideoWatch(videoKey, studentId, classId, title) {
+  // ?v=322 현장 출석한 수업 날짜의 영상은 선생님이 눌러도 미시청으로 바뀌지 않는다
+  if (isWatchLockedByAttendance(videoKey, studentId, classId)) {
+    showToast('현장 출석한 수업이라 미시청으로 바뀌지 않아요');
+    return;
+  }
   const eff = getEffectiveVideoWatch(videoKey, studentId);
   if (eff && eff.watched) setVideoWatch(videoKey, studentId, { watched: false, manualUnwatched: true });
   else setVideoWatch(videoKey, studentId, { watched: true, date: todayStr(), memo: '선생님 확인 처리', proofImages: [], confirmed: true });
@@ -10097,19 +10298,32 @@ function renderProgressTab() {
   const classes = getClasses();
 
   fillClassSelect(document.getElementById('progClassSelect'), classes, state.progFilterClassId);
+  // ?v=322 '🎬 영상 있는 것만' 토글 UI 제거 — 진도/자료는 기본으로 영상 있는 진도만 보여 준다(DB 데이터는 그대로)
   const progViewEl = document.getElementById('progViewChips');
-  if (progViewEl) {
-    progViewEl.innerHTML = `<button class="chip chip-mode ${state.progReviewOnly ? 'active' : ''}" onclick="toggleProgReviewOnly()">🎬 영상 있는 것만</button>`;
-  }
+  if (progViewEl) progViewEl.innerHTML = '';
 
   const clsMap = Object.fromEntries(classes.map(c => [c.id, c]));
   const allList = getProgressList();
   let classScopedList = state.progFilterClassId === 'all'
     ? allList
     : allList.filter(p => p.classId === state.progFilterClassId);
-  if (state.progReviewOnly) {
+  const revealNoVideo = !!state.progRevealNoVideo;
+  if (!revealNoVideo) {
     classScopedList = classScopedList.filter(p => p.videoUrl || p.reviewVideoUrl);
   }
+  // ?v=322 과목 × 교재 2단 드롭다운 — 그 목록에 실제로 있는 과목·교재만 옵션으로 (교재는 고른 과목 안에서만)
+  const subjDropEl = document.getElementById('progSubjectDrop');
+  const bookDropEl = document.getElementById('progBookDrop');
+  const dropSubjects = Array.from(new Set(classScopedList.map(p => getProgFilterSubjectKey(p)).filter(Boolean)));
+  if (state.progSubjectDrop !== 'all' && !dropSubjects.includes(state.progSubjectDrop)) state.progSubjectDrop = 'all';
+  if (subjDropEl) subjDropEl.innerHTML = `<option value="all">전체 과목</option>` + dropSubjects.map(s => `<option value="${esc(s)}" ${state.progSubjectDrop === s ? 'selected' : ''}>${esc(s)}</option>`).join('');
+  let dropScopedList = state.progSubjectDrop === 'all' ? classScopedList : classScopedList.filter(p => getProgFilterSubjectKey(p) === state.progSubjectDrop);
+  const dropBooks = Array.from(new Set(dropScopedList.map(p => getProgFilterBookName(p)).filter(Boolean)));
+  if (state.progBookDrop !== 'all' && !dropBooks.includes(state.progBookDrop)) state.progBookDrop = 'all';
+  if (bookDropEl) bookDropEl.innerHTML = `<option value="all">전체 교재</option>` + dropBooks.map(b => `<option value="${esc(b)}" ${state.progBookDrop === b ? 'selected' : ''}>${esc(b)}</option>`).join('');
+  if (state.progBookDrop !== 'all') dropScopedList = dropScopedList.filter(p => getProgFilterBookName(p) === state.progBookDrop);
+  classScopedList = dropScopedList;
+  const usingDrop = state.progSubjectDrop !== 'all' || state.progBookDrop !== 'all';
   const usedSubjects = [...new Set(classScopedList.map(p => normalizeReviewSubject(p)).filter(Boolean))];
   if (state.progFilterSubject !== 'all' && state.progFilterSubject !== '__all_flat__' && !usedSubjects.includes(state.progFilterSubject)) {
     state.progFilterSubject = 'all';
@@ -10122,7 +10336,7 @@ function renderProgressTab() {
 
   const timelineEl = document.getElementById('progTimeline');
   if (!classScopedList.length) {
-    timelineEl.innerHTML = `<div class="card"><div class="empty-state">${state.progReviewOnly ? '등록된 복습 영상이 아직 없어요.' : '조건에 맞는 진도 기록이 없어요.'}</div></div>`;
+    timelineEl.innerHTML = `<div class="card"><div class="empty-state">등록된 복습 영상이 아직 없어요.</div></div>`;
     return;
   }
 
@@ -10144,7 +10358,7 @@ function renderProgressTab() {
     return [...map.values()];
   };
 
-  if (usedSubjects.length >= 1 && state.progFilterSubject === 'all' && !state.progShowAllInFolder) {
+  if (!usingDrop && usedSubjects.length >= 1 && state.progFilterSubject === 'all' && !state.progShowAllInFolder) {
     timelineEl.innerHTML = `
       <div class="card" style="padding:14px;">
         <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;">
@@ -10155,13 +10369,11 @@ function renderProgressTab() {
           const items = groupProgList(classScopedList.filter(p => normalizeReviewSubject(p) === sub));
           const st = getSubjectStyle(sub);
           const latest = items[0]?.rep;
-          const latestDate = latest?.date ? formatKorDate(latest.date) : '인강';
           return `
             <div class="list-row" style="cursor:pointer; display:flex; align-items:center; justify-content:space-between; gap:10px; border-left:4px solid ${st.color};" onclick="setProgSubjectFilter('${esc(sub)}')">
               <div style="min-width:0; flex:1;">
                 <div style="font-size:15.5px; font-weight:800; color:${st.color};">${esc(sub)} <span class="badge" style="background:${st.bg}; color:${st.color}; margin-left:4px;">${items.length}개</span></div>
                 <div class="stu-meta" style="margin-top:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">최근: ${esc(latest ? getProgDisplayTitle(latest) : '')}</div>
-                <div class="stu-meta" style="margin-top:2px; font-size:11.5px; opacity:0.85;">${latest?.date ? '📅 ' + esc(latestDate) : '🎬 인강'}</div>
               </div>
               <span class="btn btn-soft btn-sm" style="flex-shrink:0;">열기 ›</span>
             </div>
@@ -10173,15 +10385,30 @@ function renderProgressTab() {
   }
 
   let list = classScopedList;
-  if (state.progFilterSubject !== 'all' && state.progFilterSubject !== '__all_flat__') {
+  if (!usingDrop && state.progFilterSubject !== 'all' && state.progFilterSubject !== '__all_flat__') {
     list = list.filter(p => normalizeReviewSubject(p) === state.progFilterSubject);
   }
   const grouped = groupProgList(list);
+  // ?v=322 과목·교재 카드 그룹 매핑 — 👤 학생 지정 모달이 카드에 묶인 진도 레코드 전부에 같은 지정을 저장한다
+  window._progAssignGroupMap = {};
+  grouped.forEach(g => { window._progAssignGroupMap[g.rep.id] = g.items.map(x => x.id); });
 
-  const backBarHtml = usedSubjects.length >= 1 ? `
+  const backBarHtml = (!usingDrop && usedSubjects.length >= 1) ? `
     <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;">
       <button class="btn btn-soft btn-sm" onclick="setProgSubjectFilter('all')">‹ 과목 목록으로</button>
       <span style="font-size:13px; font-weight:800; color:var(--primary);">${state.progFilterSubject === '__all_flat__' ? '전체 과목' : esc(state.progFilterSubject)} (${grouped.length})</span>
+    </div>
+  ` : '';
+  const dropBarHtml = usingDrop ? `
+    <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px;">
+      <span style="font-size:12.5px; font-weight:800; color:var(--primary);">🔎 ${esc(state.progSubjectDrop === 'all' ? '전체 과목' : state.progSubjectDrop)} · ${esc(state.progBookDrop === 'all' ? '전체 교재' : state.progBookDrop)} (${grouped.length})</span>
+      <button class="btn btn-soft btn-sm" onclick="resetProgDropFilters()">초기화</button>
+    </div>
+  ` : '';
+  const revealBarHtml = revealNoVideo ? `
+    <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:7px 10px; border-radius:10px; background:#F8FAFF; border:1px solid #DBEAFE; margin-bottom:10px; font-size:12px; font-weight:700; color:var(--primary);">
+      <span>📖 영상 없는 진도까지 표시 중 (빠른 검색)</span>
+      <button class="btn btn-soft btn-sm" style="flex-shrink:0;" onclick="clearProgRevealNoVideo()">영상 있는 진도만</button>
     </div>
   ` : '';
 
@@ -10225,7 +10452,10 @@ function renderProgressTab() {
     const videoLinks = hasAnyVideo ? parseVideoLinks(videoRaw, progTitle) : [];
     // ?v=306 강사 모드 + 영상 2개 이상 — 영상 묶음은 1줄 1영상으로 먼저 깔고, 댓글·시청 현황은 아래 줄에 배치
     const teacherMultiVid = hasAnyVideo && isTeacherRoleView() && videoLinks.length > 1;
-    const commentBtnHtml = hasAnyVideo ? `<button class="btn btn-soft btn-sm" style="padding:4px 8px; font-size:11.5px;" onclick="openProgressVideoModal('${esc(p.id)}')">📌 댓글${Array.isArray(p.videoNotes) && p.videoNotes.length ? ` (${p.videoNotes.length})` : ''}</button>` : '';
+    // ?v=322 강사 진도 카드의 중복 📌 댓글 버튼 제거 — 진도 수정 모달 안의 📌 학생 정정·안내 하나로 통일
+    // ?v=322 📌 지정 시청 영상 — 👤 학생 지정 버튼 (prog.assignedStudentIds)
+    const assignedIds = Array.from(new Set(g.items.flatMap(it => Array.isArray(it.assignedStudentIds) ? it.assignedStudentIds : [])));
+    const assignBtnHtml = hasAnyVideo ? `<button class="btn btn-soft btn-sm" style="padding:4px 8px; font-size:11.5px; ${assignedIds.length ? 'border-color:#FDE68A; background:#FFFBEB; color:#B45309;' : ''}" onclick="openAssignVideoModal('${esc(p.id)}')">👤 학생 지정${assignedIds.length ? ` (${assignedIds.length})` : ''}</button>` : '';
     const watchToolsHtml = hasAnyVideo ? `
             <div style="display:flex; align-items:center; gap:5px;">
               <span class="badge ${sumW === sumT && sumT > 0 ? 'badge-green' : 'badge-amber'}" style="font-size:11px; padding:3px 7px;">👀 ${sumW}/${sumT}명</span>
@@ -10241,8 +10471,9 @@ function renderProgressTab() {
           <div style="display:flex; align-items:center; gap:4px; flex-wrap:wrap; min-width:0; flex:1;">
             <span class="badge" style="background:${st.bg}; color:${st.color}; font-size:11px; padding:2px 6px;">${esc(p.subject || '수업')}</span>
             ${sharedClassIds.map(cid => `<span class="badge badge-primary" style="font-size:11px; padding:2px 6px;">${esc(formatClassLabel(clsMap[cid] || { name: '반 미정' }))}</span>`).join('')}
-            ${p.date ? `<span class="stu-meta" style="font-size:11px; font-family:'JetBrains Mono',sans-serif;">${formatKorDate(p.date)}</span>` : `<span class="badge" style="background:#f3e8ff; color:#7e22ce; font-size:11px; padding:2px 6px;">인강</span>`}
+            ${!p.date ? `<span class="badge" style="background:#f3e8ff; color:#7e22ce; font-size:11px; padding:2px 6px;">인강</span>` : ''}
             ${p.slotLabel ? `<span class="badge" style="background:#F1F5F9; color:#475569; font-size:11px; padding:2px 6px;">🕐 ${esc(p.slotLabel)}</span>` : ''}
+            ${assignedIds.length ? `<span class="badge" style="background:#FEF3C7; color:#B45309; border:1px solid #FDE68A; font-size:11px; padding:2px 6px;">📌 지정 ${assignedIds.length}명</span>` : ''}
           </div>
           <div style="display:flex; align-items:center; gap:4px; flex-shrink:0;">
             <button class="btn btn-soft btn-sm" style="padding:3px 7px; font-size:11.5px;" onclick="openProgressEditModal('${esc(p.id)}')">수정</button>
@@ -10261,7 +10492,7 @@ function renderProgressTab() {
         <div style="margin-top:7px; display:flex; flex-direction:column; gap:5px;">
           ${renderCompactVideoBtns(videoRaw, progTitle)}
           <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap;">
-            <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">${commentBtnHtml}</div>
+            <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">${assignBtnHtml}</div>
             ${watchToolsHtml}
           </div>
         </div>
@@ -10269,7 +10500,7 @@ function renderProgressTab() {
         <div style="margin-top:7px; display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap;">
           <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
             ${hasAnyVideo ? renderCompactVideoBtns(videoRaw, progTitle) : `<button class="btn btn-soft btn-sm" style="padding:4px 8px; font-size:12px;" onclick="openProgressVideoModal('${esc(p.id)}')">+ 영상</button>`}
-            ${commentBtnHtml}
+            ${assignBtnHtml}
           </div>
           ${watchToolsHtml}
         </div>
@@ -10290,8 +10521,8 @@ function renderProgressTab() {
   // 폴더 ✏️ 버튼이 참조하는 목록 (이름을 onclick 문자열에 직접 넣지 않기 위해 인덱스로 넘긴다)
   _progUnitFolders = unitEntries.map(([mu]) => ({ name: mu, subject: state.progFilterSubject }));
 
-  timelineEl.innerHTML = backBarHtml + unitEntries.map(([mu, items], idx) => {
-    const dk = `prog:${state.progReviewOnly ? 'rev' : 'all'}:${state.progFilterSubject || 'all'}:${mu}`;
+  timelineEl.innerHTML = revealBarHtml + dropBarHtml + backBarHtml + unitEntries.map(([mu, items], idx) => {
+    const dk = `prog:all:${state.progFilterSubject || 'all'}:${mu}`;
     return `
     <details data-open-key="${esc(dk)}" ${isDetailOpen(dk) ? 'open' : ''} style="margin-bottom:10px; background:#F8FAFC; border:1px solid var(--border); border-radius:14px; padding:8px 10px;">
       <summary onclick="toggleDetailKey(event, this.parentElement?.dataset?.openKey)" style="cursor:pointer; font-size:14px; font-weight:800; color:var(--text); list-style:none; display:flex; align-items:center; justify-content:space-between; gap:6px; padding:2px 2px 4px;">
@@ -10313,18 +10544,107 @@ function setProgFilter(id) {
   state.progFilterClassId = id;
   state.progFilterSubject = 'all';
   state.progShowAllInFolder = false;
+  state.progSubjectDrop = 'all';
+  state.progBookDrop = 'all';
+  state.progRevealNoVideo = false;
   renderProgressTab();
 }
 
 function setProgSubjectFilter(sub) {
   state.progFilterSubject = sub;
   state.progShowAllInFolder = (sub === '__all_flat__');
+  state.progSubjectDrop = 'all';
+  state.progBookDrop = 'all';
+  renderProgressTab();
+}
+
+// ?v=322 진도/자료 과목 × 교재 2단 필터 핸들러
+function setProgSubjectDrop(v) {
+  state.progSubjectDrop = v || 'all';
+  state.progBookDrop = 'all';
+  state.progFilterSubject = 'all';
+  state.progShowAllInFolder = false;
+  renderProgressTab();
+}
+function setProgBookDrop(v) {
+  state.progBookDrop = v || 'all';
+  renderProgressTab();
+}
+function resetProgDropFilters() {
+  state.progSubjectDrop = 'all';
+  state.progBookDrop = 'all';
+  renderProgressTab();
+}
+function clearProgRevealNoVideo() {
+  state.progRevealNoVideo = false;
+  state.progFilterSubject = 'all';
+  state.progShowAllInFolder = false;
   renderProgressTab();
 }
 
 function toggleProgReviewOnly() {
   state.progReviewOnly = !state.progReviewOnly;
   renderProgressTab();
+}
+
+// ---------- ?v=322 📌 지정 시청 영상 — 진도 카드의 👤 학생 지정 모달 ----------
+function openAssignVideoModal(repId) {
+  const ids = (window._progAssignGroupMap && window._progAssignGroupMap[repId]) || [repId];
+  const items = ids.map(id => { try { return JSON.parse(localStorage.getItem(`prog:${id}`) || 'null'); } catch (e) { return null; } }).filter(Boolean);
+  if (!items.length) { showToast('진도 기록을 찾을 수 없어요'); return; }
+  const rep = items[0];
+  const classIds = Array.from(new Set(items.map(x => x.classId).filter(Boolean)));
+  const clsMap = Object.fromEntries(getClasses().map(c => [c.id, c]));
+  const current = new Set();
+  items.forEach(it => (Array.isArray(it.assignedStudentIds) ? it.assignedStudentIds : []).forEach(sid => current.add(sid)));
+  const students = getStudents().filter(s => classIds.includes(s.classId) && !isStudentEnded(s));
+  window._assignVideoRepId = repId;
+  openModal(`
+    <div class="modal-head">
+      <h3 class="modal-title">👤 학생 지정 시청 영상</h3>
+      <button class="btn btn-soft btn-sm" onclick="closeModal()">닫기</button>
+    </div>
+    <div class="stu-meta" style="margin-bottom:8px;">${esc(getProgDisplayTitle(rep))}</div>
+    <div style="padding:9px 11px; border-radius:11px; background:#FFFBEB; border:1px solid #FDE68A; font-size:12px; color:#92400E; font-weight:700; line-height:1.5; margin-bottom:10px;">
+      📌 지정한 학생의 홈 맨 위에 <strong>📌 봐야 할 영상</strong>으로 떠요. 영상을 보면 자동으로 사라지고, 정규 수업 진도 목록과 섞이지 않아요.
+    </div>
+    ${classIds.map(cid => {
+      const list = students.filter(s => s.classId === cid);
+      return `<div style="margin-bottom:10px;">
+        <div style="font-size:12.5px; font-weight:800; color:var(--primary); margin-bottom:5px;">${esc(formatClassLabel(clsMap[cid] || { name: '반 미정' }))}</div>
+        ${list.length ? `<div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">${list.map(s => `
+          <label style="display:flex; align-items:center; gap:6px; padding:7px 9px; border-radius:9px; border:1px solid var(--border); background:var(--surface); font-size:12.5px; font-weight:700; cursor:pointer; min-width:0; margin:0;">
+            <input type="checkbox" name="assignVideoStu" value="${esc(s.id)}" ${current.has(s.id) ? 'checked' : ''} style="width:auto; min-height:0; margin:0;">
+            <span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(s.name)}</span>
+          </label>`).join('')}</div>` : '<div class="stu-meta">이 반에 수강 중인 학생이 없어요.</div>'}
+      </div>`;
+    }).join('')}
+    <div style="display:flex; gap:8px; margin-top:12px;">
+      <button class="btn btn-soft" style="flex:1;" onclick="saveAssignVideoStudents('${esc(repId)}', true)">지정 해제</button>
+      <button class="btn btn-primary" style="flex:1.6;" onclick="saveAssignVideoStudents('${esc(repId)}', false)">저장하기</button>
+    </div>
+  `);
+}
+function saveAssignVideoStudents(repId, clearAll) {
+  const ids = (window._progAssignGroupMap && window._progAssignGroupMap[repId]) || [repId];
+  const picked = clearAll ? [] : [...document.querySelectorAll('input[name="assignVideoStu"]:checked')].map(el => el.value).filter(Boolean);
+  let changed = 0;
+  ids.forEach(id => {
+    const raw = localStorage.getItem(`prog:${id}`);
+    if (!raw) return;
+    let obj = null;
+    try { obj = JSON.parse(raw); } catch (e) { return; }
+    if (!obj) return;
+    if (picked.length) obj.assignedStudentIds = picked.slice();
+    else delete obj.assignedStudentIds;
+    obj.updatedAt = Date.now();
+    lsSet(`prog:${id}`, obj);
+    changed++;
+  });
+  closeModal();
+  showToast(picked.length ? `👤 학생 ${picked.length}명에게 지정했어요` : '학생 지정을 해제했어요');
+  logActivity('지정 시청 영상', picked.length ? `학생 ${picked.length}명 · 진도 ${changed}건` : `지정 해제 · 진도 ${changed}건`);
+  renderAll();
 }
 
 // ---------- ?v=300 홈·진도/자료 공용 '진도 · 영상 기록' 모달 ----------
@@ -12533,8 +12853,9 @@ function renderStudents() {
             <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
               <div style="font-size:14px; font-weight:800; min-width:0; flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(formatClassLabel(c))}</div>
               <div style="display:flex; gap:4px; flex-shrink:0;">
-                <button class="btn btn-soft btn-sm" style="padding:4px 8px; font-size:11.5px;" onclick="openClassQrModal('${esc(c.id)}')">📱 QR</button>
-                <button class="btn btn-soft btn-sm" style="padding:4px 8px; font-size:11.5px;" onclick="openClassModal('${esc(c.id)}')">수정</button>
+                <button class="btn btn-soft btn-sm" style="padding:4px 7px; font-size:11px;" onclick="openClassQrModal('${esc(c.id)}')">📱 QR</button>
+                <button class="btn btn-soft btn-sm" style="padding:4px 7px; font-size:11px;" onclick="copyClassEntryGuide('${esc(c.id)}')">📋 입장 안내 복사</button>
+                <button class="btn btn-soft btn-sm" style="padding:4px 7px; font-size:11px;" onclick="openClassModal('${esc(c.id)}')">수정</button>
               </div>
             </div>
             <div class="stu-meta" style="margin-top:3px;">${cnt}명 · <b>${esc(getClassCode(c))}</b> · ${esc(formatClassSchedule(c))}</div>
@@ -12765,6 +13086,60 @@ function copyClassQrUrl(url) {
   }
 }
 
+// ---------- ?v=322 반별 입장 안내 원클릭 복사 ----------
+function buildClassEntryGuideText(cls) {
+  const code = getClassCode(cls);
+  const url = 'https://aallal0524-gif.github.io/bbang_geon_e/';
+  return [
+    `📚 ${formatClassLabel(cls)} 빵돌이 입장 안내`,
+    '',
+    '1) 아래 주소를 열고 반 코드와 이름을 입력해 들어와요.',
+    `${url}?code=${encodeURIComponent(code)}`,
+    `   · 반 코드: ${code}`,
+    `   · 링크가 안 열리면 ${url} 을 열고 반 코드(${code})와 본인 이름을 직접 입력해도 돼요.`,
+    '   · 📱 QR 코드가 있으면 카메라로 찍는 것만으로 반 코드가 자동 입력돼요.',
+    '',
+    '2) 아이폰 홈 화면에 앱처럼 추가하기 (기기 알림을 받으려면 꼭 필요해요!)',
+    "   ① 사파리에서 위 주소를 연 뒤 아래 공유 버튼(⬆️ 네모) 누르기",
+    "   ② '홈 화면에 추가' 선택",
+    "   ③ 홈 화면의 '빵돌이' 아이콘으로 다시 열기",
+    '',
+    '3) 알림 켜기',
+    "   · 홈 화면의 빵돌이 앱을 열고 화면의 '🔔 알림 켜기' 버튼을 눌러 '허용' 선택",
+    '   · 아이폰은 홈 화면에 추가한 빵돌이 앱에서만 기기 알림이 와요 (iOS 16.4 이상)',
+    '',
+    '처음 입장할 때 학년·학교·본인/학부모 연락처를 한 번만 입력하면 다음부턴 반 코드와 이름만으로 바로 들어와요.'
+  ].join('\n');
+}
+function fallbackCopyPlainText(text) {
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.top = '-1000px';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.focus(); ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+    return true;
+  } catch (e) { return false; }
+}
+function copyClassEntryGuide(classId) {
+  const c = getClasses().find(x => x.id === classId);
+  if (!c) return showToast('반을 찾을 수 없어요');
+  const text = buildClassEntryGuideText(c);
+  const done = () => showToast('복사됐어요!');
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done).catch(() => { fallbackCopyPlainText(text); done(); });
+      return;
+    }
+  } catch (e) {}
+  fallbackCopyPlainText(text);
+  done();
+}
+
 function downloadClassQrCard(className, code, qrImgSrc) {
   const img = new Image();
   img.crossOrigin = 'anonymous';
@@ -12845,7 +13220,7 @@ function openStudentModal(editId) {
       </div>
       <div class="field">
         <label>학교 (선택)</label>
-        <input type="text" class="input" id="mStuSchool" value="${esc(existing?.school || '')}" placeholder="예: OO고">
+        <input type="text" class="input" id="mStuSchool" value="${esc(existing?.school || '')}" placeholder="예: 배방고, 신당고">
       </div>
     </div>
     <div class="field">
@@ -12902,7 +13277,7 @@ function openStudentModal(editId) {
 function saveStudent(editId) {
   const name = document.getElementById('mStuName').value.trim();
   const grade = document.getElementById('mStuGrade').value;
-  const school = document.getElementById('mStuSchool').value.trim();
+  const school = normalizeSchoolName(document.getElementById('mStuSchool').value); // ?v=322 학교명 자동 통일
   const classId = document.getElementById('mStuClass').value;
   const phone = document.getElementById('mStuStudentPhone').value.trim();
   const parentPhone = document.getElementById('mStuPhone').value.trim();
@@ -13088,7 +13463,7 @@ function openClassModal(editId) {
         </label>
         <label style="display:flex; align-items:flex-start; gap:7px; margin:0; font-size:12.5px; font-weight:700; cursor:pointer; line-height:1.35;">
           <input type="checkbox" id="mClsSkipGpsChk" style="width:auto; min-height:0; margin:2px 0 0;" ${clsRuleInit.skipGpsCheck ? 'checked' : ''}>
-          <span>📍 학생 위치 출석 끄기<br><span class="stu-meta" style="font-weight:600; font-size:11px;">학생 화면의 위치 출석 체크를 숨겨요 (출석은 선생님이 직접)</span></span>
+          <span>📍 위치 확인 없이 출석 버튼만 사용<br><span class="stu-meta" style="font-weight:600; font-size:11px;">GPS·반경 100m 확인만 건너뛰어요 · 학생 화면의 출석 버튼은 그대로 보여요</span></span>
         </label>
         <label style="display:flex; align-items:flex-start; gap:7px; margin:0; font-size:12.5px; font-weight:700; cursor:pointer; line-height:1.35;">
           <input type="checkbox" id="mClsHideAttTimeChk" style="width:auto; min-height:0; margin:2px 0 0;" ${clsRuleInit.hideAttTime ? 'checked' : ''}>
@@ -15212,11 +15587,56 @@ function renderStudentHome(stu) {
       const obj = { ...p, vkey: `prog:${p.id}`, reviewVideoUrl: p.videoUrl || p.reviewVideoUrl };
       return { ...obj, revSubj: normalizeReviewSubject(obj) };
     })
-  ].slice(0, 40);
+  ].slice(0, 40).map(p => ({ ...p, vidSubjKey: getProgFilterSubjectKey(p), vidBook: getProgFilterBookName(p) }));
 
   const dynamicSubjs = Array.from(new Set(myReviewProgs.map(p => p.revSubj).filter(Boolean)));
   const activeVidSubj = dynamicSubjs.includes(state.studentVideoSubjFilter) ? state.studentVideoSubjFilter : 'all';
-  const filteredReviewProgs = activeVidSubj === 'all' ? myReviewProgs : myReviewProgs.filter(p => p.revSubj === activeVidSubj);
+  // ?v=322 수업·복습 영상 과목 × 교재 2단 드롭다운 — 그 목록에 실제 있는 과목·교재만 옵션으로
+  const stuDropSubjects = Array.from(new Set(myReviewProgs.map(p => p.vidSubjKey).filter(Boolean)));
+  if (state.studentVideoDropSubject !== 'all' && !stuDropSubjects.includes(state.studentVideoDropSubject)) state.studentVideoDropSubject = 'all';
+  const stuDropSubjList = state.studentVideoDropSubject === 'all' ? myReviewProgs : myReviewProgs.filter(p => p.vidSubjKey === state.studentVideoDropSubject);
+  const stuDropBooks = Array.from(new Set(stuDropSubjList.map(p => p.vidBook).filter(Boolean)));
+  if (state.studentVideoDropBook !== 'all' && !stuDropBooks.includes(state.studentVideoDropBook)) state.studentVideoDropBook = 'all';
+  const stuUsingDrop = state.studentVideoDropSubject !== 'all' || state.studentVideoDropBook !== 'all';
+  const filteredReviewProgs = (() => {
+    let l = myReviewProgs;
+    if (stuUsingDrop) {
+      if (state.studentVideoDropSubject !== 'all') l = l.filter(p => p.vidSubjKey === state.studentVideoDropSubject);
+      if (state.studentVideoDropBook !== 'all') l = l.filter(p => p.vidBook === state.studentVideoDropBook);
+      return l;
+    }
+    return activeVidSubj === 'all' ? l : l.filter(p => p.revSubj === activeVidSubj);
+  })();
+
+  // ?v=322 📌 지정 시청 영상 — 선생님이 나에게 지정한 영상(아직 안 본 것만 · 시청 완료하면 자동 숨김 · 정규 진도와 안 섮임)
+  const assignedProgVideos = getProgressList().filter(p => p && Array.isArray(p.assignedStudentIds) && p.assignedStudentIds.includes(stu.id)
+    && (p.videoUrl || p.reviewVideoUrl) && canViewByEndDate(p.date)
+    && !getEffectiveVideoWatch(`prog:${p.id}`, stu.id)?.watched).slice(0, 10);
+  const assignedVideosHtml = assignedProgVideos.length ? `
+    <div class="card" id="stuAssignedVideosCard" style="margin-bottom:12px; border:1.5px solid #FDE68A; background:linear-gradient(135deg,#FFFBEB 0%,#FFF7ED 100%);">
+      <div class="card-head" style="margin-bottom:6px; flex-wrap:wrap; gap:4px;">
+        <h2 class="card-title" style="font-size:15px; white-space:nowrap;">📌 봐야 할 영상 <span class="badge badge-amber">${assignedProgVideos.length}</span></h2>
+        <span class="stu-meta" style="font-size:10.5px; white-space:nowrap;">지정 영상 · 보면 사라져요</span>
+      </div>
+      ${assignedProgVideos.map(p => {
+        const vkey = `prog:${p.id}`;
+        const pTitle = getProgDisplayTitle(p);
+        const pLinks = parseVideoLinks(p.videoUrl || p.reviewVideoUrl, pTitle);
+        const pCls = clsMap[p.classId];
+        return `<div class="list-row" style="background:#fff; border-radius:11px; margin-bottom:6px;" data-assigned-video="${esc(p.id)}">
+          <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
+            <span class="badge badge-amber" style="font-size:10.5px; padding:2px 6px;">📌 지정</span>
+            ${p.subject ? `<span class="badge badge-primary" style="font-size:10.5px; padding:2px 6px;">${esc(p.subject)}</span>` : ''}
+            ${pCls ? `<span class="stu-meta" style="font-size:11px;">${esc(formatClassLabel(pCls))}</span>` : ''}
+          </div>
+          <div style="font-weight:800; font-size:13.5px; margin-top:4px; line-height:1.35;">${esc(pTitle)}</div>
+          <div style="margin-top:6px; display:flex; gap:5px; flex-wrap:wrap;">
+            ${pLinks.map((l, i) => inAppVideoBtnHtml(l.url, l.label || pTitle, { class: 'btn btn-primary btn-sm', style: 'padding:4px 10px; font-size:12px;', text: pLinks.length > 1 ? `▶ ${esc(l.label || ('영상 ' + (i + 1)))}` : '▶ 영상 보기', videoKey: vkey, trackOnClick: `recordVideoWatchOpen('${esc(vkey)}', '${esc(stu.id)}')` })).join('')}
+          </div>
+        </div>`;
+      }).join('')}
+    </div>
+  ` : '';
 
   const myPhoneNorm = normalizePhone(stu.phone);
   const siblingStudents = myPhoneNorm
@@ -15249,6 +15669,7 @@ function renderStudentHome(stu) {
       </div>
     ` : ''}
     ${renderClassSkipNoticeCard(stu.classId)}
+    ${assignedVideosHtml}
     ${renderWnoteStudentCard(stu)}
 
     ${ended ? `
@@ -15258,8 +15679,7 @@ function renderStudentHome(stu) {
     ` : ''}
 
     ${!ended ? (() => {
-      // ?v=312·321: 반 규칙 '📍 학생 위치 출석 끄기'(cls.skipGpsCheck, 기본값 과외반만 true) 반은 학원에서 하는 수업이 아니라 학생 위치 출석 체크 카드를 띄우지 않는다(출석은 강사가 출결 탭에서 직접 체크).
-      if (isClassSkipGpsCheck(stu.classId)) return '';
+      // ?v=322 [긴급] 반 규칙 skipGpsCheck 는 위치 확인만 건너뛰고 출석 카드·버튼은 그대로 띄운다(카드를 숨기지 않는다).
       const today = todayStr();
       const todayAtt = getAttendance(today, stu.classId, stu.id);
       const todayTime = myClass && myClass.id ? getClassTimeForDate(myClass, today) : '';
@@ -15271,17 +15691,17 @@ function renderStudentHome(stu) {
       return `
         <div class="card" style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; border-left:4px solid ${isDone ? 'var(--green)' : 'var(--primary)'};">
           <div style="min-width:0; flex:1;">
-            <div style="font-size:16px; font-weight:800;">📍 오늘 출석 체크</div>
+            <div style="font-size:16px; font-weight:800;">✅ 오늘 출석 체크</div>
             <div class="stu-meta" style="margin-top:3px;">
               ${isDone
                 ? `✅ <strong>${statusLabel}</strong>${getAttTimeDisplay(todayAtt) ? ` · ${esc(getAttTimeDisplay(todayAtt))}` : ''}${todayAtt.distanceM != null ? ` (학원 ${todayAtt.distanceM}m)` : (todayAtt.skipGps ? ' (위치 확인 예외)' : '')}`
-                : `${todayTime ? `오늘 수업 ${esc(todayTime)} · ` : ''}${isGpsCheckSkipped(stu) ? '위치 확인 없이 바로 출석 체크할 수 있어요' : '학원(검은들3길 60) 반경 100m 이내에서 누르면 자동 출석돼요'}`
+                : `${todayTime ? `오늘 수업 ${esc(todayTime)} · ` : ''}${(isGpsCheckSkipped(stu) || isClassSkipGpsCheck(stu.classId)) ? '위치 확인 없이 바로 출석할 수 있어요' : '학원(검은들3길 60) 반경 100m 이내에서 누르면 자동 출석돼요'}`
               }
             </div>
           </div>
           ${isDone
             ? `<span class="badge badge-green" style="font-size:13px; padding:6px 12px;">✓ ${statusLabel}</span>`
-            : `<button id="stuCheckInBtn" class="btn btn-primary" onclick="studentCheckInAttendance('${esc(stu.id)}')">📍 출석 체크</button>`
+            : `<button id="stuCheckInBtn" class="btn btn-primary" onclick="studentCheckInAttendance('${esc(stu.id)}')">✅ 출석하기</button>`
           }
         </div>
       `;
@@ -15617,9 +16037,26 @@ function renderStudentHome(stu) {
     <div class="card">
       <div class="card-head">
         <h2 class="card-title">🎬 수업 · 복습 영상 <span class="badge badge-green">${myReviewProgs.length}</span></h2>
-        ${dynamicSubjs.length >= 1 && activeVidSubj !== 'all' ? `<button class="btn btn-soft btn-sm" onclick="setStudentVideoSubjFilter('all')">‹ 과목 목록</button>` : ''}
+        ${!stuUsingDrop && dynamicSubjs.length >= 1 && activeVidSubj !== 'all' ? `<button class="btn btn-soft btn-sm" onclick="setStudentVideoSubjFilter('all')">‹ 과목 목록</button>` : ''}
       </div>
-      ${dynamicSubjs.length >= 1 && activeVidSubj === 'all' ? `
+      <!-- ?v=322 수업·복습 영상 과목 × 교재 2단 필터 -->
+      <div class="filter-row" id="stuVideoDropRow" style="margin-bottom:8px;">
+        <label class="filter-field" style="flex:1 1 0; min-width:0;">
+          <span class="chip-group-label">과목</span>
+          <select id="stuVideoSubjectDrop" class="chip-select" aria-label="영상 과목 필터" onchange="setStudentVideoDropSubject(this.value)">
+            <option value="all">전체 과목</option>
+            ${stuDropSubjects.map(s => `<option value="${esc(s)}" ${state.studentVideoDropSubject === s ? 'selected' : ''}>${esc(s)}</option>`).join('')}
+          </select>
+        </label>
+        <label class="filter-field" style="flex:1 1 0; min-width:0;">
+          <span class="chip-group-label">교재</span>
+          <select id="stuVideoBookDrop" class="chip-select" aria-label="영상 교재 필터" onchange="setStudentVideoDropBook(this.value)">
+            <option value="all">전체 교재</option>
+            ${stuDropBooks.map(b => `<option value="${esc(b)}" ${state.studentVideoDropBook === b ? 'selected' : ''}>${esc(b)}</option>`).join('')}
+          </select>
+        </label>
+      </div>
+      ${!stuUsingDrop && dynamicSubjs.length >= 1 && activeVidSubj === 'all' ? `
         <div>
           ${dynamicSubjs.map(sj => {
             const items = myReviewProgs.filter(p => p.revSubj === sj);
@@ -15651,9 +16088,9 @@ function renderStudentHome(stu) {
           .map(([mu, items]) => [mu, [...items].sort((a, b) => cmpUnitTitleAsc(a.unit, b.unit))])
           .sort((a, b) => cmpUnitTitleAsc(a[0], b[0]));
         return `
-          ${dynamicSubjs.length >= 1 ? `<div style="font-size:13px; font-weight:800; color:var(--primary); margin-bottom:8px;">📂 ${esc(activeVidSubj)} (${filteredReviewProgs.length}개)</div>` : ''}
+          ${stuUsingDrop ? `<div style="display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:13px; font-weight:800; color:var(--primary); margin-bottom:8px;"><span>🔎 ${esc(state.studentVideoDropSubject === 'all' ? '전체 과목' : state.studentVideoDropSubject)} · ${esc(state.studentVideoDropBook === 'all' ? '전체 교재' : state.studentVideoDropBook)} (${filteredReviewProgs.length}개)</span><button type="button" class="btn btn-soft btn-sm" onclick="resetStudentVideoDrops()">초기화</button></div>` : (dynamicSubjs.length >= 1 ? `<div style="font-size:13px; font-weight:800; color:var(--primary); margin-bottom:8px;">📂 ${esc(activeVidSubj)} (${filteredReviewProgs.length}개)</div>` : '')}
           ${stuEntries.map(([mu, items], idx) => {
-            const dk = `stuVid:${activeVidSubj || 'all'}:${mu}`;
+            const dk = `stuVid:${stuUsingDrop ? 'drop' : (activeVidSubj || 'all')}:${mu}`;
             return `
             <details data-open-key="${esc(dk)}" ${isDetailOpen(dk) ? 'open' : ''} style="margin-bottom:8px; background:#F8FAFC; border:1px solid var(--border); border-radius:12px; padding:7px 9px;">
               <summary onclick="toggleDetailKey(event, this.parentElement?.dataset?.openKey)" style="cursor:pointer; font-size:13.5px; font-weight:800; color:var(--text); list-style:none; display:flex; align-items:center; justify-content:space-between;">
@@ -15676,7 +16113,7 @@ function renderStudentHome(stu) {
                   return `
                     <div style="padding:8px 10px; border-radius:10px; background:#fff; border:1px solid var(--border); margin-bottom:6px;">
                       <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
-                        ${p.date ? `<span class="stu-meta" style="font-size:11px;">${formatKorDate(p.date)}</span>` : `<span class="badge" style="background:#f3e8ff; color:#7e22ce; font-size:10.5px; padding:2px 6px;">인강</span>`}
+                        ${!p.date ? `<span class="badge" style="background:#f3e8ff; color:#7e22ce; font-size:10.5px; padding:2px 6px;">인강</span>` : ''}
                         ${p.slotLabel ? `<span class="badge" style="background:#F1F5F9; color:#475569; font-size:10.5px; padding:2px 6px;">🕐 ${esc(p.slotLabel)}</span>` : ''}
                         <span style="font-weight:700; font-size:13.5px;">${esc(stuProgTitle)}${stuProgPages && stuProgPages !== p.subject ? ` <span class="stu-meta" style="font-size:12px;">(${esc(stuProgPages)})</span>` : ''}</span>
                       </div>
@@ -15712,7 +16149,7 @@ function renderStudentHome(stu) {
           `;
           }).join('')}
         `;
-      })() : `<div class="empty-state" style="padding:16px;">${activeVidSubj === 'all' ? '아직 올라온 수업 · 복습 영상이 없어요.' : `${esc(activeVidSubj)} 영상이 아직 없어요.`}</div>`)}
+      })() : `<div class="empty-state" style="padding:16px;">${stuUsingDrop ? '조건에 맞는 영상이 없어요.' : (activeVidSubj === 'all' ? '아직 올라온 수업 · 복습 영상이 없어요.' : `${esc(activeVidSubj)} 영상이 아직 없어요.`)}</div>`)}
     </div>
   `;
 
@@ -15884,6 +16321,30 @@ function renderParentHome(stu) {
     .filter(a => a && a.status && a.status !== 'none' && a.status !== 'unmarked' && isStudentActiveOn(stu, a.date));
   const attLabelMap = { present: ['출석', 'badge-green'], late: ['지각', 'badge-amber'], absent: ['결석', 'badge-red'], makeup: ['보강', 'badge-primary'] };
 
+  // ?v=322 학부모 홈 최상단 3칸 요약 — 이번 달 출석 N회 · 미제출 과제 N건 · 다음 수업
+  const nowYm = todayStr().slice(0, 7);
+  const thisMonthAttCnt = myAttRecords.filter(a => String(a.date || '').startsWith(nowYm) && (a.status === 'present' || a.status === 'late')).length;
+  const parentPendingHw = st.hwCounts.pending || 0;
+  const nextClassInfo = (() => {
+    const myCls = clsMap[stu.classId];
+    if (!myCls) return null;
+    const base = new Date();
+    for (let i = 0; i < 60; i++) {
+      const d = new Date(base.getFullYear(), base.getMonth(), base.getDate() + i);
+      const ds = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      if (!isStudentActiveOn(stu, ds)) continue;
+      const tm = getClassTimeForDate(myCls, ds);
+      if (!tm) continue;
+      const hol = getAcademyHolidayForDate(ds, isSeparateFromAcademyClass(myCls));
+      if (hol) continue;
+      const ov = (typeof getClassDayOverrides === 'function') ? getClassDayOverrides(ds) : {};
+      if (ov && ov[myCls.id] && ov[myCls.id].skipped) continue;
+      return { date: ds, time: tm, isToday: i === 0 };
+    }
+    return null;
+  })();
+  const nextClassDateTxt = nextClassInfo ? `${parseInt(nextClassInfo.date.slice(5, 7), 10)}월 ${parseInt(nextClassInfo.date.slice(8, 10), 10)}일${nextClassInfo.isToday ? ' (오늘)' : ''}` : '예정 없음';
+
   const parentQs = getQuestions()
     .filter(q => q.studentId === stu.id && q.senderRole === 'parent')
     .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
@@ -15899,6 +16360,24 @@ function renderParentHome(stu) {
   // 🏠 홈 — 수강 반 선택(컴팩트) · 기기 알림 · 학생 현황 · 공지 · 휴강 안내
   const pushPromptOn = !!getPushPromptContext();
   const homeHtml = `
+    <!-- ?v=322 학부모 홈 최상단 3칸 요약 -->
+    <div id="parent3ColSummary" style="display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:8px; margin-bottom:10px;">
+      <button type="button" class="ps-box" data-summary="attendance" onclick="switchParentTab('attendance')" style="border:1px solid #BFDBFE; border-radius:14px; padding:10px 8px; text-align:left; background:linear-gradient(160deg,#EFF6FF 0%,#F8FAFF 100%); cursor:pointer; min-width:0; display:flex; flex-direction:column; gap:2px; font-family:inherit;">
+        <span style="font-size:11px; font-weight:800; color:#1D4ED8; white-space:nowrap;">📅 이번 달 출석</span>
+        <span style="font-size:21px; font-weight:900; color:#1D4ED8; line-height:1.15;">${thisMonthAttCnt}<span style="font-size:12px; font-weight:800;">회</span></span>
+        <span style="font-size:10.5px; font-weight:700; color:#64748B; white-space:nowrap;">${parseInt(nowYm.slice(5, 7), 10)}월 기준</span>
+      </button>
+      <button type="button" class="ps-box" data-summary="homework" onclick="switchParentTab('attendance')" style="border:1px solid #FED7AA; border-radius:14px; padding:10px 8px; text-align:left; background:linear-gradient(160deg,#FFF7ED 0%,#FFFBEB 100%); cursor:pointer; min-width:0; display:flex; flex-direction:column; gap:2px; font-family:inherit;">
+        <span style="font-size:11px; font-weight:800; color:#C2410C; white-space:nowrap;">📝 미제출 과제</span>
+        <span style="font-size:21px; font-weight:900; color:${parentPendingHw ? '#C2410C' : '#15803D'}; line-height:1.15;">${parentPendingHw}<span style="font-size:12px; font-weight:800;">건</span></span>
+        <span style="font-size:10.5px; font-weight:700; color:#64748B; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${parentPendingHw ? '제출 확인해 주세요' : '모두 제출했어요'}</span>
+      </button>
+      <button type="button" class="ps-box" data-summary="next" onclick="switchParentTab('attendance')" style="border:1px solid #DDD6FE; border-radius:14px; padding:10px 8px; text-align:left; background:linear-gradient(160deg,#F5F3FF 0%,#FAF5FF 100%); cursor:pointer; min-width:0; display:flex; flex-direction:column; gap:2px; font-family:inherit;">
+        <span style="font-size:11px; font-weight:800; color:#6D28D9; white-space:nowrap;">📚 다음 수업</span>
+        <span style="font-size:14px; font-weight:900; color:#6D28D9; line-height:1.25; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(nextClassDateTxt)}</span>
+        <span style="font-size:10.5px; font-weight:700; color:#64748B; white-space:nowrap;">${nextClassInfo ? esc(nextClassInfo.time) : '수업 일정 없음'}</span>
+      </button>
+    </div>
     ${pushPromptOn ? pushPromptBannerHtml() : ''}
     ${siblingStudents.length > 1 ? `
       <div class="card" style="padding:7px 10px; margin-bottom:8px; display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
@@ -16358,7 +16837,7 @@ function renderAuthGate() {
       </div>
       <div class="field">
         <label for="gateJoinSchool">학교 <span style="color:#dc2626;">* (필수)</span></label>
-        <input type="text" class="input" id="gateJoinSchool" placeholder="학교 이름 입력 (예: 불당중, 천안고, 천안여고) · 필수" autocomplete="off">
+        <input type="text" class="input" id="gateJoinSchool" placeholder="예: 배방고, 신당고 · 필수" autocomplete="off">
       </div>
       <div class="field">
         <label>본인 연락처 <span style="color:#dc2626;">(첫 로그인 시 필수 · 이미 등록 시 생략)</span></label>
@@ -16605,7 +17084,7 @@ function openStudentSelfProfileModal(stuId) {
     </div>
     <div class="field">
       <label>학교 (선택)</label>
-      <input type="text" class="input" id="selfStuSchool" value="${esc(stu.school || '')}" placeholder="예: OO중, OO고">
+      <input type="text" class="input" id="selfStuSchool" value="${esc(stu.school || '')}" placeholder="예: 배방고, 신당고">
     </div>
     <div class="field">
       <label>본인 연락처</label>
@@ -16623,7 +17102,7 @@ function saveStudentSelfProfile(stuId) {
   const stu = JSON.parse(localStorage.getItem(`stu:${stuId}`) || 'null');
   if (!stu) return;
   const grade = document.getElementById('selfStuGrade')?.value || normalizeStudentGrade(stu.grade);
-  const school = (document.getElementById('selfStuSchool')?.value || '').trim();
+  const school = normalizeSchoolName(document.getElementById('selfStuSchool')?.value || ''); // ?v=322 학교명 자동 통일
   const phone = (document.getElementById('selfStuPhone')?.value || '').trim();
   const parentPhone = (document.getElementById('selfStuParentPhone')?.value || '').trim();
   if (!isValidPhoneInput(phone) || !isValidPhoneInput(parentPhone)) {
@@ -16694,7 +17173,7 @@ function gateStudentJoin() {
   const existingMatches = targetClasses.map(c => allStus.find(s => s.classId === c.id && s.name === name)).filter(Boolean);
   // 학교 이름은 전 학년(중1~고3) 필수. 이미 명단에 학교가 있는 학생은 그 학교로 비워 둔 칸을 채워 준다.
   const schoolEl = document.getElementById('gateJoinSchool');
-  let school = (schoolEl?.value || '').trim();
+  let school = normalizeSchoolName(schoolEl?.value || ''); // ?v=322 학교명 자동 통일
   if (!school) {
     const knownSchool = existingMatches.find(s => String(s.school || '').trim())?.school || '';
     if (knownSchool) {
@@ -16850,7 +17329,7 @@ function approveJoinRequest(reqId) {
         id,
         name: req.name,
         grade: normalizeStudentGrade(req.grade),
-        school: req.school || '',
+        school: normalizeSchoolName(req.school || ''),
         classId,
         phone: req.phone || '',
         parentPhone: req.parentPhone || ''
@@ -16859,7 +17338,7 @@ function approveJoinRequest(reqId) {
     } else {
       stu.phone = req.phone || stu.phone;
       stu.parentPhone = req.parentPhone || stu.parentPhone;
-      if (!String(stu.school || '').trim() && req.school) stu.school = req.school;
+      if (!String(stu.school || '').trim() && req.school) stu.school = normalizeSchoolName(req.school);
       lsSet(`stu:${stu.id}`, stu);
     }
     recordStudentLogin(stu.id);
@@ -18552,19 +19031,33 @@ function materialIsForStudentSubjectBase(m, cls, stu) {
   return false;
 }
 
-// ?v=320 과목별 교재 공개 — stu.subjectPrefs[과목].m 이 있으면 그 값을 우선 적용한다.
-//   m:true  → classIds 를 지키는 학생용 교재면 그 과목 전체 공개
+// ?v=322 과목별 교재 공개 — stu.subjectPrefs[과목].m 우선 → 반별 기본 규칙(STU_CLASS_DEFAULT_RULES) → 규칙 없는 반은 v319 기본 규칙
+//   m:true  → classIds 를 지키는 학생용 교재면 그 과목 전체 공개 (수능특강 반은 mText 제한 안에서)
 //   m:false → 그 과목 교재 숨김
-//   없음     → v319 기본 규칙 그대로. 교사용·다른 반 지정 교재는 절대 누출하지 않는다.
+//   교사용·다른 반 지정 교재는 절대 누출하지 않는다.
 function materialIsForStudentSubject(m, cls, stu) {
   if (materialIsTeacherOnly(m)) return false;
   const ids = materialClassIds(m);
   const classId = (cls && cls.id) || (stu && stu.classId) || '';
   const inClass = ids.includes('all') || Boolean(classId && ids.includes(classId));
   if (!inClass) return false;
+  const key = materialCanonicalSubjectKey(m);
   if (stu) {
-    const prefM = getStuMatPrefForCanonical(stu, materialCanonicalSubjectKey(m));
-    if (typeof prefM === 'boolean') return prefM;
+    const prefs = getStuSubjectPrefs(stu);
+    const e = key ? prefs[key] : null;
+    if (e && typeof e.m === 'boolean') return e.m;
+    if (!ids.includes('all')) return true; // 특정 반으로 지정한 교재
+    const rule = getStuClassDefaultRule(classId);
+    if (rule) {
+      const allowed = rule.m === 'all' || (Array.isArray(rule.m) && !!key && rule.m.includes(key));
+      if (!allowed) return false;
+      if (rule.mText) {
+        const txt = [matBookNameOf(m), m.title, m.subject].filter(Boolean).join(' ');
+        if (!rule.mText.test(txt)) return false;
+      }
+      return true;
+    }
+    return materialIsForStudentSubjectBase(m, cls, stu);
   }
   if (!ids.includes('all')) return true;
   return materialIsForStudentSubjectBase(m, cls, stu);
@@ -20154,10 +20647,8 @@ function mnSafeLink(u) {
 
 function renderMistakeNoteEntry(auth) {
   const box = document.getElementById('progMistakeNoteEntry');
-  const isTeacher = !!(auth && auth.role === 'teacher');
-  if (!isTeacher) {
-    // 강사 화면이 아니면 버튼·모달 내용을 남기지 않는다.
-    if (box) box.innerHTML = '';
+  if (box) box.innerHTML = ''; // ?v=322 📝 실수 노트 진입 버튼은 📒 오답노트로 통합되어 더 이상 그리지 않는다
+  if (!auth || auth.role !== 'teacher') {
     const sheet = document.getElementById('modalSheet');
     if (sheet && sheet.dataset.mnModal === '1') {
       sheet.innerHTML = '';
@@ -20165,10 +20656,7 @@ function renderMistakeNoteEntry(auth) {
       const bd = document.getElementById('modalBackdrop');
       if (bd) bd.classList.remove('open');
     }
-    return;
   }
-  if (!box) return;
-  box.innerHTML = `<button type="button" class="btn btn-soft btn-sm" style="width:100%; justify-content:center; white-space:nowrap; margin-top:6px;" onclick="openMistakeNotesModal()">📝 실수 노트 <span class="badge badge-purple" style="font-size:10px;">강사 전용</span></button>`;
 }
 
 function mistakeNoteCardHtml(n) {
