@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- v326 · 2026-12-29 · 📚 과목 폴더 안 교재(교과서) 폴더 2단계 추가 — ① 강사 진도/자료 + 학생 수업·복습 영상: 과목 폴더 타일(1단계, ?v=325 순서 그대로) → 누르면 📚 교재(교과서) 폴더 타일(2단계: 기존 교재 추출 헬퍼 getProgFilterBookName 재사용 → 완자·수능특강·기출픽·마플교과서·마플시너지·기타… VIDEO_TEXTBOOK_ORDER 순서, N개 배지, 학생은 시청 완료 X / N) → 교재 폴더를 누르면 그 과목 × 교재의 단원 폴더·진도/영상 카드(3단계 — 📌 지정 N명·👤 학생 지정·수정/삭제·▶ 재생 등 v325 기능 그대로) ② 상단 빵부스러기: 과목 안 교재 목록에 ‹ 과목 폴더, 교재 안 영상 목록에 ‹ 과목 폴더 + ‹ 교재 폴더 ③ 선택 상태는 메모리 전용(state.progFilterTextbook · state.studentVideoBookFilter), 과목을 바꾸면 교재 선택 초기화(setProgSubjectFilter·setStudentVideoSubjFilter·setProgFilter·빠른 검색 점프) ④ Supabase 쓰기·스키마 변경 없음, v325 과목 순서·📌 봐야 할 영상 중복 제거 그대로 (?v=326) -->
+<!-- v326 · 2026-12-29 · 📚 과목 폴더 안 교재(교과서) 폴더 2단계 추가 — ① 강사 진도/자료 + 학생 수업·복습 영상: 과목 폴더 타일(1단계, ?v=325 순서 그대로) → 누르면 📚 교재(교과서) 폴더 타일(2단계: 기존 교재 추출 헬퍼 getProgFilterBookName 재사용 → 완자·수능특강·기출픽·마플교과서·마플시너지·기타… VIDEO_TEXTBOOK_ORDER 순서, N개 배지, 학생은 시청 완료 X / N) → 교재 폴더를 누르면 그 과목 × 교재의 단원 폴더·진도/영상 카드(3단계 — 📌 지정 N명·👤 학생 지정·수정/삭제·▶ 재생 등 v325 기능 그대로) ② 상단 빵부스러기: 과목 안 교재 목록에 ‹ 과목 폴더, 교재 안 영상 목록에 ‹ 과목 폴더 + ‹ 교재 폴더 ③ 선택 상태는 메모리 전용(state.progFilterTextbook · state.studentVideoBookFilter), 과목을 바꾸면 교재 선택 초기화(setProgSubjectFilter·setStudentVideoSubjFilter·setProgFilter·빠른 검색 점프) ④ Supabase 쓰기·스키마 변경 없음, v325 과목 순서·📌 봐야 할 영상 중복 제거 그대로 ⑤ 👤 학생 지정 모달 — 학생마다 🎬 영상(지정)·📝 문제(확인 문제 3개 제출 필요) 체크박스 2개(🎬 끄면 📝 자동 해제·비활성, 문제 3개 미만이면 📝 비활성 + 안내) · prog.assignedQuizStudentIds 신규(다른 반 지정 학생 보존 · 하위 호환: 배열 없는 기존 레코드는 assignedQuizRequired !== false 규칙) · isQuizRequiredForStudent(prog, stuId) · 학생 📌 봐야 할 영상 진행 칩 🎬 영상/📝 문제(완료·대기·확인 대기·반려) + 문제 필수 학생만 📝 확인 문제 3개 풀기 버튼 · 강사 진도 카드 📌 지정 N명 · 📝 M명 ⑥ 📝 확인 문제는 그 prog의 모든 영상 URL을 학생이 다 열어야 열림 — recordVideoWatchOpen(videoKey, studentId, url)이 vwatch.clickedVideoUrls에 URL별 기록 · getProgVideoOpenProgress(p, stuId) (1개→1/1, 2개→2/2 · URL은 videoIdentityKey 비교 · 클릭 기록 없는 기존 watched 1개짜리는 1/1 인정) · 덜 열면 📝 버튼 disabled + '🔒 영상 모두 열면 열림 (열어본 수/전체)' · submitted·rejected는 즉시 활성 · 🎬 영상 체크 시 📝 문제 기본 ON(문제 3개 있을 때) · 문제 ON 학생은 선생님 ✓ 확인 완료 전까지 카드 유지 (?v=326) -->
 <!-- v325 · 2026-12-29 · 📂 영상 과목 폴더 선택 + 과목 순서 통일 + 📌 중복 지정 정리 — ① 영상 과목 정확한 순서(과학 9 → 수학 7): 통합과학1 → 통합과학2 → 물리학 → 화학 → 생명과학 → 물질과 에너지 → 화학반응의 세계 → 세포와 물질대사 → 생물의 유전 → 공통수학1 → 공통수학2 → 대수 → 미적분1 → 미적분2 → 확률과 통계 → 기하 (VIDEO_SUBJECT_ORDER · videoSubjectRank · sortVideoSubjects · matchVideoSubjectIn — 공수1/2·확통·미적분Ⅰ/Ⅱ·수능특강(대수) 별칭 포함, 목록 밖 기타·중등과학은 뒤) ② 강사 진도/자료 + 학생 수업·복습 영상 위쪽 과목/교재 <select> 드롭다운 제거 → 과목 폴더 타일(.subj-folder-grid · .subj-folder-tile: 📁 과목명 + N개 배지 + 최근/시청완료, 과학 9→수학 7 순서, 있는 과목만, 누르면 그 과목 진도 카드·단원 폴더로) ③ 학생 홈 📌 봐야 할 영상 — 정규화된 Vimeo/YouTube 영상 ID 기준 중복 제거(같은 영상이 두 반 레코드에 지정돼도 1개만, 학생 본인 반 classId === stu.classId 우선) · 👤 학생 지정 모달에 다른 반 동일 영상 지정 학생 표시 배지(🔁 같은 영상 다른 반 지정, 표시 전용·DB 구조 그대로) ④ 강사 진도 영상 카드 겉 📌 지정 N명 배지 유지(제목 줄 파스텔 배지) ⑤ getStudentSubjectOptions·복습영상 라이브러리 과목 칩도 같은 순서 헬퍼 사용. Supabase 쓰기·스키마 변경 없음, v312~v324 기능 그대로 (?v=325) -->
 <!-- v324 · 2026-12-29 · 📝 영상별 기본 확인 문제 3개 (prog.quiz · vquiz:*) — ① 진도 수정 모달에 📝 기본 확인 문제 (3개) 편집 칸: 질문·모범답안 3쌍을 보고 고쳐 저장(prog.quiz = [{q,a}] × 3 · 비우면 삭제 · 다른 반 함께 수정 시 같이 복사) ② 👤 학생 지정 모달에 📝 확인 문제 3개 제출 필요 체크박스(prog.assignedQuizRequired, 기본 ON = !== false) — v323 결석·미보강 자동 체크 그대로 ③ 학생 📌 봐야 할 영상 카드: 지정 + 확인문제 ON + prog.quiz 3개면 ▶ 영상 보기 옆에 📝 확인 문제 3개 풀기 버튼 → 모달에서 3문제 답안 제출(vquiz:{progId}:{stuId} = { progId, studentId, answers, status, submittedAt, rejectReason }) — ⏳ 선생님 확인 대기 / ↩️ 반려 사유 + 다시 풀기 / ✓ 완료(approved)면 vwatch watched:true + 카드 자동 숨김(문제 푸는 동안은 영상을 봐도 카드 유지) ④ 강사 홈 🚨 보강·질문 상단 📌 지정 영상 확인 문제 대기 (N) 카드: 학생 답과 모범답안을 나란히 → ✓ 확인 완료(vquiz approved + vwatch watched:true) / ↩️ 반려(사유 입력, 칩 3종) — vquiz:* 는 SYNC_PREFIXES 에 추가해 Supabase 동기화. DB: 영상 있는 prog 24건에 quiz 3개 등록(^·_ 0건). Supabase 스키마 변경 없음, v312~v323 기능 그대로 (?v=324) -->
 <!-- v323 · 2026-12-29 · 🚀 3차 묶음 + 스마트 자동 체크 — ① 📄 상담 카드: 학생 탭 카드마다 📄 상담 카드 버튼 → 학생 1장 요약 모달(출석률·보강 현황·과제 제출률·최근 시험 추이·시험 분석 요약·오답노트 수) ② 📋 주간 피드백으로 불러오기: 상담 카드 모달 + 피드백 탭 학생별 메모에 버튼 — feedback:* 에 저장된 마지막 전송(sentAt/status=sent/generated[key].sent·sentAt)을 찾아 그 날짜 이후 기록만 출석·보강·과제·시험·시험분석·오답노트·수업 진도 불릿 초안으로 만들고 컷오프 안내 표시(지난 전송(12/21) 이후 자료만 포함했어요 / 첫 피드백이라 전체 기간 포함) ③ PC·아이패드 가로(@media min-width:960px, body[data-mode=teacher]) 2열: app-shell 1180px, 강사 홈 왼쪽 오늘 수업 진도·영상 / 오른쪽 오늘 수업 반(#homeSub_today.two-col), 보강·질문 서브탭 2열, 학생 목록 2열 카드, 진도/자료 펼친 폴더 카드 2열(.prog-folder-grid), 과제 카드 2열(#hwListArea) — 폰(<960px) 1열 100% 그대로 ④ 학생 📚 자료/질문 3서브탭: 📚 PDF | 📒 오답노트 | 💬 질문 (state.stuMatSubTab·setStuMatSubTab) — 학생 홈의 📒 내 오답노트 카드를 오답노트 서브탭으로 이동, 홈은 📌 봐야 할 영상 → ✅ 오늘 출석 체크 → 📅 내 출석 이력 → 📢 학원 공지 순서로 정리 ⑤ 고1 alpha(c4) 기본 교재에서 수능특강 시리즈 제외(STU_CLASS_DEFAULT_RULES.c4.mExclude + materialIsForStudentSubjectBase c4 가드) → c4 기본 7권(공통수학2·미적분1), c_sutk_dec 2권·c_mxkszx8h_6ml7 37권 그대로 ⑥ 👤 학생 지정 모달 자동 체크: prog.date 에 결석(absent)·미보강(makeup !done)인 학생을 자동으로 체크 + 이름 옆 보강 배지(저장하기를 눌러야 반영, 열기만으로는 DB 쓰기 없음). Supabase 쓰기·스키마 변경 없음, v312~v322 기능 그대로 (?v=323) -->
@@ -2946,6 +2946,19 @@ input, select, textarea { font-size: 16px; }
   .subj-crumb-title { font-size: 13px; font-weight: 800; color: var(--primary); min-width: 0; overflow-wrap: anywhere; }
   .subj-folder-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 9px; }
   .subj-folder-head-title { font-size: 14px; font-weight: 800; min-width: 0; }
+  /* ========== ?v=326 — 학생별 🎬 영상 · 📝 문제 체크박스 + 📌 봐야 할 영상 진행 칩 ========== */
+  .assign-stu-row { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; padding: 6px 8px; border-radius: 9px; border: 1px solid var(--border); background: var(--surface); margin: 0; min-width: 0; }
+  .assign-stu-row.auto { border-color: #FDE68A; background: #FFFBEB; }
+  .assign-stu-name { font-size: 12.5px; font-weight: 800; min-width: 0; flex: 1 1 44px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .assign-chk-pill { display: inline-flex; align-items: center; gap: 3px; flex-shrink: 0; padding: 3px 7px; border-radius: 8px; font-size: 11px; font-weight: 800; margin: 0; cursor: pointer; border: 1px solid #BFDBFE; background: #EFF6FF; color: #1D4ED8; }
+  .assign-chk-pill.quiz { border-color: #DDD6FE; background: #F5F3FF; color: #5B21B6; }
+  .assign-chk-pill.off { opacity: 0.45; cursor: not-allowed; }
+  .assign-chk-pill input { width: auto; min-height: 0; margin: 0; flex-shrink: 0; }
+  .assigned-chip { display: inline-flex; align-items: center; gap: 3px; font-size: 10.5px; font-weight: 800; padding: 2px 7px; border-radius: 999px; border: 1px solid transparent; white-space: nowrap; }
+  .assigned-chip.done { background: #DCFCE7; color: #15803D; border-color: #BBF7D0; }
+  .assigned-chip.todo { background: #FFF7ED; color: #C2410C; border-color: #FED7AA; }
+  .assigned-chip.wait { background: #F5F3FF; color: #5B21B6; border-color: #DDD6FE; }
+  .assigned-chip.reject { background: #FEF2F2; color: #B91C1C; border-color: #FECACA; }
   @media (min-width: 960px) {
     body[data-mode="teacher"] .subj-folder-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   }
@@ -8373,6 +8386,30 @@ function getProgQuizItems(p) {
 function isProgAssignedQuizOn(p) {
   return !!p && p.assignedQuizRequired !== false && getProgQuizItems(p).length >= 3;
 }
+// ?v=326 학생별 📝 확인 문제 3개 제출 필요 — assignedQuizStudentIds 배열이 있으면 그 배열로, 없는 기존 레코드는 기존 규칙(assignedQuizRequired !== false && 지정 학생).
+function isQuizRequiredForStudent(p, stuId) {
+  if (!p || !stuId) return false;
+  if (Array.isArray(p.assignedQuizStudentIds)) return p.assignedQuizStudentIds.includes(stuId);
+  return p.assignedQuizRequired !== false && Array.isArray(p.assignedStudentIds) && p.assignedStudentIds.includes(stuId);
+}
+// ?v=326 📝 확인 문제 잠금 해제 판정 — 그 prog 의 모든 영상 URL 을 한 번 이상 열었는지 (1개 → 1/1, 2개 → 2/2)
+//   클릭 기록은 vwatch 의 clickedVideoUrls (?v=326부터 recordVideoWatchOpen 이 URL 별로 남김) · URL 은 videoIdentityKey 로 비교
+function getProgVideoOpenProgress(p, stuId) {
+  const links = p ? parseVideoLinks(p.videoUrl || p.reviewVideoUrl || '', '') : [];
+  const keys = [];
+  links.forEach(l => {
+    const k = videoIdentityKey(l.url) || String(l.url || '').trim();
+    if (k && !keys.includes(k)) keys.push(k);
+  });
+  const total = keys.length;
+  if (!total) return { opened: 0, total: 0, allOpened: true };
+  const w = (p && stuId) ? (getVideoWatch(`prog:${p.id}`, stuId) || {}) : {};
+  const clicked = Array.isArray(w.clickedVideoUrls) ? w.clickedVideoUrls.map(u => videoIdentityKey(u) || String(u || '').trim()) : [];
+  let opened = keys.filter(k => clicked.includes(k)).length;
+  // clickedVideoUrls 가 없는 기존 vwatch(watched:true) — 영상이 1개면 그 버튼을 열었다는 뜻이므로 1/1 로 인정
+  if (opened === 0 && total === 1 && w && w.watched) opened = 1;
+  return { opened, total, allOpened: opened >= total };
+}
 function getVquizKey(progId, stuId) { return `vquiz:${progId}:${stuId}`; }
 function getVquiz(progId, stuId) {
   const raw = localStorage.getItem(getVquizKey(progId, stuId));
@@ -10376,7 +10413,7 @@ function formatWatchTimeLabel(w) {
   return w.date ? formatKorDate(w.date) : '시청함';
 }
 
-function recordVideoWatchOpen(videoKey, studentId) {
+function recordVideoWatchOpen(videoKey, studentId, url) {
   const auth = getAuthSession();
   if (!auth || auth.role !== 'student' || auth.studentId !== studentId) return;
   const now = new Date();
@@ -10388,15 +10425,29 @@ function recordVideoWatchOpen(videoKey, studentId) {
   const history = Array.isArray(prev.history) ? [...prev.history] : [];
   if (!history.includes(stamp)) history.push(stamp);
   if (history.length > 20) history.splice(0, history.length - 20);
-  setVideoWatch(videoKey, studentId, {
+  const next = {
     ...prev,
     watched: true,
     date: dateStr,
     watchedAt: stamp,
     history,
     confirmed: true
-  });
+  };
+  // ?v=326 영상 URL 별 열람 기록 — 확인 문제 잠금 해제(모든 영상 열기) 판정에 사용
+  const u = String(url || '').trim();
+  if (u) {
+    const clicked = Array.isArray(prev.clickedVideoUrls) ? prev.clickedVideoUrls.slice() : [];
+    if (!clicked.includes(u)) clicked.push(u);
+    next.clickedVideoUrls = clicked;
+  }
+  setVideoWatch(videoKey, studentId, next);
   setTimeout(() => { try { renderAll(); } catch (e) {} }, 200);
+}
+// ?v=326 onclick 문자열로 넘긴 URL(encodeVideoModalArg)을 풀어서 clickedVideoUrls 에 남긴다
+function recordProgVideoOpen(videoKey, studentId, encodedUrl) {
+  let url = '';
+  try { url = decodeURIComponent(String(encodedUrl || '')); } catch (e) { url = ''; }
+  recordVideoWatchOpen(videoKey, studentId, url);
 }
 
 function openVideoWatchModal(videoKey, title) {
@@ -11000,6 +11051,12 @@ function renderProgressTab() {
     // ?v=322 강사 진도 카드의 중복 📌 댓글 버튼 제거 — 진도 수정 모달 안의 📌 학생 정정·안내 하나로 통일
     // ?v=322 📌 지정 시청 영상 — 👤 학생 지정 버튼 (prog.assignedStudentIds)
     const assignedIds = Array.from(new Set(g.items.flatMap(it => Array.isArray(it.assignedStudentIds) ? it.assignedStudentIds : [])));
+    // ?v=326 📝 문제 필수 학생 — assignedQuizStudentIds 우선, 없는 기존 레코드는 assignedQuizRequired !== false && 지정
+    const quizRequiredIds = Array.from(new Set(g.items.flatMap(it => {
+      if (Array.isArray(it.assignedQuizStudentIds)) return it.assignedQuizStudentIds;
+      if (it.assignedQuizRequired !== false && Array.isArray(it.assignedStudentIds)) return it.assignedStudentIds;
+      return [];
+    }))).filter(sid => assignedIds.includes(sid));
     const assignBtnHtml = hasAnyVideo ? `<button class="btn btn-soft btn-sm" style="padding:4px 8px; font-size:11.5px; ${assignedIds.length ? 'border-color:#FDE68A; background:#FFFBEB; color:#B45309;' : ''}" onclick="openAssignVideoModal('${esc(p.id)}')">👤 학생 지정${assignedIds.length ? ` (${assignedIds.length})` : ''}</button>` : '';
     const watchToolsHtml = hasAnyVideo ? `
             <div style="display:flex; align-items:center; gap:5px;">
@@ -11018,7 +11075,7 @@ function renderProgressTab() {
             ${sharedClassIds.map(cid => `<span class="badge badge-primary" style="font-size:11px; padding:2px 6px;">${esc(formatClassLabel(clsMap[cid] || { name: '반 미정' }))}</span>`).join('')}
             ${!p.date ? `<span class="badge" style="background:#f3e8ff; color:#7e22ce; font-size:11px; padding:2px 6px;">인강</span>` : ''}
             ${p.slotLabel ? `<span class="badge" style="background:#F1F5F9; color:#475569; font-size:11px; padding:2px 6px;">🕐 ${esc(p.slotLabel)}</span>` : ''}
-            ${assignedIds.length ? `<span class="badge" style="background:#FEF3C7; color:#B45309; border:1px solid #FDE68A; font-size:11px; padding:2px 6px;">📌 지정 ${assignedIds.length}명</span>` : ''}
+            ${assignedIds.length ? `<span class="badge" data-assign-badge="${assignedIds.length}" data-quiz-badge="${quizRequiredIds.length}" title="👤 지정 ${assignedIds.length}명${quizRequiredIds.length ? ` · 📝 확인 문제 필수 ${quizRequiredIds.length}명` : ''}" style="background:#FEF3C7; color:#B45309; border:1px solid #FDE68A; font-size:11px; padding:2px 6px;">📌 지정 ${assignedIds.length}명${quizRequiredIds.length ? ` · 📝 ${quizRequiredIds.length}명` : ''}</span>` : ''}
           </div>
           <div style="display:flex; align-items:center; gap:4px; flex-shrink:0;">
             <button class="btn btn-soft btn-sm" style="padding:3px 7px; font-size:11.5px;" onclick="openProgressEditModal('${esc(p.id)}')">수정</button>
@@ -11179,7 +11236,16 @@ function openAssignVideoModal(repId) {
   const classIds = Array.from(new Set(items.map(x => x.classId).filter(Boolean)));
   const clsMap = Object.fromEntries(getClasses().map(c => [c.id, c]));
   const current = new Set();
-  items.forEach(it => (Array.isArray(it.assignedStudentIds) ? it.assignedStudentIds : []).forEach(sid => current.add(sid)));
+  const currentQuiz = new Set();
+  items.forEach(it => {
+    const a = Array.isArray(it.assignedStudentIds) ? it.assignedStudentIds : [];
+    a.forEach(sid => current.add(sid));
+    // ?v=326 학생별 📝 문제 필수 — assignedQuizStudentIds 배열 우선, 없는 기존 레코드는 assignedQuizRequired !== false && 지정
+    if (Array.isArray(it.assignedQuizStudentIds)) it.assignedQuizStudentIds.forEach(sid => currentQuiz.add(sid));
+    else if (it.assignedQuizRequired !== false) a.forEach(sid => currentQuiz.add(sid));
+  });
+  const quizCnt = getProgQuizItems(rep).length;
+  const quizReady = quizCnt >= 3;
   const students = getStudents().filter(s => classIds.includes(s.classId) && !isStudentEnded(s));
   // ?v=325 같은 Vimeo 영상이 다른 반 기록에 이미 지정된 학생 — 표시 배지 전용(저장 시 중복 저장 안 함 · DB 구조 그대로)
   const groupIdSet = new Set(ids);
@@ -11208,7 +11274,7 @@ function openAssignVideoModal(repId) {
     </div>
     <div class="stu-meta" style="margin-bottom:8px;">${esc(getProgDisplayTitle(rep))}</div>
     <div style="padding:9px 11px; border-radius:11px; background:#FFFBEB; border:1px solid #FDE68A; font-size:12px; color:#92400E; font-weight:700; line-height:1.5; margin-bottom:8px;">
-      📌 지정한 학생의 홈 맨 위에 <strong>📌 봐야 할 영상</strong>으로 떠요. 영상을 보면 자동으로 사라지고, 정규 수업 진도 목록과 섞이지 않아요. 📝 확인 문제 3개 제출 필요를 켜면 학생이 문제를 제출하고 선생님이 ✓ 확인 완료할 때까지 남아요.
+      📌 지정한 학생의 홈 맨 위에 <strong>📌 봐야 할 영상</strong>으로 떠요. 학생마다 <strong>🎬 영상</strong>(지정)과 <strong>📝 문제</strong>(확인 문제 3개 제출 필요)를 따로 켤 수 있어요. 영상만 보면 자동으로 사라지고, 📝 문제를 켠 학생은 문제를 제출하고 선생님이 ✓ 확인 완료할 때까지 남아요.
     </div>
     ${elsewhereAssigned.size ? `<div style="padding:8px 10px; border-radius:11px; background:#FEF3C7; border:1px solid #FDE68A; font-size:11.5px; color:#92400E; font-weight:700; line-height:1.5; margin-bottom:8px;">
       🔁 같은 영상이 다른 반 기록에도 이미 지정돼 있어요: <strong>${elsewhereAssigned.size}명</strong> — 학생 화면 <strong>📌 봐야 할 영상</strong>에는 같은 영상이 1개만 보여요.
@@ -11217,28 +11283,36 @@ function openAssignVideoModal(repId) {
       ✅ 이 수업(${esc(formatKorDate(rep.date))}) <strong>결석·미보강</strong> 학생${autoChecked ? ` <strong>${autoChecked}명</strong>을 자동으로 체크했어요` : '은 없어요'}${autoChecked ? ' — 빼려면 체크를 풀어 주세요' : ''}. <strong>저장하기</strong>를 눌러야 반영돼요.
     </div>` : ''}
     ${(() => {
-      // ?v=324 📝 확인 문제 3개 제출 필요 — 기본 ON(assignedQuizRequired !== false)
-      const quizCnt = getProgQuizItems(rep).length;
-      const quizReqOn = rep.assignedQuizRequired !== false;
-      return `<label title="켜면 지정한 학생의 📌 봐야 할 영상에 📝 확인 문제 3개 풀기 버튼이 보여요" style="display:flex; align-items:center; gap:7px; padding:9px 11px; border-radius:11px; background:#F5F3FF; border:1px solid #DDD6FE; font-size:12.5px; font-weight:800; color:#5B21B6; cursor:pointer; margin:0 0 10px;">
-        <input type="checkbox" id="assignVideoQuizReq" name="assignVideoQuizReq" ${quizReqOn ? 'checked' : ''} style="width:auto; min-height:0; margin:0; flex-shrink:0;">
-        <span>📝 확인 문제 3개 제출 필요</span>
-        <span class="stu-meta" style="margin-left:auto; font-weight:600; font-size:10.5px; color:${quizCnt >= 3 ? '#7C3AED' : '#B45309'}; text-align:right; line-height:1.3;">${quizCnt >= 3 ? `기본 확인 문제 ${quizCnt}개 준비됨` : `기본 확인 문제 ${quizCnt}개 · 진도 수정에서 3개를 먼저 넣어 주세요`}</span>
-      </label>`;
+      // ?v=326 학생별 🎬 영상 · 📝 문제 2개 체크박스 — 범례 + 기본 확인 문제 준비 상태
+      return `<div data-assign-legend style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; padding:8px 10px; border-radius:11px; background:#F5F3FF; border:1px solid #DDD6FE; font-size:11.5px; font-weight:800; color:#5B21B6; margin:0 0 8px; line-height:1.45;">
+        <span>🎬 영상 = 지정 시청 영상</span>
+        <span style="color:#B45309;">📝 문제 = 확인 문제 3개 제출 필요(🎬 켜면 기본 ON)</span>
+        <span class="stu-meta" style="margin-left:auto; font-weight:700; font-size:10.5px; color:${quizReady ? '#7C3AED' : '#B45309'}; text-align:right;">${quizReady ? `기본 확인 문제 ${quizCnt}개 준비됨` : `기본 확인 문제 ${quizCnt}개 · 진도 수정에서 3개를 먼저 넣어 주세요 (📝 문제는 지금 켤 수 없어요)`}</span>
+      </div>`;
     })()}
     ${classIds.map(cid => {
       const list = students.filter(s => s.classId === cid);
       return `<div style="margin-bottom:10px;">
         <div style="font-size:12.5px; font-weight:800; color:var(--primary); margin-bottom:5px;">${esc(formatClassLabel(clsMap[cid] || { name: '반 미정' }))}</div>
-        ${list.length ? `<div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">${list.map(s => {
+        ${list.length ? `<div style="display:flex; flex-direction:column; gap:5px;">${list.map(s => {
           const autoTag = autoMap.get(s.id) || '';
-          const checked = current.has(s.id) || !!autoTag;
+          const isAssigned = current.has(s.id) || !!autoTag;
+          const isQuizReq = isAssigned && (currentQuiz.has(s.id) || !!autoTag);
+          const quizDisabled = !quizReady || !isAssigned;
           return `
-          <label title="${autoTag ? `${autoTag} → 자동 체크` : ''}" style="display:flex; align-items:center; gap:6px; padding:7px 9px; border-radius:9px; border:1px solid ${autoTag ? '#FDE68A' : 'var(--border)'}; background:${autoTag ? '#FFFBEB' : 'var(--surface)'}; font-size:12.5px; font-weight:700; cursor:pointer; min-width:0; margin:0;">
-            <input type="checkbox" name="assignVideoStu" value="${esc(s.id)}" ${checked ? 'checked' : ''} data-auto="${autoTag ? '1' : ''}" style="width:auto; min-height:0; margin:0; flex-shrink:0;">
-            <span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0;">${esc(s.name)}</span>
-            ${autoTag ? `<span class="badge" style="margin-left:auto; flex-shrink:0; background:#FEF3C7; color:#B45309; border:1px solid #FDE68A; font-size:10px; padding:1px 5px;">${esc(autoTag)}</span>` : (!current.has(s.id) && elsewhereAssigned.has(s.id) ? `<span class="badge" title="다른 반의 같은 영상 기록에 이미 지정된 학생" style="margin-left:auto; flex-shrink:0; background:#FEF3C7; color:#B45309; border:1px solid #FDE68A; font-size:10px; padding:1px 5px;">🔁 다른 반 지정</span>` : '')}
-          </label>`;
+          <div class="assign-stu-row${autoTag ? ' auto' : ''}" data-assign-row="${esc(s.id)}" title="${autoTag ? `${autoTag} → 자동 체크` : ''}">
+            <span class="assign-stu-name">${esc(s.name)}</span>
+            ${autoTag ? `<span class="badge" style="flex-shrink:0; background:#FEF3C7; color:#B45309; border:1px solid #FDE68A; font-size:10px; padding:1px 5px;">${esc(autoTag)}</span>` : ''}
+            ${(!current.has(s.id) && !autoTag && elsewhereAssigned.has(s.id)) ? `<span class="badge" title="다른 반의 같은 영상 기록에 이미 지정된 학생" style="flex-shrink:0; background:#FEF3C7; color:#B45309; border:1px solid #FDE68A; font-size:10px; padding:1px 5px;">🔁 다른 반 지정</span>` : ''}
+            <label class="assign-chk-pill" title="🎬 영상 — 이 학생의 📌 봐야 할 영상에 지정">
+              <input type="checkbox" name="assignVideoStu" value="${esc(s.id)}" ${isAssigned ? 'checked' : ''} data-auto="${autoTag ? '1' : ''}" onchange="onAssignVideoCheckChange(this)">
+              <span>🎬 영상</span>
+            </label>
+            <label class="assign-chk-pill quiz${quizDisabled ? ' off' : ''}" title="${quizReady ? '📝 문제 — 확인 문제 3개 제출 필요' : '기본 확인 문제가 3개 미만이라 지금은 켤 수 없어요'}">
+              <input type="checkbox" class="assign-quiz-chk" name="assignVideoQuizStu" value="${esc(s.id)}" ${isQuizReq ? 'checked' : ''} ${quizDisabled ? 'disabled' : ''} data-quiz-ready="${quizReady ? '1' : '0'}" data-auto="${autoTag ? '1' : ''}">
+              <span>📝 문제</span>
+            </label>
+          </div>`;
         }).join('')}</div>` : '<div class="stu-meta">이 반에 수강 중인 학생이 없어요.</div>'}
       </div>`;
     }).join('')}
@@ -11248,16 +11322,40 @@ function openAssignVideoModal(repId) {
     </div>
   `);
 }
+// ?v=326 학생별 🎬 영상 체크 변경 — 끄면 📝 문제 자동 해제·비활성, 켜면(기본 확인 문제 3개 이상일 때) 📝 문제 다시 켜기(기본 ON)
+function onAssignVideoCheckChange(el) {
+  const row = el.closest('[data-assign-row]');
+  if (!row) return;
+  const q = row.querySelector('input[name="assignVideoQuizStu"]');
+  if (!q) return;
+  const ready = q.dataset.quizReady === '1';
+  if (!el.checked) { q.checked = false; q.disabled = true; }
+  else { q.disabled = !ready; q.checked = ready; }
+  const pill = q.closest('.assign-chk-pill');
+  if (pill) pill.classList.toggle('off', q.disabled);
+}
 function saveAssignVideoStudents(repId, clearAll) {
   const ids = (window._progAssignGroupMap && window._progAssignGroupMap[repId]) || [repId];
   // ?v=323 이 모달에 체크박스가 없는(다른 반) 지정 학생은 지우지 않고 그대로 유지한다
   const visibleIds = new Set(window._assignVideoVisibleIds || []);
   const prevIds = new Set();
-  if (!clearAll) ids.forEach(id => { try { const o = JSON.parse(localStorage.getItem(`prog:${id}`) || 'null'); (o && Array.isArray(o.assignedStudentIds) ? o.assignedStudentIds : []).forEach(x => prevIds.add(x)); } catch (e) {} });
+  const prevQuizIds = new Set();
+  if (!clearAll) ids.forEach(id => {
+    try {
+      const o = JSON.parse(localStorage.getItem(`prog:${id}`) || 'null');
+      if (!o) return;
+      const a = Array.isArray(o.assignedStudentIds) ? o.assignedStudentIds : [];
+      a.forEach(x => prevIds.add(x));
+      // ?v=326 학생별 📝 문제 필수 — 배열이 있으면 그대로, 없는 기존 레코드는 assignedQuizRequired !== false && 지정
+      if (Array.isArray(o.assignedQuizStudentIds)) o.assignedQuizStudentIds.forEach(x => prevQuizIds.add(x));
+      else if (o.assignedQuizRequired !== false) a.forEach(x => prevQuizIds.add(x));
+    } catch (e) {}
+  });
   const checked = clearAll ? [] : [...document.querySelectorAll('input[name="assignVideoStu"]:checked')].map(el => el.value).filter(Boolean);
   const picked = clearAll ? [] : Array.from(new Set([...checked, ...[...prevIds].filter(id => !visibleIds.has(id))]));
-  // ?v=324 📝 확인 문제 3개 제출 필요 — 모달의 체크박스 값을 함께 저장(지정 해제 시 같이 삭제)
-  const quizReq = clearAll ? false : !!document.getElementById('assignVideoQuizReq')?.checked;
+  const checkedQuiz = clearAll ? [] : [...document.querySelectorAll('input[name="assignVideoQuizStu"]:checked')].map(el => el.value).filter(Boolean);
+  // ?v=326 📝 문제 필수 학생 — 🎬 영상이 켜진 학생만 · 다른 반(화면 밖) 학생의 기존 값은 보존
+  const pickedQuiz = clearAll ? [] : Array.from(new Set([...checkedQuiz, ...[...prevQuizIds].filter(id => !visibleIds.has(id))])).filter(id => picked.includes(id));
   let changed = 0;
   ids.forEach(id => {
     const raw = localStorage.getItem(`prog:${id}`);
@@ -11265,15 +11363,20 @@ function saveAssignVideoStudents(repId, clearAll) {
     let obj = null;
     try { obj = JSON.parse(raw); } catch (e) { return; }
     if (!obj) return;
-    if (picked.length) { obj.assignedStudentIds = picked.slice(); obj.assignedQuizRequired = quizReq; }
-    else { delete obj.assignedStudentIds; delete obj.assignedQuizRequired; }
+    if (picked.length) {
+      obj.assignedStudentIds = picked.slice();
+      obj.assignedQuizStudentIds = pickedQuiz.slice();
+      delete obj.assignedQuizRequired;   // ?v=326 학생별 배열로 이동 (기존 레코드는 배열이 없을 때만 이 값으로 하위 호환)
+    } else {
+      delete obj.assignedStudentIds; delete obj.assignedQuizRequired; delete obj.assignedQuizStudentIds;
+    }
     obj.updatedAt = Date.now();
     lsSet(`prog:${id}`, obj);
     changed++;
   });
   closeModal();
-  showToast(picked.length ? `👤 학생 ${picked.length}명에게 지정했어요` : '학생 지정을 해제했어요');
-  logActivity('지정 시청 영상', picked.length ? `학생 ${picked.length}명 · 진도 ${changed}건` : `지정 해제 · 진도 ${changed}건`);
+  showToast(picked.length ? `👤 학생 ${picked.length}명에게 지정했어요${pickedQuiz.length ? ` · 📝 문제 ${pickedQuiz.length}명` : ''}` : '학생 지정을 해제했어요');
+  logActivity('지정 시청 영상', picked.length ? `학생 ${picked.length}명${pickedQuiz.length ? ` · 📝 문제 ${pickedQuiz.length}명` : ''} · 진도 ${changed}건` : `지정 해제 · 진도 ${changed}건`);
   renderAll();
 }
 
@@ -16262,8 +16365,9 @@ function renderStudentHome(stu) {
   const activeVidBook = (activeVidSubj !== 'all' && dynamicBooks.includes(state.studentVideoBookFilter)) ? state.studentVideoBookFilter : 'all';
   const filteredReviewProgs = (activeVidSubj === 'all' || activeVidBook === 'all') ? subjectReviewProgs : subjectReviewProgs.filter(p => getProgTextbookFolderName(p) === activeVidBook);
 
-  // ?v=324 📌 지정 시청 영상 — 확인 문제 3개 제출 필요(isProgAssignedQuizOn)가 켜진 영상은 선생님 ✓ 확인 완료 전까지 남는다.
+  // ?v=324 📌 지정 시청 영상 — 확인 문제 3개 제출 필요가 켜진 영상은 선생님 ✓ 확인 완료 전까지 남는다.
   //   (문제를 푸는 동안 ▶ 영상 보기를 눌러도 카드가 사라지지 않음 · 승인되면 vwatch watched:true + 카드 자동 숨김)
+  // ?v=326 학생별 📝 문제 필수(isQuizRequiredForStudent)로 바뀜 — 이 학생에게 문제가 필수고 문제가 3개 이상일 때만 승인 전까지 남는다.
   // ?v=325 같은 Vimeo 영상이 두 반 레코드(c2·과외반 등)에 중복 지정돼도 학생 홈엔 1개만 — 정규화된 영상 ID 기준, 학생 본인 반(classId === stu.classId) 레코드 우선
   const assignedProgVideos = (() => {
     const candidates = getProgressList().map((p, idx) => ({ p, idx })).filter(({ p }) => {
@@ -16271,7 +16375,8 @@ function renderStudentHome(stu) {
       if (!(p.videoUrl || p.reviewVideoUrl) || !canViewByEndDate(p.date)) return false;
       const vq = getVquiz(p.id, stu.id);
       if (vq && vq.status === 'approved') return false;
-      if (isProgAssignedQuizOn(p)) return true;
+      // ?v=326 이 학생에게 📝 문제가 필수이고 기본 확인 문제가 3개 이상일 때만 — 시청 버튼만 눌러서는 안 사라지고 선생님 ✓ 확인 완료를 눌러야 사라진다
+      if (isQuizRequiredForStudent(p, stu.id) && getProgQuizItems(p).length >= 3) return true;
       return !getEffectiveVideoWatch(`prog:${p.id}`, stu.id)?.watched;
     }).sort((a, b) => ((a.p.classId === stu.classId ? 0 : 1) - (b.p.classId === stu.classId ? 0 : 1)) || (a.idx - b.idx));
     const seenVideoKeys = new Set();
@@ -16295,28 +16400,54 @@ function renderStudentHome(stu) {
         const pTitle = getProgDisplayTitle(p);
         const pLinks = parseVideoLinks(p.videoUrl || p.reviewVideoUrl, pTitle);
         const pCls = clsMap[p.classId];
-        // ?v=324 📝 확인 문제 3개 — 지정 + 제출 필요 ON + prog.quiz 3개가 있을 때만
-        const quizOn = isProgAssignedQuizOn(p);
+        // ?v=326 📝 확인 문제 3개 — 이 학생에게 문제 필수(isQuizRequiredForStudent) + prog.quiz 3개가 있을 때만
         const quizItems = getProgQuizItems(p);
+        const quizOn = isQuizRequiredForStudent(p, stu.id) && quizItems.length >= 3;
         const vq = quizOn ? getVquiz(p.id, stu.id) : null;
         const vqStatus = vq ? String(vq.status || '') : '';
         const vqRejected = vqStatus === 'rejected';
         const vqSubmitted = vqStatus === 'submitted';
         const vqReason = vqRejected ? String(vq.rejectReason || '').trim() : '';
-        return `<div class="list-row" style="background:#fff; border-radius:11px; margin-bottom:6px;" data-assigned-video="${esc(p.id)}">
+        // ?v=326 📝 확인 문제는 영상(URL)을 모두 열어야 열림 — 0/N·1/N 잠김, N/N 또는 이미 제출·반려 상태면 열림
+        const openProg = quizOn ? getProgVideoOpenProgress(p, stu.id) : { opened: 0, total: 0, allOpened: true };
+        const quizUnlocked = quizOn ? (openProg.allOpened || vqSubmitted || vqRejected) : false;
+        const wNow = getEffectiveVideoWatch(vkey, stu.id);
+        const videoDone = !!(wNow && wNow.watched);
+        // ?v=326 진행 칩 — 🎬 영상(완료/대기 · 문제 ON이면 열어본 수/전체) · 📝 문제(완료/확인 대기/반려/대기)
+        const videoChipTxt = quizOn ? `${openProg.opened}/${openProg.total}${openProg.allOpened ? ' 완료' : ''}` : (videoDone ? '완료' : '대기');
+        const videoChipDone = quizOn ? openProg.allOpened : videoDone;
+        const quizChipTxt = vqStatus === 'approved' ? '완료' : (vqSubmitted ? '확인 대기' : (vqRejected ? '반려' : '대기'));
+        const quizChipCls = vqStatus === 'approved' ? 'done' : (vqRejected ? 'reject' : (vqSubmitted ? 'wait' : 'todo'));
+        let quizActionHtml = '';
+        if (quizOn) {
+          if (vqSubmitted) {
+            quizActionHtml = `<span class="vq-pill submitted" data-vquiz-status="submitted" style="font-size:11.5px; padding:5px 9px;">⏳ 선생님 확인 대기</span>`;
+          } else if (quizUnlocked) {
+            quizActionHtml = `<button type="button" class="btn ${vqRejected ? 'btn-warn-soft' : 'btn-soft'} btn-sm" data-vquiz-open="${esc(p.id)}" data-quiz-locked="0" style="padding:4px 10px; font-size:12px; border-color:#DDD6FE; color:#5B21B6; background:#F5F3FF;" onclick="openVquizModal('${esc(p.id)}')">${vqRejected ? '📝 확인 문제 3개 다시 풀기' : '📝 확인 문제 3개 풀기'}</button>`;
+          } else {
+            quizActionHtml = `<button type="button" class="btn btn-soft btn-sm" data-vquiz-open="${esc(p.id)}" data-quiz-locked="1" disabled aria-disabled="true" title="🔒 영상 모두 열면 열림 (${openProg.opened}/${openProg.total})" style="padding:4px 10px; font-size:12px; border-color:#E2E8F0; color:#64748B; background:#F1F5F9; opacity:0.75; cursor:not-allowed;">🔒 확인 문제 3개 풀기</button>`;
+          }
+        }
+        const quizLockHtml = quizOn && !quizUnlocked
+          ? `<div data-quiz-lock="${esc(p.id)}" style="margin-top:5px; font-size:11.5px; font-weight:800; color:#B45309; background:#FFFBEB; border:1px solid #FDE68A; border-radius:8px; padding:5px 8px; line-height:1.4;">🔒 영상 모두 열면 열림 (${openProg.opened}/${openProg.total})</div>`
+          : '';
+        return `<div class="list-row" style="background:#fff; border-radius:11px; margin-bottom:6px;" data-assigned-video="${esc(p.id)}" data-quiz-required="${quizOn ? '1' : '0'}" data-quiz-unlocked="${quizOn ? (quizUnlocked ? '1' : '0') : ''}">
           <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
             <span class="badge badge-amber" style="font-size:10.5px; padding:2px 6px;">📌 지정</span>
             ${p.subject ? `<span class="badge badge-primary" style="font-size:10.5px; padding:2px 6px;">${esc(p.subject)}</span>` : ''}
             ${quizOn ? `<span class="badge" style="font-size:10.5px; padding:2px 6px; background:#F5F3FF; color:#5B21B6; border:1px solid #DDD6FE;">📝 확인 문제 ${quizItems.length}개</span>` : ''}
             ${pCls ? `<span class="stu-meta" style="font-size:11px;">${esc(formatClassLabel(pCls))}</span>` : ''}
+            <span data-assigned-chips style="display:inline-flex; align-items:center; gap:4px; flex-wrap:wrap; margin-left:auto;">
+              <span class="assigned-chip ${videoChipDone ? 'done' : 'todo'}" data-assigned-chip="video">🎬 영상 ${videoChipTxt}</span>
+              ${quizOn ? `<span class="assigned-chip ${quizChipCls}" data-assigned-chip="quiz">📝 문제 ${quizChipTxt}</span>` : ''}
+            </span>
           </div>
           <div style="font-weight:800; font-size:13.5px; margin-top:4px; line-height:1.35;">${esc(pTitle)}</div>
           <div style="margin-top:6px; display:flex; gap:5px; flex-wrap:wrap; align-items:center;">
-            ${pLinks.map((l, i) => inAppVideoBtnHtml(l.url, l.label || pTitle, { class: 'btn btn-primary btn-sm', style: 'padding:4px 10px; font-size:12px;', text: pLinks.length > 1 ? `▶ ${esc(l.label || ('영상 ' + (i + 1)))}` : '▶ 영상 보기', videoKey: vkey, trackOnClick: `recordVideoWatchOpen('${esc(vkey)}', '${esc(stu.id)}')` })).join('')}
-            ${quizOn ? (vqSubmitted
-              ? `<span class="vq-pill submitted" data-vquiz-status="submitted" style="font-size:11.5px; padding:5px 9px;">⏳ 선생님 확인 대기</span>`
-              : `<button type="button" class="btn ${vqRejected ? 'btn-warn-soft' : 'btn-soft'} btn-sm" data-vquiz-open="${esc(p.id)}" style="padding:4px 10px; font-size:12px; border-color:#DDD6FE; color:#5B21B6; background:#F5F3FF;" onclick="openVquizModal('${esc(p.id)}')">${vqRejected ? '📝 확인 문제 3개 다시 풀기' : '📝 확인 문제 3개 풀기'}</button>`) : ''}
+            ${pLinks.map((l, i) => inAppVideoBtnHtml(l.url, l.label || pTitle, { class: 'btn btn-primary btn-sm', style: 'padding:4px 10px; font-size:12px;', text: pLinks.length > 1 ? `▶ ${esc(l.label || ('영상 ' + (i + 1)))}` : '▶ 영상 보기', videoKey: vkey, trackOnClick: `recordProgVideoOpen('${esc(vkey)}', '${esc(stu.id)}', '${encodeVideoModalArg(l.url)}')` })).join('')}
+            ${quizActionHtml}
           </div>
+          ${quizLockHtml}
           ${quizOn && vqRejected ? `<div class="vq-reject-box" data-vquiz-reject="${esc(p.id)}">
             <div style="font-size:12px; font-weight:800; color:#B91C1C;">⚠️ 선생님이 다시 확인을 요청했어요</div>
             ${vqReason ? `<div style="font-size:12px; font-weight:800; color:#7F1D1D; margin-top:3px; white-space:pre-wrap; word-break:break-word;">사유: ${esc(vqReason)}</div>` : ''}
@@ -16828,7 +16959,7 @@ function renderStudentHome(stu) {
                         <div style="display:flex; gap:5px; flex-wrap:wrap;">
                           ${links.map((l, i) => {
                             const btnText = `▶ ${links.length > 1 ? esc(l.label || `영상 ${i + 1}`) : '영상 열기'}`;
-                            const trackCall = `recordVideoWatchOpen('${esc(p.vkey)}', '${esc(stu.id)}')`;
+                            const trackCall = `recordProgVideoOpen('${esc(p.vkey)}', '${esc(stu.id)}', '${encodeVideoModalArg(l.url)}')`;
                             // ?v=301 강사 모드 — ▶ 재생(인앱 모달) + ↗ Vimeo/↗ 링크(수정·관리용 외부 새 탭)
                             if (isTeacherView) return teacherVideoBtnsHtml(l.url, l.label || stuProgTitle || '수업 영상', { cls: 'btn btn-sm', style: 'background:#ECFDF5; color:#047857; border:1px solid #A7F3D0; padding:4px 9px; font-size:12px;', playText: '▶ 재생', trackOnClick: trackCall });
                             // ?v=295 학생·학부모 — 원본 링크 대신 빵돌이 인앱 플레이어 모달에서 재생(시청 기록은 그대로 남김)
