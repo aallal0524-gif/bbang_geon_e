@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- v310 · 2026-12-29 · ① 강사 '🚨 미보강 학생' 카드 접기 — 카드를 <details class="list-row mk-card"><summary class="mk-head">로 바꿔 기본 접힘, 헤더 한 줄(이름·반 배지·결석일·🎬/📝/📸 아이콘·상태 배지(인증 제출/↩️ 반려/🔔 재촉/미제출/보강 완료)·▾)만 표시하고 탭하면 기존 카드 내용(버튼 4칸·보강 영상·보강 확인 문제·반려·옛 사진) 그대로 펼침. 카드 오른쪽에 '모두 펼치기/모두 접기' 버튼(homeMakeupFoldAllBtn·toggleAllMakeupCards) 추가. 펼침 상태는 메모리 Set _openMakeupCards(최상위 isMakeupCardOpen·toggleMakeupCardKey·updateMakeupFoldAllBtn)만 사용 — DB·localStorage 저장 없음, 2분 동기화 재렌더에도 유지. ② 과제 관리 '진행 중' 분류 — 마감일(dueDate)이 지났어도 미제출(pendCnt>0)이 남아 있으면 진행 중에 유지하고 카드에 '⏰ 마감 지남'·'🚨 미제출 N명'(pendStuCnt) 배지 표시. 전원 제출(doneCnt===total)이거나 마감 지났고 미제출 0일 때만 📦 지난 이력으로. 진행 중/지난 이력 칩 개수(activeList·archivedList)도 같은 기준으로 자동 일치. v309 이하 그대로 (?v=310) -->
 <!-- v309 · 2026-12-28 · 📒 심플 오답노트(학생 + 강사) — 학생이 틀린 문제 사진을 찍어 올리면 문제만 모아 두고 다시 풀기/완료로 관리. 데이터: academy_kv의 wnote:<id>(가벼운 메타데이터, SYNC_PREFIXES에 'wnote:' 추가 — ownerType/studentId/classId/studentName/subject/sourceType/sourceLabel/point/caution/answer/memo/status(pending·review·done)/cleanImageUrl/driveUrl/createdAt/updatedAt/cleanedAt) + wnoteimg:<id>(Canvas 최대 1000px·JPEG 0.7 압축 사진 dataUrl, 서버에만 두고 카드가 보일 때 그때 받아 옴 — exampaper_img와 같은 방식, localStorage·벌크 동기화 제외). 학생 홈 상단 '📒 내 오답노트' 카드(오답노트 열기 / + 오답 올리기) → 모달: 과목(전체/📐 수학/🔬 과학) · 상태(전체/🔁 다시 풀기/✅ 완료) 필터 + 카드(사진 확대 뷰어·출처/과목/상태 배지·원탭 🔁 다시 풀기/✅ 완료 토글·💡 핵심 포인트·⚠️ 주의·정답 보기 details·📂 Drive 보기·메모 수정·삭제) + 올리기 모달(사진 선택/촬영·과목·출처 종류(완자/교과서/기출시험지/교재·프린트/기타)·교재명/학교·시험명(sourceName)·페이지(sourcePage)·문항 번호(sourceNumber) → sourceLabel 자동 조합(예: '통합과학1 완자 p.32 5번', '교과서 p.45 3번'), 사진 없이 출처만으로도 등록 가능(사진 또는 출처 중 하나 이상)·내가 체크한 답(myAnswer — 카드에 '❌ 체크한 답: 3번' 표시, 정답 details 안에서 '내 답 vs 정답' 비교, 강사 수정 모달에서 myAnswer·answer 둘 다 수정)·헷갈린 점 한 줄 → '⏳ 정리 대기'). 강사: 진도/자료 탭 '📒 오답노트' 버튼(내 오답·학생 건수) → 모달 두 탭 '📒 내 오답' / '🎒 학생 오답'(반·학생 드롭다운 필터, 학생 Drive 폴더 링크, 핵심 포인트·주의·정답·상태·메모·Drive 링크·정리된 이미지 URL 수정). 학부모·게스트에게는 버튼·모달 없음. 기존 📝 실수 노트(mistake_note:*)는 손대지 않음 (?v=309) -->
 <!-- v305 · 2026-12-26 · 복습 영상 과목 분류 오류 수정 — normalizeReviewSubject(item): 과목·교재(primary = subject + textbook)에서 과목을 먼저 찾고(통합과학1·통합과학2를 생명과학·화학·물리학·물리보다 앞에, 정확히 일치하는 과목명은 먼저 일치로 처리), 거기서 못 찾았을 때만 단원명(unit)으로 짐작한다. '2단원-02-01~02 원소의 주기성과 화학 결합'(subject 통합과학1)이 단원명의 '화학' 때문에 화학으로 새던 문제 해결. getSubjectStyle·getScoreTrendGroup은 이미 통합과학 우선이라 그대로, v304·v303 이하 그대로 유지 -->
 <!-- v306 · 2026-12-26 · 강사 모드 영상 버튼 1줄=1영상 정렬 — teacherVideoRowsHtml(links, fallbackTitle, opts) 추가: 영상이 2개 이상일 때 연한 박스 행 하나에 [N번] 번호 배지 + [▶ 재생][↗ Vimeo] 한 쌍(nowrap)만 놓고 행이 세로로 쌓인다(사용자 라벨이 있으면 번호와 버튼 사이에 말줄임 표시). 진도/자료 타임라인 카드(renderCompactVideoBtns)와 학생 화면 강사 뷰(수업 · 복습 영상)에 적용하고, 그 카드에서는 📌 댓글 버튼과 👀 n/m명 · 시청 현황 버튼을 영상 묶음 아래 줄로 내렸다(영상 1개·학생·학부모 화면은 기존 그대로). teacherVideoBtnsHtml opts.num → ↗ Vimeo/↗ 링크 aria-label·title "N번 Vimeo 열기"(링크는 "N번 링크 열기"), ▶ 재생 aria-label "N번 영상 재생". 강사 영상 버튼 7곳(보강 목록·renderMultiReviewBox·진도/자료 타임라인·복습영상 라이브러리·학생 상세 보강·학생 보강 영상·학생 수업/복습 영상) 모두 번호 전달. v305 normalizeReviewSubject · v304 단원 드롭다운 · v303 skipGpsCheck·checkedAt 그대로 유지 -->
@@ -2529,6 +2530,67 @@ input, select, textarea { font-size: 16px; }
   }
   .mkquiz-model-empty .mkquiz-row-label { background: #E2E8F0; color: #64748B; }
 
+  /* ---------- 강사 보강(미보강 학생) 카드 접기 · v310 ---------- */
+  details.mk-card { padding: 0; overflow: hidden; }
+  details.mk-card > summary.mk-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    padding: 9px 10px;
+    list-style: none;
+    cursor: pointer;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  details.mk-card > summary.mk-head::-webkit-details-marker { display: none; }
+  details.mk-card[open] > summary.mk-head { border-bottom: 1px solid var(--border); background: #fff; }
+  .mk-head-main {
+    display: flex;
+    align-items: center;
+    gap: 3px 4px;
+    flex-wrap: wrap;
+    min-width: 0;
+    flex: 1;
+  }
+  .mk-name { font-weight: 800; font-size: 14px; color: var(--text); white-space: nowrap; }
+  .mk-cls { font-size: 10px; padding: 1px 5px; white-space: nowrap; }
+  .mk-date { font-size: 11px; font-weight: 700; color: var(--text-muted); white-space: nowrap; }
+  .mk-ico {
+    display: inline-flex;
+    align-items: center;
+    gap: 1px;
+    font-size: 10px;
+    font-weight: 800;
+    color: var(--text-sub);
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 0 3px;
+    line-height: 1.4;
+    white-space: nowrap;
+  }
+  .mk-head-right { display: inline-flex; align-items: center; gap: 3px; flex-shrink: 0; }
+  .mk-icos { display: inline-flex; align-items: center; gap: 2px; flex-shrink: 0; }
+  .mk-status { font-size: 10.5px; padding: 2px 7px; white-space: nowrap; }
+  .mk-chev {
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    line-height: 16px;
+    text-align: center;
+    font-size: 12px;
+    font-weight: 900;
+    color: var(--primary);
+    transition: transform 0.2s ease;
+    transform: rotate(0deg);
+  }
+  details.mk-card[open] .mk-chev { transform: rotate(180deg); }
+  .mk-body { padding: 10px 11px 11px; }
+  @media (prefers-reduced-motion: reduce) {
+    .mk-chev { transition: none; }
+  }
+
 </style>
 </head>
 <body>
@@ -2577,8 +2639,11 @@ input, select, textarea { font-size: 16px; }
       <div id="homeSub_care" style="display:none;">
         <div class="card">
           <div class="card-head">
-            <h2 class="card-title">🚨 미보강 학생 <span class="badge badge-red" id="homeMakeupCount">0</span></h2>
-            <button class="btn btn-soft btn-sm" onclick="toggleCompletedMakeup()">완료 내역</button>
+            <h2 class="card-title" style="white-space:nowrap;">🚨 미보강 학생 <span class="badge badge-red" id="homeMakeupCount">0</span></h2>
+            <div style="display:flex; align-items:center; gap:4px; flex-shrink:0;">
+              <button class="btn btn-soft btn-sm" id="homeMakeupFoldAllBtn" onclick="toggleAllMakeupCards()" style="display:none; padding:4px 7px; font-size:11.5px; min-height:32px; white-space:nowrap;">모두 펼치기</button>
+              <button class="btn btn-soft btn-sm" onclick="toggleCompletedMakeup()" style="padding:4px 7px; font-size:11.5px; min-height:32px; white-space:nowrap;">완료 내역</button>
+            </div>
           </div>
           <div id="homeMakeupList"></div>
         </div>
@@ -3499,6 +3564,55 @@ function toggleDetailKey(ev, key) {
     _openDetailsKeys.add(k);
     if (det) det.open = true;
   }
+}
+
+// v310: 강사 보강(미보강 학생) 카드 접기 상태 — 메모리 Set만 사용(DB·localStorage 저장 안 함).
+const _openMakeupCards = new Set();
+function isMakeupCardOpen(id) {
+  return _openMakeupCards.has(String(id || ''));
+}
+function toggleMakeupCardKey(ev, id) {
+  if (ev) ev.preventDefault();
+  const k = String(id || '');
+  if (!k) return;
+  const det = ev?.currentTarget?.closest('details');
+  if (_openMakeupCards.has(k)) {
+    _openMakeupCards.delete(k);
+    if (det) det.open = false;
+  } else {
+    _openMakeupCards.add(k);
+    if (det) det.open = true;
+  }
+  updateMakeupFoldAllBtn();
+}
+function updateMakeupFoldAllBtn() {
+  const btn = document.getElementById('homeMakeupFoldAllBtn');
+  if (!btn) return;
+  const list = document.getElementById('homeMakeupList');
+  const cards = list ? Array.from(list.querySelectorAll('details.mk-card')) : [];
+  if (!cards.length) { btn.style.display = 'none'; return; }
+  btn.style.display = '';
+  const anyClosed = cards.some(d => !d.open);
+  btn.textContent = anyClosed ? '모두 펼치기' : '모두 접기';
+}
+function toggleAllMakeupCards() {
+  const list = document.getElementById('homeMakeupList');
+  if (!list) return;
+  const cards = Array.from(list.querySelectorAll('details.mk-card'));
+  if (!cards.length) return;
+  const anyClosed = cards.some(d => !d.open);
+  cards.forEach(d => {
+    const id = String(d.dataset.mkId || '');
+    if (!id) return;
+    if (anyClosed) {
+      _openMakeupCards.add(id);
+      d.open = true;
+    } else {
+      _openMakeupCards.delete(id);
+      d.open = false;
+    }
+  });
+  updateMakeupFoldAllBtn();
 }
 function cmpUnitTitleAsc(a, b) {
   const sa = String(a || '').trim();
@@ -6554,37 +6668,64 @@ function renderHome() {
       const summaryLine = isTutoringClass(m.classId) && !hasCustomProg
         ? `📅 ${shortDate} · 개별 진도 미지정`
         : `📅 ${shortDate} ${progs.length || hasCustomProg ? '진도' : '진도 없음'}${hws.length ? ' · 과제' : ''}`;
+      // v310: 카드 접기 요약 헤더 — 이름·반·결석일·상태 배지·아이콘(영상/확인문제/사진)·화살표
+      const isSubmitted = !m.done && !isRejected && isMakeupAwaitingReview(m);
+      const statusBadgeHtml = m.done
+        ? '<span class="badge badge-purple mk-status">보강 완료</span>'
+        : (isRejected
+          ? '<span class="badge badge-reject mk-status">↩️ 반려</span>'
+          : (isSubmitted
+            ? '<span class="badge badge-green mk-status">인증 제출</span>'
+            : (m.lastNudgedAt
+              ? '<span class="badge badge-amber mk-status">🔔 재촉</span>'
+              : '<span class="badge badge-red mk-status">미제출</span>')));
+      const headIcons = [
+        allVidLinks.length ? `<span class="mk-ico" title="보강 영상 ${allVidLinks.length}개">🎬${allVidLinks.length > 1 ? allVidLinks.length : ''}</span>` : '',
+        quizItems.length ? `<span class="mk-ico" title="확인 문제 ${quizItems.length}문제">📝${quizItems.length}</span>` : '',
+        hasProof ? `<span class="mk-ico" title="옛 제출 사진 ${proofImgs.length}장">📸${proofImgs.length}</span>` : ''
+      ].filter(Boolean).join('');
+      const cardOpen = isMakeupCardOpen(m.id);
+      const shortDateMd = String(m.date || '').slice(5).replace('-', '/');
       return `
-        <div class="list-row">
-          <div>
-            <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap;">
-              <div style="font-weight:800; font-size:15px;">${esc(stu.name)} <span class="stu-meta" style="font-weight:600;">${esc(normalizeStudentGrade(stu.grade))}${stu.school ? ` · ${esc(stu.school)}` : ''}</span></div>
-              <span class="badge badge-primary">${esc(formatClassLabel(cls))}</span>
-            </div>
-            <div class="stu-meta" style="margin-top:4px;">결석일: ${shortDate}${reasonTxt ? ` · 사유: ${esc(reasonTxt)}` : ''}</div>
+        <details class="list-row mk-card" data-mk-id="${esc(m.id)}"${cardOpen ? ' open' : ''}>
+          <summary class="mk-head" onclick="toggleMakeupCardKey(event, '${esc(m.id)}')">
+            <span class="mk-head-main">
+              <span class="mk-name">${esc(stu.name)}</span>
+              <span class="badge badge-primary mk-cls">${esc(formatClassLabel(cls))}</span>
+              <span class="mk-date">${esc(shortDateMd)}</span>
+            </span>
+            <span class="mk-head-right">
+              ${headIcons ? `<span class="mk-icos">${headIcons}</span>` : ''}
+              ${statusBadgeHtml}
+              <span class="mk-chev" aria-hidden="true">▾</span>
+            </span>
+          </summary>
+          <div class="mk-body">
+            <div class="stu-meta">${esc(normalizeStudentGrade(stu.grade))}${stu.school ? ` · ${esc(stu.school)}` : ''} · 결석일: ${shortDate}${reasonTxt ? ` · 사유: ${esc(reasonTxt)}` : ''}</div>
             <div style="font-size:12.5px; font-weight:700; margin-top:5px; color:var(--text);">${summaryLine}</div>
             ${m.done ? `<div class="stu-meta" style="margin-top:4px; color:var(--green);">${m.makeupType === 'video' ? '🎬 영상 보강 완료' : '🤝 대면 보강 완료'} (${formatKorDate(m.doneDate)})</div>` : ''}
             ${lastNudgedTxt ? `<div class="stu-meta" style="margin-top:4px; color:#C2410C; font-weight:700;">${esc(lastNudgedTxt)}</div>` : ''}
+            <div style="display:grid; grid-template-columns:repeat(${m.done ? 3 : 4}, minmax(0, 1fr)); gap:6px; margin-top:9px;">
+              <button class="btn btn-sm ${m.done ? 'btn-soft' : 'btn-green'}" style="width:100%; min-height:36px; padding:0 4px; font-size:11.5px; white-space:nowrap;" onclick="toggleMakeupDone('${esc(m.id)}')">
+                ${m.done ? '↩️ 되돌리기' : '✅ 완료'}
+              </button>
+              <button class="btn btn-sm ${(m.videoUrl || m.customProgress !== undefined || quizItems.length) ? 'btn-soft' : 'btn-primary'}" style="width:100%; min-height:36px; padding:0 4px; font-size:11.5px; white-space:nowrap;" onclick="openMakeupVideoModal('${esc(m.id)}')">
+                ${m.done ? '✏️ 보강 수정' : '✏️ 수정'}
+              </button>
+              ${canReject ? `<button class="btn btn-sm btn-warn-soft" style="width:100%; min-height:36px; padding:0 4px; font-size:11.5px; white-space:nowrap;" onclick="openMakeupRejectModal('${esc(m.id)}')">↩️ 반려</button>` : ''}
+              ${!m.done ? `<button class="btn btn-sm btn-warn-soft" style="width:100%; min-height:36px; padding:0 4px; font-size:11.5px; white-space:nowrap;" onclick="openMakeupNudgeModal('${esc(m.id)}')">🔔 재촉</button>` : ''}
+              <button class="btn btn-sm btn-danger-soft" style="width:100%; min-height:36px; padding:0 4px; font-size:11.5px; white-space:nowrap;${canReject ? ' grid-column:1 / -1;' : ''}" onclick="deleteMakeupRecord('${esc(m.id)}')">🗑 삭제</button>
+            </div>
+            ${videoHtml}
+            ${quizReviewHtml}
+            ${rejectedHtml}
+            ${proofHtml}
           </div>
-          <div style="display:grid; grid-template-columns:repeat(${m.done ? 3 : 4}, minmax(0, 1fr)); gap:6px; margin-top:9px;">
-            <button class="btn btn-sm ${m.done ? 'btn-soft' : 'btn-green'}" style="width:100%; min-height:36px; padding:0 4px; font-size:11.5px; white-space:nowrap;" onclick="toggleMakeupDone('${esc(m.id)}')">
-              ${m.done ? '↩️ 되돌리기' : '✅ 완료'}
-            </button>
-            <button class="btn btn-sm ${(m.videoUrl || m.customProgress !== undefined || quizItems.length) ? 'btn-soft' : 'btn-primary'}" style="width:100%; min-height:36px; padding:0 4px; font-size:11.5px; white-space:nowrap;" onclick="openMakeupVideoModal('${esc(m.id)}')">
-              ${m.done ? '✏️ 보강 수정' : '✏️ 수정'}
-            </button>
-            ${canReject ? `<button class="btn btn-sm btn-warn-soft" style="width:100%; min-height:36px; padding:0 4px; font-size:11.5px; white-space:nowrap;" onclick="openMakeupRejectModal('${esc(m.id)}')">↩️ 반려</button>` : ''}
-            ${!m.done ? `<button class="btn btn-sm btn-warn-soft" style="width:100%; min-height:36px; padding:0 4px; font-size:11.5px; white-space:nowrap;" onclick="openMakeupNudgeModal('${esc(m.id)}')">🔔 재촉</button>` : ''}
-            <button class="btn btn-sm btn-danger-soft" style="width:100%; min-height:36px; padding:0 4px; font-size:11.5px; white-space:nowrap;${canReject ? ' grid-column:1 / -1;' : ''}" onclick="deleteMakeupRecord('${esc(m.id)}')">🗑 삭제</button>
-          </div>
-          ${videoHtml}
-          ${quizReviewHtml}
-          ${rejectedHtml}
-          ${proofHtml}
-        </div>
+        </details>
       `;
     }).join('');
   }
+  updateMakeupFoldAllBtn();
 
   const todayClsEl = document.getElementById('homeTodayClasses');
   const activeTodayClasses = classes.filter(c => isClassActiveOn(c, t));
@@ -10283,28 +10424,33 @@ function renderHomeworkTab() {
     const cls = clsMap[hw.classId] || { name: '반 미정' };
     const clsStudents = students.filter(s => s.classId === hw.classId && isStudentActiveOn(s, hw.date || today) && !isStudentEnded(s));
     const items = hwGetItems(hw);
-    let doneCnt = 0, incCnt = 0, pendCnt = 0, lateStuCnt = 0;
+    let doneCnt = 0, incCnt = 0, pendCnt = 0, lateStuCnt = 0, pendStuCnt = 0;
     clsStudents.forEach(s => {
       const sub = getHwSub(hw.id, s.id);
       if (isHwLateSub(hw, sub)) lateStuCnt++;
+      let stuHasPending = false;
       if (items.length > 1) {
         items.forEach(it => {
           const ist = (sub.itemStatuses && sub.itemStatuses[it.id]) || sub.status || 'pending';
           if (ist === 'done') doneCnt++;
           else if (ist === 'incomplete') incCnt++;
-          else pendCnt++;
+          else { pendCnt++; stuHasPending = true; }
         });
       } else {
         const st = sub.status;
         if (st === 'done') doneCnt++;
         else if (st === 'incomplete') incCnt++;
-        else pendCnt++;
+        else { pendCnt++; stuHasPending = true; }
       }
+      if (stuHasPending) pendStuCnt++;
     });
     const total = clsStudents.length * (items.length > 1 ? items.length : 1);
     const pct = total ? Math.round((doneCnt / total) * 100) : 0;
-    const isArchived = (total > 0 && doneCnt === total) || (!!hw.dueDate && hw.dueDate < today);
-    return { hw, cls, clsStudents, doneCnt, incCnt, pendCnt, lateStuCnt, total, pct, isArchived };
+    const isOverdue = !!hw.dueDate && hw.dueDate < today;
+    // v310: 마감일이 지났어도 미제출이 남아 있으면 '진행 중'에 계속 보여 준다 — 전원 제출(미제출 0)일 때만 지난 이력으로.
+    const allDone = total > 0 && doneCnt === total;
+    const isArchived = allDone || (isOverdue && pendCnt === 0);
+    return { hw, cls, clsStudents, doneCnt, incCnt, pendCnt, pendStuCnt, lateStuCnt, total, pct, isArchived, isOverdue };
   });
   const activeList = enriched.filter(x => !x.isArchived);
   const archivedList = enriched.filter(x => x.isArchived);
@@ -10372,7 +10518,7 @@ function renderHomeworkTab() {
     return;
   }
 
-  area.innerHTML = targetList.map(({ hw, cls, doneCnt, incCnt, pendCnt, lateStuCnt, pct }) => {
+  area.innerHTML = targetList.map(({ hw, cls, doneCnt, incCnt, pendCnt, pendStuCnt, lateStuCnt, pct, isOverdue }) => {
     const items = hwGetItems(hw);
     const itemsHtml = items.length > 1
       ? `<div style="display:flex; flex-direction:column; gap:2px; margin-top:3px;">
@@ -10398,6 +10544,10 @@ function renderHomeworkTab() {
         </div>
         ${itemsHtml}
         ${hw.memo ? `<div style="font-size:11px; color:var(--text-sub); margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(hw.memo)}</div>` : ''}
+        ${(isOverdue && pendCnt > 0) ? `<div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap; margin-top:4px;">
+          <span class="badge" style="background:#FEE2E2; color:#B91C1C; border:1px solid #FCA5A5; font-size:10px; padding:1px 6px; white-space:nowrap;">⏰ 마감 지남</span>
+          <span class="badge" style="background:#FEF2F2; color:#B91C1C; border:1px solid #FECACA; font-size:10px; padding:1px 6px; white-space:nowrap;">🚨 미제출 ${pendStuCnt}명</span>
+        </div>` : ''}
         <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; margin-top:4px;">
           <div style="font-size:11.5px; font-weight:800; color:#b91c1c; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
             마감‼️ ${formatKorDate(hw.dueDate)}${hw.dueTime && hw.dueTime !== '23:59' ? ` ${esc(hw.dueTime)}` : ''} <span style="color:var(--text-sub); font-weight:700;">· ${pct}% (<span style="color:var(--green)">완${doneCnt}</span>${incCnt ? ` <span style="color:var(--amber)">미흡${incCnt}</span>` : ''}${pendCnt ? ` <span style="color:var(--red)">미제출${pendCnt}</span>` : ''}${lateStuCnt ? ` <span style="color:#c2410c">⏰지각${lateStuCnt}</span>` : ''})</span>
