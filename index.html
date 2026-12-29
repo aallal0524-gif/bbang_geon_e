@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- v327 · 2026-12-29 · 📂 대단원 폴더 3단계 정리 — ① 강사 진도/자료 + 학생 수업·복습 영상: 과목 폴더(1단계, v325 순서) → 교재(교과서) 폴더(2단계, v326) → 📂 대단원 폴더 타일(3단계 — 기존 단원 그룹 getProgUnitGroup 기준: 1단원·2단원·기타 · 일반, N개 배지, 강사는 최근 진도 / 학생은 시청 완료 X / N) → 대단원 폴더를 누르면 그 단원의 영상 카드만(4단계, 기존 긴 <details> 아코디언 나열 제거) ② 빵부스러기: 단원 목록 ‹ 과목 폴더 · ‹ 교재 폴더 · 📁 과목 · 📚 교재 (N) / 영상 목록 ‹ 과목 폴더 · ‹ 교재 폴더 · ‹ 단원 폴더 · 📁 과목 · 📚 교재 · 📂 단원 (N) ③ 단원 폴더 ✏️ 이름 바꾸기 유지(타일 안 ✏️ · 4단계 빵부스러기 옆 ✏️) ④ 선택 상태는 메모리 전용(state.progFilterUnit · state.studentVideoUnitFilter) · 과목/교재 변경 시 단원 초기화 · 빠른 검색 진도 점프 시 과목·교재·단원 3단계 자동 선택해 해당 영상 카드로 바로 이동 ⑤ v326 학생별 🎬 영상/📝 문제 체크박스 2개·영상 모두 열면 문제 열림·📌 봐야 할 영상 중복 방지·📌 지정 N명 · 📝 M명 배지 100% 보존, Supabase 쓰기·스키마 변경 없음 (?v=327) -->
 <!-- v326 · 2026-12-29 · 📚 과목 폴더 안 교재(교과서) 폴더 2단계 추가 — ① 강사 진도/자료 + 학생 수업·복습 영상: 과목 폴더 타일(1단계, ?v=325 순서 그대로) → 누르면 📚 교재(교과서) 폴더 타일(2단계: 기존 교재 추출 헬퍼 getProgFilterBookName 재사용 → 완자·수능특강·기출픽·마플교과서·마플시너지·기타… VIDEO_TEXTBOOK_ORDER 순서, N개 배지, 학생은 시청 완료 X / N) → 교재 폴더를 누르면 그 과목 × 교재의 단원 폴더·진도/영상 카드(3단계 — 📌 지정 N명·👤 학생 지정·수정/삭제·▶ 재생 등 v325 기능 그대로) ② 상단 빵부스러기: 과목 안 교재 목록에 ‹ 과목 폴더, 교재 안 영상 목록에 ‹ 과목 폴더 + ‹ 교재 폴더 ③ 선택 상태는 메모리 전용(state.progFilterTextbook · state.studentVideoBookFilter), 과목을 바꾸면 교재 선택 초기화(setProgSubjectFilter·setStudentVideoSubjFilter·setProgFilter·빠른 검색 점프) ④ Supabase 쓰기·스키마 변경 없음, v325 과목 순서·📌 봐야 할 영상 중복 제거 그대로 ⑤ 👤 학생 지정 모달 — 학생마다 🎬 영상(지정)·📝 문제(확인 문제 3개 제출 필요) 체크박스 2개(🎬 끄면 📝 자동 해제·비활성, 문제 3개 미만이면 📝 비활성 + 안내) · prog.assignedQuizStudentIds 신규(다른 반 지정 학생 보존 · 하위 호환: 배열 없는 기존 레코드는 assignedQuizRequired !== false 규칙) · isQuizRequiredForStudent(prog, stuId) · 학생 📌 봐야 할 영상 진행 칩 🎬 영상/📝 문제(완료·대기·확인 대기·반려) + 문제 필수 학생만 📝 확인 문제 3개 풀기 버튼 · 강사 진도 카드 📌 지정 N명 · 📝 M명 ⑥ 📝 확인 문제는 그 prog의 모든 영상 URL을 학생이 다 열어야 열림 — recordVideoWatchOpen(videoKey, studentId, url)이 vwatch.clickedVideoUrls에 URL별 기록 · getProgVideoOpenProgress(p, stuId) (1개→1/1, 2개→2/2 · URL은 videoIdentityKey 비교 · 클릭 기록 없는 기존 watched 1개짜리는 1/1 인정) · 덜 열면 📝 버튼 disabled + '🔒 영상 모두 열면 열림 (열어본 수/전체)' · submitted·rejected는 즉시 활성 · 🎬 영상 체크 시 📝 문제 기본 ON(문제 3개 있을 때) · 문제 ON 학생은 선생님 ✓ 확인 완료 전까지 카드 유지 (?v=326) -->
 <!-- v325 · 2026-12-29 · 📂 영상 과목 폴더 선택 + 과목 순서 통일 + 📌 중복 지정 정리 — ① 영상 과목 정확한 순서(과학 9 → 수학 7): 통합과학1 → 통합과학2 → 물리학 → 화학 → 생명과학 → 물질과 에너지 → 화학반응의 세계 → 세포와 물질대사 → 생물의 유전 → 공통수학1 → 공통수학2 → 대수 → 미적분1 → 미적분2 → 확률과 통계 → 기하 (VIDEO_SUBJECT_ORDER · videoSubjectRank · sortVideoSubjects · matchVideoSubjectIn — 공수1/2·확통·미적분Ⅰ/Ⅱ·수능특강(대수) 별칭 포함, 목록 밖 기타·중등과학은 뒤) ② 강사 진도/자료 + 학생 수업·복습 영상 위쪽 과목/교재 <select> 드롭다운 제거 → 과목 폴더 타일(.subj-folder-grid · .subj-folder-tile: 📁 과목명 + N개 배지 + 최근/시청완료, 과학 9→수학 7 순서, 있는 과목만, 누르면 그 과목 진도 카드·단원 폴더로) ③ 학생 홈 📌 봐야 할 영상 — 정규화된 Vimeo/YouTube 영상 ID 기준 중복 제거(같은 영상이 두 반 레코드에 지정돼도 1개만, 학생 본인 반 classId === stu.classId 우선) · 👤 학생 지정 모달에 다른 반 동일 영상 지정 학생 표시 배지(🔁 같은 영상 다른 반 지정, 표시 전용·DB 구조 그대로) ④ 강사 진도 영상 카드 겉 📌 지정 N명 배지 유지(제목 줄 파스텔 배지) ⑤ getStudentSubjectOptions·복습영상 라이브러리 과목 칩도 같은 순서 헬퍼 사용. Supabase 쓰기·스키마 변경 없음, v312~v324 기능 그대로 (?v=325) -->
 <!-- v324 · 2026-12-29 · 📝 영상별 기본 확인 문제 3개 (prog.quiz · vquiz:*) — ① 진도 수정 모달에 📝 기본 확인 문제 (3개) 편집 칸: 질문·모범답안 3쌍을 보고 고쳐 저장(prog.quiz = [{q,a}] × 3 · 비우면 삭제 · 다른 반 함께 수정 시 같이 복사) ② 👤 학생 지정 모달에 📝 확인 문제 3개 제출 필요 체크박스(prog.assignedQuizRequired, 기본 ON = !== false) — v323 결석·미보강 자동 체크 그대로 ③ 학생 📌 봐야 할 영상 카드: 지정 + 확인문제 ON + prog.quiz 3개면 ▶ 영상 보기 옆에 📝 확인 문제 3개 풀기 버튼 → 모달에서 3문제 답안 제출(vquiz:{progId}:{stuId} = { progId, studentId, answers, status, submittedAt, rejectReason }) — ⏳ 선생님 확인 대기 / ↩️ 반려 사유 + 다시 풀기 / ✓ 완료(approved)면 vwatch watched:true + 카드 자동 숨김(문제 푸는 동안은 영상을 봐도 카드 유지) ④ 강사 홈 🚨 보강·질문 상단 📌 지정 영상 확인 문제 대기 (N) 카드: 학생 답과 모범답안을 나란히 → ✓ 확인 완료(vquiz approved + vwatch watched:true) / ↩️ 반려(사유 입력, 칩 3종) — vquiz:* 는 SYNC_PREFIXES 에 추가해 Supabase 동기화. DB: 영상 있는 prog 24건에 quiz 3개 등록(^·_ 0건). Supabase 스키마 변경 없음, v312~v323 기능 그대로 (?v=324) -->
@@ -2946,6 +2947,12 @@ input, select, textarea { font-size: 16px; }
   .subj-crumb-title { font-size: 13px; font-weight: 800; color: var(--primary); min-width: 0; overflow-wrap: anywhere; }
   .subj-folder-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 9px; }
   .subj-folder-head-title { font-size: 14px; font-weight: 800; min-width: 0; }
+  /* ========== ?v=327 — 3단계 대단원 폴더 타일 + 단원 이름 바꾸기 ✏️ ========== */
+  .unit-folder-tile { cursor: pointer; }
+  .unit-rename-btn { padding: 1px 6px; font-size: 11px; line-height: 1.3; flex-shrink: 0; min-height: 0; }
+  .subj-crumb-title .unit-rename-btn { margin-left: 4px; vertical-align: middle; }
+  .prog-video-acc > div > .prog-slim-card { border: 0 !important; box-shadow: none !important; margin-bottom: 0 !important; padding: 2px 3px 0 !important; border-radius: 0 !important; }
+  .prog-video-acc > summary::-webkit-details-marker, .stu-video-acc > summary::-webkit-details-marker { display: none; }
   /* ========== ?v=326 — 학생별 🎬 영상 · 📝 문제 체크박스 + 📌 봐야 할 영상 진행 칩 ========== */
   .assign-stu-row { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; padding: 6px 8px; border-radius: 9px; border: 1px solid var(--border); background: var(--surface); margin: 0; min-width: 0; }
   .assign-stu-row.auto { border-color: #FDE68A; background: #FFFBEB; }
@@ -4394,12 +4401,14 @@ let state = {
   progFilterClassId: 'all',
   progFilterSubject: 'all',
   progFilterTextbook: 'all',   // ?v=326 과목 폴더 안 교재(교과서) 폴더 선택 — 메모리 전용, 과목을 바꾸면 초기화
+  progFilterUnit: 'all',       // ?v=327 3단계 대단원 폴더 선택 — 메모리 전용, 과목·교재를 바꾸면 초기화
   progReviewOnly: true,    // ?v=317 강사 진도/자료 '🎬 영상 있는 것만' 기본 ON (?v=322 토글 UI 제거 — 항상 영상 있는 진도만 보여 준다)
   progSubjectDrop: 'all',  // ?v=322 진도/자료 과목 드롭다운
   progBookDrop: 'all',     // ?v=322 진도/자료 교재 드롭다운
   progRevealNoVideo: false,// ?v=322 빠른 검색으로 영상 없는 진도에 점프했을 때만 전체 표시
   studentVideoSubjFilter: 'all',  // ?v=325 학생 수업·복습 영상 과목 폴더 선택 — 메모리 전용
   studentVideoBookFilter: 'all',  // ?v=326 학생 과목 폴더 안 교재(교과서) 폴더 선택 — 메모리 전용, 과목을 바꾸면 초기화
+  studentVideoUnitFilter: 'all',  // ?v=327 학생 3단계 대단원 폴더 선택 — 메모리 전용, 과목·교재를 바꾸면 초기화
   studentVideoDropSubject: 'all', // ?v=322 학생 수업·복습 영상 과목 드롭다운
   studentVideoDropBook: 'all',    // ?v=322 학생 수업·복습 영상 교재 드롭다운
   progSubView: 'timeline',
@@ -7293,14 +7302,26 @@ function studentCheckInAttendance(studentId) {
 function setStudentVideoSubjFilter(subj) {
   state.studentVideoSubjFilter = subj || 'all';
   state.studentVideoBookFilter = 'all';   // ?v=326 과목을 바꾸면 교재(교과서) 폴더 선택 초기화
+  state.studentVideoUnitFilter = 'all';   // ?v=327 과목을 바꾸면 단원 폴더 선택 초기화
   state.studentVideoDropSubject = 'all';
   state.studentVideoDropBook = 'all';
   renderAll();
 }
-// ?v=326 과목 폴더 안 교재(교과서) 폴더 선택 — 같은 과목 안에서만, 메모리 전용
+// ?v=326 과목 폴더 안 교재(교과서) 폴더 선택 — 같은 과목 안에서만, 메모리 전용. ?v=327 교재를 바꾸면 단원 폴더 선택도 초기화
 function setStudentVideoTextbookFilter(book) {
   state.studentVideoBookFilter = book || 'all';
+  state.studentVideoUnitFilter = 'all';
   renderAll();
+}
+// ?v=327 3단계 대단원 폴더 선택 — 같은 과목×교재 안에서만, 메모리 전용
+let _stuVideoUnitFolders = [];
+function setStudentVideoUnitFilter(unit) {
+  state.studentVideoUnitFilter = unit || 'all';
+  renderAll();
+}
+function setStudentVideoUnitFilterByIdx(idx) {
+  const u = _stuVideoUnitFolders[idx];
+  if (u != null) setStudentVideoUnitFilter(u);
 }
 // ?v=322 영상 목록 과목 × 교재 2단 필터 — 과목은 canonical key(통합과학·물리학·화학·생명과학·대수·미적분1 …), 교재는 과목 글에서 뽑은 교재명
 function getProgFilterSubjectKey(item) {
@@ -7352,6 +7373,7 @@ function setStudentVideoDropSubject(subj) {
   state.studentVideoDropBook = 'all';
   state.studentVideoSubjFilter = 'all';
   state.studentVideoBookFilter = 'all';
+  state.studentVideoUnitFilter = 'all';
   renderAll();
 }
 function setStudentVideoDropBook(book) {
@@ -7363,6 +7385,7 @@ function resetStudentVideoDrops() {
   state.studentVideoDropBook = 'all';
   state.studentVideoSubjFilter = 'all';
   state.studentVideoBookFilter = 'all';
+  state.studentVideoUnitFilter = 'all';
   renderAll();
 }
 
@@ -7755,6 +7778,7 @@ function pickHomeQuickSearchResult(idx) {
     state.progFilterClassId = p.classId;
     state.progFilterSubject = normalizeReviewSubject(p) || '__all_flat__';
     state.progFilterTextbook = getProgTextbookFolderName(p);   // ?v=326 교재(교과서) 폴더까지 바로 열기
+    state.progFilterUnit = (state.progFilterSubject === '__all_flat__') ? 'all' : getProgUnitGroup(p);   // ?v=327 단원 폴더까지 3단계 모두 자동 선택해 해당 영상 카드로 바로 이동
     state.progShowAllInFolder = state.progFilterSubject === '__all_flat__';
     state.progReviewOnly = true;
     state.progRevealNoVideo = true;  // ?v=322 빠른 검색으로 영상 없는 진도도 볼 수 있게
@@ -10986,12 +11010,83 @@ function renderProgressTab() {
   if (state.progFilterSubject !== 'all' && state.progFilterTextbook !== 'all') {
     list = list.filter(p => getProgTextbookFolderName(p) === state.progFilterTextbook);
   }
-  const grouped = groupProgList(list);
+  // ?v=327 3단계 — 📂 대단원 폴더 타일 (기존 단원 그룹 getProgUnitGroup 기준 · 과목×교재 안에서만 · 메모리 전용 state.progFilterUnit)
+  const useUnitFolders = state.progFilterSubject !== 'all' && state.progFilterSubject !== '__all_flat__' && state.progFilterTextbook !== 'all';
+  const groupedAll = groupProgList(list);
+  const bucketProgUnits = (groups) => {
+    const m = new Map();
+    groups.forEach(g => {
+      const mu = getProgUnitGroup(g.rep);
+      if (!m.has(mu)) m.set(mu, []);
+      m.get(mu).push(g);
+    });
+    return [...m.entries()]
+      .map(([mu, items]) => [mu, [...items].sort((a, b) => cmpUnitTitleAsc(a.rep?.unit, b.rep?.unit))])
+      .sort((a, b) => cmpUnitTitleAsc(a[0], b[0]));
+  };
+  const allUnitEntries = useUnitFolders ? bucketProgUnits(groupedAll) : [];
+  if (useUnitFolders && state.progFilterUnit !== 'all' && !allUnitEntries.some(([mu]) => mu === state.progFilterUnit)) {
+    state.progFilterUnit = 'all';   // 없는 단원이면 초기화 (메모리 전용)
+  }
+  if (useUnitFolders && state.progFilterUnit === 'all') {
+    // ?v=327 3단계 — 대단원 폴더 타일만 나열 (기존 긴 <details> 아코디언 나열 대신). 누르면 그 단원 영상 카드만(4단계)
+    const subjSt = getSubjectStyle(state.progFilterSubject);
+    _progUnitFolders = allUnitEntries.map(([mu]) => ({ name: mu, subject: state.progFilterSubject }));
+    timelineEl.innerHTML = `
+      <div class="card" style="padding:12px;">
+        <div class="subj-crumb-bar">
+          <div class="subj-crumb-btns">
+            <button class="btn btn-soft btn-sm" onclick="setProgSubjectFilter('all')">‹ 과목 폴더</button>
+            <button class="btn btn-soft btn-sm" onclick="setProgTextbookFilter('all')">‹ 교재 폴더</button>
+          </div>
+          <span class="subj-crumb-title">📁 ${esc(state.progFilterSubject)} · 📚 ${esc(state.progFilterTextbook)} (${groupedAll.length})</span>
+        </div>
+        <div class="subj-folder-head">
+          <div class="subj-folder-head-title">📂 대단원 폴더</div>
+          <span class="stu-meta" style="font-weight:700;">${allUnitEntries.length}단원</span>
+        </div>
+        <div class="subj-folder-grid" id="progUnitFolders">
+          ${allUnitEntries.map(([mu, items], idx) => {
+            const latest = items[0]?.rep;
+            return `<div class="subj-folder-tile unit-folder-tile" role="button" tabindex="0" data-unit-folder="${esc(mu)}" data-parent-subject="${esc(state.progFilterSubject)}" data-parent-textbook="${esc(state.progFilterTextbook)}" title="${esc(state.progFilterSubject)} · ${esc(state.progFilterTextbook)} · ${esc(mu)} · ${items.length}개" onclick="setProgUnitFilterByIdx(${idx})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();setProgUnitFilterByIdx(${idx});}" style="border-left-color:${subjSt.color};">
+              <span class="subj-folder-top">
+                <span class="subj-folder-name" style="color:${subjSt.color};">📂 ${esc(mu)}</span>
+                <span style="display:flex; align-items:center; gap:4px; flex-shrink:0;">
+                  <button type="button" class="btn btn-soft unit-rename-btn" title="단원 폴더 이름 바꾸기" onclick="event.stopPropagation(); openUnitRenameFolder(${idx});">✏️</button>
+                  <span class="subj-folder-count" style="background:${subjSt.bg}; color:${subjSt.color};">${items.length}개</span>
+                </span>
+              </span>
+              <span class="subj-folder-sub">${latest ? `최근: ${esc(getProgDisplayTitle(latest))}` : '진도 없음'}</span>
+            </div>`;
+          }).join('')}
+        </div>
+      </div>
+    `;
+    return;
+  }
+  const grouped = (useUnitFolders && state.progFilterUnit !== 'all') ? groupedAll.filter(g => getProgUnitGroup(g.rep) === state.progFilterUnit) : groupedAll;
   // ?v=322 과목·교재 카드 그룹 매핑 — 👤 학생 지정 모달이 카드에 묶인 진도 레코드 전부에 같은 지정을 저장한다
   window._progAssignGroupMap = {};
   grouped.forEach(g => { window._progAssignGroupMap[g.rep.id] = g.items.map(x => x.id); });
 
-  const backBarHtml = usedSubjects.length >= 1 ? `
+  const backBarHtml = useUnitFolders ? `
+    <div class="subj-crumb-bar">
+      <div class="subj-crumb-btns">
+        <button class="btn btn-soft btn-sm" onclick="setProgSubjectFilter('all')">‹ 과목 폴더</button>
+        <button class="btn btn-soft btn-sm" onclick="setProgTextbookFilter('all')">‹ 교재 폴더</button>
+        <button class="btn btn-soft btn-sm" onclick="setProgUnitFilter('all')">‹ 단원 폴더</button>
+      </div>
+      <span class="subj-crumb-title">📁 ${esc(state.progFilterSubject)} · 📚 ${esc(state.progFilterTextbook)} · 📂 ${esc(state.progFilterUnit)} (${grouped.length})</span>
+    </div>
+    <div class="subj-folder-head">
+      <div class="subj-folder-head-title">📂 ${esc(state.progFilterUnit)} <span class="stu-meta" style="font-weight:600;">영상 ${grouped.length}개</span></div>
+      <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap; flex-shrink:0;">
+        <button type="button" class="btn btn-soft unit-rename-btn" title="단원 폴더 이름 바꾸기" onclick="openUnitRenameFolder(0)">✏️</button>
+        <button type="button" class="btn btn-soft unit-rename-btn" onclick="setAllProgVideoCardsOpen(true)">모두 펼치기</button>
+        <button type="button" class="btn btn-soft unit-rename-btn" onclick="setAllProgVideoCardsOpen(false)">모두 접기</button>
+      </div>
+    </div>
+  ` : (usedSubjects.length >= 1 ? `
     <div class="subj-crumb-bar">
       <div class="subj-crumb-btns">
         <button class="btn btn-soft btn-sm" onclick="setProgSubjectFilter('all')">‹ 과목 폴더</button>
@@ -10999,7 +11094,7 @@ function renderProgressTab() {
       </div>
       <span class="subj-crumb-title">📁 ${esc(state.progFilterSubject)}${state.progFilterTextbook !== 'all' ? ` · 📚 ${esc(state.progFilterTextbook)}` : ''} (${grouped.length})</span>
     </div>
-  ` : '';
+  ` : '');
   const dropBarHtml = '';
   const revealBarHtml = revealNoVideo ? `
     <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:7px 10px; border-radius:10px; background:#F8FAFF; border:1px solid #DBEAFE; margin-bottom:10px; font-size:12px; font-weight:700; color:var(--primary);">
@@ -11123,7 +11218,40 @@ function renderProgressTab() {
   // 폴더 ✏️ 버튼이 참조하는 목록 (이름을 onclick 문자열에 직접 넣지 않기 위해 인덱스로 넘긴다)
   _progUnitFolders = unitEntries.map(([mu]) => ({ name: mu, subject: state.progFilterSubject }));
 
-  timelineEl.innerHTML = revealBarHtml + dropBarHtml + backBarHtml + unitEntries.map(([mu, items], idx) => {
+  // ?v=327 4단계 — 대단원 폴더 안: 영상 카드도 기본 접힘 <details> 1줄 요약(제목 + 핵심 배지 + ▾)
+  //   누르면 기존 진도 카드(▶ 재생 · ↗ Vimeo · 👤 학생 지정 · 시청 현황 · 수정 · 삭제 · 📌 정정 댓글) 100% 그대로 펼쳐진다
+  const renderCollapsedProgVideoCard = (g) => {
+    const p = g.rep;
+    const progTitle = getProgDisplayTitle(p);
+    const hasAnyVideo = p.videoUrl || p.reviewVideoUrl;
+    const assignedIds = Array.from(new Set(g.items.flatMap(it => Array.isArray(it.assignedStudentIds) ? it.assignedStudentIds : [])));
+    const quizRequiredIds = Array.from(new Set(g.items.flatMap(it => {
+      if (Array.isArray(it.assignedQuizStudentIds)) return it.assignedQuizStudentIds;
+      if (it.assignedQuizRequired !== false && Array.isArray(it.assignedStudentIds)) return it.assignedStudentIds;
+      return [];
+    }))).filter(sid => assignedIds.includes(sid));
+    let sumW = 0, sumT = 0;
+    if (hasAnyVideo) g.items.forEach(item => { const ws = getVideoWatchSummary(`prog:${item.id}`, item.classId); sumW += ws.watched; sumT += ws.total; });
+    const ck = `progcard:${p.id}`;
+    const st = getSubjectStyle(p.subject);
+    return `
+      <details class="prog-video-acc" data-open-key="${esc(ck)}" data-prog-card="${esc(p.id)}" ${isDetailOpen(ck) ? 'open' : ''} style="margin-bottom:7px; background:#fff; border:1px solid var(--border); border-left:4px solid ${st.color}; border-radius:12px; overflow:hidden;">
+        <summary onclick="toggleDetailKey(event, this.parentElement?.dataset?.openKey)" style="cursor:pointer; list-style:none; display:flex; align-items:center; justify-content:space-between; gap:6px; padding:9px 11px;">
+          <span style="display:flex; align-items:center; gap:4px; flex-wrap:wrap; min-width:0; flex:1;">
+            <span data-prog-card-title style="font-size:13.5px; font-weight:800; line-height:1.35; min-width:0; overflow-wrap:anywhere;">${esc(progTitle)}</span>
+            ${assignedIds.length ? `<span class="badge" data-assign-badge="${assignedIds.length}" data-quiz-badge="${quizRequiredIds.length}" style="background:#FEF3C7; color:#B45309; border:1px solid #FDE68A; font-size:11px; padding:2px 6px;">📌 지정 ${assignedIds.length}명${quizRequiredIds.length ? ` · 📝 ${quizRequiredIds.length}명` : ''}</span>` : ''}
+            ${hasAnyVideo ? `<span class="badge ${sumW === sumT && sumT > 0 ? 'badge-green' : 'badge-amber'}" style="font-size:11px; padding:2px 6px;">👀 ${sumW}/${sumT}명</span>` : ''}
+          </span>
+          <span class="prog-acc-caret badge badge-primary" style="flex-shrink:0;">▾</span>
+        </summary>
+        <div style="padding:0 8px 8px;">${renderSlimProgressCard(g)}</div>
+      </details>
+    `;
+  };
+
+  timelineEl.innerHTML = revealBarHtml + dropBarHtml + backBarHtml + (useUnitFolders
+    ? `<div class="prog-folder-grid">${grouped.map(renderCollapsedProgVideoCard).join('')}</div>`
+    : unitEntries.map(([mu, items], idx) => {
     const dk = `prog:${state.progFilterSubject || 'all'}:${state.progFilterTextbook || 'all'}:${mu}`;
     return `
     <details data-open-key="${esc(dk)}" ${isDetailOpen(dk) ? 'open' : ''} style="margin-bottom:10px; background:#F8FAFC; border:1px solid var(--border); border-radius:14px; padding:8px 10px;">
@@ -11139,13 +11267,14 @@ function renderProgressTab() {
       </div>
     </details>
   `;
-  }).join('');
+  }).join(''));
 }
 
 function setProgFilter(id) {
   state.progFilterClassId = id;
   state.progFilterSubject = 'all';
   state.progFilterTextbook = 'all';   // ?v=326 교재(교과서) 폴더 선택 초기화
+  state.progFilterUnit = 'all';       // ?v=327 단원 폴더 선택 초기화
   state.progShowAllInFolder = false;
   state.progSubjectDrop = 'all';
   state.progBookDrop = 'all';
@@ -11156,16 +11285,37 @@ function setProgFilter(id) {
 function setProgSubjectFilter(sub) {
   state.progFilterSubject = sub;
   state.progFilterTextbook = 'all';   // ?v=326 과목을 바꾸면 교재(교과서) 폴더 선택 초기화 — 메모리 전용
+  state.progFilterUnit = 'all';       // ?v=327 과목을 바꾸면 단원 폴더 선택 초기화 — 메모리 전용
   state.progShowAllInFolder = (sub === '__all_flat__');
   state.progSubjectDrop = 'all';
   state.progBookDrop = 'all';
   renderProgressTab();
 }
 
-// ?v=326 과목 폴더 안 교재(교과서) 폴더 선택 — 같은 과목 안에서만, 메모리 전용
+// ?v=326 과목 폴더 안 교재(교과서) 폴더 선택 — 같은 과목 안에서만, 메모리 전용. ?v=327 교재를 바꾸면 단원 폴더 선택도 초기화
 function setProgTextbookFilter(book) {
   state.progFilterTextbook = book || 'all';
+  state.progFilterUnit = 'all';
   renderProgressTab();
+}
+
+// ?v=327 3단계 대단원 폴더 선택 — 같은 과목×교재 안에서만, 메모리 전용
+function setProgUnitFilter(unit) {
+  state.progFilterUnit = unit || 'all';
+  renderProgressTab();
+}
+function setProgUnitFilterByIdx(idx) {
+  const f = _progUnitFolders[idx];
+  if (f) setProgUnitFilter(f.name);
+}
+// ?v=327 4단계 영상 카드 <details> 모두 펼치기/모두 접기 (기억은 _openDetailsKeys 메모리 Set)
+function setAllProgVideoCardsOpen(open) {
+  document.querySelectorAll('#progTimeline details.prog-video-acc').forEach(d => {
+    d.open = !!open;
+    const k = d.dataset.openKey;
+    if (!k) return;
+    if (open) _openDetailsKeys.add(k); else _openDetailsKeys.delete(k);
+  });
 }
 
 // ?v=322 진도/자료 과목 × 교재 2단 필터 핸들러
@@ -11174,6 +11324,7 @@ function setProgSubjectDrop(v) {
   state.progBookDrop = 'all';
   state.progFilterSubject = 'all';
   state.progFilterTextbook = 'all';
+  state.progFilterUnit = 'all';
   state.progShowAllInFolder = false;
   renderProgressTab();
 }
@@ -11185,12 +11336,14 @@ function resetProgDropFilters() {
   state.progSubjectDrop = 'all';
   state.progBookDrop = 'all';
   state.progFilterTextbook = 'all';
+  state.progFilterUnit = 'all';
   renderProgressTab();
 }
 function clearProgRevealNoVideo() {
   state.progRevealNoVideo = false;
   state.progFilterSubject = 'all';
   state.progFilterTextbook = 'all';
+  state.progFilterUnit = 'all';
   state.progShowAllInFolder = false;
   renderProgressTab();
 }
@@ -16363,7 +16516,23 @@ function renderStudentHome(stu) {
   const subjectReviewProgs = activeVidSubj === 'all' ? myReviewProgs : myReviewProgs.filter(p => p.revSubj === activeVidSubj);
   const dynamicBooks = activeVidSubj === 'all' ? [] : sortVideoTextbooks(Array.from(new Set(subjectReviewProgs.map(p => getProgTextbookFolderName(p)))));
   const activeVidBook = (activeVidSubj !== 'all' && dynamicBooks.includes(state.studentVideoBookFilter)) ? state.studentVideoBookFilter : 'all';
-  const filteredReviewProgs = (activeVidSubj === 'all' || activeVidBook === 'all') ? subjectReviewProgs : subjectReviewProgs.filter(p => getProgTextbookFolderName(p) === activeVidBook);
+  const bookReviewProgs = (activeVidSubj === 'all' || activeVidBook === 'all') ? subjectReviewProgs : subjectReviewProgs.filter(p => getProgTextbookFolderName(p) === activeVidBook);
+  // ?v=327 3단계 대단원 폴더 — 기존 단원 그룹(getProgUnitGroup) 기준 · 과목×교재 안에서만 · 메모리 전용 state.studentVideoUnitFilter
+  const stuUnitBuckets = new Map();
+  if (activeVidSubj !== 'all' && activeVidBook !== 'all') {
+    bookReviewProgs.forEach(p => {
+      const mu = getProgUnitGroup(p);
+      if (!stuUnitBuckets.has(mu)) stuUnitBuckets.set(mu, []);
+      stuUnitBuckets.get(mu).push(p);
+    });
+  }
+  const stuUnitEntries = [...stuUnitBuckets.entries()]
+    .map(([mu, items]) => [mu, [...items].sort((a, b) => cmpUnitTitleAsc(a.unit, b.unit))])
+    .sort((a, b) => cmpUnitTitleAsc(a[0], b[0]));
+  _stuVideoUnitFolders = stuUnitEntries.map(([mu]) => mu);
+  const activeVidUnit = (activeVidBook !== 'all' && stuUnitEntries.some(([mu]) => mu === state.studentVideoUnitFilter)) ? state.studentVideoUnitFilter : 'all';
+  if (activeVidUnit === 'all' && state.studentVideoUnitFilter !== 'all') state.studentVideoUnitFilter = 'all';
+  const filteredReviewProgs = (activeVidSubj === 'all' || activeVidBook === 'all' || activeVidUnit === 'all') ? bookReviewProgs : bookReviewProgs.filter(p => getProgUnitGroup(p) === activeVidUnit);
 
   // ?v=324 📌 지정 시청 영상 — 확인 문제 3개 제출 필요가 켜진 영상은 선생님 ✓ 확인 완료 전까지 남는다.
   //   (문제를 푸는 동안 ▶ 영상 보기를 눌러도 카드가 사라지지 않음 · 승인되면 vwatch watched:true + 카드 자동 숨김)
@@ -16900,38 +17069,44 @@ function renderStudentHome(stu) {
             </button>`;
           }).join('')}
         </div>
+      ` : (activeVidSubj !== 'all' && activeVidBook !== 'all' && activeVidUnit === 'all' ? `
+        <!-- ?v=327 3단계 대단원 폴더 타일 — N개 배지 + 시청 완료 X / N. 누르면 그 단원 영상 카드만(4단계) -->
+        <div class="subj-crumb-bar">
+          <div class="subj-crumb-btns">
+            <button class="btn btn-soft btn-sm" onclick="setStudentVideoSubjFilter('all')">‹ 과목 폴더</button>
+            <button class="btn btn-soft btn-sm" onclick="setStudentVideoTextbookFilter('all')">‹ 교재 폴더</button>
+          </div>
+          <span class="subj-crumb-title">📁 ${esc(activeVidSubj)} · 📚 ${esc(activeVidBook)} (${bookReviewProgs.length}개)</span>
+        </div>
+        <div class="subj-folder-head">
+          <div class="subj-folder-head-title">📂 대단원 폴더</div>
+          <span class="stu-meta" style="font-weight:700;">${stuUnitEntries.length}단원</span>
+        </div>
+        <div class="subj-folder-grid" id="stuUnitFolders">
+          ${stuUnitEntries.map(([mu, items], idx) => {
+            const st = getSubjectStyle(activeVidSubj);
+            const watchedCnt = items.filter(p => getEffectiveVideoWatch(p.vkey, stu.id)?.watched).length;
+            return `<button type="button" class="subj-folder-tile" data-unit-folder="${esc(mu)}" data-parent-subject="${esc(activeVidSubj)}" data-parent-textbook="${esc(activeVidBook)}" title="${esc(activeVidSubj)} · ${esc(activeVidBook)} · ${esc(mu)} · ${items.length}개" onclick="setStudentVideoUnitFilterByIdx(${idx})" style="border-left-color:${st.color};">
+              <span class="subj-folder-top">
+                <span class="subj-folder-name" style="color:${st.color};">📂 ${esc(mu)}</span>
+                <span class="subj-folder-count" style="background:${st.bg}; color:${st.color};">${items.length}개</span>
+              </span>
+              <span class="subj-folder-sub">시청 완료 ${watchedCnt} / ${items.length}</span>
+            </button>`;
+          }).join('')}
+        </div>
       ` : (filteredReviewProgs.length ? (() => {
-        const getStuMajorUnit = (u) => {
-          const m = String(u || '').trim().match(/^(\d+\s*단원|[ⅠⅡⅢⅣⅤIVX]+\s*(?:단원|\.)|\d+\s*장)/i);
-          return m ? m[1].replace(/\s+/g, '') : '기타 · 일반';
-        };
-        const stuBuckets = new Map();
-        filteredReviewProgs.forEach(p => {
-          const mu = getStuMajorUnit(p.unit);
-          if (!stuBuckets.has(mu)) stuBuckets.set(mu, []);
-          stuBuckets.get(mu).push(p);
-        });
-        const stuEntries = [...stuBuckets.entries()]
-          .map(([mu, items]) => [mu, [...items].sort((a, b) => cmpUnitTitleAsc(a.unit, b.unit))])
-          .sort((a, b) => cmpUnitTitleAsc(a[0], b[0]));
         return `
           <div class="subj-crumb-bar">
             <div class="subj-crumb-btns">
               <button class="btn btn-soft btn-sm" onclick="setStudentVideoSubjFilter('all')">‹ 과목 폴더</button>
               <button class="btn btn-soft btn-sm" onclick="setStudentVideoTextbookFilter('all')">‹ 교재 폴더</button>
+              <button class="btn btn-soft btn-sm" onclick="setStudentVideoUnitFilter('all')">‹ 단원 폴더</button>
             </div>
-            <span class="subj-crumb-title">📁 ${esc(activeVidSubj)} · 📚 ${esc(activeVidBook)} (${filteredReviewProgs.length}개)</span>
+            <span class="subj-crumb-title">📁 ${esc(activeVidSubj)} · 📚 ${esc(activeVidBook)} · 📂 ${esc(activeVidUnit)} (${filteredReviewProgs.length}개)</span>
           </div>
-          ${stuEntries.map(([mu, items], idx) => {
-            const dk = `stuVid:${activeVidSubj || 'all'}:${activeVidBook || 'all'}:${mu}`;
-            return `
-            <details data-open-key="${esc(dk)}" ${isDetailOpen(dk) ? 'open' : ''} style="margin-bottom:8px; background:#F8FAFC; border:1px solid var(--border); border-radius:12px; padding:7px 9px;">
-              <summary onclick="toggleDetailKey(event, this.parentElement?.dataset?.openKey)" style="cursor:pointer; font-size:13.5px; font-weight:800; color:var(--text); list-style:none; display:flex; align-items:center; justify-content:space-between;">
-                <span>📁 ${esc(mu)}</span>
-                <span class="badge badge-primary">${items.length}개 ▾</span>
-              </summary>
-              <div style="margin-top:6px;">
-                ${items.map(p => {
+          <div id="stuUnitVideoCards">
+                ${filteredReviewProgs.map(p => {
                   const stuProgTitle = getProgDisplayTitle(p);
                   const stuProgPages = getProgPagesSuffix(p);
                   const links = parseVideoLinks(p.reviewVideoUrl, stuProgTitle);
@@ -16943,8 +17118,16 @@ function renderStudentHome(stu) {
                           ? `<span class="badge badge-green" style="font-size:11px;">✅ 시청 완료 (${esc(getAttendanceWatchLabel(w.attStatus) || '출석')})</span>`
                           : `<span class="badge badge-green" style="font-size:11px;">🕒 ${esc(formatWatchTimeLabel(w))} 시청</span>`)
                           : `<span class="stu-meta" style="font-size:11.5px;">아직 시청 기록 없음</span>`;
+                  // ?v=327 4단계 영상 카드도 기본 접힘 <details> 1줄 요약 — 제목 + 시청 배지 + ▾, 누르면 기존 버튼·정정 댓글 100% 그대로
+                  const cardKey = `stuVidCard:${p.vkey}`;
+                  const noteCnt = Array.isArray(p.videoNotes) ? p.videoNotes.length : 0;
                   return `
-                    <div style="padding:8px 10px; border-radius:10px; background:#fff; border:1px solid var(--border); margin-bottom:6px;">
+                    <details class="stu-video-acc" data-open-key="${esc(cardKey)}" data-stu-video-card="${esc(p.vkey)}" ${isDetailOpen(cardKey) ? 'open' : ''} style="margin-bottom:6px; background:#fff; border:1px solid var(--border); border-radius:10px; overflow:hidden;">
+                      <summary onclick="toggleDetailKey(event, this.parentElement?.dataset?.openKey)" style="cursor:pointer; list-style:none; display:flex; align-items:center; justify-content:space-between; gap:6px; padding:8px 10px;">
+                        <span style="font-weight:700; font-size:13.5px; min-width:0; overflow-wrap:anywhere;">${esc(stuProgTitle)}${stuProgPages && stuProgPages !== p.subject ? ` <span class="stu-meta" style="font-size:12px;">(${esc(stuProgPages)})</span>` : ''}</span>
+                        <span style="display:flex; align-items:center; justify-content:flex-end; gap:4px; flex-wrap:wrap; flex-shrink:0;">${noteCnt ? `<span class="badge" style="background:#FFFBEB; color:#B45309; border:1px solid #FDE68A; font-size:10.5px; padding:2px 6px;">📌 안내 ${noteCnt}</span>` : ''}${watchStateHtml}<span class="prog-acc-caret badge badge-primary">▾</span></span>
+                      </summary>
+                    <div style="padding:8px 10px; border-top:1px dashed var(--border); background:#fff; margin-bottom:0;">
                       <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
                         ${!p.date ? `<span class="badge" style="background:#f3e8ff; color:#7e22ce; font-size:10.5px; padding:2px 6px;">인강</span>` : ''}
                         ${p.slotLabel ? `<span class="badge" style="background:#F1F5F9; color:#475569; font-size:10.5px; padding:2px 6px;">🕐 ${esc(p.slotLabel)}</span>` : ''}
@@ -16975,14 +17158,12 @@ function renderStudentHome(stu) {
                         </div>
                       ` : ''}
                     </div>
+                    </details>
                   `;
                 }).join('')}
-              </div>
-            </details>
-          `;
-          }).join('')}
+          </div>
         `;
-      })() : `<div class="empty-state" style="padding:16px;">${activeVidSubj === 'all' ? '아직 올라온 수업 · 복습 영상이 없어요.' : `${esc(activeVidSubj)} 영상이 아직 없어요.`}</div>`))}
+      })() : `<div class="empty-state" style="padding:16px;">${activeVidSubj === 'all' ? '아직 올라온 수업 · 복습 영상이 없어요.' : `${esc(activeVidSubj)} 영상이 아직 없어요.`}</div>`)))}
     </div>
   `;
 
