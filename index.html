@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- v336 · 2026-12-29 · 🎬 실제 Vimeo 시청 시간(고유 초) 80% → '확인 문제 3개 풀기' 해금 — ① Vimeo Player API(player.vimeo.com/api/player.js)를 Vimeo 인앱 모달을 열 때 한 번만 지연 로드(6초 타임아웃·로드 실패/비-Vimeo/플레이어 오류 시 클릭 기반 해금으로 안전 폴백) → new Vimeo.Player(iframe) 로 timeupdate·pause·ended·seeked·play·error 리스너 연결 ② 실 시청 추적(건너뛰기 방지): timeupdate 두 지점의 차이가 0 < delta <= 3.5초일 때만 지나간 정수 초 버킷([a,b] 병합 구간)을 누적 — 0:10→9:50 점프 같은 seek 구간은 절대 세지 않음 · 1.0/1.25/1.5/2.0x 정상 재생은 그대로 누적 · pct = round(고유 시청 초 / duration * 100) · ended 이벤트에서 pct >= 75%면 80%로 보정(영상 끝 반올림 구제) ③ 저장: vwatch:{progId}:{stuId} 에 watchPctByUrl · watchedSecByUrl · durationByUrl · watchRangesByUrl(병합 구간) · clickedPost336Urls · watchFallbackByUrl — localStorage 는 값이 바뀔 때만 매 초 저장(네트워크 0) · Supabase 동기화는 pause · ended · 모달 닫기 · visibilitychange(hidden)/pagehide · 80% 돌파(1회) · 재생 중 180초(3분) 안전망 때만, watchedSec/pct 가 마지막으로 올린 값과 다를 때만(중복 쓰기 방지) ④ 확인 문제 3개 풀기 게이트(getProgVideoOpenProgress): 클립이 watchPctByUrl >= 80 이면 완료 · v336 이전에 이미 클릭된 레거시(clickedVideoUrls 에 있고 clickedPost336Urls 에 없음, 예: 강태율 물리·화학·생명과학 1번)는 클릭만으로 계속 해금 · API 실패/플레이어 오류 폴백(watchFallbackByUrl)도 클릭 해금 · 잠김 버튼 '🔒 확인 문제 3개 풀기' + 안내 '80% 이상 시청 시 열림 (현재 42%)' (2개면 '1/2 완료 · (2) 35%') · 열리면 '📝 확인 문제 3개 풀기'(v334 단계별 1개 배지 '확인문제 풀기' 유지) ⑤ 인앱 모달 하단 얇은 시청 진행 바(80% 눈금): '실제 시청 N% · 80% 이상이면 확인 문제 열림' → 80% 이상 초록 '✅ N% 시청 완료! 확인 문제를 풀 수 있어요' · 복습 영상 카드에도 같은 잠금 안내 1줄 · 강사 미리보기(preview)·강사·학부모는 추적/저장 안 함(실제 vwatch 오염 없음). v335 기능 100% 보존 (?v=336) -->
 <!-- v335 · 2026-12-29 · 📋 '이번 주 진도 불러오기' → '지난 진도 불러오기' 문구만 수정 — 반별 공통 멘트 버튼 '📋 이번 주 진도 불러오기' → '📋 지난 진도 불러오기' · 공통 멘트 입력칸 placeholder '이번 주 수업 진도 · 과제 · 클리닉 · 시험 대비 내용' → '수업 진도 · 과제 · 클리닉 · 시험 대비 내용' · 끼워 넣는 줄 접두 '· 이번 주 수업 진도:' → '· 수업 진도:' · '· 이번 주 과제:' → '· 과제:' · 토스트('이미 이번 주 진도가 들어 있어요' → '이미 지난 진도가 들어 있어요')·주석·안내 문구의 '이번 주 진도' → '지난 진도' · fbPullClassProgress 가 옛 문구('· 이번 주 수업 진도:' / '· 이번 주 과제:')와 새 문구('· 수업 진도:' / '· 과제:') 블록을 정규식(fbClassProgressBlockRe)으로 모두 찾아 교체 → 두 번 눌러도·v334 옛 블록이 남아 있어도 중복 없음. 진도·과제 필터 로직 · sentAt 컷오프 · buildCounselDraft · assignedWatchBadgeMeta · Supabase 변경 없음 (?v=335) -->
 <!-- v334 · 2026-12-29 · 📋 주간 피드백 진도/특이사항 분리 + 🏷️ 지정 시청 영상 단계별 1개 배지 — ① Supabase feedback:2026-12-21 status 'sent' · sentAt '2026-12-21T11:02:02.095Z' 복원(본문·멘트·메모 빈 값 그대로) → fbLastSentCutoff 컷오프 인식 → 피드백 탭 상단 배지·안내 '지난 전송(12/21) 이후 기록만 불러옴' (더 이상 '첫 피드백' 아님) ② 반별 공통 멘트 '📋 이번 주 진도 불러오기' (fbPullClassProgress · fbBuildClassProgress) — 마지막 sentAt 이후 그 반(classId)의 수업 진도(prog:*)·공통 과제(hw:*)만 요약('· 이번 주 수업 진도: 12/26 완자 통합과학1 — 2단원-02-01 원소의 주기성과 화학 결합' / '· 이번 주 과제: 완자 p.62-76 (마감 1/9)'), 기존 내용 있으면 뒤에 이어 붙이기 · 두 번 눌러도 중복 없음(이전 블록 교체) · hint span ③ 학생별 메모 '📋 특이사항 불러오기' (fbPullMemoFromRecords) — buildCounselDraft에서 반 공통 진도(prog:*) 제외, 마지막 sentAt 이후 개별 출결(지각/결석/보강)·과제 제출/미제출·오답노트·시험 점수·시험 분석·특이사항(stuNote)만 · 중복 방지 ④ 학생 탭 📄 상담 카드 → 📋 주간 피드백으로 불러오기도 같은 buildCounselDraft 사용(진도 제외 · 12/21 이후만) ⑤ 지정 시청 영상 상태 배지 2개 칩 → 단계별 1개 배지(assignedWatchBadgeMeta · assignedWatchBadgeHtml): '영상 열람 필요'(2개 이상 일부 열람 '영상 열람 1/2') → '확인문제 풀기' → '선생님 확인중' → '다시 풀기' → 승인 후 초록 '✅ 선생님 확인 완료'(목록에서 사라짐 · 복습 영상 카드에만) — 학생 🚨 내 놓친 수업 지정 시청 영상 · 학생 복습 영상(progWatchStateBadgeHtml) · 강사 📌 지정 시청 영상 현황(getAssignedVideoStatusList — 미열람 none 포함 · vqstatStatusPillHtml · 요약 배지 · 선생님 확인중 카드) 공통. 원장님 Byte 기준(2,650~2,750B · 4~5문단 · FB_GUIDELINE) 변경 없음 · Supabase 쓰기 없음, v333 기능 100% 보존 (?v=334) -->
 <!-- v333 · 2026-12-29 · 🎬 '영상 열람' ≠ '완료' 문구·색상 정리 + 확인 문제 3개 모달 제출 버튼 동적 생성 + 강사 홈 '🚨 보강·질문' → '🚨 보강 · 지정영상' — ① 학생 🚨 내 놓친 수업 → 📌 지정 시청 영상 카드: 진행 칩 '🎬 영상 k/n 완료'(초록) → '🎬 영상 열람 k/n'(파스텔 블루 assigned-chip.viewed, '완료' 단어 제거) · 강사 ✓ 확인 완료(vquiz approved) 전에는 초록 완료 표시 없음 → 승인 후에만 초록 '✅ 선생님 확인 완료' · 안내 1줄 '영상 열람 → 확인 문제 3개 제출 → 선생님 확인 완료' ② 학생 수업/과제 → 복습 영상 카드(progWatchStateBadgeHtml): 지정 시청 + 확인 문제 3개 ON 학생은 선생님 확인 완료 전까지 초록 완료 배지 없음('🎬 영상 열람 k/n' · '📝 문제 대기' · '⏳ 확인 대기' · '↩️ 다시 풀기' · '아직 시청 기록 없음') → 강사 ✓ 확인 완료 승인 후에만 초록 '✅ 선생님 확인 완료'(getProgVideoWatchState state 'confirmed' · quizGateConfirmed · 게이트 학생은 출석보다 확인 완료가 우선) ③ 확인 문제 3개 모달(openVquizModal): 3문제 답안을 모두 입력(trim)하기 전에는 '선생님께 제출' 버튼 숨김(display:none) + '3문제를 모두 입력하면 제출 버튼이 나타나요 (k/3)' 안내(onVquizAnswerInput · updateVquizSubmitState), 3문제 모두 입력 시에만 버튼 표시, submitVquiz 방어 검증 유지 ④ 강사 홈 서브탭 '🚨 보강·질문' → '🚨 보강 · 지정영상': 💬 미답변 질문 카드 제거(질문/분석 탭·질문 데이터 그대로), 📌 지정 시청 영상 현황 카드(#homeVquizCareCard · getAssignedVideoStatusList) — 문제 대기 · 영상 시청 중 · 확인 대기 · 반려 학생을 반/이름/과목/상태 배지로 표시, 확인 대기는 기존 학생 답·모범답안 + ✓ 확인 완료 / ↩️ 반려 버튼 그대로 ⑤ 학생 📚 자료/질문 3서브탭 순서 📒 오답노트 | 💬 질문 | 📚 PDF (PDF를 맨 뒤로) · 탭 진입 기본 선택 = 오답노트(STU_MAT_SUBTABS ['wnote','q','pdf'] · state.stuMatSubTab 'wnote'). Supabase 쓰기 없음, v332 기능 100% 보존 (?v=333) -->
@@ -3954,6 +3955,9 @@ async function sbDeleteKey(key) {
 let _syncInFlight = false;
 // 방금 이 기기에서 저장한 키 — 서버 반영이 끝나기 전에 15초 동기화가 예전 값으로 되돌리지 않게 한다.
 const _localWriteAt = new Map();
+// ?v=336 Vimeo 시청 진행은 localStorage 에만 먼저 저장하고(네트워크 0) 이벤트 때만 서버로 올린다 —
+// 아직 서버에 올리지 않은 vwatch 키는 2분 자동 동기화가 옛 서버 값으로 덮어쓰지 못하게 dirty 로 표시한다.
+const _vwLocalDirty = new Set();
 const _openDetailsKeys = new Set();
 function isDetailOpen(key) {
   return _openDetailsKeys.has(String(key || ''));
@@ -4190,6 +4194,7 @@ function lsSet(key, val) {
 }
 
 function _isRecentLocalWrite(key) {
+  if (_vwLocalDirty.has(key)) return true; // ?v=336 시청 진행 로컬 저장분(서버 동기화 전) 보호
   const at = Number(_localWriteAt.get(key) || 0);
   return at > 0 && Date.now() - at < 20000;
 }
@@ -8556,8 +8561,10 @@ function isQuizRequiredForStudent(p, stuId) {
   if (Array.isArray(p.assignedQuizStudentIds)) return p.assignedQuizStudentIds.includes(stuId);
   return p.assignedQuizRequired !== false && Array.isArray(p.assignedStudentIds) && p.assignedStudentIds.includes(stuId);
 }
-// ?v=326 📝 확인 문제 잠금 해제 판정 — 그 prog 의 모든 영상 URL 을 한 번 이상 열었는지 (1개 → 1/1, 2개 → 2/2)
-//   클릭 기록은 vwatch 의 clickedVideoUrls (?v=326부터 recordVideoWatchOpen 이 URL 별로 남김) · URL 은 videoIdentityKey 로 비교
+// ?v=326 📝 확인 문제 잠금 해제 판정 — 그 prog 의 모든 영상 URL 이 완료됐는지 (1개 → 1/1, 2개 → 2/2)
+//   ?v=336 클립 완료 조건: ① 실제 시청 watchPctByUrl[key] >= 80 ② API/플레이어 오류 폴백 watchFallbackByUrl[key] (클릭 기반)
+//   ③ 레거시 — ?v=336 이전에 이미 클릭한 URL(clickedVideoUrls 에 있고 clickedPost336Urls 에 없음)은 클릭만으로 계속 완료(강태율 물리·화학·생명과학 1번 같은 진행 중 건)
+//   · URL 은 videoIdentityKey 로 비교 · 클릭 기록은 vwatch 의 clickedVideoUrls (?v=326부터 recordVideoWatchOpen 이 URL 별로 남김)
 function getProgVideoOpenProgress(p, stuId) {
   const links = p ? parseVideoLinks(p.videoUrl || p.reviewVideoUrl || '', '') : [];
   const keys = [];
@@ -8566,13 +8573,39 @@ function getProgVideoOpenProgress(p, stuId) {
     if (k && !keys.includes(k)) keys.push(k);
   });
   const total = keys.length;
-  if (!total) return { opened: 0, total: 0, allOpened: true };
+  if (!total) return { opened: 0, total: 0, allOpened: true, pctByKey: {}, doneVia: {}, pending: [] };
   const w = (p && stuId) ? (getVideoWatch(`prog:${p.id}`, stuId) || {}) : {};
+  const pctMap = (w.watchPctByUrl && typeof w.watchPctByUrl === 'object') ? w.watchPctByUrl : {};
+  const fbMap = (w.watchFallbackByUrl && typeof w.watchFallbackByUrl === 'object') ? w.watchFallbackByUrl : {};
   const clicked = Array.isArray(w.clickedVideoUrls) ? w.clickedVideoUrls.map(u => videoIdentityKey(u) || String(u || '').trim()) : [];
-  let opened = keys.filter(k => clicked.includes(k)).length;
+  const post336 = Array.isArray(w.clickedPost336Urls) ? w.clickedPost336Urls.map(k => videoIdentityKey(k) || String(k || '').trim()) : [];
+  const pctByKey = {};
+  const doneVia = {};
+  const pending = [];
+  let opened = 0;
+  keys.forEach((k, i) => {
+    const rawPct = Number(pctMap[k]);
+    const pct = (pctMap[k] != null && isFinite(rawPct)) ? Math.max(0, Math.min(100, Math.round(rawPct))) : null;
+    pctByKey[k] = pct;
+    let via = '';
+    if (pct != null && pct >= VW_UNLOCK_PCT) via = 'watch';
+    else if (fbMap[k] === true) via = 'fallback';
+    else if (clicked.includes(k) && !post336.includes(k)) via = 'legacy';
+    if (via) { opened++; doneVia[k] = via; }
+    else pending.push({ idx: i + 1, key: k, pct: pct == null ? 0 : pct });
+  });
   // clickedVideoUrls 가 없는 기존 vwatch(watched:true) — 영상이 1개면 그 버튼을 열었다는 뜻이므로 1/1 로 인정
-  if (opened === 0 && total === 1 && w && w.watched) opened = 1;
-  return { opened, total, allOpened: opened >= total };
+  if (opened === 0 && total === 1 && w && w.watched) {
+    opened = 1; doneVia[keys[0]] = 'legacy-watched'; pending.length = 0;
+  }
+  return { opened, total, allOpened: opened >= total, pctByKey, doneVia, pending };
+}
+// ?v=336 잠금 안내 1줄 — 1개 '80% 이상 시청 시 열림 (현재 42%)' · 2개 이상 '1/2 완료 · (2) 35%'
+function progWatchGateHintText(p, stuId) {
+  const pr = getProgVideoOpenProgress(p, stuId);
+  if (!pr.total || pr.allOpened) return '';
+  if (pr.total === 1) return `80% 이상 시청 시 열림 (현재 ${pr.pending[0] ? pr.pending[0].pct : 0}%)`;
+  return `${pr.opened}/${pr.total} 완료` + pr.pending.map(x => ` · (${x.idx}) ${x.pct}%`).join('');
 }
 function getVquizKey(progId, stuId) { return `vquiz:${progId}:${stuId}`; }
 function getVquiz(progId, stuId) {
@@ -10492,6 +10525,331 @@ function getProgVideoIdentityKeys(p) {
   return p ? getVideoIdentityKeysFromRaw(p.videoUrl || p.reviewVideoUrl || '') : [];
 }
 
+// ================= ?v=336 실제 Vimeo 시청 시간(고유 초) 추적 → 80% 이상이면 확인 문제 3개 해금 =================
+//  · timeupdate 두 지점의 차이가 0 < delta <= 3.5초일 때만 지나간 '정수 초 버킷'([a,b] 병합 구간)을 누적 — seek 점프 구간은 세지 않는다.
+//  · localStorage(vwatch:{videoKey}:{stuId}) 에는 값이 바뀔 때만 저장(네트워크 0) · Supabase 동기화는 pause · ended · 모달 닫기 ·
+//    visibilitychange(hidden)/pagehide · 80% 돌파(1회) · 재생 중 180초(3분) 안전망 때만, watchedSec/pct 가 마지막으로 올린 값과 다를 때만.
+//  · 레거시(?v=336 이전 클릭 clickedVideoUrls, clickedPost336Urls 없음) · API 실패/비-Vimeo/플레이어 오류(watchFallbackByUrl) 는 클릭 기반 해금 유지.
+const VW_UNLOCK_PCT = 80;
+const VW_ENDED_FORGIVE_PCT = 75;
+const VW_SEEK_GAP_SEC = 3.5;
+const VW_SYNC_FALLBACK_MS = 180000; // 3분 안전망(재생 중 이벤트가 하나도 없을 때만)
+const VW_VIMEO_API_URL = 'https://player.vimeo.com/api/player.js';
+window._vwSession = null;
+window._vwApiPromise = null;
+window._vwLastSyncedSig = window._vwLastSyncedSig || new Map();
+
+// 영상 식별 키(vimeo:1258000410 등) — Vimeo 링크는 쿼리·해시가 달라도 같은 키
+function vwUrlKey(url) { return videoIdentityKey(url) || String(url || '').trim(); }
+
+// 마지막으로 서버에 올린 시청 요약 서명 — watchedSec/pct 등이 그대로면 Supabase 에 다시 쓰지 않는다
+function vwWatchSig(rec) {
+  if (!rec || typeof rec !== 'object') return '';
+  return JSON.stringify({
+    s: rec.watchedSecByUrl || {},
+    p: rec.watchPctByUrl || {},
+    d: rec.durationByUrl || {},
+    f: rec.watchFallbackByUrl || {},
+    c: rec.clickedPost336Urls || []
+  });
+}
+
+// localStorage 에만 저장(네트워크 없음) — 서버 동기화가 옛 서버 값으로 덮어쓰지 못하게 dirty 표시
+function vwSaveLocalWatch(videoKey, stuId, rec) {
+  const k = `vwatch:${videoKey}:${stuId}`;
+  const ok = sbSafeLocalSet(k, JSON.stringify(rec));
+  if (ok) _vwLocalDirty.add(k);
+  return ok;
+}
+
+// Supabase 로 vwatch 레코드 한 번 올린다 — 마지막으로 올린 요약과 같으면 건너뛴다(중복 쓰기 방지)
+function vwSyncWatchServer(videoKey, stuId, reason) {
+  const k = `vwatch:${videoKey}:${stuId}`;
+  const rec = getVideoWatch(videoKey, stuId);
+  if (!rec) return false;
+  const sig = vwWatchSig(rec);
+  if (sig === window._vwLastSyncedSig.get(k)) return false;
+  window._vwLastSyncedSig.set(k, sig);
+  const raw = JSON.stringify(rec);
+  sbSafeLocalSet(k, raw);
+  _localWriteAt.set(k, Date.now());
+  _vwLocalDirty.delete(k);
+  Promise.resolve(sbUpsertRaw(k, raw)).then(ok => {
+    if (!ok) {
+      if (window._vwLastSyncedSig.get(k) === sig) window._vwLastSyncedSig.delete(k);
+      _vwLocalDirty.add(k);
+    }
+  }).catch(() => {
+    if (window._vwLastSyncedSig.get(k) === sig) window._vwLastSyncedSig.delete(k);
+    _vwLocalDirty.add(k);
+  });
+  return true;
+}
+
+// 구간 병합 · 고유 정수 초 계산 — [a,b] 는 정수 초 버킷(초 i = [i, i+1))
+function vwMergeRanges(ranges, a, b) {
+  const out = [];
+  const list = Array.isArray(ranges) ? ranges.map(r => [Number(r[0]) || 0, Number(r[1]) || 0]) : [];
+  if (b >= a) list.push([a, b]);
+  list.sort((x, y) => x[0] - y[0]);
+  for (const r of list) {
+    if (!out.length || r[0] > out[out.length - 1][1] + 1) out.push([r[0], r[1]]);
+    else out[out.length - 1][1] = Math.max(out[out.length - 1][1], r[1]);
+  }
+  return out;
+}
+function vwCountRanges(ranges, maxSec) {
+  if (!(maxSec > 0)) return 0;
+  let n = 0;
+  (Array.isArray(ranges) ? ranges : []).forEach(r => {
+    const a = Math.max(0, Number(r[0]) || 0);
+    const b = Math.min(maxSec - 1, Number(r[1]) || 0);
+    if (b >= a) n += b - a + 1;
+  });
+  return Math.min(maxSec, n);
+}
+
+// Vimeo Player API 지연 로드 — 한 번만 · 6초 타임아웃 · 실패하면 다음 열기 때 다시 시도
+function vwLoadVimeoApi(timeoutMs = 6000) {
+  if (window.Vimeo && window.Vimeo.Player) return Promise.resolve(true);
+  if (window._vwApiPromise) return window._vwApiPromise;
+  window._vwApiPromise = new Promise(resolve => {
+    let settled = false;
+    const finish = (ok) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      if (!ok) window._vwApiPromise = null; // 다음 열기 때 재시도
+      resolve(!!ok);
+    };
+    const timer = setTimeout(() => finish(false), Math.max(500, timeoutMs));
+    try {
+      const s = document.createElement('script');
+      s.src = VW_VIMEO_API_URL;
+      s.async = true;
+      s.setAttribute('data-vimeo-player-api', '1');
+      s.onload = () => finish(!!(window.Vimeo && window.Vimeo.Player));
+      s.onerror = () => { try { s.remove(); } catch (e) {} finish(false); };
+      document.head.appendChild(s);
+    } catch (e) { finish(false); }
+  });
+  return window._vwApiPromise;
+}
+
+function vwGetStoredPct(videoKey, stuId, idKey) {
+  const w = getVideoWatch(videoKey, stuId) || {};
+  const pctMap = (w.watchPctByUrl && typeof w.watchPctByUrl === 'object') ? w.watchPctByUrl : {};
+  const p = Number(pctMap[idKey]);
+  return isFinite(p) ? Math.max(0, Math.min(100, Math.round(p))) : 0;
+}
+
+// 인앱 모달 하단 얇은 시청 진행 바 (80% 눈금) — 80% 이상이면 초록 완료 문구
+function vwRenderModalProgress(s) {
+  const box = document.getElementById('inAppWatchBox');
+  if (!s || !box) return;
+  const label = document.getElementById('inAppWatchLabel');
+  const fill = document.getElementById('inAppWatchFill');
+  const bar = document.getElementById('inAppWatchBar');
+  const pct = Math.max(0, Math.min(100, Math.round(Number(s.pct) || 0)));
+  box.setAttribute('data-watch-pct', String(pct));
+  if (s.apiFailed) {
+    box.style.background = '#F8FAFC'; box.style.borderColor = '#E2E8F0';
+    box.setAttribute('data-watch-mode', 'fallback');
+    if (label) { label.style.color = '#475569'; label.textContent = '영상 열람으로 확인해요 · 시청 시간 자동 확인을 쓸 수 없어요'; }
+    if (bar) bar.style.display = 'none';
+    return;
+  }
+  if (bar) bar.style.display = 'block';
+  if (fill) fill.style.width = pct + '%';
+  if (pct >= VW_UNLOCK_PCT) {
+    box.setAttribute('data-watch-mode', 'unlocked');
+    box.style.background = '#ECFDF5'; box.style.borderColor = '#A7F3D0';
+    if (label) { label.style.color = '#047857'; label.textContent = `✅ ${pct}% 시청 완료! 확인 문제를 풀 수 있어요`; }
+    if (fill) fill.style.background = 'linear-gradient(90deg,#34D399,#10B981)';
+  } else {
+    box.setAttribute('data-watch-mode', s.ready ? 'tracking' : 'loading');
+    box.style.background = '#F8FAFC'; box.style.borderColor = '#E2E8F0';
+    if (label) {
+      label.style.color = '#475569';
+      label.textContent = s.ready
+        ? `실제 시청 ${pct}% · 80% 이상이면 확인 문제 열림`
+        : `⏳ 실제 시청 시간 확인 준비 중…${pct ? ` (현재 ${pct}%)` : ''}`;
+    }
+    if (fill) fill.style.background = 'linear-gradient(90deg,#FBBF24,#F59E0B)';
+  }
+}
+
+// 시청 진행을 localStorage 에만 반영(값이 바뀔 때만) + 80% 돌파 순간 1회만 서버 동기화
+function vwPersistSession(s, allowUnlockSync) {
+  if (!s) return;
+  const maxSec = Math.max(1, Math.floor(s.duration || 0));
+  const sec = (s.duration > 0) ? Math.min(maxSec, vwCountRanges(s.ranges, maxSec)) : 0;
+  let pct = (s.duration > 0) ? Math.min(100, Math.round((sec / maxSec) * 100)) : 0;
+  if (s.ended && pct >= VW_ENDED_FORGIVE_PCT && pct < VW_UNLOCK_PCT) pct = VW_UNLOCK_PCT; // ended 반올림 구제
+  const prevPct = Number(s.pct) || 0;
+  s.watchedSec = sec;
+  s.pct = pct;
+  const durRound = Math.max(0, Math.round(s.duration || 0));
+  const saveSig = JSON.stringify([sec, pct, durRound, s.ranges]);
+  if (saveSig !== s.lastSaveSig) {
+    s.lastSaveSig = saveSig;
+    const rec = getVideoWatch(s.videoKey, s.stuId) || {};
+    rec.watchedSecByUrl = { ...(rec.watchedSecByUrl && typeof rec.watchedSecByUrl === 'object' ? rec.watchedSecByUrl : {}), [s.idKey]: sec };
+    rec.durationByUrl = { ...(rec.durationByUrl && typeof rec.durationByUrl === 'object' ? rec.durationByUrl : {}), [s.idKey]: durRound };
+    rec.watchPctByUrl = { ...(rec.watchPctByUrl && typeof rec.watchPctByUrl === 'object' ? rec.watchPctByUrl : {}), [s.idKey]: pct };
+    rec.watchRangesByUrl = { ...(rec.watchRangesByUrl && typeof rec.watchRangesByUrl === 'object' ? rec.watchRangesByUrl : {}), [s.idKey]: s.ranges };
+    vwSaveLocalWatch(s.videoKey, s.stuId, rec);
+  }
+  vwRenderModalProgress(s);
+  if (allowUnlockSync && prevPct < VW_UNLOCK_PCT && pct >= VW_UNLOCK_PCT) {
+    if (vwSyncWatchServer(s.videoKey, s.stuId, 'unlock')) s.lastSyncAt = Date.now(); // 80% 돌파 — 딱 한 번
+  }
+}
+
+function vwResetAnchor(s) {
+  if (!s) return;
+  s.lastSec = null;
+  try {
+    if (s.player && s.player.getCurrentTime) {
+      const p = s.player.getCurrentTime();
+      if (p && typeof p.then === 'function') {
+        p.then(t => { if (window._vwSession === s && isFinite(Number(t))) s.lastSec = Number(t); }).catch(() => {});
+      }
+    }
+  } catch (e) {}
+}
+
+function vwOnTimeUpdate(s, secRaw, durRaw) {
+  if (!s) return;
+  const sec = Number(secRaw);
+  if (!isFinite(sec) || sec < 0) return;
+  const dur = Number(durRaw);
+  if (isFinite(dur) && dur > 0 && (!s.duration || Math.abs(s.duration - dur) > 0.75)) s.duration = dur;
+  if (s.lastSec == null) {
+    s.lastSec = sec;
+  } else {
+    const delta = sec - s.lastSec;
+    if (delta > 0 && delta <= VW_SEEK_GAP_SEC) {
+      const a = Math.floor(s.lastSec);
+      const b = Math.floor(sec);
+      if (b >= a) s.ranges = vwMergeRanges(s.ranges, a, b);
+    }
+    s.lastSec = sec;
+  }
+  vwPersistSession(s, true);
+  // 3분 안전망 — pause·ended·닫기·hidden 이벤트가 하나도 없을 때만
+  if (Date.now() - s.lastSyncAt >= VW_SYNC_FALLBACK_MS) {
+    if (vwSyncWatchServer(s.videoKey, s.stuId, 'interval')) s.lastSyncAt = Date.now();
+  }
+}
+
+function vwOnEnded(s) {
+  if (!s) return;
+  s.ended = true;
+  vwPersistSession(s, true); // ended 반올림 구제 포함 → 바뀌었으면 여기서 80% 돌파 동기화
+  if (vwSyncWatchServer(s.videoKey, s.stuId, 'ended')) s.lastSyncAt = Date.now();
+  vwRenderModalProgress(s);
+}
+
+// API 로드 실패 · 플레이어 오류 · 재생 불가 → 클릭 기반 해금으로 안전 폴백(학생이 갇히지 않게)
+function vwMarkFallback(s, reason) {
+  if (!s) return;
+  s.apiFailed = true;
+  s.ready = false;
+  const rec = getVideoWatch(s.videoKey, s.stuId) || {};
+  const fb = { ...(rec.watchFallbackByUrl && typeof rec.watchFallbackByUrl === 'object' ? rec.watchFallbackByUrl : {}) };
+  const isNew = fb[s.idKey] !== true;
+  fb[s.idKey] = true;
+  rec.watchFallbackByUrl = fb;
+  vwSaveLocalWatch(s.videoKey, s.stuId, rec);
+  vwRenderModalProgress(s);
+  if (isNew && vwSyncWatchServer(s.videoKey, s.stuId, 'fallback')) s.lastSyncAt = Date.now();
+}
+
+function vwStartTrackSession(videoKey, stuId, url, frame) {
+  const idKey = vwUrlKey(url);
+  if (!idKey) return null;
+  const w = getVideoWatch(videoKey, stuId) || {};
+  const rangesMap = (w.watchRangesByUrl && typeof w.watchRangesByUrl === 'object') ? w.watchRangesByUrl : {};
+  const s = {
+    videoKey, stuId, url, idKey, frame,
+    player: null,
+    duration: Number((w.durationByUrl || {})[idKey]) || 0,
+    ranges: Array.isArray(rangesMap[idKey]) ? rangesMap[idKey].map(r => [Number(r[0]) || 0, Number(r[1]) || 0]) : [],
+    watchedSec: Number((w.watchedSecByUrl || {})[idKey]) || 0,
+    pct: vwGetStoredPct(videoKey, stuId, idKey),
+    lastSec: null,
+    ready: false, apiFailed: false, ended: false,
+    lastSyncAt: Date.now(),
+    lastSaveSig: '',
+    handlers: null
+  };
+  window._vwSession = s;
+  vwRenderModalProgress(s);
+  vwLoadVimeoApi(6000).then(ok => {
+    if (window._vwSession !== s) return; // 모달이 이미 닫혔거나 다른 영상으로 바뀜
+    if (!ok || !window.Vimeo || !window.Vimeo.Player) { vwMarkFallback(s, 'api_load_failed'); return; }
+    try {
+      const player = new window.Vimeo.Player(frame);
+      s.player = player;
+      const h = {
+        timeupdate: (data) => { if (window._vwSession === s) vwOnTimeUpdate(s, data && data.seconds, data && data.duration); },
+        pause: () => { if (window._vwSession !== s) return; vwPersistSession(s, true); if (vwSyncWatchServer(s.videoKey, s.stuId, 'pause')) s.lastSyncAt = Date.now(); },
+        ended: () => { if (window._vwSession === s) vwOnEnded(s); },
+        seeked: () => { if (window._vwSession === s) vwResetAnchor(s); },
+        play: () => { if (window._vwSession === s) vwResetAnchor(s); },
+        error: () => { if (window._vwSession === s) vwMarkFallback(s, 'player_error'); }
+      };
+      s.handlers = h;
+      Object.keys(h).forEach(ev => { try { player.on(ev, h[ev]); } catch (e) {} });
+      s.ready = true;
+      vwRenderModalProgress(s);
+      try {
+        const pd = player.getDuration && player.getDuration();
+        if (pd && typeof pd.then === 'function') {
+          pd.then(d => {
+            if (window._vwSession === s && isFinite(Number(d)) && Number(d) > 0) {
+              if (!s.duration || Math.abs(s.duration - Number(d)) > 0.75) { s.duration = Number(d); vwPersistSession(s, false); }
+            }
+          }).catch(() => { if (window._vwSession === s) vwMarkFallback(s, 'duration_failed'); });
+        }
+      } catch (e) {}
+    } catch (e) { vwMarkFallback(s, 'player_init_failed'); }
+  });
+  return s;
+}
+
+// 모달 닫힘 — 남은 진행을 localStorage 에 반영하고 한 번 동기화(바뀐 게 있을 때만)
+function vwFinalizeSession(reason) {
+  const s = window._vwSession;
+  if (!s) return false;
+  window._vwSession = null;
+  try {
+    if (s.player && s.handlers) Object.keys(s.handlers).forEach(ev => { try { s.player.off(ev, s.handlers[ev]); } catch (e) {} });
+  } catch (e) {}
+  if (!s.apiFailed) {
+    if (s.ready) vwPersistSession(s, false);
+    // 아직 API 가 로드 중일 때 닫은 경우엔 폴백으로 처리하지 않는다(빨리 닫고 퀴즈 여는 우회 방지) —
+    // 로드 실패/플레이어 오류는 열려 있는 동안 vwMarkFallback 이 이미 처리한다.
+    vwSyncWatchServer(s.videoKey, s.stuId, `close:${reason || 'modal'}`);
+  }
+  try {
+    const a = getAuthSession();
+    if (a && a.role === 'student' && a.preview !== true && a.studentId === s.stuId) renderAll();
+  } catch (e) {}
+  return true;
+}
+
+// 탭이 숨겨지거나 페이지를 떠날 때 — 열린 세션의 진행을 한 번 동기화
+function vwFlushOnHiddenOrUnload() {
+  const s = window._vwSession;
+  if (!s) return;
+  if (s.ready) vwPersistSession(s, true);
+  if (vwSyncWatchServer(s.videoKey, s.stuId, 'hidden')) s.lastSyncAt = Date.now();
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') vwFlushOnHiddenOrUnload(); });
+window.addEventListener('pagehide', () => { vwFlushOnHiddenOrUnload(); });
+
 // ---------- ?v=295 학생·학부모 인앱 영상 플레이어 (원본 링크·복사 차단) ----------
 // 로그인 전(로그인 화면)과 강사 세션은 기존 외부 링크(target=_blank) 그대로. 학생·학부모만 인앱 모달로 연다.
 function isTeacherRoleView() {
@@ -10616,6 +10974,8 @@ function teacherVideoRowsHtml(links, fallbackTitle, opts = {}) {
 
 // 인앱 모달이 닫힐 때 iframe 을 비워 백그라운드 소리가 남지 않게 한다
 function stopInAppVideoPlayback() {
+  // ?v=336 Vimeo 시청 진행 마무리(남은 초 localStorage 저장 + 이벤트 시점 1회 동기화 + 학생 화면 갱신) — iframe 을 비우기 전에
+  try { vwFinalizeSession('modal'); } catch (e) {}
   const frame = document.getElementById('inAppVideoFrame');
   if (frame) { try { frame.src = 'about:blank'; } catch (e) {} }
   window._inAppVideoKey = '';
@@ -10626,6 +10986,18 @@ function closeVideoModal() {
   closeModal();
 }
 
+// 인앱 모달 하단 시청 진행 바 (?v=336) — Vimeo + 학생(실제) + prog:* 영상일 때만
+function inAppWatchBoxHtml() {
+  return `<div id="inAppWatchBox" data-watch-box data-watch-pct="0" data-watch-mode="loading" style="margin-top:8px; padding:7px 10px 9px; border-radius:10px; background:#F8FAFC; border:1px solid #E2E8F0;">
+      <div id="inAppWatchLabel" data-watch-label style="font-size:11.5px; font-weight:800; color:#475569; line-height:1.4;">⏳ 실제 시청 시간 확인 준비 중…</div>
+      <div id="inAppWatchBar" data-watch-bar style="position:relative; margin-top:7px; height:7px; border-radius:999px; background:#E2E8F0;">
+        <div id="inAppWatchFill" data-watch-fill style="position:absolute; left:0; top:0; height:100%; width:0%; border-radius:999px; background:linear-gradient(90deg,#FBBF24,#F59E0B); transition:width .25s ease;"></div>
+        <div data-watch-tick="80" title="80%" style="position:absolute; left:80%; top:-3px; width:2px; height:13px; background:#94A3B8; border-radius:1px;"></div>
+      </div>
+      <div style="margin-top:4px; font-size:10px; font-weight:700; color:#94A3B8; text-align:right; line-height:1.3;">80% ← 확인 문제 열림</div>
+    </div>`;
+}
+
 // 빵돌이 인앱 영상 플레이어 모달 — 16:9 전체 너비, 원본 URL·복사·외부 열기 버튼을 절대 노출하지 않는다
 function openInAppVideoModal(encodedUrl, encodedTitle, encodedKey) {
   const dec = (s) => { try { return decodeURIComponent(String(s || '')); } catch (e) { return ''; } };
@@ -10634,6 +11006,10 @@ function openInAppVideoModal(encodedUrl, encodedTitle, encodedKey) {
   const videoKey = dec(encodedKey);
   const info = parseEmbedVideoInfo(rawUrl);
   window._inAppVideoKey = videoKey;
+  // ?v=336 실제 시청 시간 추적 대상 — 학생(강사 미리보기 preview 제외) · prog:* 영상 · Vimeo 임베드
+  const watchAuth = getAuthSession();
+  const watchTrackOn = !!(info.embedUrl && info.provider === 'vimeo' && videoKey && String(videoKey).startsWith('prog:')
+    && watchAuth && watchAuth.role === 'student' && watchAuth.preview !== true && watchAuth.studentId);
   const playerHtml = info.embedUrl
     ? `<div style="position:relative; width:100%; aspect-ratio:16/9; background:#000; border-radius:14px; overflow:hidden;">
          <iframe id="inAppVideoFrame" src="${esc(info.embedUrl)}" title="${esc(title)}" style="position:absolute; inset:0; width:100%; height:100%; border:0; display:block;" allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowfullscreen referrerpolicy="origin" oncontextmenu="return false;"></iframe>
@@ -10648,10 +11024,14 @@ function openInAppVideoModal(encodedUrl, encodedTitle, encodedKey) {
         <button type="button" class="btn btn-soft btn-sm" style="flex-shrink:0;" onclick="closeVideoModal()">닫기</button>
       </div>
       ${playerHtml}
+      ${watchTrackOn ? inAppWatchBoxHtml() : ''}
     </div>
   `);
   const frame = document.getElementById('inAppVideoFrame');
   if (frame) frame.addEventListener('contextmenu', e => e.preventDefault());
+  if (watchTrackOn) {
+    try { vwStartTrackSession(videoKey, watchAuth.studentId, rawUrl, frame); } catch (e) {}
+  }
 }
 
 function renderMultiReviewBox(raw, compact = false) {
@@ -10708,6 +11088,7 @@ function formatWatchTimeLabel(w) {
 function recordVideoWatchOpen(videoKey, studentId, url) {
   const auth = getAuthSession();
   if (!auth || auth.role !== 'student' || auth.studentId !== studentId) return;
+  if (auth.preview === true) return; // ?v=336 강사 화면 체험(preview)은 실제 학생 vwatch:* 를 오염시키지 않는다
   const now = new Date();
   const hh = String(now.getHours()).padStart(2, '0');
   const mm = String(now.getMinutes()).padStart(2, '0');
@@ -10739,8 +11120,20 @@ function recordVideoWatchOpen(videoKey, studentId, url) {
   const u = String(url || '').trim();
   if (u) {
     const clicked = Array.isArray(prev.clickedVideoUrls) ? prev.clickedVideoUrls.slice() : [];
+    const idKey = videoIdentityKey(u) || u;
+    const alreadyClicked = clicked.some(x => (videoIdentityKey(x) || String(x || '').trim()) === idKey);
     if (!clicked.includes(u)) clicked.push(u);
     next.clickedVideoUrls = clicked;
+    // ?v=336 ?v=336 이후 새로 클릭한 Vimeo 영상은 클릭만으로는 확인 문제가 열리지 않는다 — 실제 80% 시청 필요
+    //   (?v=336 이전에 이미 클릭됐던 URL · 비-Vimeo 는 clickedPost336Urls 에 없어 레거시 클릭 해금 유지)
+    if (!alreadyClicked) {
+      const em = parseEmbedVideoInfo(u);
+      if (em.provider === 'vimeo' && em.embedUrl) {
+        const post = Array.isArray(next.clickedPost336Urls) ? next.clickedPost336Urls.slice() : [];
+        if (!post.includes(idKey)) post.push(idKey);
+        next.clickedPost336Urls = post;
+      }
+    }
   }
   setVideoWatch(videoKey, studentId, next);
   setTimeout(() => { try { renderAll(); } catch (e) {} }, 200);
@@ -10846,11 +11239,13 @@ function getProgVideoWatchState(videoKey, studentId) {
       return { done: true, byAttendance: false, state: 'confirmed', label: '선생님 확인 완료', quizGateOn: true, quizGateConfirmed: true, vquizStatus: vqStatus, attStatus: attW ? attW.attStatus : '', watch: effW || w || null };
     }
     const prog = getProgVideoOpenProgress(p, studentId);
-    const gated = { done: false, quizGateOn: true, opened: prog.opened, total: prog.total, watch: w || null, vquizStatus: vqStatus };
+    // ?v=336 클립 완료 = 실제 80% 시청(또는 레거시 클릭·폴백) — 아직 80% 전이라도 시청 중(pct>0)이면 '영상 시청 중'
+    const anyWatching = Array.isArray(prog.pending) && prog.pending.some(x => (Number(x.pct) || 0) > 0);
+    const gated = { done: false, quizGateOn: true, opened: prog.opened, total: prog.total, pendingPct: (prog.pending || []).map(x => x.pct), watch: w || null, vquizStatus: vqStatus };
     if (vqStatus === 'rejected') return { ...gated, state: 'rejected', label: '다시 풀기' };
     if (vqStatus === 'submitted') return { ...gated, state: 'submitted', label: '확인 대기' };
     if (prog.total > 0 && prog.allOpened) return { ...gated, state: 'quiz_pending', label: '문제 대기' };
-    if (prog.opened > 0) return { ...gated, state: 'opening', label: `영상 시청 중 (${prog.opened}/${prog.total})` };
+    if (prog.opened > 0 || anyWatching) return { ...gated, state: 'opening', label: `영상 시청 중 (${prog.opened}/${prog.total})` };
     return { ...gated, state: 'none', label: '미시청' };
   }
   // ?v=334 비게이트도 열어본 수/전체를 담아 둔다 — 2개 이상 중 일부만 열면 '영상 열람 1/2'
@@ -16998,8 +17393,11 @@ function renderStudentHome(stu) {
         const vqSubmitted = vqStatus === 'submitted';
         const vqReason = vqRejected ? String(vq.rejectReason || '').trim() : '';
         // ?v=326 📝 확인 문제는 영상(URL)을 모두 열어야 열림 — 0/N·1/N 잠김, N/N 또는 이미 제출·반려 상태면 열림
-        const openProg = quizOn ? getProgVideoOpenProgress(p, stu.id) : { opened: 0, total: 0, allOpened: true };
+        // ?v=336 클립 완료 = 실제 시청 80% 이상(watchPctByUrl) — v336 이전 클릭 · 폴백 클립은 클릭만으로 완료(레거시)
+        const openProg = quizOn ? getProgVideoOpenProgress(p, stu.id) : { opened: 0, total: 0, allOpened: true, pending: [] };
         const quizUnlocked = quizOn ? (openProg.allOpened || vqSubmitted || vqRejected) : false;
+        // ?v=336 잠금 안내 1줄 — '80% 이상 시청 시 열림 (현재 42%)' 또는 2개 이상 '1/2 완료 · (2) 35%'
+        const lockHintTxt = (quizOn && !quizUnlocked && !vqSubmitted) ? progWatchGateHintText(p, stu.id) : '';
         // ?v=334 지정 시청 영상 단계별 1개 배지 — 영상 열람 필요 / 영상 열람 1/2 / 확인문제 풀기 / 선생님 확인중 / 다시 풀기 / ✅ 선생님 확인 완료
         //   (기존 2개 칩 '🎬 영상 열람 k/n' + '📝 문제 대기'를 이 1개 배지로 통합)
         const wstAssigned = getProgVideoWatchState(vkey, stu.id);
@@ -17011,13 +17409,13 @@ function renderStudentHome(stu) {
           } else if (quizUnlocked) {
             quizActionHtml = `<button type="button" class="btn ${vqRejected ? 'btn-warn-soft' : 'btn-soft'} btn-sm" data-vquiz-open="${esc(p.id)}" data-quiz-locked="0" style="padding:4px 10px; font-size:12px; border-color:#DDD6FE; color:#5B21B6; background:#F5F3FF;" onclick="openVquizModal('${esc(p.id)}')">${vqRejected ? '📝 확인 문제 3개 다시 풀기' : '📝 확인 문제 3개 풀기'}</button>`;
           } else {
-            quizActionHtml = `<button type="button" class="btn btn-soft btn-sm" data-vquiz-open="${esc(p.id)}" data-quiz-locked="1" disabled aria-disabled="true" title="🔒 영상 모두 열면 열림 (${openProg.opened}/${openProg.total})" style="padding:4px 10px; font-size:12px; border-color:#E2E8F0; color:#64748B; background:#F1F5F9; opacity:0.75; cursor:not-allowed;">🔒 확인 문제 3개 풀기</button>`;
+            quizActionHtml = `<button type="button" class="btn btn-soft btn-sm" data-vquiz-open="${esc(p.id)}" data-quiz-locked="1" disabled aria-disabled="true" title="🔒 ${esc(lockHintTxt)}" style="padding:4px 10px; font-size:12px; border-color:#E2E8F0; color:#64748B; background:#F1F5F9; opacity:0.75; cursor:not-allowed;">🔒 확인 문제 3개 풀기</button>`;
           }
         }
-        const quizLockHtml = quizOn && !quizUnlocked
-          ? `<div data-quiz-lock="${esc(p.id)}" style="margin-top:5px; font-size:11.5px; font-weight:800; color:#B45309; background:#FFFBEB; border:1px solid #FDE68A; border-radius:8px; padding:5px 8px; line-height:1.4;">🔒 영상 모두 열면 열림 (${openProg.opened}/${openProg.total})</div>`
+        const quizLockHtml = quizOn && !quizUnlocked && !vqSubmitted
+          ? `<div data-quiz-lock="${esc(p.id)}" data-quiz-lock-text="${esc(lockHintTxt)}" style="margin-top:5px; font-size:11.5px; font-weight:800; color:#B45309; background:#FFFBEB; border:1px solid #FDE68A; border-radius:8px; padding:5px 8px; line-height:1.4;">🔒 ${esc(lockHintTxt)}</div>`
           : '';
-        return `<div class="list-row" style="background:#fff; border-radius:11px; margin-bottom:6px;" data-assigned-video="${esc(p.id)}" data-quiz-required="${quizOn ? '1' : '0'}" data-quiz-unlocked="${quizOn ? (quizUnlocked ? '1' : '0') : ''}">
+        return `<div class="list-row" style="background:#fff; border-radius:11px; margin-bottom:6px;" data-assigned-video="${esc(p.id)}" data-quiz-required="${quizOn ? '1' : '0'}" data-quiz-unlocked="${quizOn ? (quizUnlocked ? '1' : '0') : ''}" data-quiz-lock-text="${esc(lockHintTxt)}">
           <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
             <span class="badge badge-amber" style="font-size:10.5px; padding:2px 6px;">📌 지정</span>
             ${p.subject ? `<span class="badge badge-primary" style="font-size:10.5px; padding:2px 6px;">${esc(p.subject)}</span>` : ''}
@@ -17532,6 +17930,8 @@ function renderStudentHome(stu) {
                   const teacherMultiVid = isTeacherView && links.length > 1;
                   // ?v=332 확인 완료 전(지정 시청 + 확인 문제 ON) 진행 상태까지 표시 — 출석 > 시청 우선은 getProgVideoWatchState 가 판정
                   const watchStateHtml = progWatchStateBadgeHtml(wst);
+                  // ?v=336 지정 시청 + 확인 문제 ON — 아직 80% 전이면 복습 영상 카드에도 같은 잠금 안내 1줄
+                  const gateHintTxt = (!isTeacherView && wst && wst.quizGateOn && !wst.done && !wst.vquizStatus) ? progWatchGateHintText(p, stu.id) : '';
                   // ?v=327 4단계 영상 카드도 기본 접힘 <details> 1줄 요약 — 제목 + 시청 배지 + ▾, 누르면 기존 버튼·정정 댓글 100% 그대로
                   const cardKey = `stuVidCard:${p.vkey}`;
                   const noteCnt = Array.isArray(p.videoNotes) ? p.videoNotes.length : 0;
@@ -17565,6 +17965,7 @@ function renderStudentHome(stu) {
                         </div>
                         ${watchStateHtml}
                       </div>`}
+                      ${gateHintTxt ? `<div data-watch-gate-hint="${esc(p.id)}" data-quiz-lock-text="${esc(gateHintTxt)}" style="margin-top:6px; font-size:11px; font-weight:800; color:#B45309; background:#FFFBEB; border:1px solid #FDE68A; border-radius:8px; padding:4px 8px; line-height:1.4;">🎬 ${esc(gateHintTxt)}</div>` : ''}
                       ${Array.isArray(p.videoNotes) && p.videoNotes.length ? `
                         <div style="margin-top:6px; padding:6px 8px; border-radius:8px; background:#FFFBEB; border:1px solid #FDE68A;">
                           <div style="font-size:11px; font-weight:800; color:#B45309; margin-bottom:2px;">📌 선생님 정정 · 안내</div>
