@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- v312 · 2026-12-29 · 🧸 고2 과외반을 학원 휴일·방학(daily:holidays)에서 분리 — "과외반은 학원 일정과 별도로 움직이는 반". 공지는 사용자가 반별 체크로 직접 관리하므로 공지 로직(getActiveNoticesForClass•팝업•알림)은 손대지 않는다. 최상위 도우미 isSeparateFromAcademyClass(clsOrId) 추가(cls.separateFromAcademy 이거나 id==='c_mxkszx8h_6ml7' → true). getAcademyHolidayForDate(dateStr, skipCustom=false) 두 번째 인자 추가(skipCustom=true 면 daily:holidays 의 학원 자체 휴일·방학을 건너뛰고 공휴일 KR_HOLIDAYS_BB 표만 본다 — 공휴일 처리는 기존 그대로). ① renderClassSkipNoticeCard(classId): 별도 반은 getAcademyHolidays()(daily:holidays, 예: 12/31~1/3 학원 방학)의 upcomingHols 를 섞지 않는다 — 그 반 자체 휴강(daily:classOv:*[classId].skipped) 항목은 그대로 보여 준다. ② renderAttendance: curHoliday = getAcademyHolidayForDate(state.attDate, isSeparateFromAcademyClass(curClass)) → 별도 반은 학원 방학/휴일 배너•출석 인원 숨김 없음. ③ renderAttMonthCalendar: 별도 반만 범위로 보고 있거나(scopeIsSeparateOnly) 그 날 별도 반 수업이 있으면(sepActiveOnDay) 그 날짜는 skipCustom=true 로 계산해 학원 방학 '방학' 표시 대신 수업일로 그린다. ④ 학생 위치 출석 제외 — renderStudentHome 의 '📍 오늘 출석 체크' GPS 카드는 isSeparateFromAcademyClass(stu.classId) 면 아예 그리지 않고, studentCheckInAttendance 도 과외반이면 토스트만 띄우고 거부한다(출석은 강사 출결 탭 직접 체크 — 강사 출결•수동 출석•월간 달력•출석부는 그대로). 일반 반(c1·c2·c3·c4·c_sutk_dec·c_msci_exam)의 공지•팝업•알림•위치 출석•dateOverrides 로직과 v311 이하 기능은 그대로 (?v=312) -->
 <!-- v311 · 2026-12-29 · 🧸 고2 과외반 출결 노출 수정 — 날짜별 예외 시간표(dateOverrides)에 시간이 있는 날만 수업이 있는 반(과외반: timetable {} + dateOverrides 12/29·12/30·1/7 11:00-12:30, 12/26은 빈 값=수업 없음)이 ?v=299의 hasClassRegularSchedule()에서 정규 일정이 없다고 빠져 출결 탭에서 통째로 사라지던 문제. 최상위 도우미 hasDateOverrideSchedule(cls) 추가(dateOverrides 중 YYYY-MM-DD 키에 시간이 하나라도 있으면 true) → hasClassRegularSchedule(cls)이 이 도우미도 true면 포함, renderAttendance()의 hasTimetable 판정에도 hasDateOverrideSchedule(c) 추가해 getClassTimeForDate(c, state.attDate)가 빈 날(12/26·12/28·12/31 등)에는 오늘 반 목록에 넣지 않고 12/29·12/30·1/7에만 '🧸 고2 과외 · 11:00-12:30'으로 표시(강태율). 출석 달력·📊 출석부 모달도 getAttendanceClasses()를 쓰므로 과외반 반 범위 선택·예외 수업일 열이 함께 살아난다. 일정·dateOverrides가 없는 🔬 중등과학 시험대비(c_msci_exam)는 그대로 숨김. DB·시간표 데이터·v310 이하 기능 그대로 (?v=311) -->
 <!-- v310 · 2026-12-29 · ① 강사 '🚨 미보강 학생' 카드 접기 — 카드를 <details class="list-row mk-card"><summary class="mk-head">로 바꿔 기본 접힘, 헤더 한 줄(이름·반 배지·결석일·🎬/📝/📸 아이콘·상태 배지(인증 제출/↩️ 반려/🔔 재촉/미제출/보강 완료)·▾)만 표시하고 탭하면 기존 카드 내용(버튼 4칸·보강 영상·보강 확인 문제·반려·옛 사진) 그대로 펼침. 카드 오른쪽에 '모두 펼치기/모두 접기' 버튼(homeMakeupFoldAllBtn·toggleAllMakeupCards) 추가. 펼침 상태는 메모리 Set _openMakeupCards(최상위 isMakeupCardOpen·toggleMakeupCardKey·updateMakeupFoldAllBtn)만 사용 — DB·localStorage 저장 없음, 2분 동기화 재렌더에도 유지. ② 과제 관리 '진행 중' 분류 — 마감일(dueDate)이 지났어도 미제출(pendCnt>0)이 남아 있으면 진행 중에 유지하고 카드에 '⏰ 마감 지남'·'🚨 미제출 N명'(pendStuCnt) 배지 표시. 전원 제출(doneCnt===total)이거나 마감 지났고 미제출 0일 때만 📦 지난 이력으로. 진행 중/지난 이력 칩 개수(activeList·archivedList)도 같은 기준으로 자동 일치. v309 이하 그대로 (?v=310) -->
 <!-- v309 · 2026-12-28 · 📒 심플 오답노트(학생 + 강사) — 학생이 틀린 문제 사진을 찍어 올리면 문제만 모아 두고 다시 풀기/완료로 관리. 데이터: academy_kv의 wnote:<id>(가벼운 메타데이터, SYNC_PREFIXES에 'wnote:' 추가 — ownerType/studentId/classId/studentName/subject/sourceType/sourceLabel/point/caution/answer/memo/status(pending·review·done)/cleanImageUrl/driveUrl/createdAt/updatedAt/cleanedAt) + wnoteimg:<id>(Canvas 최대 1000px·JPEG 0.7 압축 사진 dataUrl, 서버에만 두고 카드가 보일 때 그때 받아 옴 — exampaper_img와 같은 방식, localStorage·벌크 동기화 제외). 학생 홈 상단 '📒 내 오답노트' 카드(오답노트 열기 / + 오답 올리기) → 모달: 과목(전체/📐 수학/🔬 과학) · 상태(전체/🔁 다시 풀기/✅ 완료) 필터 + 카드(사진 확대 뷰어·출처/과목/상태 배지·원탭 🔁 다시 풀기/✅ 완료 토글·💡 핵심 포인트·⚠️ 주의·정답 보기 details·📂 Drive 보기·메모 수정·삭제) + 올리기 모달(사진 선택/촬영·과목·출처 종류(완자/교과서/기출시험지/교재·프린트/기타)·교재명/학교·시험명(sourceName)·페이지(sourcePage)·문항 번호(sourceNumber) → sourceLabel 자동 조합(예: '통합과학1 완자 p.32 5번', '교과서 p.45 3번'), 사진 없이 출처만으로도 등록 가능(사진 또는 출처 중 하나 이상)·내가 체크한 답(myAnswer — 카드에 '❌ 체크한 답: 3번' 표시, 정답 details 안에서 '내 답 vs 정답' 비교, 강사 수정 모달에서 myAnswer·answer 둘 다 수정)·헷갈린 점 한 줄 → '⏳ 정리 대기'). 강사: 진도/자료 탭 '📒 오답노트' 버튼(내 오답·학생 건수) → 모달 두 탭 '📒 내 오답' / '🎒 학생 오답'(반·학생 드롭다운 필터, 학생 Drive 폴더 링크, 핵심 포인트·주의·정답·상태·메모·Drive 링크·정리된 이미지 URL 수정). 학부모·게스트에게는 버튼·모달 없음. 기존 📝 실수 노트(mistake_note:*)는 손대지 않음 (?v=309) -->
@@ -4238,6 +4239,17 @@ function getClasses() {
 // 반 목록·통계에서 자동으로 빠지고, 반 관리에서 수업을 지정하면 다시 자동으로 나타난다.
 // ?v=311: 날짜별 예외 시간표(dateOverrides)만 있는 반(🧸 고2 과외 — 12/29·12/30·1/7 11:00-12:30, 12/26은 빈 값=수업 없음)도 일정이 있는 반으로 포함.
 //        표시는 각 날짜의 getClassTimeForDate()가 시간을 돌려주는 날에만 되므로 12/26·12/28 등 다른 날에는 수업으로 뜨지 않는다.
+// ?v=312: 학원 일정과 별도로 움직이는 반(🧸 고2 과외) 판별 — cls.separateFromAcademy 플래그가 있거나 과외반 id 이면 true.
+//   이 반에는 학원 자체 휴일·방학(daily:holidays)을 적용하지 않는다(공지는 반별 체크로 직접 관리하므로 공지 로직과 무관).
+function isSeparateFromAcademyClass(clsOrId) {
+  const cls = (clsOrId && typeof clsOrId === 'object')
+    ? clsOrId
+    : (typeof getClasses === 'function' ? getClasses().find(c => c.id === clsOrId) : null);
+  const id = cls ? cls.id : String(clsOrId || '');
+  if (!id) return false;
+  return Boolean((cls && cls.separateFromAcademy) || id === 'c_mxkszx8h_6ml7');
+}
+
 function hasDateOverrideSchedule(cls) {
   const ov = cls && cls.dateOverrides;
   if (!ov || typeof ov !== 'object') return false;
@@ -6133,6 +6145,11 @@ function isGpsCheckSkipped(stu) {
 function studentCheckInAttendance(studentId) {
   const stu = getStudents().find(s => s.id === studentId);
   if (!stu) return;
+  // ?v=312: 학원 일정과 별도로 움직이는 반(과외반)은 위치 기반 출석 체크를 쓰지 않는다 — 출석은 강사가 출결 탭에서 직접 체크한다.
+  if (isSeparateFromAcademyClass(stu.classId)) {
+    showToast('과외반은 선생님이 출석을 직접 체크해요');
+    return;
+  }
   // 정규 수업일(수강 기간 안 + 오늘 요일 시간표 있음)에만 위치 출석을 허용한다.
   // 보강·특강으로 온 날이나 시간표가 없는 반은 눌려도 아무것도 하지 않는다.
   const checkDate = todayStr();
@@ -7664,7 +7681,8 @@ function renderAttendance() {
        </div>`
     : '';
 
-  const curHoliday = getAcademyHolidayForDate(state.attDate);
+  // ?v=312: 학원 일정과 별도로 움직이는 반(과외반)은 학원 방학/휴일(daily:holidays)을 따르지 않는다 — 배너·출석 숨김 없음(공휴일 표는 기존 그대로).
+  const curHoliday = getAcademyHolidayForDate(state.attDate, isSeparateFromAcademyClass(curClass));
   const holidayBannerHtml = curHoliday
     ? `<div style="margin:4px 0 6px; padding:6px 9px; border-radius:8px; background:#fef2f2; border:1px solid #fecaca; font-size:12px; color:#b91c1c;">
          🏖️ <strong>학원 ${curHoliday.title && String(curHoliday.title).includes('방학') ? '방학' : '휴일'}</strong> · ${esc(curHoliday.title)} (${formatKorDate(curHoliday.startDate)}${curHoliday.endDate && curHoliday.endDate !== curHoliday.startDate ? ` ~ ${formatKorDate(curHoliday.endDate)}` : ''})
@@ -7708,10 +7726,13 @@ function getAcademyHolidays() {
   return Array.isArray(v) ? v : [];
 }
 
-function getAcademyHolidayForDate(dateStr) {
+// ?v=312: skipCustom=true 면 학원 자체 휴일·방학(daily:holidays)은 건너뛴다 — 학원과 별도로 움직이는 반(과외반)용. 공휴일(KR_HOLIDAYS_BB) 표는 기존 그대로.
+function getAcademyHolidayForDate(dateStr, skipCustom = false) {
   if (!dateStr) return null;
-  const custom = getAcademyHolidays().find(h => h && h.startDate && dateStr >= h.startDate && dateStr <= (h.endDate || h.startDate));
-  if (custom) return custom;
+  if (!skipCustom) {
+    const custom = getAcademyHolidays().find(h => h && h.startDate && dateStr >= h.startDate && dateStr <= (h.endDate || h.startDate));
+    if (custom) return custom;
+  }
   if (KR_HOLIDAYS_BB[dateStr]) return { id: 'kr_' + dateStr, title: KR_HOLIDAYS_BB[dateStr], startDate: dateStr, endDate: dateStr, isPublic: true };
   return null;
 }
@@ -7766,6 +7787,8 @@ function renderAttMonthCalendar(curClass) {
   const scopeId = state.attCalScope === 'all' ? '' : state.attCalScope;
   const targetClasses = scopeId ? allClasses.filter(c => c.id === scopeId) : allClasses;
   const targetClassIds = new Set(targetClasses.map(c => c.id));
+  // ?v=312: 학원과 별도로 움직이는 반(과외반)만 보고 있으면 학원 휴일/방학(daily:holidays)을 달력에 표시하지 않는다.
+  const scopeIsSeparateOnly = targetClasses.length > 0 && targetClasses.every(c => isSeparateFromAcademyClass(c));
 
   const allAtt = lsGetAll('att:').map(x => x.val).filter(a => a && targetClassIds.has(a.classId) && a.date && a.status && a.status !== 'none' && a.status !== 'unmarked');
   const mkDoneSet = new Set(getMakeups().filter(m => m && targetClassIds.has(m.classId) && m.done).map(m => `${m.classId}__${m.studentId}__${m.date}`));
@@ -7804,10 +7827,12 @@ function renderAttMonthCalendar(curClass) {
     if (c.other) return `<div class="att-cal-cell other ${dow === 0 ? 'sun' : (dow === 6 ? 'sat' : '')}"><span class="cal-day">${c.day}</span></div>`;
     const isSel = c.ds === selDate;
     const isToday = c.ds === today;
-    const hol = getAcademyHolidayForDate(c.ds);
     const scheduledOnDay = targetClasses.filter(cls => isClassActiveOn(cls, c.ds) && !!getClassTimeForDate(cls, c.ds));
     const ovMap = getClassDayOverrides(c.ds);
     const activeClassesOnDay = scheduledOnDay.filter(cls => !(ovMap[cls.id] && ovMap[cls.id].skipped));
+    // ?v=312: 별도 반(과외반)만 보거나 그 날 별도 반 수업이 있으면 daily:holidays(학원 방학/휴일)를 건너뛰고 수업일로 그린다(공휴일 표는 그대로).
+    const sepActiveOnDay = activeClassesOnDay.filter(cls => isSeparateFromAcademyClass(cls));
+    const hol = getAcademyHolidayForDate(c.ds, scopeIsSeparateOnly || sepActiveOnDay.length > 0);
     const allSkipped = scheduledOnDay.length > 0 && activeClassesOnDay.length === 0;
     const hasCls = activeClassesOnDay.length > 0;
     const st = dayStats[c.ds];
@@ -13811,7 +13836,10 @@ function renderClassSkipNoticeCard(classId) {
   });
   const dFuture = new Date(); dFuture.setDate(dFuture.getDate() + 7);
   const futureCutoff = `${dFuture.getFullYear()}-${String(dFuture.getMonth() + 1).padStart(2, '0')}-${String(dFuture.getDate()).padStart(2, '0')}`;
-  const upcomingHols = getAcademyHolidays().filter(h => h && (h.endDate || h.startDate) >= today && h.startDate <= futureCutoff);
+  // ?v=312: 학원 일정과 별도로 움직이는 반(과외반)에는 학원 방학/휴일(daily:holidays)을 섞지 않는다 — 그 반 자체 휴강 항목만 보여 준다.
+  const upcomingHols = isSeparateFromAcademyClass(classId)
+    ? []
+    : getAcademyHolidays().filter(h => h && (h.endDate || h.startDate) >= today && h.startDate <= futureCutoff);
   if (!items.length && !upcomingHols.length) return '';
   items.sort((a, b) => b.date.localeCompare(a.date));
   return `
@@ -13928,6 +13956,8 @@ function renderStudentHome(stu) {
     ` : ''}
 
     ${!ended ? (() => {
+      // ?v=312: 학원 일정과 별도로 움직이는 반(과외반)은 학원에서 하는 수업이 아니라 학생 위치 출석 체크 카드를 띄우지 않는다(출석은 강사가 출결 탭에서 직접 체크).
+      if (isSeparateFromAcademyClass(stu.classId)) return '';
       const today = todayStr();
       const todayAtt = getAttendance(today, stu.classId, stu.id);
       const todayTime = myClass && myClass.id ? getClassTimeForDate(myClass, today) : '';
