@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- v329 · 2026-12-29 · 📂 단일 대단원 폴더 자동 건너뛰기 — 교재(교과서) 폴더 안 대단원 그룹이 1개뿐이면 '📂 대단원 폴더' 타일 단계를 건너뛰고 바로 4단계 접힌 영상 카드 목록을 보여 준다 (강사 진도/자료 · 학생 수업·복습 영상 공통). 대단원이 2개 이상인 교재(예: 통합과학1 > 완자 = 1단원·2단원)는 지금처럼 대단원 폴더 타일 유지. ① 강사: progUnitPicked · progAutoSingleUnit · activeProgUnit — 자동 1단원일 때 빵부스러기 ‹ 단원 폴더 버튼·📂 단원 숨김(‹ 과목 폴더 · ‹ 교재 폴더 + 📁 과목 · 📚 교재 (N)), 제목 📂 단원 · 영상 N개 · ✏️ 이름 바꾸기 · 모두 펼치기/모두 접기 유지 ② 학생: activeVidUnitPick · stuAutoSingleUnit · activeVidUnit · stuShowUnitBackBtn — 2개 이상에서 단원을 고른 경우에만 ‹ 단원 폴더 표시 ③ state.progFilterUnit · state.studentVideoUnitFilter 는 메모리 전용 그대로, 과목·교재 변경 시 초기화 그대로, 빠른 검색 진도 점프 그대로 ④ Supabase 쓰기·스키마 변경 없음, v325~v328 기능 100% 보존 (?v=329) -->
 <!-- v328 · 2026-12-29 · 📷 공지 사진 첨부 기능 — ① 공지 작성·수정 모달(openNoticeModal)에 📷 사진 첨부 버튼(<input type="file" accept="image/*" multiple> · 최대 5장) + 압축 미리보기 썸네일 그리드(개별 ✕ 삭제) — 기존 compressImageFiles 재사용(maxSide 1000px·JPEG quality 0.72) → notice.images: [{url, caption}] 배열에 저장(수정 시 기존 notice.images 불러와 추가·삭제) · 압축 후 1장 600,000자·합계 2,000,000자 용량 체크 · 공지 미리보기(previewNoticeDraft)는 noZoom 옵션 · 공지 표시(강사 홈 아코디언·학생/학부모 카드·팝업)는 기존 renderNoticeImagesHtml 그대로(잘림 없는 원본 비율, 탭하면 openImageViewer 크게 보기) · notice.images 없는 기존 공지 100% 하위 호환 · textarea 제목/본문/대상 반/고정/알림 발송 그대로 · Supabase 쓰기 없음 -->
 <!-- v327 · 2026-12-29 · 📂 대단원 폴더 3단계 정리 — ① 강사 진도/자료 + 학생 수업·복습 영상: 과목 폴더(1단계, v325 순서) → 교재(교과서) 폴더(2단계, v326) → 📂 대단원 폴더 타일(3단계 — 기존 단원 그룹 getProgUnitGroup 기준: 1단원·2단원·기타 · 일반, N개 배지, 강사는 최근 진도 / 학생은 시청 완료 X / N) → 대단원 폴더를 누르면 그 단원의 영상 카드만(4단계, 기존 긴 <details> 아코디언 나열 제거) ② 빵부스러기: 단원 목록 ‹ 과목 폴더 · ‹ 교재 폴더 · 📁 과목 · 📚 교재 (N) / 영상 목록 ‹ 과목 폴더 · ‹ 교재 폴더 · ‹ 단원 폴더 · 📁 과목 · 📚 교재 · 📂 단원 (N) ③ 단원 폴더 ✏️ 이름 바꾸기 유지(타일 안 ✏️ · 4단계 빵부스러기 옆 ✏️) ④ 선택 상태는 메모리 전용(state.progFilterUnit · state.studentVideoUnitFilter) · 과목/교재 변경 시 단원 초기화 · 빠른 검색 진도 점프 시 과목·교재·단원 3단계 자동 선택해 해당 영상 카드로 바로 이동 ⑤ v326 학생별 🎬 영상/📝 문제 체크박스 2개·영상 모두 열면 문제 열림·📌 봐야 할 영상 중복 방지·📌 지정 N명 · 📝 M명 배지 100% 보존, Supabase 쓰기·스키마 변경 없음 (?v=327) -->
 <!-- v326 · 2026-12-29 · 📚 과목 폴더 안 교재(교과서) 폴더 2단계 추가 — ① 강사 진도/자료 + 학생 수업·복습 영상: 과목 폴더 타일(1단계, ?v=325 순서 그대로) → 누르면 📚 교재(교과서) 폴더 타일(2단계: 기존 교재 추출 헬퍼 getProgFilterBookName 재사용 → 완자·수능특강·기출픽·마플교과서·마플시너지·기타… VIDEO_TEXTBOOK_ORDER 순서, N개 배지, 학생은 시청 완료 X / N) → 교재 폴더를 누르면 그 과목 × 교재의 단원 폴더·진도/영상 카드(3단계 — 📌 지정 N명·👤 학생 지정·수정/삭제·▶ 재생 등 v325 기능 그대로) ② 상단 빵부스러기: 과목 안 교재 목록에 ‹ 과목 폴더, 교재 안 영상 목록에 ‹ 과목 폴더 + ‹ 교재 폴더 ③ 선택 상태는 메모리 전용(state.progFilterTextbook · state.studentVideoBookFilter), 과목을 바꾸면 교재 선택 초기화(setProgSubjectFilter·setStudentVideoSubjFilter·setProgFilter·빠른 검색 점프) ④ Supabase 쓰기·스키마 변경 없음, v325 과목 순서·📌 봐야 할 영상 중복 제거 그대로 ⑤ 👤 학생 지정 모달 — 학생마다 🎬 영상(지정)·📝 문제(확인 문제 3개 제출 필요) 체크박스 2개(🎬 끄면 📝 자동 해제·비활성, 문제 3개 미만이면 📝 비활성 + 안내) · prog.assignedQuizStudentIds 신규(다른 반 지정 학생 보존 · 하위 호환: 배열 없는 기존 레코드는 assignedQuizRequired !== false 규칙) · isQuizRequiredForStudent(prog, stuId) · 학생 📌 봐야 할 영상 진행 칩 🎬 영상/📝 문제(완료·대기·확인 대기·반려) + 문제 필수 학생만 📝 확인 문제 3개 풀기 버튼 · 강사 진도 카드 📌 지정 N명 · 📝 M명 ⑥ 📝 확인 문제는 그 prog의 모든 영상 URL을 학생이 다 열어야 열림 — recordVideoWatchOpen(videoKey, studentId, url)이 vwatch.clickedVideoUrls에 URL별 기록 · getProgVideoOpenProgress(p, stuId) (1개→1/1, 2개→2/2 · URL은 videoIdentityKey 비교 · 클릭 기록 없는 기존 watched 1개짜리는 1/1 인정) · 덜 열면 📝 버튼 disabled + '🔒 영상 모두 열면 열림 (열어본 수/전체)' · submitted·rejected는 즉시 활성 · 🎬 영상 체크 시 📝 문제 기본 ON(문제 3개 있을 때) · 문제 ON 학생은 선생님 ✓ 확인 완료 전까지 카드 유지 (?v=326) -->
@@ -11143,7 +11144,11 @@ function renderProgressTab() {
   if (useUnitFolders && state.progFilterUnit !== 'all' && !allUnitEntries.some(([mu]) => mu === state.progFilterUnit)) {
     state.progFilterUnit = 'all';   // 없는 단원이면 초기화 (메모리 전용)
   }
-  if (useUnitFolders && state.progFilterUnit === 'all') {
+  // ?v=329 대단원 그룹이 1개뿐이면 '📂 대단원 폴더' 타일 단계를 건너뛰고 바로 영상 카드로 — 폴더는 대단원이 2개 이상일 때만
+  const progUnitPicked = useUnitFolders && state.progFilterUnit !== 'all';
+  const progAutoSingleUnit = (useUnitFolders && !progUnitPicked && allUnitEntries.length === 1) ? allUnitEntries[0][0] : null;
+  const activeProgUnit = progUnitPicked ? state.progFilterUnit : (progAutoSingleUnit || 'all');
+  if (useUnitFolders && activeProgUnit === 'all') {
     // ?v=327 3단계 — 대단원 폴더 타일만 나열 (기존 긴 <details> 아코디언 나열 대신). 누르면 그 단원 영상 카드만(4단계)
     const subjSt = getSubjectStyle(state.progFilterSubject);
     _progUnitFolders = allUnitEntries.map(([mu]) => ({ name: mu, subject: state.progFilterSubject }));
@@ -11179,22 +11184,24 @@ function renderProgressTab() {
     `;
     return;
   }
-  const grouped = (useUnitFolders && state.progFilterUnit !== 'all') ? groupedAll.filter(g => getProgUnitGroup(g.rep) === state.progFilterUnit) : groupedAll;
+  const grouped = (useUnitFolders && activeProgUnit !== 'all') ? groupedAll.filter(g => getProgUnitGroup(g.rep) === activeProgUnit) : groupedAll;
   // ?v=322 과목·교재 카드 그룹 매핑 — 👤 학생 지정 모달이 카드에 묶인 진도 레코드 전부에 같은 지정을 저장한다
   window._progAssignGroupMap = {};
   grouped.forEach(g => { window._progAssignGroupMap[g.rep.id] = g.items.map(x => x.id); });
 
+  // ?v=329 대단원이 1개뿐이면(자동으로 그 단원) '‹ 단원 폴더' 버튼과 빵부스러기의 📂 단원은 숨긴다 — 2개 이상에서 단원을 고른 경우에만 표시
+  const showProgUnitBackBtn = progUnitPicked && allUnitEntries.length > 1;
   const backBarHtml = useUnitFolders ? `
     <div class="subj-crumb-bar">
       <div class="subj-crumb-btns">
         <button class="btn btn-soft btn-sm" onclick="setProgSubjectFilter('all')">‹ 과목 폴더</button>
         <button class="btn btn-soft btn-sm" onclick="setProgTextbookFilter('all')">‹ 교재 폴더</button>
-        <button class="btn btn-soft btn-sm" onclick="setProgUnitFilter('all')">‹ 단원 폴더</button>
+        ${showProgUnitBackBtn ? `<button class="btn btn-soft btn-sm" onclick="setProgUnitFilter('all')">‹ 단원 폴더</button>` : ''}
       </div>
-      <span class="subj-crumb-title">📁 ${esc(state.progFilterSubject)} · 📚 ${esc(state.progFilterTextbook)} · 📂 ${esc(state.progFilterUnit)} (${grouped.length})</span>
+      <span class="subj-crumb-title">📁 ${esc(state.progFilterSubject)} · 📚 ${esc(state.progFilterTextbook)}${showProgUnitBackBtn ? ` · 📂 ${esc(activeProgUnit)}` : ''} (${grouped.length})</span>
     </div>
     <div class="subj-folder-head">
-      <div class="subj-folder-head-title">📂 ${esc(state.progFilterUnit)} <span class="stu-meta" style="font-weight:600;">영상 ${grouped.length}개</span></div>
+      <div class="subj-folder-head-title">📂 ${esc(activeProgUnit)} <span class="stu-meta" style="font-weight:600;">영상 ${grouped.length}개</span></div>
       <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap; flex-shrink:0;">
         <button type="button" class="btn btn-soft unit-rename-btn" title="단원 폴더 이름 바꾸기" onclick="openUnitRenameFolder(0)">✏️</button>
         <button type="button" class="btn btn-soft unit-rename-btn" onclick="setAllProgVideoCardsOpen(true)">모두 펼치기</button>
@@ -16645,8 +16652,12 @@ function renderStudentHome(stu) {
     .map(([mu, items]) => [mu, [...items].sort((a, b) => cmpUnitTitleAsc(a.unit, b.unit))])
     .sort((a, b) => cmpUnitTitleAsc(a[0], b[0]));
   _stuVideoUnitFolders = stuUnitEntries.map(([mu]) => mu);
-  const activeVidUnit = (activeVidBook !== 'all' && stuUnitEntries.some(([mu]) => mu === state.studentVideoUnitFilter)) ? state.studentVideoUnitFilter : 'all';
-  if (activeVidUnit === 'all' && state.studentVideoUnitFilter !== 'all') state.studentVideoUnitFilter = 'all';
+  const activeVidUnitPick = (activeVidBook !== 'all' && stuUnitEntries.some(([mu]) => mu === state.studentVideoUnitFilter)) ? state.studentVideoUnitFilter : 'all';
+  if (activeVidUnitPick === 'all' && state.studentVideoUnitFilter !== 'all') state.studentVideoUnitFilter = 'all';
+  // ?v=329 대단원 그룹이 1개뿐이면 '📂 대단원 폴더' 타일 단계를 건너뛰고 바로 영상 카드로 — 폴더는 대단원이 2개 이상일 때만
+  const stuAutoSingleUnit = (activeVidBook !== 'all' && activeVidUnitPick === 'all' && stuUnitEntries.length === 1) ? stuUnitEntries[0][0] : null;
+  const activeVidUnit = activeVidUnitPick !== 'all' ? activeVidUnitPick : (stuAutoSingleUnit || 'all');
+  const stuShowUnitBackBtn = activeVidUnitPick !== 'all' && stuUnitEntries.length > 1;   // ?v=329 2개 이상에서 단원을 고른 경우에만 '‹ 단원 폴더'
   const filteredReviewProgs = (activeVidSubj === 'all' || activeVidBook === 'all' || activeVidUnit === 'all') ? bookReviewProgs : bookReviewProgs.filter(p => getProgUnitGroup(p) === activeVidUnit);
 
   // ?v=324 📌 지정 시청 영상 — 확인 문제 3개 제출 필요가 켜진 영상은 선생님 ✓ 확인 완료 전까지 남는다.
@@ -17216,9 +17227,9 @@ function renderStudentHome(stu) {
             <div class="subj-crumb-btns">
               <button class="btn btn-soft btn-sm" onclick="setStudentVideoSubjFilter('all')">‹ 과목 폴더</button>
               <button class="btn btn-soft btn-sm" onclick="setStudentVideoTextbookFilter('all')">‹ 교재 폴더</button>
-              <button class="btn btn-soft btn-sm" onclick="setStudentVideoUnitFilter('all')">‹ 단원 폴더</button>
+              ${stuShowUnitBackBtn ? `<button class="btn btn-soft btn-sm" onclick="setStudentVideoUnitFilter('all')">‹ 단원 폴더</button>` : ''}
             </div>
-            <span class="subj-crumb-title">📁 ${esc(activeVidSubj)} · 📚 ${esc(activeVidBook)} · 📂 ${esc(activeVidUnit)} (${filteredReviewProgs.length}개)</span>
+            <span class="subj-crumb-title">📁 ${esc(activeVidSubj)} · 📚 ${esc(activeVidBook)}${stuShowUnitBackBtn ? ` · 📂 ${esc(activeVidUnit)}` : ''} (${filteredReviewProgs.length}개)</span>
           </div>
           <div id="stuUnitVideoCards">
                 ${filteredReviewProgs.map(p => {
