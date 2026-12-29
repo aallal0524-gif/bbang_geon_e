@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- v319 · 2026-12-29 · 🧬 학생별 제외 과목(수강 과목 체크박스) + 교재 PDF 전체 공개 — ① 학생 정보 수정 모달에 '수강 과목' 체크박스(반 과목·시간표·진도 과목에서 뽑은 과목, 기본 모두 체크) — 체크를 푼 과목은 stu.excludedSubjects 에 저장되고 학생 화면 수업·복습 영상 목록과 강사 시청 현황(집계·명단·전체 시청 현황)에서 빠진다. '물리/화학/생명과학'처럼 묶어 적은 과목은 하나라도 제외 과목이 아니면 숨기지 않는다. ② DB: stu:s15(최지성) 에 excludedSubjects:["생명과학"] 추가(나머지 필드 그대로). ③ 교재 PDF: 강태율(s_mxkt0jt0_ojq8)은 학생용 수학+과학 전체, 최지성(s15)·이소의(s16)·최승호(s14)는 학생용 과학 전체(반 지정 classIds 그대로, 교사용 제외; excludedSubjects 는 교재 PDF 에 쓰지 않음). saveStudent 는 기존 stu: 필드를 보존. v312~v318 기능 그대로 (?v=319) -->
 <!-- v318 · 2026-12-29 · 🔧 김수현 시청 완료 복구 + 재발방지 — ① getEffectiveVideoWatch: `w.manualUnwatched` 이기만 하면 null 을 돌려주던 것을 `w.manualUnwatched && !w.watched` 일 때만 null 로 — watched:true 인데 옛 manualUnwatched 가 남아 있는 레코드도 시청 완료로 인정한다(실제로 연 학생·보강 인증을 선생님 토글 숨김 표시가 덮지 못하게). ② setVideoWatch: `watched === true` 로 저장할 때(학생 클릭 recordVideoWatchOpen·보강 완료 syncMakeupToVideoWatch·선생님 확인 처리 teacherToggleVideoWatch/teacherToggleMultiVideoWatch) 옛 manualUnwatched 키를 지워, watched:true 레코드에 manualUnwatched 가 남아 다시 가려지는 일이 없게 함 — `watched:false, manualUnwatched:true`(선생님 숨김)는 그대로 유지. ③ DB: vwatch:prog:p_mxkge9wi_e1b1:s3·vwatch:prog:p_mxkggu4d_6qai:s3 두 레코드의 manualUnwatched 키를 별도 PATCH 로 제거(나머지 필드 watched·date·watchedAt·proofImages·memo·confirmed 그대로, s20 은 건드리지 않음). v312~v317 기능 그대로 (?v=318) -->
 <!-- v317 · 2026-12-29 · 🎬 강사 '진도/자료' 탭의 '🎬 영상 있는 것만' 필터를 기본 ON — 사용자: "그리고 영상없는 진도는 이렇게 안올려도 돼,,"(생명과학 보충학습(개념 추가 설명/문제풀이) 카드에 + 영상 버튼만 있는 화면). state.progReviewOnly 기본값 false → true 한 곳만 변경 — 영상 링크(videoUrl·reviewVideoUrl)가 없는 진도 기록은 진도/자료 타임라인·과목 폴더 목록·단원 폴더에서 기본 숨김(과목·폴더 개수 배지도 영상 있는 항목만 집계되어 영상 없는 항목뿐인 '기타 · 일반' 폴더는 사라짐), 토글 버튼(🎬 영상 있는 것만)을 다시 누르면 progReviewOnly=false로 전체 진도 기록 표시. 데이터(prog:*)·📋 진도표·강사 홈 '오늘 수업 진도 · 영상'·복습영상 라이브러리·학생·학부모 화면은 그대로, Supabase 쓰기 없음 (?v=317) -->
 <!-- v316 · 2026-12-29 · 🎬 학부모 '출결 · 과제' 탭의 '🎬 복습 영상 시청 · 인증 내역' 카드를 '🎬 보강 영상 시청 · 인증 내역'으로 바꿔 보강(makeup:*) 때 영상을 시청한 기록만 표시 — 사용자: "복습영상 시청 인증내역은 보강때 영상시청한 부분만 올려줘도 될듯". renderParentHome 안 해당 카드만 변경: getMakeups() 중 studentId===stu.id 이고 makeupType==='video'·videoWatched·clickedVideoUrls 가 있는 보강 건만 나열(보강일 formatKorDate(m.date) + '보강 영상', 상태 배지 🎬 영상 보강 완료(done)/📝 확인 대기(videoWatched)/↩️ 다시 확인 필요(quizRejected)/🎬 영상 시청 중, 둘째 줄 🎬 보강 영상 N개(getMakeupAssignedVideos)·시청일 videoWatchedDate·보강 완료일 doneDate·열람 수, 증명 메모·인증 사진(getMakeupLegacyPhotos)). 일반 진도 영상(vwatch:prog:*·출석 인정 시청)·복습 영상 라이브러리는 이 카드에서 제외, 기록 0건이면 '보강으로 시청한 영상이 아직 없어요.' 빈 상태 + 배지 수는 보강 영상 건수. vwatch:* 데이터·getEffectiveVideoWatch·getProgAttendanceWatch·학생 홈·강사 시청 현황·강사 홈·출결 달력(?v=314·?v=315)·isSeparateFromAcademyClass(?v=312)·getAttTimeDisplay(?v=313)는 그대로. Supabase 쓰기·스키마 변경 없음 (?v=316) -->
@@ -4377,6 +4378,144 @@ function findProgressFor(date, classId) {
 // ?v=301 학생별 진도 제외 — prog.excludeStudentIds 에 들어 있는 학생에게는 그 진도·영상을 보여 주지 않는다(강사·다른 학생은 그대로)
 function isProgExcludedForStudent(p, studentId) {
   return !!(p && studentId && Array.isArray(p.excludeStudentIds) && p.excludeStudentIds.includes(studentId));
+}
+
+// ?v=319 학생별 제외 과목 — stu.excludedSubjects 에 적은 과목(예: '생명과학')은
+// 학생 화면의 수업·복습 영상 목록과 강사 시청 현황(집계·명단)에서 뺀다. 교재 PDF 판정에는 쓰지 않는다.
+// '물리/화학/생명과학'처럼 여러 과목을 묶어 적은 항목은 하나라도 제외 과목이 아니면 숨기지 않는다.
+const STUDENT_SCI_SUBJECT_ORDER = ['물리학', '화학', '생명과학', '지구과학', '통합과학'];
+const STUDENT_MATH_SUBJECT_ORDER = ['공통수학1', '공통수학2', '대수', '미적분1', '미적분2', '미적분', '수학1', '수학2', '확률과 통계', '기하', '경제수학', '인공지능수학', '수학과제탐구'];
+function getStudentExcludedSubjects(stu) {
+  if (!stu || !Array.isArray(stu.excludedSubjects)) return [];
+  return stu.excludedSubjects.map(x => String(x || '').trim()).filter(Boolean);
+}
+function studentSubjectKeys(text) {
+  const raw = String(text == null ? '' : text).trim();
+  if (!raw) return [];
+  const q = raw.replace(/\s+/g, '');
+  if (!q) return [];
+  const keys = [];
+  const add = (k) => { if (k && !keys.includes(k)) keys.push(k); };
+  if (/물화생|물리.?화학.?생명/.test(q)) { add('물리학'); add('화학'); add('생명과학'); }
+  if (/통합과학/.test(q)) add('통합과학');
+  if (/물리|물질과에너지|역학|전자기|양자/.test(q)) add('물리학');
+  if (/화학/.test(q)) add('화학');
+  if (/생명|세포와물질대사|생물의유전/.test(q)) add('생명과학');
+  if (/지구과학|지구시스템|행성우주/.test(q)) add('지구과학');
+  // 수학 세부 과목 — 긴 이름부터 보고, 이미 찾은 긴 이름 안에 들어간 짧은 이름(공통수학2 속 수학2)은 건너뛴다
+  STUDENT_MATH_SUBJECT_ORDER.forEach(name => {
+    const n = name.replace(/\s+/g, '');
+    if (q.includes(n) && !keys.some(k => k !== name && k.replace(/\s+/g, '').length > n.length && k.replace(/\s+/g, '').includes(n))) add(name);
+  });
+  if (!keys.length && /수학/.test(q)) add('수학');
+  return keys;
+}
+function isStudentExcludedFromSubject(stu, subjText) {
+  const ex = getStudentExcludedSubjects(stu);
+  if (!ex.length) return false;
+  const keys = studentSubjectKeys(subjText);
+  if (!keys.length) return false;
+  const exKeys = [];
+  ex.forEach(e => studentSubjectKeys(e).forEach(k => { if (!exKeys.includes(k)) exKeys.push(k); }));
+  if (!exKeys.length) return false;
+  return keys.every(k => exKeys.includes(k));
+}
+function getVideoKeySubjectText(videoKey) {
+  const key = String(videoKey || '');
+  try {
+    if (key.startsWith('prog:')) {
+      const p = JSON.parse(localStorage.getItem(key) || 'null');
+      if (p) return [p.subject, p.textbook].filter(Boolean).join(' ');
+    } else if (key.startsWith('rev:')) {
+      const r = JSON.parse(localStorage.getItem(key) || 'null');
+      if (r) return r.subject || r.title || '';
+    }
+  } catch (e) {}
+  return '';
+}
+function isStudentExcludedFromVideoKey(stu, videoKey) {
+  return isStudentExcludedFromSubject(stu, getVideoKeySubjectText(videoKey));
+}
+// 학생 정보 수정 모달 '수강 과목' 체크박스 후보 — 그 반의 과목(반 subject·시간표 과목) + 그 반 진도·복습영상 과목 + 지금 저장된 제외 과목
+function getStudentSubjectOptions(classId, excluded) {
+  const cls = getClasses().find(c => c.id === classId) || null;
+  const raws = [];
+  if (cls) {
+    if (cls.subject) raws.push(cls.subject);
+    (Array.isArray(cls.scheduleSlots) ? cls.scheduleSlots : []).forEach(sl => { if (sl && sl.subject) raws.push(sl.subject); });
+  }
+  getProgressList().forEach(p => {
+    if (!p) return;
+    const cids = [p.classId, ...(Array.isArray(p.classIds) ? p.classIds : [])];
+    if (classId && !cids.includes(classId)) return;
+    if (p.subject) raws.push(p.subject);
+    if (p.textbook) raws.push(p.textbook);
+  });
+  getReviewLibraryList().forEach(r => {
+    if (!r) return;
+    if (r.classId && r.classId !== 'all' && r.classId !== classId) return;
+    if (r.subject) raws.push(r.subject);
+  });
+  const found = [];
+  const add = (k) => { if (k && !found.includes(k)) found.push(k); };
+  raws.forEach(t => studentSubjectKeys(t).forEach(add));
+  (excluded || []).forEach(t => {
+    const ks = studentSubjectKeys(t);
+    if (ks.length) ks.forEach(add);
+    else add(String(t || '').trim());
+  });
+  const ordered = [];
+  STUDENT_SCI_SUBJECT_ORDER.forEach(k => { if (found.includes(k) && !ordered.includes(k)) ordered.push(k); });
+  STUDENT_MATH_SUBJECT_ORDER.forEach(k => { if (found.includes(k) && !ordered.includes(k)) ordered.push(k); });
+  found.forEach(k => { if (k && !ordered.includes(k)) ordered.push(k); });
+  return ordered;
+}
+function renderStudentSubjectChecks(classId, excluded) {
+  const box = document.getElementById('mStuSubjectChecks');
+  if (!box) return;
+  const opts = getStudentSubjectOptions(classId, excluded);
+  window._stuSubjectOptions = opts;
+  const ex = (excluded || []).map(x => String(x || '').trim()).filter(Boolean);
+  window._stuExcludedExtra = ex.filter(x => !opts.includes(x));
+  if (!opts.length) {
+    box.innerHTML = '<span class="stu-meta">이 반에 등록된 과목이 없어요.</span>';
+    return;
+  }
+  const exSet = new Set(ex);
+  box.innerHTML = opts.map(sub => {
+    const on = !exSet.has(sub);
+    return `<label style="display:inline-flex; align-items:center; gap:5px; padding:6px 11px; border-radius:999px; border:1.5px solid ${on ? 'var(--primary)' : 'var(--border)'}; background:${on ? '#EFF6FF' : '#fff'}; color:${on ? 'var(--primary)' : 'var(--text-muted)'}; font-size:12.5px; font-weight:800; cursor:pointer; user-select:none;"><input type="checkbox" data-stu-subj="${esc(sub)}" ${on ? 'checked' : ''} onchange="onStuSubjectCheckChange(this)" style="width:auto; margin:0; accent-color:var(--primary);">${esc(sub)}</label>`;
+  }).join('');
+}
+function onStuSubjectCheckChange(cb) {
+  const label = cb && cb.closest ? cb.closest('label') : null;
+  if (!label) return;
+  if (cb.checked) {
+    label.style.borderColor = 'var(--primary)';
+    label.style.background = '#EFF6FF';
+    label.style.color = 'var(--primary)';
+  } else {
+    label.style.borderColor = 'var(--border)';
+    label.style.background = '#fff';
+    label.style.color = 'var(--text-muted)';
+  }
+}
+function readStuSubjectExcludedFromModal() {
+  const out = [];
+  const seen = new Set();
+  document.querySelectorAll('#mStuSubjectChecks input[data-stu-subj]').forEach(cb => {
+    if (!cb.checked) {
+      const sub = cb.dataset.stuSubj;
+      if (sub && !seen.has(sub)) { seen.add(sub); out.push(sub); }
+    }
+  });
+  (window._stuExcludedExtra || []).forEach(sub => {
+    if (sub && !seen.has(sub)) { seen.add(sub); out.push(sub); }
+  });
+  return out;
+}
+function onStuClassChangeForSubjects() {
+  renderStudentSubjectChecks(document.getElementById('mStuClass')?.value || '', readStuSubjectExcludedFromModal());
 }
 
 // ---------- Notices ----------
@@ -8898,7 +9037,8 @@ function getEffectiveVideoWatch(videoKey, studentId) {
 }
 
 function getVideoWatchSummary(videoKey, classId) {
-  const students = getStudents().filter(s => !isStudentEnded(s) && (classId === 'all' || s.classId === classId));
+  // ?v=319 제외 과목 학생은 이 영상의 시청 현황 집계(분모·분자)에서 뺀다
+  const students = getStudents().filter(s => !isStudentEnded(s) && (classId === 'all' || s.classId === classId) && !isStudentExcludedFromVideoKey(s, videoKey));
   let watchedCount = 0;
   students.forEach(s => {
     const w = getEffectiveVideoWatch(videoKey, s.id);
@@ -8910,7 +9050,10 @@ function getVideoWatchSummary(videoKey, classId) {
 function openVideoWatchStatusModal(videoKey, classId, title) {
   const classes = getClasses();
   const clsMap = Object.fromEntries(classes.map(c => [c.id, c]));
-  const students = getStudents().filter(s => !isStudentEnded(s) && (classId === 'all' || s.classId === classId));
+  // ?v=319 이 영상 과목이 제외 과목인 학생은 시청 현황 명단·인원에서 뺀다(예: c2 완자 생명과학 → 최지성)
+  const classStudents = getStudents().filter(s => !isStudentEnded(s) && (classId === 'all' || s.classId === classId));
+  const excludedStudents = classStudents.filter(s => isStudentExcludedFromVideoKey(s, videoKey));
+  const students = classStudents.filter(s => !isStudentExcludedFromVideoKey(s, videoKey));
   const watchedStudents = [];
   let watchedCount = 0;
   let attWatchCount = 0;   // ?v=301 출석·지각으로 시청 완료 인정된 학생 수
@@ -8941,7 +9084,7 @@ function openVideoWatchStatusModal(videoKey, classId, title) {
       <button class="btn btn-soft btn-sm" onclick="closeModal()">닫기</button>
     </div>
     <div style="font-weight:800; font-size:15px; margin-bottom:4px;">${esc(title)}</div>
-    <div class="stu-meta" style="margin-bottom:12px;">이름 블럭을 터치하면 시청 완료 ↔ 미시청이 바로 전환돼요.</div>
+    <div class="stu-meta" style="margin-bottom:12px;">이름 블럭을 터치하면 시청 완료 ↔ 미시청이 바로 전환돼요.${excludedStudents.length ? ` · 제외 과목 ${excludedStudents.length}명(${excludedStudents.map(s => esc(s.name)).join(', ')})은 빠짐` : ''}</div>
 
     <div style="display:flex; gap:8px; margin-bottom:12px; flex-wrap:wrap;">
       <span class="badge badge-green" style="padding:5px 10px;">✓ 시청 완료 ${watchedCount}명</span>
@@ -8985,7 +9128,10 @@ function openMultiVideoWatchStatusModal(entries, title) {
 
   const sectionsHtml = entries.map(ent => {
     const cname = formatClassLabel(clsMap[ent.classId] || { name: '반 미정' });
-    const students = allStudents.filter(s => s.classId === ent.classId);
+    const classStudents = allStudents.filter(s => s.classId === ent.classId);
+    // ?v=319 제외 과목 학생은 영상별 시청 현황 명단·인원에서 뺀다
+    const excludedInEntry = classStudents.filter(s => isStudentExcludedFromVideoKey(s, ent.videoKey));
+    const students = classStudents.filter(s => !isStudentExcludedFromVideoKey(s, ent.videoKey));
     let watchedCount = 0;
     let photoCount = 0;
     let attWatchCount = 0;
@@ -9015,7 +9161,7 @@ function openMultiVideoWatchStatusModal(entries, title) {
     return `
       <div style="margin-bottom:14px; padding:12px; border-radius:12px; background:#F8FAFC; border:1px solid var(--border);">
         <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
-          <div style="font-weight:800; font-size:14px;">🏫 ${esc(cname)}<div class="stu-meta" style="font-weight:600; margin-top:2px;">📸 사진 제출 ${photoCount}명 · 📷 사진 미제출 ${Math.max(0, watchedCount - photoCount - attWatchCount)}명${attWatchCount ? ` · 📍 출석 ${attWatchCount}명` : ''}</div></div>
+          <div style="font-weight:800; font-size:14px;">🏫 ${esc(cname)}<div class="stu-meta" style="font-weight:600; margin-top:2px;">📸 사진 제출 ${photoCount}명 · 📷 사진 미제출 ${Math.max(0, watchedCount - photoCount - attWatchCount)}명${attWatchCount ? ` · 📍 출석 ${attWatchCount}명` : ''}${excludedInEntry.length ? ` · 제외 과목 ${excludedInEntry.length}명` : ''}</div></div>
           <span class="badge ${watchedCount === students.length && students.length > 0 ? 'badge-green' : 'badge-amber'}">${watchedCount} / ${students.length}명</span>
         </div>
         ${students.length ? `<div class="watch-tile-grid">${tilesHtml}</div>` : '<div class="empty-state" style="padding:10px;">수강 중인 학생이 없어요.</div>'}
@@ -11899,9 +12045,14 @@ function openStudentModal(editId) {
     </div>
     <div class="field">
       <label>소속 반</label>
-      <select id="mStuClass">
+      <select id="mStuClass" onchange="onStuClassChangeForSubjects()">
         ${classes.map(c => `<option value="${esc(c.id)}" ${existing?.classId === c.id ? 'selected' : ''}>${esc(formatClassLabel(c))}</option>`).join('')}
       </select>
+    </div>
+    <div class="field">
+      <label>수강 과목</label>
+      <div id="mStuSubjectChecks" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
+      <div class="stu-meta" style="margin-top:5px;">체크를 푼 과목은 시청 현황·복습 영상에서 숨겨져요</div>
     </div>
     <div class="field">
       <label>학생 전화번호 (직접 입력 · 선택)</label>
@@ -11931,6 +12082,8 @@ function openStudentModal(editId) {
       <button class="btn btn-primary" style="flex:1;" onclick="saveStudent('${esc(existing?.id || '')}')">저장하기</button>
     </div>
   `);
+  // ?v=319 수강 과목 체크박스 — 기본 모두 체크, 저장된 excludedSubjects 만 체크를 푼다
+  renderStudentSubjectChecks(existing?.classId || classes[0]?.id || '', getStudentExcludedSubjects(existing));
 }
 
 function saveStudent(editId) {
@@ -11949,7 +12102,13 @@ function saveStudent(editId) {
   }
   const id = editId || uid('s');
   const before = editId ? JSON.parse(localStorage.getItem(`stu:${id}`) || 'null') : null;
-  lsSet(`stu:${id}`, { id, name, grade, school, classId, phone, parentPhone, startDate, endDate });
+  // ?v=319 수강 과목 — 체크를 푼 과목을 stu.excludedSubjects 에 저장(모두 체크면 비운다).
+  // 기존 stu: 필드(excludedSubjects·skipGpsCheck 등)는 그대로 보존한다.
+  const excludedSubjects = readStuSubjectExcludedFromModal();
+  const nextStu = { ...(before || {}), id, name, grade, school, classId, phone, parentPhone, startDate, endDate };
+  if (excludedSubjects.length) nextStu.excludedSubjects = excludedSubjects;
+  else delete nextStu.excludedSubjects;
+  lsSet(`stu:${id}`, nextStu);
   const clsName = formatClassLabel(getClasses().find(c => c.id === classId)) || '반 미배정';
   if (!before) {
     logActivity('학생 등록', `${normalizeStudentGrade(grade)} · ${clsName}`, name);
@@ -11962,6 +12121,9 @@ function saveStudent(editId) {
     if (normalizePhone(before.phone) !== normalizePhone(phone)) ch.push('본인 연락처');
     if (normalizePhone(before.parentPhone) !== normalizePhone(parentPhone)) ch.push('학부모 연락처');
     if ((before.startDate || '') !== startDate || (before.endDate || '') !== endDate) ch.push('수강 기간');
+    const beforeEx = getStudentExcludedSubjects(before).slice().sort().join(',');
+    const afterEx = excludedSubjects.slice().sort().join(',');
+    if (beforeEx !== afterEx) ch.push(excludedSubjects.length ? `제외 과목 ${excludedSubjects.join('·')}` : '제외 과목 해제');
     logActivity('학생 정보 수정', ch.length ? `${ch.join(' · ')} 변경` : '정보 저장', name);
   }
   closeModal();
@@ -14190,11 +14352,12 @@ function renderStudentHome(stu) {
   const myDoneMakeups = allMyMakeups.filter(m => m.done);
   const myHomeworks = getHomeworks().filter(h => h.classId === stu.classId && canViewByEndDate(h.dueDate || h.date));
   const myReviewProgs = [
-    ...getReviewLibraryList().filter(r => (r.classId === 'all' || r.classId === stu.classId) && canViewByEndDate(r.date)).map(r => {
+    // ?v=319 stu.excludedSubjects 에 들어 있는 과목(예: 생명과학)의 수업·복습 영상은 이 학생에게 보여 주지 않는다
+    ...getReviewLibraryList().filter(r => (r.classId === 'all' || r.classId === stu.classId) && canViewByEndDate(r.date) && !isStudentExcludedFromVideoKey(stu, `rev:${r.id}`)).map(r => {
       const obj = { vkey: `rev:${r.id}`, unit: r.title, date: r.date, subject: r.subject, textbook: r.subject, pages: r.subject, reviewVideoUrl: r.url };
       return { ...obj, revSubj: normalizeReviewSubject(obj) };
     }),
-    ...getProgressList().filter(p => p.classId === stu.classId && (p.videoUrl || p.reviewVideoUrl) && canViewByEndDate(p.date) && !isProgExcludedForStudent(p, stu.id)).map(p => {
+    ...getProgressList().filter(p => p.classId === stu.classId && (p.videoUrl || p.reviewVideoUrl) && canViewByEndDate(p.date) && !isProgExcludedForStudent(p, stu.id) && !isStudentExcludedFromVideoKey(stu, `prog:${p.id}`)).map(p => {
       const obj = { ...p, vkey: `prog:${p.id}`, reviewVideoUrl: p.videoUrl || p.reviewVideoUrl };
       return { ...obj, revSubj: normalizeReviewSubject(obj) };
     })
@@ -17505,11 +17668,29 @@ function matClassSubjectSpec(cls) {
   return spec;
 }
 
+// ?v=319 특정 학생 교재 PDF 전체 공개 — 강태율(s_mxkt0jt0_ojq8)은 수학+과학 모든 학생용 교재,
+// 최지성(s15)·이소의(s16)·최승호(s14)는 과학 모든 학생용 교재를 본다(반 지정 classIds 는 그대로 지킨다, 교사용 제외).
+const STUDENT_MATERIAL_ALL_SUBJECT_IDS = ['s_mxkt0jt0_ojq8'];
+const STUDENT_MATERIAL_ALL_SCIENCE_IDS = ['s15', 's16', 's14'];
+function studentMaterialSubjectScope(stu) {
+  if (!stu || !stu.id) return '';
+  if (STUDENT_MATERIAL_ALL_SUBJECT_IDS.includes(stu.id)) return 'all';
+  if (STUDENT_MATERIAL_ALL_SCIENCE_IDS.includes(stu.id)) return 'science';
+  return '';
+}
+
 // '전체' 교재는 그 반 과목과 맞을 때만 학생에게 보인다.
 // 선생님이 특정 반으로 지정해 둔 교재는 그 반 학생에게는 과목과 상관없이 보인다.
-function materialIsForStudentSubject(m, cls) {
+function materialIsForStudentSubject(m, cls, stu) {
+  if (materialIsTeacherOnly(m)) return false;
   const ids = materialClassIds(m);
-  if (!ids.includes('all')) return Boolean(cls && ids.includes(cls.id));
+  if (!ids.includes('all')) {
+    const classId = (cls && cls.id) || (stu && stu.classId) || '';
+    return Boolean(classId && ids.includes(classId));
+  }
+  const scope = studentMaterialSubjectScope(stu);
+  if (scope === 'all') return true;
+  if (scope === 'science') return materialDomain(m) === '과학';
   if (!cls) return true;          // 반을 아직 못 찾으면 예전처럼 다 보여 준다
   const spec = matClassSubjectSpec(cls);
   if (!spec.raw) return true;     // 반에 과목이 안 적혀 있으면 거르지 않는다
@@ -17523,7 +17704,7 @@ function getStudentMaterials(stu) {
   const cls = getClasses().find(c => c.id === (stu && stu.classId)) || null;
   return getMaterials().filter(m => !materialIsTeacherOnly(m)
     && materialIsForClass(m, stu.classId)
-    && materialIsForStudentSubject(m, cls));
+    && materialIsForStudentSubject(m, cls, stu));
 }
 
 function setMatRole(role) {
