@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- v320 · 2026-12-29 · 📚 학생별 과목 · 영상/교재 공개 매트릭스 — ① 학생 정보 수정 모달의 '수강 과목' 칩 체크박스(?v=319)를 '📚 수강 과목 · 영상/교재 공개' 카드로 교체: 과학 5과목(통합과학·물리학·화학·생명과학·지구과학) + 수학 7과목(공통수학·대수·미적분1·수학1·수학2·확률과 통계·기하 — 접힌 details, 수학 반/수학 교재·영상 켜짐이면 자동 펼침)마다 🎬 영상 · 📚 교재 를 따로 체크. 과학/수학 '전체 켜기·전체 해제' 칩. 진로선택 과목(역학과 에너지·전자기와 양자→물리학, 물질과 에너지·화학반응의 세계→화학, 세포와 물질대사·생물의 유전→생명과학, 지구시스템과학·행성우주과학→지구과학)과 공통수학1·2→공통수학, 통합과학1·2→통합과학, 미적분→미적분1 로 부모 과목에 묶음. ② 저장: stu.subjectPrefs = { 과목: { v, m } } — 기본값과 다른 과목만 저장, stu.excludedSubjects 는 영상(v)을 끈 과목으로 자동 동기화(v319 호환, 옛 비표준 값은 그대로 보존). ③ 영상 판정 isStudentExcludedFromVideoKey 가 subjectPrefs.v 를 우선 적용(없으면 excludedSubjects 기본값 = v319 그대로) — 묶은 과목('물리/화학/생명과학')은 하나라도 보이면 표시. 시청 현황 집계·명단·전체 시청 현황·학생 수업·복습 영상 모두 이 함수를 쓴다. ④ 교재 판정 materialIsForStudentSubject 가 subjectPrefs.m 을 우선 적용(없으면 v319 기본 규칙 그대로: 강태율 수학+과학 37, 최지성·이소의·최승호 과학 20, 나머지 반 과목 규칙) — m:true 면 classIds 지키는 학생용 교재 전체, m:false 면 숨김, 교사용·다른 반 지정 교재는 절대 누출 안 함. ⑤ 과목별 기본값: 영상 v 는 excludedSubjects 에 없으면 true, 교재 m 은 v319 결과와 동일(과학/수학 범위·반 과목·실제 보이는 교재 기준). DB 쓰기·스키마 변경 없음, v312~v319 기능 그대로 (?v=320) -->
 <!-- v319 · 2026-12-29 · 🧬 학생별 제외 과목(수강 과목 체크박스) + 교재 PDF 전체 공개 — ① 학생 정보 수정 모달에 '수강 과목' 체크박스(반 과목·시간표·진도 과목에서 뽑은 과목, 기본 모두 체크) — 체크를 푼 과목은 stu.excludedSubjects 에 저장되고 학생 화면 수업·복습 영상 목록과 강사 시청 현황(집계·명단·전체 시청 현황)에서 빠진다. '물리/화학/생명과학'처럼 묶어 적은 과목은 하나라도 제외 과목이 아니면 숨기지 않는다. ② DB: stu:s15(최지성) 에 excludedSubjects:["생명과학"] 추가(나머지 필드 그대로). ③ 교재 PDF: 강태율(s_mxkt0jt0_ojq8)은 학생용 수학+과학 전체, 최지성(s15)·이소의(s16)·최승호(s14)는 학생용 과학 전체(반 지정 classIds 그대로, 교사용 제외; excludedSubjects 는 교재 PDF 에 쓰지 않음). saveStudent 는 기존 stu: 필드를 보존. v312~v318 기능 그대로 (?v=319) -->
 <!-- v318 · 2026-12-29 · 🔧 김수현 시청 완료 복구 + 재발방지 — ① getEffectiveVideoWatch: `w.manualUnwatched` 이기만 하면 null 을 돌려주던 것을 `w.manualUnwatched && !w.watched` 일 때만 null 로 — watched:true 인데 옛 manualUnwatched 가 남아 있는 레코드도 시청 완료로 인정한다(실제로 연 학생·보강 인증을 선생님 토글 숨김 표시가 덮지 못하게). ② setVideoWatch: `watched === true` 로 저장할 때(학생 클릭 recordVideoWatchOpen·보강 완료 syncMakeupToVideoWatch·선생님 확인 처리 teacherToggleVideoWatch/teacherToggleMultiVideoWatch) 옛 manualUnwatched 키를 지워, watched:true 레코드에 manualUnwatched 가 남아 다시 가려지는 일이 없게 함 — `watched:false, manualUnwatched:true`(선생님 숨김)는 그대로 유지. ③ DB: vwatch:prog:p_mxkge9wi_e1b1:s3·vwatch:prog:p_mxkggu4d_6qai:s3 두 레코드의 manualUnwatched 키를 별도 PATCH 로 제거(나머지 필드 watched·date·watchedAt·proofImages·memo·confirmed 그대로, s20 은 건드리지 않음). v312~v317 기능 그대로 (?v=318) -->
 <!-- v317 · 2026-12-29 · 🎬 강사 '진도/자료' 탭의 '🎬 영상 있는 것만' 필터를 기본 ON — 사용자: "그리고 영상없는 진도는 이렇게 안올려도 돼,,"(생명과학 보충학습(개념 추가 설명/문제풀이) 카드에 + 영상 버튼만 있는 화면). state.progReviewOnly 기본값 false → true 한 곳만 변경 — 영상 링크(videoUrl·reviewVideoUrl)가 없는 진도 기록은 진도/자료 타임라인·과목 폴더 목록·단원 폴더에서 기본 숨김(과목·폴더 개수 배지도 영상 있는 항목만 집계되어 영상 없는 항목뿐인 '기타 · 일반' 폴더는 사라짐), 토글 버튼(🎬 영상 있는 것만)을 다시 누르면 progReviewOnly=false로 전체 진도 기록 표시. 데이터(prog:*)·📋 진도표·강사 홈 '오늘 수업 진도 · 영상'·복습영상 라이브러리·학생·학부모 화면은 그대로, Supabase 쓰기 없음 (?v=317) -->
@@ -2624,6 +2625,113 @@ input, select, textarea { font-size: 16px; }
     .mk-chev { transition: none; }
   }
 
+  /* ?v=320 학생 정보 수정 — 📚 수강 과목 · 영상/교재 공개 매트릭스 (파스텔) */
+  .stu-subj-card {
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+    background: var(--surface);
+  }
+  .stu-subj-headrow, .stu-subj-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 54px 54px;
+    align-items: center;
+    gap: 4px;
+    padding: 5px 10px;
+  }
+  .stu-subj-headrow {
+    background: var(--surface-2);
+    font-size: 11.5px;
+    font-weight: 800;
+    color: var(--text-muted);
+  }
+  .stu-subj-headrow .stu-subj-col { text-align: center; }
+  .stu-subj-row + .stu-subj-row { border-top: 1px solid var(--border); }
+  .stu-subj-row:first-of-type { border-top: 1px solid var(--border); }
+  .stu-subj-name {
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--text);
+    white-space: nowrap;
+  }
+  .stu-subj-cell {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .stu-subj-cell input[type="checkbox"] {
+    width: 21px;
+    height: 21px;
+    margin: 0;
+    accent-color: var(--primary);
+    cursor: pointer;
+  }
+  .stu-subj-grouphead {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 10px;
+    background: var(--primary-soft);
+  }
+  .stu-subj-grouphead > span {
+    font-size: 12.5px;
+    font-weight: 800;
+    color: var(--primary);
+  }
+  .stu-subj-allbtn {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-muted);
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 800;
+    padding: 3px 9px;
+    cursor: pointer;
+    font-family: inherit;
+    line-height: 1.4;
+  }
+  .stu-subj-allbtn.is-on {
+    border-color: var(--primary);
+    color: var(--primary);
+    background: #fff;
+  }
+  .stu-subj-math > summary {
+    list-style: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 6px 10px;
+    background: var(--purple-soft);
+    font-size: 12.5px;
+    font-weight: 800;
+    color: var(--purple);
+  }
+  .stu-subj-math > summary::-webkit-details-marker { display: none; }
+  .stu-subj-count {
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--text-muted);
+    margin-left: 2px;
+  }
+  .stu-subj-sumright {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .stu-subj-caret {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--purple);
+    transition: transform 0.15s ease;
+  }
+  .stu-subj-math[open] > summary .stu-subj-caret { transform: rotate(180deg); }
+  @media (prefers-reduced-motion: reduce) {
+    .stu-subj-caret { transition: none; }
+  }
+
 </style>
 </head>
 <body>
@@ -4433,8 +4541,296 @@ function getVideoKeySubjectText(videoKey) {
   } catch (e) {}
   return '';
 }
+// ?v=320 과목별 영상/교재 공개 — canonical 과목 12개(과학 5 · 수학 7)
+const STU_SUBJECT_GROUPS = [
+  { domain: '과학', label: '과학', icon: '🔬', keys: ['통합과학', '물리학', '화학', '생명과학', '지구과학'] },
+  { domain: '수학', label: '수학', icon: '📐', keys: ['공통수학', '대수', '미적분1', '수학1', '수학2', '확률과 통계', '기하'] }
+];
+const STU_SCIENCE_KEYS = STU_SUBJECT_GROUPS[0].keys;
+const STU_MATH_KEYS = STU_SUBJECT_GROUPS[1].keys;
+const STU_SUBJECT_KEYS = STU_SCIENCE_KEYS.concat(STU_MATH_KEYS);
+// 진로선택 과학 과목 → 부모 과목 key
+const STU_SUBJECT_PARENT = {
+  '역학과 에너지': '물리학', '전자기와 양자': '물리학',
+  '물질과 에너지': '화학', '화학반응의 세계': '화학',
+  '세포와 물질대사': '생명과학', '생물의 유전': '생명과학',
+  '지구시스템과학': '지구과학', '행성우주과학': '지구과학'
+};
+// 세부 과목 이름 → 부모 과목 key
+const STU_SUBJECT_ALIAS = {
+  '물리학1': '물리학', '물리학2': '물리학', '화학1': '화학', '화학2': '화학',
+  '생명과학1': '생명과학', '생명과학2': '생명과학', '지구과학1': '지구과학', '지구과학2': '지구과학',
+  '통합과학1': '통합과학', '통합과학2': '통합과학', '통합과학1·2': '통합과학',
+  '공통수학1': '공통수학', '공통수학2': '공통수학',
+  '미적분': '미적분1', '미적분2': '미적분1'
+};
+
+// 과목 글(진도·복습영상 과목/교재명)에서 canonical 과목 key 들을 뽑는다.
+// 예: '완자 생명과학' → ['생명과학'], '물리/화학/생명과학' → ['물리학','화학','생명과학'], '물질과 에너지' → ['화학']
+function canonicalStuSubjectKeysFromText(text) {
+  const raw = String(text == null ? '' : text).trim();
+  if (!raw) return [];
+  const q = raw.replace(/\s+/g, '');
+  if (!q) return [];
+  const keys = [];
+  const add = (k) => { if (k && !keys.includes(k)) keys.push(k); };
+  if (/물화생|물리.?화학.?생명/.test(q)) { add('물리학'); add('화학'); add('생명과학'); }
+  if (/역학과에너지|전자기와양자/.test(q)) add('물리학');
+  if (/물질과에너지|화학반응의세계/.test(q)) add('화학');
+  if (/세포와물질대사|생물의유전/.test(q)) add('생명과학');
+  if (/지구시스템과학|행성우주과학/.test(q)) add('지구과학');
+  if (/통합과학/.test(q)) add('통합과학');
+  if (/공통수학/.test(q)) add('공통수학');
+  if (/대수/.test(q)) add('대수');
+  if (/미적분/.test(q)) add('미적분1');
+  if (!/공통수학/.test(q)) {
+    if (/수학1|수학Ⅰ|수학I(?!I)/.test(q)) add('수학1');
+    if (/수학2|수학Ⅱ|수학II/.test(q)) add('수학2');
+  }
+  if (/확률과통계|확통/.test(q)) add('확률과 통계');
+  if (/기하/.test(q)) add('기하');
+  if (/물리/.test(q)) add('물리학');
+  if (/화학/.test(q)) add('화학');
+  if (/생명/.test(q)) add('생명과학');
+  if (/지구과학|지학/.test(q)) add('지구과학');
+  return keys;
+}
+// 과목 이름 하나(또는 글) → canonical 과목 key 하나 (없으면 '')
+function canonicalStuSubjectFromName(name) {
+  const keys = canonicalStuSubjectKeysFromText(name);
+  return keys.length === 1 ? keys[0] : (keys.length ? keys[0] : '');
+}
+// 교재 하나의 canonical 과목 key — 과목 칸 → (비었으면) 교재명·제목 순
+function materialCanonicalSubjectKey(m) {
+  if (!m) return '';
+  const fromSubj = canonicalStuSubjectKeysFromText(m.subject);
+  if (fromSubj.length === 1) return fromSubj[0];
+  if (fromSubj.length > 1) return '';
+  const alt = canonicalStuSubjectKeysFromText([matBookNameOf(m), m.title].filter(Boolean).join(' '));
+  return alt.length === 1 ? alt[0] : '';
+}
+
+// stu.subjectPrefs — 과목별 { v: 영상, m: 교재 } 명시 설정 (없을 수 있다)
+function getStuSubjectPrefs(stu) {
+  const p = stu && stu.subjectPrefs;
+  return (p && typeof p === 'object' && !Array.isArray(p)) ? p : {};
+}
+// 영상 공개 여부 — subjectPrefs.v 우선, 없으면 v319 excludedSubjects 기본값
+function getStuVideoPrefForCanonical(stu, key) {
+  if (!stu || !key) return undefined;
+  const e = getStuSubjectPrefs(stu)[key];
+  if (e && typeof e.v === 'boolean') return e.v;
+  const ex = getStudentExcludedSubjects(stu);
+  if (!ex.length) return true;
+  const exKeys = [];
+  ex.forEach(t => canonicalStuSubjectKeysFromText(t).forEach(k => { if (!exKeys.includes(k)) exKeys.push(k); }));
+  return !exKeys.includes(key);
+}
+// 교재 공개 여부 — subjectPrefs.m 이 있을 때만 명시값, 없으면 undefined(v319 기본 규칙)
+function getStuMatPrefForCanonical(stu, key) {
+  if (!stu || !key) return undefined;
+  const e = getStuSubjectPrefs(stu)[key];
+  if (e && typeof e.m === 'boolean') return e.m;
+  return undefined;
+}
+function stuHasAnyMatPref(stu) {
+  const p = getStuSubjectPrefs(stu);
+  return Object.keys(p).some(k => p[k] && typeof p[k].m === 'boolean');
+}
+
 function isStudentExcludedFromVideoKey(stu, videoKey) {
-  return isStudentExcludedFromSubject(stu, getVideoKeySubjectText(videoKey));
+  const text = getVideoKeySubjectText(videoKey);
+  const keys = canonicalStuSubjectKeysFromText(text);
+  if (!keys.length) return isStudentExcludedFromSubject(stu, text);
+  // ?v=320 묶은 과목('물리/화학/생명과학')은 하나라도 보이는 과목이 있으면 숨기지 않는다
+  return !keys.some(k => getStuVideoPrefForCanonical(stu, k) === true);
+}
+
+// ?v=320 과목별 기본값 —
+//   v(영상): excludedSubjects 에 없으면 true
+//   m(교재): v319 의 교재 공개 결과와 똑같이 (강태율 수학+과학 전체 · 최지성/이소의/최승호 과학 전체 · 그 외 반 과목 규칙)
+function getStuSubjectDefaults(stu, classId) {
+  const v = {}, m = {};
+  STU_SUBJECT_KEYS.forEach(k => { v[k] = true; m[k] = false; });
+  const ex = getStudentExcludedSubjects(stu);
+  if (ex.length) {
+    const exKeys = [];
+    ex.forEach(t => canonicalStuSubjectKeysFromText(t).forEach(k => { if (!exKeys.includes(k)) exKeys.push(k); }));
+    exKeys.forEach(k => { if (k in v) v[k] = false; });
+  }
+  const clsId = classId || (stu && stu.classId) || '';
+  const cls = getClasses().find(c => c.id === clsId) || null;
+  const scope = stu ? studentMaterialSubjectScope(stu) : '';
+  if (scope === 'all') { STU_SUBJECT_KEYS.forEach(k => { m[k] = true; }); return { v, m }; }
+  if (scope === 'science') { STU_SCIENCE_KEYS.forEach(k => { m[k] = true; }); return { v, m }; }
+  if (!cls) { STU_SUBJECT_KEYS.forEach(k => { m[k] = true; }); return { v, m }; }
+  const spec = matClassSubjectSpec(cls);
+  if (!spec.raw) { STU_SUBJECT_KEYS.forEach(k => { m[k] = true; }); return { v, m }; }
+  if (spec.domain === '과학') {
+    // 물화생(일반·진로): 일반선택·진로선택 과학 과목 → 통합과학 제외 4과목
+    ['물리학', '화학', '생명과학', '지구과학'].forEach(k => { m[k] = true; });
+  }
+  (spec.subjects || []).forEach(s => canonicalStuSubjectKeysFromText(s).forEach(k => { if (k in m) m[k] = true; }));
+  // 실제 보이는 학생용 교재의 과목도 포함(책 기반 반: 수능특강 등)
+  getMaterials().forEach(mat => {
+    if (materialIsTeacherOnly(mat)) return;
+    if (!materialIsForClass(mat, clsId)) return;
+    if (!materialIsForStudentSubjectBase(mat, cls, stu)) return;
+    const k = materialCanonicalSubjectKey(mat);
+    if (k && (k in m)) m[k] = true;
+  });
+  return { v, m };
+}
+function buildStuSubjectState(stu, classId) {
+  const defs = getStuSubjectDefaults(stu, classId);
+  const prefs = getStuSubjectPrefs(stu);
+  const out = {};
+  STU_SUBJECT_KEYS.forEach(k => {
+    const e = prefs[k] || {};
+    out[k] = {
+      v: typeof e.v === 'boolean' ? e.v : defs.v[k],
+      m: typeof e.m === 'boolean' ? e.m : defs.m[k]
+    };
+  });
+  return out;
+}
+
+// ?v=320 학생 정보 수정 모달 — 📚 수강 과목 · 영상/교재 공개 매트릭스
+function stuShouldOpenMathSection(stu, classId, state) {
+  if (state && STU_MATH_KEYS.some(k => state[k] && (state[k].m || !state[k].v))) return true;
+  const cid = classId || (stu && stu.classId) || '';
+  const cls = getClasses().find(c => c.id === cid) || null;
+  if (cls) {
+    const txt = [cls.subject].concat((Array.isArray(cls.scheduleSlots) ? cls.scheduleSlots : []).map(sl => sl && sl.subject)).filter(Boolean).join(' ');
+    if (canonicalStuSubjectKeysFromText(txt).some(k => STU_MATH_KEYS.includes(k))) return true;
+  }
+  const hasMathVideo = getProgressList().some(p => p && (p.classId === cid || (Array.isArray(p.classIds) && p.classIds.includes(cid))) && (p.videoUrl || p.reviewVideoUrl)
+    && canonicalStuSubjectKeysFromText([p.subject, p.textbook].filter(Boolean).join(' ')).some(k => STU_MATH_KEYS.includes(k)));
+  if (hasMathVideo) return true;
+  const hasMathRev = getReviewLibraryList().some(r => r && (r.classId === 'all' || r.classId === cid)
+    && canonicalStuSubjectKeysFromText([r.subject, r.title].filter(Boolean).join(' ')).some(k => STU_MATH_KEYS.includes(k)));
+  if (hasMathRev) return true;
+  const prefs = getStuSubjectPrefs(stu);
+  if (Object.keys(prefs).some(k => STU_MATH_KEYS.includes(k))) return true;
+  return false;
+}
+function renderStudentSubjectMatrix(classId, stu, stateOverride) {
+  const box = document.getElementById('mStuSubjectMatrix');
+  if (!box) return;
+  const defs = getStuSubjectDefaults(stu, classId);
+  const base = buildStuSubjectState(stu, classId);
+  const state = {};
+  STU_SUBJECT_KEYS.forEach(k => {
+    const src = (stateOverride && stateOverride[k]) ? stateOverride[k] : base[k];
+    state[k] = { v: !!src.v, m: !!src.m };
+  });
+  window._stuSubjState = state;
+  window._stuSubjDefaults = defs;
+  window._stuSubjStu = stu || null;
+  if (!stateOverride) {
+    window._stuSubjTouched = {};
+    STU_SUBJECT_KEYS.forEach(k => {
+      if (state[k].v !== defs.v[k] || state[k].m !== defs.m[k]) window._stuSubjTouched[k] = true;
+    });
+  }
+  const rowHtml = (k) => `<div class="stu-subj-row" data-subj-row="${esc(k)}">`
+    + `<div class="stu-subj-name">${esc(k)}</div>`
+    + `<div class="stu-subj-cell"><input type="checkbox" data-stu-subj-key="${esc(k)}" data-stu-pref="v" aria-label="${esc(k)} 영상 공개" ${state[k].v ? 'checked' : ''} onchange="onStuSubjectMatrixChange(this)"></div>`
+    + `<div class="stu-subj-cell"><input type="checkbox" data-stu-subj-key="${esc(k)}" data-stu-pref="m" aria-label="${esc(k)} 교재 공개" ${state[k].m ? 'checked' : ''} onchange="onStuSubjectMatrixChange(this)"></div>`
+    + `</div>`;
+  const sci = STU_SUBJECT_GROUPS[0], math = STU_SUBJECT_GROUPS[1];
+  const sciAllOn = sci.keys.every(k => state[k].v && state[k].m);
+  const mathAllOn = math.keys.every(k => state[k].v && state[k].m);
+  const mathOpen = stuShouldOpenMathSection(stu, classId, state);
+  box.innerHTML = `<div class="stu-subj-card">`
+    + `<div class="stu-subj-headrow"><div>과목</div><div class="stu-subj-col">🎬 영상</div><div class="stu-subj-col">📚 교재</div></div>`
+    + `<div class="stu-subj-group" data-stu-group="과학">`
+    + `<div class="stu-subj-grouphead"><span>🔬 과학</span><button type="button" class="stu-subj-allbtn ${sciAllOn ? 'is-on' : ''}" data-stu-allbtn="과학" onclick="toggleStuSubjectGroup('과학')">${sciAllOn ? '전체 해제' : '전체 켜기'}</button></div>`
+    + sci.keys.map(rowHtml).join('')
+    + `</div>`
+    + `<details class="stu-subj-math" id="mStuMathDetails" ${mathOpen ? 'open' : ''}>`
+    + `<summary><span>📐 수학 <span class="stu-subj-count">${math.keys.length}과목</span></span>`
+    + `<span class="stu-subj-sumright"><button type="button" class="stu-subj-allbtn ${mathAllOn ? 'is-on' : ''}" data-stu-allbtn="수학" onclick="event.preventDefault(); event.stopPropagation(); toggleStuSubjectGroup('수학')">${mathAllOn ? '전체 해제' : '전체 켜기'}</button><span class="stu-subj-caret">▾</span></span></summary>`
+    + math.keys.map(rowHtml).join('')
+    + `</details>`
+    + `</div>`;
+}
+function onStuSubjectMatrixChange(cb) {
+  if (!cb) return;
+  const k = cb.dataset.stuSubjKey, f = cb.dataset.stuPref;
+  if (!window._stuSubjState) window._stuSubjState = {};
+  if (!window._stuSubjState[k]) window._stuSubjState[k] = { v: false, m: false };
+  window._stuSubjState[k][f] = !!cb.checked;
+  window._stuSubjTouched = window._stuSubjTouched || {};
+  window._stuSubjTouched[k] = true;
+  refreshStuSubjectGroupButtons();
+}
+function refreshStuSubjectGroupButtons() {
+  const box = document.getElementById('mStuSubjectMatrix');
+  if (!box) return;
+  box.querySelectorAll('[data-stu-allbtn]').forEach(btn => {
+    const dom = btn.dataset.stuAllbtn;
+    const grp = STU_SUBJECT_GROUPS.find(g => g.domain === dom);
+    if (!grp) return;
+    const allOn = grp.keys.every(k => {
+      const v = box.querySelector(`input[data-stu-subj-key="${k}"][data-stu-pref="v"]`);
+      const m = box.querySelector(`input[data-stu-subj-key="${k}"][data-stu-pref="m"]`);
+      return !!(v && m && v.checked && m.checked);
+    });
+    btn.textContent = allOn ? '전체 해제' : '전체 켜기';
+    btn.classList.toggle('is-on', allOn);
+  });
+}
+function toggleStuSubjectGroup(domain) {
+  const grp = STU_SUBJECT_GROUPS.find(g => g.domain === domain);
+  const box = document.getElementById('mStuSubjectMatrix');
+  if (!grp || !box) return;
+  const allOn = grp.keys.every(k => {
+    const v = box.querySelector(`input[data-stu-subj-key="${k}"][data-stu-pref="v"]`);
+    const m = box.querySelector(`input[data-stu-subj-key="${k}"][data-stu-pref="m"]`);
+    return !!(v && m && v.checked && m.checked);
+  });
+  grp.keys.forEach(k => {
+    ['v', 'm'].forEach(f => {
+      const cb = box.querySelector(`input[data-stu-subj-key="${k}"][data-stu-pref="${f}"]`);
+      if (cb) cb.checked = !allOn;
+    });
+    if (!window._stuSubjState) window._stuSubjState = {};
+    window._stuSubjState[k] = { v: !allOn, m: !allOn };
+    window._stuSubjTouched = window._stuSubjTouched || {};
+    window._stuSubjTouched[k] = true;
+  });
+  refreshStuSubjectGroupButtons();
+}
+function readStuSubjectMatrixState() {
+  const map = {};
+  document.querySelectorAll('#mStuSubjectMatrix input[data-stu-subj-key]').forEach(cb => {
+    const k = cb.dataset.stuSubjKey, f = cb.dataset.stuPref;
+    if (!k || (f !== 'v' && f !== 'm')) return;
+    if (!map[k]) map[k] = { v: false, m: false };
+    map[k][f] = !!cb.checked;
+  });
+  return Object.keys(map).length ? map : null;
+}
+// 저장 시 체크 상태 → { excludedSubjects, subjectPrefs }
+//   subjectPrefs: 기본값과 다른 과목만 { v, m } 저장
+//   excludedSubjects: 영상(v)을 끈 과목 + v319 시절의 비표준 제외 값 그대로
+function readStuSubjectMatrixAndPrefs(before, id, classId) {
+  const state = readStuSubjectMatrixState();
+  if (!state) return { excludedSubjects: readStuSubjectExcludedFromModal(), subjectPrefs: null };
+  const probeStu = { ...(before || {}), id, classId };
+  const defs = getStuSubjectDefaults(probeStu, classId);
+  const prefs = {};
+  const excluded = [];
+  STU_SUBJECT_KEYS.forEach(k => {
+    const st = state[k] || { v: true, m: false };
+    if (st.v !== defs.v[k] || st.m !== defs.m[k]) prefs[k] = { v: !!st.v, m: !!st.m };
+    if (!st.v) excluded.push(k);
+  });
+  (window._stuExcludedExtra || []).forEach(e => {
+    if (e && !excluded.includes(e)) excluded.push(e);
+  });
+  return { excludedSubjects: excluded, subjectPrefs: prefs };
 }
 // 학생 정보 수정 모달 '수강 과목' 체크박스 후보 — 그 반의 과목(반 subject·시간표 과목) + 그 반 진도·복습영상 과목 + 지금 저장된 제외 과목
 function getStudentSubjectOptions(classId, excluded) {
@@ -4515,7 +4911,18 @@ function readStuSubjectExcludedFromModal() {
   return out;
 }
 function onStuClassChangeForSubjects() {
-  renderStudentSubjectChecks(document.getElementById('mStuClass')?.value || '', readStuSubjectExcludedFromModal());
+  // ?v=320 반을 바꾸면 새 반 기준 기본값으로 다시 그린다 — 손대지 않은 과목만 새 기본값으로
+  const newClassId = document.getElementById('mStuClass')?.value || '';
+  const cur = readStuSubjectMatrixState();
+  const stu = window._stuSubjStu || null;
+  if (!cur) { renderStudentSubjectMatrix(newClassId, stu); return; }
+  const touched = window._stuSubjTouched || {};
+  const defs = getStuSubjectDefaults(stu, newClassId);
+  const next = {};
+  STU_SUBJECT_KEYS.forEach(k => {
+    next[k] = touched[k] ? { v: !!cur[k].v, m: !!cur[k].m } : { v: defs.v[k], m: defs.m[k] };
+  });
+  renderStudentSubjectMatrix(newClassId, stu, next);
 }
 
 // ---------- Notices ----------
@@ -12050,9 +12457,9 @@ function openStudentModal(editId) {
       </select>
     </div>
     <div class="field">
-      <label>수강 과목</label>
-      <div id="mStuSubjectChecks" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
-      <div class="stu-meta" style="margin-top:5px;">체크를 푼 과목은 시청 현황·복습 영상에서 숨겨져요</div>
+      <label>📚 수강 과목 · 영상/교재 공개</label>
+      <div id="mStuSubjectMatrix"></div>
+      <div class="stu-meta" style="margin-top:5px;">과목별로 시청 현황·복습 영상(영상)과 교재 PDF(교재)를 따로 켜고 꺼요</div>
     </div>
     <div class="field">
       <label>학생 전화번호 (직접 입력 · 선택)</label>
@@ -12082,8 +12489,9 @@ function openStudentModal(editId) {
       <button class="btn btn-primary" style="flex:1;" onclick="saveStudent('${esc(existing?.id || '')}')">저장하기</button>
     </div>
   `);
-  // ?v=319 수강 과목 체크박스 — 기본 모두 체크, 저장된 excludedSubjects 만 체크를 푼다
-  renderStudentSubjectChecks(existing?.classId || classes[0]?.id || '', getStudentExcludedSubjects(existing));
+  // ?v=320 수강 과목 · 영상/교재 공개 매트릭스 — 과목별 기본값 + 저장된 subjectPrefs
+  window._stuExcludedExtra = getStudentExcludedSubjects(existing).filter(e => !canonicalStuSubjectKeysFromText(e).length);
+  renderStudentSubjectMatrix(existing?.classId || classes[0]?.id || '', existing);
 }
 
 function saveStudent(editId) {
@@ -12102,12 +12510,15 @@ function saveStudent(editId) {
   }
   const id = editId || uid('s');
   const before = editId ? JSON.parse(localStorage.getItem(`stu:${id}`) || 'null') : null;
-  // ?v=319 수강 과목 — 체크를 푼 과목을 stu.excludedSubjects 에 저장(모두 체크면 비운다).
-  // 기존 stu: 필드(excludedSubjects·skipGpsCheck 등)는 그대로 보존한다.
-  const excludedSubjects = readStuSubjectExcludedFromModal();
+  // ?v=320 과목별 영상/교재 공개 — 체크 상태를 stu.subjectPrefs(기본값과 다른 과목만)에 저장하고
+  // stu.excludedSubjects 는 영상(v)을 끈 과목으로 자동 동기화한다(v319 호환). 기존 stu: 필드는 그대로 보존.
+  const subjRead = readStuSubjectMatrixAndPrefs(before, id, classId);
+  const excludedSubjects = subjRead.excludedSubjects;
   const nextStu = { ...(before || {}), id, name, grade, school, classId, phone, parentPhone, startDate, endDate };
   if (excludedSubjects.length) nextStu.excludedSubjects = excludedSubjects;
   else delete nextStu.excludedSubjects;
+  if (subjRead.subjectPrefs && Object.keys(subjRead.subjectPrefs).length) nextStu.subjectPrefs = subjRead.subjectPrefs;
+  else delete nextStu.subjectPrefs;
   lsSet(`stu:${id}`, nextStu);
   const clsName = formatClassLabel(getClasses().find(c => c.id === classId)) || '반 미배정';
   if (!before) {
@@ -12124,6 +12535,9 @@ function saveStudent(editId) {
     const beforeEx = getStudentExcludedSubjects(before).slice().sort().join(',');
     const afterEx = excludedSubjects.slice().sort().join(',');
     if (beforeEx !== afterEx) ch.push(excludedSubjects.length ? `제외 과목 ${excludedSubjects.join('·')}` : '제외 과목 해제');
+    const beforePrefs = JSON.stringify(getStuSubjectPrefs(before));
+    const afterPrefs = JSON.stringify(nextStu.subjectPrefs || {});
+    if (beforePrefs !== afterPrefs) ch.push('영상/교재 공개 설정');
     logActivity('학생 정보 수정', ch.length ? `${ch.join(' · ')} 변경` : '정보 저장', name);
   }
   closeModal();
@@ -17681,7 +18095,8 @@ function studentMaterialSubjectScope(stu) {
 
 // '전체' 교재는 그 반 과목과 맞을 때만 학생에게 보인다.
 // 선생님이 특정 반으로 지정해 둔 교재는 그 반 학생에게는 과목과 상관없이 보인다.
-function materialIsForStudentSubject(m, cls, stu) {
+// ?v=320 이 함수는 v319 까지의 기본 규칙(과목 미지정 상태)만 담는다.
+function materialIsForStudentSubjectBase(m, cls, stu) {
   if (materialIsTeacherOnly(m)) return false;
   const ids = materialClassIds(m);
   if (!ids.includes('all')) {
@@ -17698,6 +18113,24 @@ function materialIsForStudentSubject(m, cls, stu) {
   if (spec.subjects.length) return spec.subjects.includes(matSubjectFamily(m.subject));
   if (spec.books.length) return spec.books.includes(String(matBookNameOf(m) || '').trim());
   return false;
+}
+
+// ?v=320 과목별 교재 공개 — stu.subjectPrefs[과목].m 이 있으면 그 값을 우선 적용한다.
+//   m:true  → classIds 를 지키는 학생용 교재면 그 과목 전체 공개
+//   m:false → 그 과목 교재 숨김
+//   없음     → v319 기본 규칙 그대로. 교사용·다른 반 지정 교재는 절대 누출하지 않는다.
+function materialIsForStudentSubject(m, cls, stu) {
+  if (materialIsTeacherOnly(m)) return false;
+  const ids = materialClassIds(m);
+  const classId = (cls && cls.id) || (stu && stu.classId) || '';
+  const inClass = ids.includes('all') || Boolean(classId && ids.includes(classId));
+  if (!inClass) return false;
+  if (stu) {
+    const prefM = getStuMatPrefForCanonical(stu, materialCanonicalSubjectKey(m));
+    if (typeof prefM === 'boolean') return prefM;
+  }
+  if (!ids.includes('all')) return true;
+  return materialIsForStudentSubjectBase(m, cls, stu);
 }
 
 function getStudentMaterials(stu) {
