@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- v323 · 2026-12-29 · 🚀 3차 묶음 + 스마트 자동 체크 — ① 📄 상담 카드: 학생 탭 카드마다 📄 상담 카드 버튼 → 학생 1장 요약 모달(출석률·보강 현황·과제 제출률·최근 시험 추이·시험 분석 요약·오답노트 수) ② 📋 주간 피드백으로 불러오기: 상담 카드 모달 + 피드백 탭 학생별 메모에 버튼 — feedback:* 에 저장된 마지막 전송(sentAt/status=sent/generated[key].sent·sentAt)을 찾아 그 날짜 이후 기록만 출석·보강·과제·시험·시험분석·오답노트·수업 진도 불릿 초안으로 만들고 컷오프 안내 표시(지난 전송(12/21) 이후 자료만 포함했어요 / 첫 피드백이라 전체 기간 포함) ③ PC·아이패드 가로(@media min-width:960px, body[data-mode=teacher]) 2열: app-shell 1180px, 강사 홈 왼쪽 오늘 수업 진도·영상 / 오른쪽 오늘 수업 반(#homeSub_today.two-col), 보강·질문 서브탭 2열, 학생 목록 2열 카드, 진도/자료 펼친 폴더 카드 2열(.prog-folder-grid), 과제 카드 2열(#hwListArea) — 폰(<960px) 1열 100% 그대로 ④ 학생 📚 자료/질문 3서브탭: 📚 PDF | 📒 오답노트 | 💬 질문 (state.stuMatSubTab·setStuMatSubTab) — 학생 홈의 📒 내 오답노트 카드를 오답노트 서브탭으로 이동, 홈은 📌 봐야 할 영상 → ✅ 오늘 출석 체크 → 📅 내 출석 이력 → 📢 학원 공지 순서로 정리 ⑤ 고1 alpha(c4) 기본 교재에서 수능특강 시리즈 제외(STU_CLASS_DEFAULT_RULES.c4.mExclude + materialIsForStudentSubjectBase c4 가드) → c4 기본 7권(공통수학2·미적분1), c_sutk_dec 2권·c_mxkszx8h_6ml7 37권 그대로 ⑥ 👤 학생 지정 모달 자동 체크: prog.date 에 결석(absent)·미보강(makeup !done)인 학생을 자동으로 체크 + 이름 옆 보강 배지(저장하기를 눌러야 반영, 열기만으로는 DB 쓰기 없음). Supabase 쓰기·스키마 변경 없음, v312~v322 기능 그대로 (?v=323) -->
 <!-- v322 · 2026-12-29 · 🚀 2차 묶음 + 수정사항 전체 — ① 반별 입장 안내 원클릭 복사(📋 입장 안내 복사 → 반 이름·반 코드·앱 주소·QR 안내·아이폰 홈 화면 추가/알림 단계, 토스트 '복사됐어요!') ② 강사 홈 오늘 수업 반 옆 빵일상 연동 배지(빵일상 ✓ 초록 / dateOverrides 만 있으면 '빵일상 △ 날짜예외' 노랑) ③ 보강 사진 업로드 UI 없음 유지 + 기존 proofImages 읽기 전용 보기 유지 ④ 학부모 홈 최상단 3칸 요약(이번 달 출석 N회 · 미제출 과제 N건 · 다음 수업) ⑤ 수강 과목 매트릭스 — 과학 5과목도 접기/펼치기, 수학 7과목 2022 개정(공통수학1·공통수학2·대수·미적분1·미적분2·기하·확률과 통계; 수학1→대수, 수학2→미적분1), 7개 반별 기본 영상·교재 오픈 기준(중등과학·c4 공수2/미적1·c1 통합과학·과외 모두·c2/c3 과학 전체·수능특강은 수특 대수/미적1 영상과 수특 교재만) ⑥ 📌 지정 시청 영상(prog.assignedStudentIds · 👤 학생 지정 모달 · 학생 홈 상단 📌 봐야 할 영상, 시청 완료 시 자동 숨김) ⑦ 영상 목록 과목 × 교재 2단 드롭다운 필터(강사 진도/자료·학생 수업·복습 영상) ⑧ 영상 카드/행의 진도 날짜 표시 숨김(DB date 유지) ⑨ 강사 진도 카드 중복 📌 댓글 버튼 제거(진도 수정 모달의 📌 학생 정정·안내만 유지) ⑩ 학교명 자동 통일(~고등학교→~고, ~중학교→~중) + placeholder '예: 배방고, 신당고' ⑪ 🎬 영상 있는 것만 토글 제거 — 강사 진도/자료는 기본 영상 있는 진도만(빠른 검색 점프 시만 전체 표시), DB 유지 ⑫ 📝 실수 노트 진입 버튼 제거 — 📒 오답노트 하나로 통합 ⑬ [긴급] 반 규칙 skipGpsCheck = 위치 확인만 건너뛰고 학생 홈 '오늘 출석 체크' 카드·출석 버튼 유지(즉시 출석) — 체크박스 이름 '📍 위치 확인 없이 출석 버튼만 사용', hideAttTime 그대로. Supabase 쓰기·스키마 변경 없음, v312~v321 기능 그대로 (?v=322) -->
 <!-- v321 · 2026-12-29 · 🚀 1차 편의성 묶음(2·3·4·5·11·13번) — ② 진도 수정 모달에 '📌 학생 정정·안내 (선택)' 입력칸 — 기존 prog.videoNotes 저장소를 그대로 읽고 쓴다(카드 📌 댓글·학생 화면 📌 선생님 정정·안내와 같은 곳, 한 줄에 하나씩·비우면 삭제·기존 댓글 id/createdAt 유지, 선택 반 전부에 함께 저장). ③ 반·학생 개별 규칙 체크박스 — 반 모달에 🏫 학원 휴일·방학에서 분리(cls.separateFromAcademy)·📍 학생 위치 출석 끄기(cls.skipGpsCheck)·⏱ 출석시간 숨김(cls.hideAttTime), 학생 모달에 📍 위치 출석 예외(stu.skipGpsCheck). 최상위 getClassRuleFlag·isClassSkipGpsCheck·isClassHideAttTime 추가, isSeparateFromAcademyClass 는 cls.separateFromAcademy 가 boolean 이면 그 값을 따르고 undefined 일 때만 c_mxkszx8h_6ml7=true(기본값은 과외반만 true — ?v=312·313 동작 그대로). 위치 출석 카드 숨김·studentCheckInAttendance·hidePosAtt → isClassSkipGpsCheck, getAttTimeDisplay·checkedAt 기록·'위치 출석' memo 숨김 → isClassHideAttTime. ④ 강사 홈 상단 '🔍 빠른 검색' 한 줄 — 학생(이름·학교)·진도/영상(과목·단원명·메모)·과제(제목·항목) 실시간 최대 10건(homeQuickSearchInput·homeQuickSearchResults·✕ 지우기), 학생 → openStudentModal, 영상 → openVideoWatchStatusModal, 영상 없는 진도 → 진도/자료 탭(progReviewOnly 해제), 과제 → 과제 탭 카드(data-hw-id)로 이동. ⑤ 점검 배지 — 학생 탭 카드에 pushsub:<stuId>:* 가 없으면 작은 '🔕 알림 꺼짐' 배지, 강사 홈에 getStateCheckList() 불일치(보강 done·videoWatched 인데 실제 시청 판정 없음 / vwatch watched:true 인데 effective 없음)가 있으면 '⚠️ 상태 점검 N건' 배너(0건이면 숨김, openStateCheckModal). ⑪ 학생 탭 퇴원·수강종료 학생은 목록 아래 접힘 <details id="stuArchivedDetails"> '📦 퇴원 · 수강종료 (N명)' 보관함으로 분리(기록 100% 그대로, 펼치면 기존 카드). ⑬ normalizeClassCode(공백 제거·대문자) — 반 코드 입력·저장·조회·QR ?code 전부 자동 보정("sci 101" → SCI101). Supabase 쓰기·스키마 변경 없음, v312~v320 기능 그대로 (?v=321) -->
 <!-- v320 · 2026-12-29 · 📚 학생별 과목 · 영상/교재 공개 매트릭스 — ① 학생 정보 수정 모달의 '수강 과목' 칩 체크박스(?v=319)를 '📚 수강 과목 · 영상/교재 공개' 카드로 교체: 과학 5과목(통합과학·물리학·화학·생명과학·지구과학) + 수학 7과목(공통수학·대수·미적분1·수학1·수학2·확률과 통계·기하 — 접힌 details, 수학 반/수학 교재·영상 켜짐이면 자동 펼침)마다 🎬 영상 · 📚 교재 를 따로 체크. 과학/수학 '전체 켜기·전체 해제' 칩. 진로선택 과목(역학과 에너지·전자기와 양자→물리학, 물질과 에너지·화학반응의 세계→화학, 세포와 물질대사·생물의 유전→생명과학, 지구시스템과학·행성우주과학→지구과학)과 공통수학1·2→공통수학, 통합과학1·2→통합과학, 미적분→미적분1 로 부모 과목에 묶음. ② 저장: stu.subjectPrefs = { 과목: { v, m } } — 기본값과 다른 과목만 저장, stu.excludedSubjects 는 영상(v)을 끈 과목으로 자동 동기화(v319 호환, 옛 비표준 값은 그대로 보존). ③ 영상 판정 isStudentExcludedFromVideoKey 가 subjectPrefs.v 를 우선 적용(없으면 excludedSubjects 기본값 = v319 그대로) — 묶은 과목('물리/화학/생명과학')은 하나라도 보이면 표시. 시청 현황 집계·명단·전체 시청 현황·학생 수업·복습 영상 모두 이 함수를 쓴다. ④ 교재 판정 materialIsForStudentSubject 가 subjectPrefs.m 을 우선 적용(없으면 v319 기본 규칙 그대로: 강태율 수학+과학 37, 최지성·이소의·최승호 과학 20, 나머지 반 과목 규칙) — m:true 면 classIds 지키는 학생용 교재 전체, m:false 면 숨김, 교사용·다른 반 지정 교재는 절대 누출 안 함. ⑤ 과목별 기본값: 영상 v 는 excludedSubjects 에 없으면 true, 교재 m 은 v319 결과와 동일(과학/수학 범위·반 과목·실제 보이는 교재 기준). DB 쓰기·스키마 변경 없음, v312~v319 기능 그대로 (?v=320) -->
@@ -2818,6 +2819,79 @@ input, select, textarea { font-size: 16px; }
     cursor: pointer;
   }
 
+
+  /* ========== ?v=323 — 상담 카드 · 학생 자료 3서브탭 · PC 2열 ========== */
+
+  /* 학생 📚 자료/질문 — 3서브탭 pill (📚 PDF | 📒 오답노트 | 💬 질문) */
+  .stu-mat-subtabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-bottom: 10px; }
+  .stu-mat-subtab {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+    min-width: 0; min-height: 48px; padding: 6px 4px; border-radius: 13px;
+    border: 1.5px solid var(--border); background: var(--surface); color: var(--text-muted);
+    font-family: inherit; cursor: pointer; white-space: nowrap;
+  }
+  .stu-mat-subtab-lbl { font-size: 12.5px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.25; }
+  .stu-mat-subtab-sub { font-size: 10.5px; font-weight: 700; line-height: 1.25; opacity: 0.95; }
+  .stu-mat-subtab.active { background: var(--primary-soft); border-color: var(--primary); color: var(--primary); box-shadow: 0 2px 8px rgba(91,155,213,0.14); }
+  .stu-mat-subtab[data-mat-sub="wnote"].active { background: var(--amber-soft); border-color: var(--amber); color: #B45309; }
+  .stu-mat-subtab[data-mat-sub="q"].active { background: var(--purple-soft); border-color: var(--purple); color: #6D4FC0; }
+
+  /* 📄 상담 카드 모달 (학생 1장 요약) */
+  .modal-sheet.modal-sheet-counsel { max-width: 560px; }
+  .counsel-kicker { font-size: 12px; font-weight: 700; color: var(--text-muted); margin: -8px 0 10px; line-height: 1.45; }
+  .counsel-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(148px, 1fr)); gap: 8px; margin-bottom: 8px; }
+  .counsel-box { padding: 10px 11px; border-radius: 13px; border: 1px solid var(--border); background: var(--surface-2); margin-bottom: 8px; }
+  .counsel-grid .counsel-box { margin-bottom: 0; }
+  .counsel-box.att { border-color: #BBF7D0; background: #F0FDF4; }
+  .counsel-box.mk { border-color: #FDE68A; background: #FFFBEB; }
+  .counsel-box.hw { border-color: #BFDBFE; background: #F8FAFF; }
+  .counsel-box.wn { border-color: #DDD6FE; background: #F5F3FF; }
+  .counsel-box.exam { border-color: #FBCFE8; background: #FDF2F8; }
+  .counsel-box.pull { border-color: #A7F3D0; background: linear-gradient(135deg,#ECFDF5 0%,#F0F9FF 100%); }
+  .counsel-box-t { font-size: 11.5px; font-weight: 800; color: var(--text-muted); margin-bottom: 3px; display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+  .counsel-box-main { font-size: 19px; font-weight: 900; color: var(--text); line-height: 1.15; }
+  .counsel-box-main .u { font-size: 11.5px; font-weight: 700; color: var(--text-muted); margin-left: 3px; }
+  .counsel-box-sub { font-size: 11.5px; font-weight: 700; color: var(--text-muted); margin-top: 4px; line-height: 1.45; }
+  .counsel-bar { height: 6px; border-radius: 999px; background: rgba(148,163,184,0.2); margin-top: 6px; overflow: hidden; }
+  .counsel-bar > span { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg,#34D399,#38A889); }
+  .counsel-bar.blue > span { background: linear-gradient(90deg,#93C5FD,#5B9BD5); }
+  .counsel-score-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 5px 0; border-top: 1px dashed var(--border); font-size: 12px; font-weight: 700; }
+  .counsel-score-row:first-of-type { border-top: none; }
+  .counsel-score-row .sc-term { color: var(--text-muted); font-weight: 700; font-size: 11.5px; }
+  .counsel-ea-item { margin-top: 6px; padding: 8px 9px; border-radius: 10px; background: #fff; border: 1px solid #FBCFE8; font-size: 12px; line-height: 1.5; color: var(--text); }
+  .counsel-box.pull textarea { width: 100%; margin-top: 7px; font-size: 12.5px; line-height: 1.55; min-height: 120px; background: #fff; }
+  .counsel-pull-hint { font-size: 11.5px; font-weight: 800; color: #0F766E; margin-top: 5px; }
+
+  /* PC · 아이패드 가로 (>= 960px) — 강사 모드만 2열 레이아웃 (폰 1열 그대로) */
+  @media (min-width: 960px) {
+    body[data-mode="teacher"] .app-shell { max-width: 1180px; }
+    body[data-mode="teacher"] .main { padding: 18px 22px; }
+    body[data-mode="teacher"] .modal-sheet.modal-sheet-counsel { max-width: 680px; }
+
+    /* 강사 홈: 왼쪽=오늘 수업 진도·영상, 오른쪽=오늘 수업 반 (오늘 진도 카드가 있을 때만 .two-col) */
+    body[data-mode="teacher"] #homeSub_today.two-col { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr); gap: 14px; align-items: start; }
+    body[data-mode="teacher"] #homeSub_today.two-col > .card { margin-bottom: 0; }
+
+    /* 보강·질문 / 공지·변경 서브탭도 2열 (숨김은 인라인 display:none 이 그대로 이김) */
+    body[data-mode="teacher"] #homeSub_care { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
+    body[data-mode="teacher"] #homeSub_care > .card { margin-bottom: 0; }
+
+    /* 학생 목록: 2열 카드 그리드 */
+    body[data-mode="teacher"] #stuList { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-items: start; }
+    body[data-mode="teacher"] #stuList > .card { margin-bottom: 0; }
+    body[data-mode="teacher"] #stuList > #stuArchivedDetails { grid-column: 1 / -1; }
+    body[data-mode="teacher"] #stuList > .card:has(> .empty-state) { grid-column: 1 / -1; }
+
+    /* 진도/자료: 펼친 단원 폴더 안의 진도 카드 2열 */
+    body[data-mode="teacher"] .prog-folder-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; align-items: start; }
+    body[data-mode="teacher"] .prog-folder-grid > .prog-slim-card { margin-bottom: 0; }
+
+    /* 과제: 과제 카드 2열 (미제출 목록 같은 통짜 카드는 전체 폭) */
+    body[data-mode="teacher"] #hwListArea { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: start; }
+    body[data-mode="teacher"] #hwListArea > .card { margin-bottom: 0; }
+    body[data-mode="teacher"] #hwListArea > .card:not([data-hw-id]) { grid-column: 1 / -1; }
+  }
+
 </style>
 </head>
 <body>
@@ -4286,6 +4360,7 @@ let state = {
   studentMatCategory: '전체', // 학생 교재 PDF 교육과정 칩 (전체·통합과학·공통·일반선택·진로선택)
   studentMatSubject: '전체',  // 학생 교재 PDF 세부 과목 칩
   studentTab: 'home',         // 학생 하단 탭 (home·study·materials·myinfo)
+  stuMatSubTab: 'pdf',        // ?v=323 학생 📚 자료/질문 3서브탭 (pdf·wnote·q) — 메모리 상태
   parentTab: 'home',          // 학부모 하단 탭 (home·attendance·scores·questions)
   // ?v=314 학생·학부모 월간 출석 달력 보기 상태 (메모리 전용·새로고침하면 달력·이번 달로 돌아감)
   stuAttView: 'cal',          // 'cal' | 'list'
@@ -4796,7 +4871,8 @@ function getStuSubjectPrefs(stu) {
 //   v/m: 공개할 과목 key 목록 또는 'all' · vText/mText: 그 안에서도 과목·교재 글이 맞아야 하는 정규식(수능특강=수특만, 중등과학=중등과학만)
 const STU_CLASS_DEFAULT_RULES = {
   c_msci_exam: { label: '중등과학', v: ['중등과학'], m: ['중등과학'], vText: /중등\s*과학/, mText: /중등\s*과학/ },
-  c4: { label: '공통수학2 · 미적분1', v: ['공통수학2', '미적분1'], m: ['공통수학2', '미적분1'] },
+  // ?v=323 c4(고1 alpha) 기본 교재에서 수능특강 시리즈 제외 — 기본 7권(공통수학2·미적분1)
+  c4: { label: '공통수학2 · 미적분1', v: ['공통수학2', '미적분1'], m: ['공통수학2', '미적분1'], mExclude: /수능특강|수특/ },
   c1: { label: '통합과학', v: ['통합과학'], m: ['통합과학'] },
   c_mxkszx8h_6ml7: { label: '수학 + 과학 전체', v: 'all', m: 'all' },
   c2: { label: '과학 전체', v: ['통합과학', '물리학', '화학', '생명과학', '지구과학'], m: ['통합과학', '물리학', '화학', '생명과학', '지구과학'] },
@@ -4987,7 +5063,7 @@ function renderStudentSubjectMatrix(classId, stu, stateOverride) {
     + `<span class="stu-subj-sumright"><button type="button" class="stu-subj-allbtn ${mathAllOn ? 'is-on' : ''}" data-stu-allbtn="수학" onclick="event.preventDefault(); event.stopPropagation(); toggleStuSubjectGroup('수학')">${mathAllOn ? '전체 해제' : '전체 켜기'}</button><span class="stu-subj-caret">▾</span></span></summary>`
     + math.keys.map(rowHtml).join('')
     + `</details>`
-    + (rule ? `<div class="stu-subj-rule-note" id="mStuSubjectRuleNote">📌 이 반 기본: ${esc(rule.label)} 영상·교재 열림</div>` : '')
+    + (rule ? `<div class="stu-subj-rule-note" id="mStuSubjectRuleNote">📌 이 반 기본: ${esc(rule.label)} 영상·교재 열림${rule.mExclude ? ' · 수능특강 교재 제외' : ''}</div>` : '')
     + `</div>`;
 }
 function onStuSubjectMatrixChange(cb) {
@@ -6759,6 +6835,7 @@ function renderAll() {
   };
 
   if (!auth) {
+    document.body.dataset.mode = 'gate'; // ?v=323 역할별 레이아웃(PC 2열은 강사 모드만)
     teacherMain.style.display = 'none';
     studentMain.style.display = 'none';
     hideAllRoleNavs();
@@ -6786,6 +6863,7 @@ function renderAll() {
         return;
       }
     }
+    document.body.dataset.mode = 'gate';
     teacherMain.style.display = 'none';
     studentMain.style.display = 'none';
     hideAllRoleNavs();
@@ -6801,6 +6879,7 @@ function renderAll() {
   if (auth.role === 'student' && auth.studentId) {
     const stu = JSON.parse(localStorage.getItem(`stu:${auth.studentId}`) || 'null');
     if (stu) {
+      document.body.dataset.mode = 'student';
       teacherMain.style.display = 'none';
       bottomNav.style.display = 'none';
       if (parentNav) parentNav.style.display = 'none';
@@ -6830,6 +6909,7 @@ function renderAll() {
   if (auth.role === 'parent' && auth.studentId) {
     const stu = JSON.parse(localStorage.getItem(`stu:${auth.studentId}`) || 'null');
     if (stu) {
+      document.body.dataset.mode = 'parent';
       teacherMain.style.display = 'none';
       bottomNav.style.display = 'none';
       if (studentNav) studentNav.style.display = 'none';
@@ -6850,6 +6930,7 @@ function renderAll() {
     return;
   }
 
+  document.body.dataset.mode = 'teacher';
   teacherMain.style.display = 'block';
   bottomNav.style.display = 'flex';
   if (studentNav) studentNav.style.display = 'none';
@@ -7875,6 +7956,10 @@ function renderHome() {
     .filter(c => getClassTimeForDate(c, t))
     .sort((a, b) => getClassTimeForDate(a, t).localeCompare(getClassTimeForDate(b, t), 'ko'));
   const todayOff = activeTodayClasses.filter(c => !getClassTimeForDate(c, t));
+
+  // ?v=323 PC 2열(>=960px) — 오늘 진도 카드가 있을 때만 왼쪽 '오늘 수업 진도·영상' / 오른쪽 '오늘 수업 반' 2열
+  const homeSubTodayEl = document.getElementById('homeSub_today');
+  if (homeSubTodayEl) homeSubTodayEl.classList.toggle('two-col', todayScheduled.length > 0);
 
   const qpCard = document.getElementById('homeQuickProgressCard');
   const qpList = document.getElementById('homeQuickProgressList');
@@ -10466,7 +10551,7 @@ function renderProgressTab() {
             </div>
           ` : '';
     return `
-      <div style="padding:10px 11px; border-radius:12px; background:#fff; border:1px solid var(--border); border-left:4px solid ${st.color}; margin-bottom:7px;">
+      <div class="prog-slim-card" style="padding:10px 11px; border-radius:12px; background:#fff; border:1px solid var(--border); border-left:4px solid ${st.color}; margin-bottom:7px;">
         <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
           <div style="display:flex; align-items:center; gap:4px; flex-wrap:wrap; min-width:0; flex:1;">
             <span class="badge" style="background:${st.bg}; color:${st.color}; font-size:11px; padding:2px 6px;">${esc(p.subject || '수업')}</span>
@@ -10532,7 +10617,7 @@ function renderProgressTab() {
           <span class="badge badge-primary">${items.length}개 ▾</span>
         </span>
       </summary>
-      <div style="margin-top:6px;">
+      <div class="prog-folder-grid" style="margin-top:6px;">
         ${items.map(renderSlimProgressCard).join('')}
       </div>
     </details>
@@ -10588,6 +10673,33 @@ function toggleProgReviewOnly() {
 }
 
 // ---------- ?v=322 📌 지정 시청 영상 — 진도 카드의 👤 학생 지정 모달 ----------
+// ?v=323 자동 체크 후보 — prog.date 에 결석(absent)·보강(makeup) 상태이거나 makeup 이 아직 !done 인 학생 (이미 보강 완료된 학생은 빼요)
+//   "보강이어야 하는 아이들"이 지정 체크에 자동으로 들어오도록. 저장은 👤 저장하기를 누를 때만 한다(모달을 열기만 해서는 DB 쓰기 없음).
+function getAssignAutoCandidates(items) {
+  const out = new Map();   // studentId → '결석 · 미보강' 같은 안내 문구
+  (Array.isArray(items) ? items : []).forEach(it => {
+    if (!it || !it.date || !it.classId) return;
+    const date = it.date, classId = it.classId;
+    const makeups = getMakeups().filter(m => m && m.date === date && m.classId === classId);
+    getStudents().filter(s => s.classId === classId && !isStudentEnded(s)).forEach(s => {
+      const att = getAttendance(date, classId, s.id);
+      const mk = makeups.find(m => m.studentId === s.id);
+      const mkDone = !!(mk && mk.done);
+      if (mkDone) return;   // 보강 완료된 학생은 자동 체크 대상이 아니다
+      const attAbsent = att && (att.status === 'absent' || att.status === 'makeup');
+      const mkPending = !!(mk && !mk.done);
+      if (!attAbsent && !mkPending) return;
+      const tags = [];
+      if (att && att.status === 'absent') tags.push('결석');
+      else if (att && att.status === 'makeup') tags.push('보강 대상');
+      if (mkPending) tags.push('미보강');
+      if (!tags.length) tags.push('보강');
+      if (!out.has(s.id)) out.set(s.id, tags.join(' · '));
+    });
+  });
+  return out;
+}
+
 function openAssignVideoModal(repId) {
   const ids = (window._progAssignGroupMap && window._progAssignGroupMap[repId]) || [repId];
   const items = ids.map(id => { try { return JSON.parse(localStorage.getItem(`prog:${id}`) || 'null'); } catch (e) { return null; } }).filter(Boolean);
@@ -10598,25 +10710,37 @@ function openAssignVideoModal(repId) {
   const current = new Set();
   items.forEach(it => (Array.isArray(it.assignedStudentIds) ? it.assignedStudentIds : []).forEach(sid => current.add(sid)));
   const students = getStudents().filter(s => classIds.includes(s.classId) && !isStudentEnded(s));
+  // ?v=323 결석·미보강 학생 자동 체크 — 모달을 열 때 체크만 해 두고, 저장은 저장하기를 눌러야 반영된다
+  const autoMap = getAssignAutoCandidates(items);
+  const autoChecked = students.filter(s => autoMap.has(s.id)).length;
   window._assignVideoRepId = repId;
+  window._assignVideoVisibleIds = students.map(s => s.id);   // ?v=323 목록 밖(다른 반) 지정 학생은 저장할 때 그대로 유지
   openModal(`
     <div class="modal-head">
       <h3 class="modal-title">👤 학생 지정 시청 영상</h3>
       <button class="btn btn-soft btn-sm" onclick="closeModal()">닫기</button>
     </div>
     <div class="stu-meta" style="margin-bottom:8px;">${esc(getProgDisplayTitle(rep))}</div>
-    <div style="padding:9px 11px; border-radius:11px; background:#FFFBEB; border:1px solid #FDE68A; font-size:12px; color:#92400E; font-weight:700; line-height:1.5; margin-bottom:10px;">
+    <div style="padding:9px 11px; border-radius:11px; background:#FFFBEB; border:1px solid #FDE68A; font-size:12px; color:#92400E; font-weight:700; line-height:1.5; margin-bottom:8px;">
       📌 지정한 학생의 홈 맨 위에 <strong>📌 봐야 할 영상</strong>으로 떠요. 영상을 보면 자동으로 사라지고, 정규 수업 진도 목록과 섞이지 않아요.
     </div>
+    ${rep.date ? `<div style="padding:8px 10px; border-radius:11px; background:#F0FDF4; border:1px solid #BBF7D0; font-size:11.5px; color:#166534; font-weight:800; line-height:1.5; margin-bottom:10px;">
+      ✅ 이 수업(${esc(formatKorDate(rep.date))}) <strong>결석·미보강</strong> 학생${autoChecked ? ` <strong>${autoChecked}명</strong>을 자동으로 체크했어요` : '은 없어요'}${autoChecked ? ' — 빼려면 체크를 풀어 주세요' : ''}. <strong>저장하기</strong>를 눌러야 반영돼요.
+    </div>` : ''}
     ${classIds.map(cid => {
       const list = students.filter(s => s.classId === cid);
       return `<div style="margin-bottom:10px;">
         <div style="font-size:12.5px; font-weight:800; color:var(--primary); margin-bottom:5px;">${esc(formatClassLabel(clsMap[cid] || { name: '반 미정' }))}</div>
-        ${list.length ? `<div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">${list.map(s => `
-          <label style="display:flex; align-items:center; gap:6px; padding:7px 9px; border-radius:9px; border:1px solid var(--border); background:var(--surface); font-size:12.5px; font-weight:700; cursor:pointer; min-width:0; margin:0;">
-            <input type="checkbox" name="assignVideoStu" value="${esc(s.id)}" ${current.has(s.id) ? 'checked' : ''} style="width:auto; min-height:0; margin:0;">
-            <span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(s.name)}</span>
-          </label>`).join('')}</div>` : '<div class="stu-meta">이 반에 수강 중인 학생이 없어요.</div>'}
+        ${list.length ? `<div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">${list.map(s => {
+          const autoTag = autoMap.get(s.id) || '';
+          const checked = current.has(s.id) || !!autoTag;
+          return `
+          <label title="${autoTag ? `${autoTag} → 자동 체크` : ''}" style="display:flex; align-items:center; gap:6px; padding:7px 9px; border-radius:9px; border:1px solid ${autoTag ? '#FDE68A' : 'var(--border)'}; background:${autoTag ? '#FFFBEB' : 'var(--surface)'}; font-size:12.5px; font-weight:700; cursor:pointer; min-width:0; margin:0;">
+            <input type="checkbox" name="assignVideoStu" value="${esc(s.id)}" ${checked ? 'checked' : ''} data-auto="${autoTag ? '1' : ''}" style="width:auto; min-height:0; margin:0; flex-shrink:0;">
+            <span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0;">${esc(s.name)}</span>
+            ${autoTag ? `<span class="badge" style="margin-left:auto; flex-shrink:0; background:#FEF3C7; color:#B45309; border:1px solid #FDE68A; font-size:10px; padding:1px 5px;">${esc(autoTag)}</span>` : ''}
+          </label>`;
+        }).join('')}</div>` : '<div class="stu-meta">이 반에 수강 중인 학생이 없어요.</div>'}
       </div>`;
     }).join('')}
     <div style="display:flex; gap:8px; margin-top:12px;">
@@ -10627,7 +10751,12 @@ function openAssignVideoModal(repId) {
 }
 function saveAssignVideoStudents(repId, clearAll) {
   const ids = (window._progAssignGroupMap && window._progAssignGroupMap[repId]) || [repId];
-  const picked = clearAll ? [] : [...document.querySelectorAll('input[name="assignVideoStu"]:checked')].map(el => el.value).filter(Boolean);
+  // ?v=323 이 모달에 체크박스가 없는(다른 반) 지정 학생은 지우지 않고 그대로 유지한다
+  const visibleIds = new Set(window._assignVideoVisibleIds || []);
+  const prevIds = new Set();
+  if (!clearAll) ids.forEach(id => { try { const o = JSON.parse(localStorage.getItem(`prog:${id}`) || 'null'); (o && Array.isArray(o.assignedStudentIds) ? o.assignedStudentIds : []).forEach(x => prevIds.add(x)); } catch (e) {} });
+  const checked = clearAll ? [] : [...document.querySelectorAll('input[name="assignVideoStu"]:checked')].map(el => el.value).filter(Boolean);
+  const picked = clearAll ? [] : Array.from(new Set([...checked, ...[...prevIds].filter(id => !visibleIds.has(id))]));
   let changed = 0;
   ids.forEach(id => {
     const raw = localStorage.getItem(`prog:${id}`);
@@ -12961,6 +13090,9 @@ function renderStudents() {
         <div class="stu-meta" style="margin-top:3px;">${esc(classNamesText)}${pushOff ? ` <span class="stu-push-off-badge" title="이 학생은 기기 알림(pushsub)을 켠 적이 없어요">🔕 알림 꺼짐</span>` : ''}</div>
         <div class="stu-meta" style="margin-top:2px;">${contactLine}</div>
         ${periodLine ? `<div class="stu-meta" style="margin-top:2px;">${periodLine}</div>` : ''}
+        ${!ended ? `<div style="display:flex; justify-content:flex-end; margin-top:7px;">
+          <button type="button" class="btn btn-soft btn-sm stu-counsel-btn" title="학부모 상담용 1장 요약" style="padding:4px 9px; font-size:11.5px; border-color:#A7F3D0; background:#ECFDF5; color:#047857; flex-shrink:0;" onclick="event.stopPropagation(); openCounselCardModal('${esc(s.id)}')">📄 상담 카드</button>
+        </div>` : ''}
       </div>
     `;
   };
@@ -15278,6 +15410,21 @@ function normalizeParentTab(tab) {
   return PARENT_TABS.includes(tab) ? tab : 'home';
 }
 
+// ?v=323 학생 📚 자료/질문 3서브탭 (📚 PDF | 📒 오답노트 | 💬 질문) — 메모리 state.stuMatSubTab
+const STU_MAT_SUBTABS = ['pdf', 'wnote', 'q'];
+function normalizeStuMatSubTab(t) { return STU_MAT_SUBTABS.includes(t) ? t : 'pdf'; }
+function setStuMatSubTab(t) {
+  state.stuMatSubTab = normalizeStuMatSubTab(t);
+  const auth = getAuthSession();
+  const stu = (auth && auth.studentId) ? JSON.parse(localStorage.getItem('stu:' + auth.studentId) || 'null') : null;
+  if (stu) renderStudentHome(stu);
+  try { window.scrollTo(0, 0); } catch (e) {}
+}
+function switchStudentTabSub(tab, sub) {
+  if (tab === 'materials' && sub) state.stuMatSubTab = normalizeStuMatSubTab(sub);
+  switchStudentTab(tab);
+}
+
 function switchStudentTab(tab) {
   state.studentTab = normalizeStudentTab(tab);
   renderAll();
@@ -15670,7 +15817,7 @@ function renderStudentHome(stu) {
     ` : ''}
     ${renderClassSkipNoticeCard(stu.classId)}
     ${assignedVideosHtml}
-    ${renderWnoteStudentCard(stu)}
+    <!-- ?v=323 📒 내 오답노트 카드는 📚 자료/질문 → 오답노트 서브탭으로 이동 -->
 
     ${ended ? `
       <div class="card" style="padding:11px 14px; margin-bottom:12px; background:#FEF2F2; border-color:#FECACA;">
@@ -15813,12 +15960,12 @@ function renderStudentHome(stu) {
     ` : '')}
 
     ${unreadAnswers.length ? `
-      <div class="student-alert-banner" style="cursor:pointer;" onclick="switchStudentTab('materials')">
+      <div class="student-alert-banner" style="cursor:pointer;" onclick="switchStudentTabSub('materials', 'q')">
         <div>
           <div style="font-weight:800; font-size:15px;">🎉 선생님 답변이 ${unreadAnswers.length}건 도착했어요!</div>
           <div style="font-size:12px; opacity:0.9; margin-top:2px;">눌러서 자료/질문 탭에서 풀이를 확인해 보세요.</div>
         </div>
-        <button class="btn btn-sm" style="background:rgba(255,255,255,0.22); color:#fff; flex-shrink:0;" onclick="event.stopPropagation(); switchStudentTab('materials')">💬 질문 보기</button>
+        <button class="btn btn-sm" style="background:rgba(255,255,255,0.22); color:#fff; flex-shrink:0;" onclick="event.stopPropagation(); switchStudentTabSub('materials', 'q')">💬 질문 보기</button>
       </div>
     ` : ''}
 
@@ -16153,8 +16300,14 @@ function renderStudentHome(stu) {
     </div>
   `;
 
-  // 📚 자료/질문 — 시뮬레이터 · 질문 · 교재 PDF 순서
-  const materialsHtml = `
+  // ?v=323 📚 자료/질문 — 3서브탭 (📚 PDF | 📒 오답노트 | 💬 질문) — state.stuMatSubTab (메모리 상태 · 탭을 오가도 유지)
+  const matSub = normalizeStuMatSubTab(state.stuMatSubTab);
+  state.stuMatSubTab = matSub;
+  const myMatCount = getStudentMaterials(stu).length;
+  const myWnAll = getWnoteList().filter(n => n.ownerType === 'student' && n.studentId === stu.id);
+  const myWnTodo = myWnAll.filter(n => n.status !== 'done').length;
+
+  const matPdfHtml = `
     <div class="card" style="border:1.5px solid #A7F3D0; background:linear-gradient(135deg,#ECFDF5 0%,#F0F9FF 100%);">
       <div class="card-head" style="margin-bottom:8px;">
         <h2 class="card-title">🧪 움직이는 과학·수학 시뮬레이터</h2>
@@ -16169,6 +16322,15 @@ function renderStudentHome(stu) {
       </div>
     </div>
 
+    ${renderMaterialsCard(stu)}
+  `;
+
+  const matWnoteHtml = `
+    ${renderWnoteStudentCard(stu)}
+    <div class="stu-meta" style="padding:0 4px 6px; line-height:1.55;">틀린 문제를 사진으로 찍어 올리면 여기에 모여요. 다시 풀 문제는 <strong>🔁 다시 풀기</strong>, 다 맞힌 문제는 <strong>✅ 완료</strong>로 바꿔 주세요.</div>
+  `;
+
+  const matQHtml = `
     <div class="card" style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
       <div>
         <div style="font-size:16px; font-weight:800;">💬 선생님께 질문하기</div>
@@ -16184,8 +16346,26 @@ function renderStudentHome(stu) {
       </div>
       ${myQs.length ? myQs.map(q => renderQuestionCard(q, stuMap, clsMap, false)).join('') : '<div class="empty-state" style="padding:20px;">아직 올린 질문이 없어요. 모르는 문제가 있으면 위 버튼으로 질문해 보세요!</div>'}
     </div>
+  `;
 
-    ${renderMaterialsCard(stu)}
+  const materialsHtml = `
+    <div class="stu-mat-subtabs" role="tablist" aria-label="자료/질문 구분">
+      <button type="button" role="tab" aria-selected="${matSub === 'pdf' ? 'true' : 'false'}" class="stu-mat-subtab ${matSub === 'pdf' ? 'active' : ''}" data-mat-sub="pdf" onclick="setStuMatSubTab('pdf')">
+        <span class="stu-mat-subtab-lbl">📚 PDF</span>
+        <span class="stu-mat-subtab-sub">${myMatCount}권</span>
+      </button>
+      <button type="button" role="tab" aria-selected="${matSub === 'wnote' ? 'true' : 'false'}" class="stu-mat-subtab ${matSub === 'wnote' ? 'active' : ''}" data-mat-sub="wnote" onclick="setStuMatSubTab('wnote')">
+        <span class="stu-mat-subtab-lbl">📒 오답노트</span>
+        <span class="stu-mat-subtab-sub">${myWnTodo ? `다시 풀 ${myWnTodo}` : `총 ${myWnAll.length}개`}</span>
+      </button>
+      <button type="button" role="tab" aria-selected="${matSub === 'q' ? 'true' : 'false'}" class="stu-mat-subtab ${matSub === 'q' ? 'active' : ''}" data-mat-sub="q" onclick="setStuMatSubTab('q')">
+        <span class="stu-mat-subtab-lbl">💬 질문</span>
+        <span class="stu-mat-subtab-sub">${unreadAnswers.length ? `새 답변 ${unreadAnswers.length}` : `${myQs.length}개`}</span>
+      </button>
+    </div>
+    <div id="stuMatSec_pdf" class="stu-mat-sec" data-mat-sec="pdf" style="display:${matSub === 'pdf' ? '' : 'none'};">${matPdfHtml}</div>
+    <div id="stuMatSec_wnote" class="stu-mat-sec" data-mat-sec="wnote" style="display:${matSub === 'wnote' ? '' : 'none'};">${matWnoteHtml}</div>
+    <div id="stuMatSec_q" class="stu-mat-sec" data-mat-sec="q" style="display:${matSub === 'q' ? '' : 'none'};">${matQHtml}</div>
   `;
 
   // 👤 내정보 — 예쁜 프로필 카드 + 010-0000-0000 연락처 타일 + 내 시험 성적
@@ -19023,6 +19203,8 @@ function materialIsForStudentSubjectBase(m, cls, stu) {
   if (scope === 'all') return true;
   if (scope === 'science') return materialDomain(m) === '과학';
   if (!cls) return true;          // 반을 아직 못 찾으면 예전처럼 다 보여 준다
+  // ?v=323 고1 alpha(c4) 기본 교재에서 수능특강 시리즈 제외 (c_sutk_dec·c_mxkszx8h_6ml7 은 손대지 않는다)
+  if (((cls && cls.id) || (stu && stu.classId)) === 'c4' && /수능특강|수특/.test([matBookNameOf(m), m.title, m.subject].filter(Boolean).join(' '))) return false;
   const spec = matClassSubjectSpec(cls);
   if (!spec.raw) return true;     // 반에 과목이 안 적혀 있으면 거르지 않는다
   if (spec.domain) return materialDomain(m) === spec.domain && materialTier(m) === spec.tier;
@@ -19051,10 +19233,10 @@ function materialIsForStudentSubject(m, cls, stu) {
     if (rule) {
       const allowed = rule.m === 'all' || (Array.isArray(rule.m) && !!key && rule.m.includes(key));
       if (!allowed) return false;
-      if (rule.mText) {
-        const txt = [matBookNameOf(m), m.title, m.subject].filter(Boolean).join(' ');
-        if (!rule.mText.test(txt)) return false;
-      }
+      const ruleTxt = [matBookNameOf(m), m.title, m.subject].filter(Boolean).join(' ');
+      if (rule.mText && !rule.mText.test(ruleTxt)) return false;
+      // ?v=323 반별 기본에서 빼는 교재(mExclude) — 예: c4 는 수능특강 시리즈 제외
+      if (rule.mExclude && rule.mExclude.test(ruleTxt)) return false;
       return true;
     }
     return materialIsForStudentSubjectBase(m, cls, stu);
@@ -22657,7 +22839,11 @@ function fbHtmlMemoRow(model, p) {
     ${absent
       ? `<div class="fb-absent-note">결석 — 이번 주 피드백·문자 전송에서 빼요.${memoTrim ? ' 써 둔 메모는 지우지 않고 보관했어요.' : ''}</div>
          ${memoTrim ? `<details class="fb-memo-ref"><summary>보관한 메모 보기</summary><div style="margin-top:4px;white-space:pre-wrap;">${esc(memo)}</div></details>` : ''}`
-      : `<textarea id="fbMemo_${p.key}" style="min-height:60px;font-size:14px;" placeholder="개별 피드백 메모 (시험 일정 · 수업 태도 · 보완점 등)" oninput="fbOnMemoInput('${p.key}', this.value)" onfocus="fbFocusIn()" onblur="fbFocusOut()">${esc(memo)}</textarea>`}
+      : `<textarea id="fbMemo_${p.key}" style="min-height:60px;font-size:14px;" placeholder="개별 피드백 메모 (시험 일정 · 수업 태도 · 보완점 등)" oninput="fbOnMemoInput('${p.key}', this.value)" onfocus="fbFocusIn()" onblur="fbFocusOut()">${esc(memo)}</textarea>
+         <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-top:5px;">
+           <button type="button" class="btn btn-soft btn-sm fb-pull-btn" style="padding:4px 9px; font-size:11.5px; border-color:#A7F3D0; background:#ECFDF5; color:#047857;" onclick="fbPullMemoFromRecords('${p.key}')">📋 주간 피드백으로 불러오기</button>
+           <span class="stu-meta" id="fbMemoHint_${p.key}" style="${(window._fbMemoHints && window._fbMemoHints[p.key]) ? '' : 'display:none;'} font-size:11px; font-weight:800; color:#0F766E;">${esc((window._fbMemoHints && window._fbMemoHints[p.key]) || '')}</span>
+         </div>`}
   </div>`;
 }
 
@@ -22866,6 +23052,384 @@ window.fbDownloadTxt = fbDownloadTxt;
 window.fbShowVerify = fbShowVerify;
 window.fbToggleAbsent = fbToggleAbsent;
 window.fbJumpToCard = fbJumpToCard;
+
+
+// ================= 📄 상담 카드 · 📋 주간 피드백으로 불러오기 (?v=323) =================
+const COUNSEL_ATT_LABEL = { present: '출석', late: '지각', absent: '결석', makeup: '보강' };
+let _counselStudentIds = [];
+
+function counselMd(dateStr) {
+  const p = String(dateStr || '').split('-');
+  return p.length === 3 ? `${Number(p[1])}/${Number(p[2])}` : String(dateStr || '');
+}
+function counselKstDate(iso) {
+  const t = Date.parse(String(iso || ''));
+  if (!Number.isFinite(t)) return '';
+  return new Date(t + 9 * 3600 * 1000).toISOString().slice(0, 10);
+}
+function counselKstDateOfMs(ms) {
+  const n = Number(ms);
+  if (!Number.isFinite(n) || n <= 0) return '';
+  return new Date(n + 9 * 3600 * 1000).toISOString().slice(0, 10);
+}
+function counselClip(v, n) {
+  const t = String(v || '').replace(/\*\*/g, '').replace(/\s+/g, ' ').trim();
+  return t.length > n ? t.slice(0, n - 1) + '…' : t;
+}
+
+// 같은 번호(형제)까지 한 묶음으로 — 상담 카드 · 피드백 초안에 쓰는 studentIds
+function counselGroupIds(studentId) {
+  const all = getStudents();
+  const s = all.find(x => x.id === studentId);
+  if (!s) return studentId ? [studentId] : [];
+  const p = normalizePhone(s.phone);
+  if (p.length >= 9) {
+    const g = groupStudentsByPhone(all).find(x => x.members.some(m => m.id === studentId));
+    if (g) return g.members.map(m => m.id);
+  }
+  return [s.id];
+}
+
+// feedback:* 에서 이 학생에게 마지막으로 전송한 날짜 찾기
+//   주차 전체 전송(status 'sent' · sentAt/lastSentAt) 또는 학생별 표시(generated[key].sent · sentAt/lastSentAt)
+function fbAllFeedbackKeys() {
+  const keys = [];
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i);
+    if (k && k.startsWith(FB_PREFIX)) keys.push(k);
+  }
+  return keys.sort();
+}
+function fbLastSentCutoff(studentIds) {
+  const ids = (Array.isArray(studentIds) ? studentIds : [studentIds]).filter(Boolean);
+  if (!ids.length) return null;
+  const keyset = new Set(ids);
+  keyset.add(ids.slice().sort()[0]);   // 형제 묶음이면 사람 key = 정렬 첫 id
+  let best = null;
+  fbAllFeedbackKeys().forEach(k => {
+    let m = null;
+    try { m = JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { m = null; }
+    if (!m || typeof m !== 'object') return;
+    const weekKey = String(m.weekKey || m.weekStart || k.slice(FB_PREFIX.length) || '');
+    const consider = (sentAtRaw, by) => {
+      const iso = String(sentAtRaw || '');
+      const ms = Date.parse(iso);
+      let date = counselKstDate(iso);
+      if (!date) date = String(m.weekEnd || m.weekStart || '').slice(0, 10);
+      if (!date) return;
+      const fallbackRank = Date.parse(`${m.weekEnd || m.weekStart || date}T23:59:59+09:00`);
+      const rank = Number.isFinite(ms) ? ms : (Number.isFinite(fallbackRank) ? fallbackRank : 0);
+      if (!best || rank >= best.rank) best = { date, weekKey, by, sentAt: iso, rank };
+    };
+    if (m.status === 'sent') {   // ① 주차 전체 전송 완료
+      const people = Array.isArray(m.people) ? m.people : [];
+      const listed = people.some(pp => pp && keyset.has(pp.key));
+      if (listed || !people.length) consider(m.sentAt || m.lastSentAt, 'week');
+    }
+    const gen = m.generated || {};   // ② 학생별 전송 표시
+    Object.keys(gen).forEach(gk => {
+      if (!keyset.has(gk)) return;
+      const g = gen[gk] || {};
+      if (g.sent) consider(g.sentAt || g.lastSentAt || m.sentAt || m.lastSentAt, 'student');
+    });
+  });
+  return best;
+}
+
+// 📄 상담 카드 숫자 — 출석률 · 보강 · 과제 · 오답노트 · 점수 · 시험 분석
+function counselSummaryData(ids) {
+  const idSet = new Set(ids || []);
+  const allStus = getStudents();
+  const stus = allStus.filter(s => idSet.has(s.id));
+  const stuById = Object.fromEntries(stus.map(s => [s.id, s]));
+  const makeups = getMakeups().filter(m => m && idSet.has(m.studentId));
+  const doneMkKeys = new Set(makeups.filter(m => m.done).map(m => `${m.date}|${m.classId}|${m.studentId}`));
+  const attAll = lsGetAll('att:').map(x => x.val).filter(a => a && idSet.has(a.studentId) && a.status && a.status !== 'none' && a.status !== 'unmarked' && isStudentActiveOn(stuById[a.studentId], a.date));
+  const cnt = { present: 0, late: 0, absent: 0, makeup: 0 };
+  let attOk = 0;
+  attAll.forEach(a => {
+    if (cnt[a.status] !== undefined) cnt[a.status]++;
+    if (a.status === 'present' || a.status === 'late') attOk++;
+    else if (doneMkKeys.has(`${a.date}|${a.classId}|${a.studentId}`)) attOk++;
+  });
+  const attTotal = cnt.present + cnt.late + cnt.absent + cnt.makeup;
+  const attRate = attTotal ? Math.round((attOk / attTotal) * 100) : 0;
+
+  const hw = { done: 0, incomplete: 0, pending: 0, late: 0, total: 0 };
+  stus.forEach(stu => {
+    const st = computeStudentStats(stu, 'all');
+    hw.done += st.hwCounts.done || 0;
+    hw.incomplete += st.hwCounts.incomplete || 0;
+    hw.pending += st.hwCounts.pending || 0;
+    hw.total += st.hwTotal || 0;
+    (st.hws || []).forEach(h => {
+      const sub = getHwSub(h.id, stu.id);
+      const items = hwGetItems(h);
+      if (items.length > 1) {
+        items.forEach(it => {
+          const ist = (sub.itemStatuses && sub.itemStatuses[it.id]) || sub.status || 'pending';
+          if (ist !== 'pending' && isHwItemLate(h, sub, it.id, ist)) hw.late++;
+        });
+      } else if (sub.status !== 'pending' && isHwLateSub(h, sub)) hw.late++;
+    });
+  });
+  const hwRate = hw.total ? Math.round((hw.done / hw.total) * 100) : 0;
+
+  const wn = getWnoteList().filter(n => n.ownerType === 'student' && idSet.has(n.studentId));
+  const wnDone = wn.filter(n => n.status === 'done').length;
+  const wnTodo = wn.length - wnDone;
+
+  const scores = [];
+  stus.forEach(s => getStudentScores(s.id).forEach(sc => { if (sc && sc.id && !scores.some(x => x.id === sc.id)) scores.push(sc); }));
+  scores.sort((a, b) => getScoreTermOrder(a.term) - getScoreTermOrder(b.term));
+
+  const analyses = getStudentExamAnalyses(ids);
+  return { stus, cnt, attTotal, attRate, mkDone: makeups.filter(m => m.done).length, mkPending: makeups.filter(m => !m.done).length, makeups, hw, hwRate, wn, wnTotal: wn.length, wnDone, wnTodo, scores, analyses };
+}
+
+// 📋 주간 피드백 초안 — 마지막 전송(sentAt) 이후 기록만 불릿으로
+function buildCounselDraft(studentIds) {
+  const ids = (Array.isArray(studentIds) ? studentIds : [studentIds]).filter(Boolean);
+  const idSet = new Set(ids);
+  const cutoff = fbLastSentCutoff(ids);
+  const cutoffDate = cutoff ? cutoff.date : '';
+  const inWin = (d) => !cutoffDate || (!!d && String(d) > cutoffDate);
+  const stus = getStudents().filter(s => idSet.has(s.id));
+  const clsIds = [...new Set(stus.map(s => s.classId))];
+  const lines = [];
+
+  // ① 출석
+  const makeups = getMakeups().filter(m => m && idSet.has(m.studentId));
+  const doneMkKeys = new Set(makeups.filter(m => m.done).map(m => `${m.date}|${m.classId}|${m.studentId}`));
+  const atts = lsGetAll('att:').map(x => x.val).filter(a => a && idSet.has(a.studentId) && inWin(a.date) && a.status && a.status !== 'none' && a.status !== 'unmarked');
+  if (atts.length) {
+    const parts = atts.slice().sort((a, b) => String(b.date).localeCompare(String(a.date))).map(a => {
+      const doneMk = doneMkKeys.has(`${a.date}|${a.classId}|${a.studentId}`);
+      const st = (a.status === 'absent' || a.status === 'makeup') ? (doneMk ? '보강완료' : '결석(미보강)') : (COUNSEL_ATT_LABEL[a.status] || a.status);
+      return `${counselMd(a.date)} ${st}`;
+    });
+    lines.push(`· 출석: ${parts.join(' · ')}`);
+  }
+  // ② 보강
+  const mks = makeups.filter(m => inWin(m.date));
+  if (mks.length) {
+    const parts = mks.slice().sort((a, b) => String(b.date).localeCompare(String(a.date))).map(m => `${counselMd(m.date)} ${m.done ? '보강 완료' : '미보강'}`);
+    lines.push(`· 보강: ${parts.join(' · ')}`);
+  }
+  // ③ 과제
+  const hwLines = [];
+  stus.forEach(stu => {
+    getHomeworks().filter(h => h.classId === stu.classId && isStudentActiveOn(stu, h.date || todayStr()) && (inWin(h.date) || inWin(h.dueDate))).forEach(h => {
+      const sub = getHwSub(h.id, stu.id);
+      const items = hwGetItems(h);
+      let done = 0, inc = 0, pend = 0, late = 0;
+      if (items.length > 1) {
+        items.forEach(it => {
+          const ist = (sub.itemStatuses && sub.itemStatuses[it.id]) || sub.status || 'pending';
+          if (ist === 'done') done++;
+          else if (ist === 'incomplete') inc++;
+          else pend++;
+          if (ist !== 'pending' && isHwItemLate(h, sub, it.id, ist)) late++;
+        });
+      } else {
+        const st = sub.status || 'pending';
+        if (st === 'done') done++;
+        else if (st === 'incomplete') inc++;
+        else pend++;
+        if (st !== 'pending' && isHwLateSub(h, sub)) late++;
+      }
+      const bits = [];
+      if (done) bits.push(`완료${late ? `(${late} 지각)` : ''}`);
+      if (inc) bits.push(`미흡 ${inc}`);
+      if (pend) bits.push(`미제출 ${pend}`);
+      hwLines.push(`「${counselClip(hwDisplayHeading(h), 26)}」 ${bits.join(' · ')}`);
+    });
+  });
+  if (hwLines.length) lines.push(`· 과제: ${hwLines.join(' / ')}`);
+  // ④ 시험 점수 (기간 안에 갱신된 점수, 최신 4개)
+  const scores = [];
+  stus.forEach(s => getStudentScores(s.id).forEach(sc => { if (sc && sc.id && !scores.some(x => x.id === sc.id)) scores.push(sc); }));
+  let scShow = scores.filter(sc => inWin(sc.updatedAt)).sort((a, b) => getScoreTermOrder(a.term) - getScoreTermOrder(b.term));
+  if (scShow.length > 4) scShow = scShow.slice(-4);
+  if (scShow.length) {
+    lines.push(`· 시험: ${scShow.map(sc => `${sc.term}${sc.subject ? ' ' + sc.subject : ''} ${sc.score}점`).join(' · ')}`);
+    const last = scShow[scShow.length - 1];
+    const prev = scShow.slice(0, -1).filter(x => String(x.subject || '') === String(last.subject || '')).pop();
+    if (prev) {
+      const dv = Math.round((Number(last.score) - Number(prev.score)) * 10) / 10;
+      lines.push(`  └ ${last.term} 직전 대비 ${dv > 0 ? '+' : ''}${dv}점`);
+    }
+  }
+  // ⑤ 시험 분석
+  const analyses = getStudentExamAnalyses(ids).filter(a => inWin(a.examDate) || (!a.examDate && inWin(counselKstDateOfMs(a.createdAt))));
+  analyses.slice(0, 2).forEach(a => {
+    const an = a.analysis || {};
+    const bits = [];
+    if (an.weak) bits.push(`취약: ${counselClip(an.weak, 40)}`);
+    if (an.fix) bits.push(`보완: ${counselClip(an.fix, 40)}`);
+    lines.push(`· 시험 분석: ${counselClip([a.examName, a.subject].filter(Boolean).join(' · '), 40)}${bits.length ? ` — ${bits.join(' / ')}` : ''}`);
+  });
+  // ⑥ 오답노트
+  const wn = getWnoteList().filter(n => n.ownerType === 'student' && idSet.has(n.studentId) && (!cutoffDate || counselKstDateOfMs(n.createdAt) > cutoffDate));
+  if (wn.length) {
+    const done = wn.filter(n => n.status === 'done').length;
+    lines.push(`· 오답노트: 새로 ${wn.length}개 (다시 풀 ${wn.length - done} · 완료 ${done})`);
+  }
+  // ⑦ 수업 진도
+  const progs = getProgressList().filter(pp => clsIds.includes(pp.classId) && pp.date && inWin(pp.date));
+  if (progs.length) {
+    const byDate = {};
+    progs.forEach(pp => {
+      const t = counselClip(getProgDisplayTitle(pp), 30);
+      if (!byDate[pp.date]) byDate[pp.date] = [];
+      if (t && !byDate[pp.date].includes(t)) byDate[pp.date].push(t);
+    });
+    const parts = Object.keys(byDate).sort((a, b) => b.localeCompare(a)).map(d => `${counselMd(d)} ${byDate[d].join(', ')}`);
+    lines.push(`· 수업: ${parts.join(' · ')}`);
+  }
+
+  const hint = cutoffDate ? `지난 전송(${counselMd(cutoffDate)}) 이후 자료만 포함했어요` : '첫 피드백이라 전체 기간 포함';
+  const text = lines.length ? lines.join('\n') : '· 새 기록 없음 — 기간 안에 출석·보강·과제·시험 기록이 없어요.';
+  return { text, hint, cutoffDate, cutoff, lineCount: lines.length };
+}
+
+// 📄 상담 카드 모달 — 학생 1장 요약
+function openCounselCardModal(studentId) {
+  const ids = counselGroupIds(studentId);
+  const stus = getStudents().filter(s => ids.includes(s.id));
+  if (!stus.length) { showToast('학생을 찾을 수 없어요'); return; }
+  const main = stus.find(s => s.id === studentId) || stus[0];
+  const clsMap = Object.fromEntries(getClasses().map(c => [c.id, c]));
+  const clsNames = [...new Set(stus.map(s => formatClassLabel(clsMap[s.classId] || { name: '반 미배정' })))].join(' · ');
+  const grade = normalizeStudentGrade(main.grade) || '';
+  const school = (stus.find(s => s.school) || main).school || '';
+  const period = (main.startDate || main.endDate)
+    ? `📅 ${main.startDate ? formatKorDate(main.startDate) : '처음'} ~ ${main.endDate ? formatKorDate(main.endDate) : '수강 중'}`
+    : '';
+  const d = counselSummaryData(ids);
+  _counselStudentIds = ids;
+
+  // 최근 시험 점수 추이 — 최신 4개, 맨 위 최신 시험은 같은 과목 직전 시험 대비
+  const scoresDesc = d.scores.slice().sort((a, b) => getScoreTermOrder(b.term) - getScoreTermOrder(a.term));
+  const recentScores = scoresDesc.slice(0, 4);
+  const scoresHtml = recentScores.length ? recentScores.map((sc, i) => {
+    let deltaHtml = '';
+    if (i === 0) {
+      const prev = scoresDesc.slice(1).find(x => String(x.subject || '') === String(sc.subject || ''));
+      if (prev) {
+        const dv = Math.round((Number(sc.score) - Number(prev.score)) * 10) / 10;
+        deltaHtml = `<span class="badge ${dv > 0 ? 'badge-green' : (dv < 0 ? 'badge-red' : 'badge-muted')}" style="font-size:10.5px; padding:1px 6px;">${dv > 0 ? '▲ +' : (dv < 0 ? '▼ ' : '– ')}${dv}점</span>`;
+      }
+    }
+    return `<div class="counsel-score-row">
+      <span class="sc-term">${esc(sc.term)}${sc.subject ? ` · ${esc(sc.subject)}` : ''}</span>
+      <span style="display:inline-flex; align-items:center; gap:5px; flex-shrink:0;"><strong style="font-size:13px; color:var(--text);">${esc(sc.score)}점</strong>${deltaHtml}</span>
+    </div>`;
+  }).join('') : '<div class="counsel-box-sub">아직 입력된 시험 점수가 없어요.</div>';
+
+  const eaHtml = d.analyses.length ? d.analyses.slice(0, 2).map(a => {
+    const an = a.analysis || {};
+    const when = /^\d{4}-\d{2}-\d{2}$/.test(String(a.examDate || '')) ? formatKorDate(a.examDate) : '';
+    return `<div class="counsel-ea-item">
+      <div style="font-weight:800;">📊 ${esc(a.examName || '시험')}${a.subject ? ` · ${esc(a.subject)}` : ''}${when ? ` <span class="stu-meta" style="font-weight:600;">${esc(when)}</span>` : ''}</div>
+      ${an.weak ? `<div style="margin-top:3px;"><strong>취약</strong> ${esc(counselClip(an.weak, 70))}</div>` : ''}
+      ${an.fix ? `<div style="margin-top:2px;"><strong>보완</strong> ${esc(counselClip(an.fix, 70))}</div>` : ''}
+      ${!an.weak && !an.fix ? '<div class="counsel-box-sub">분석 내용이 아직 비어 있어요.</div>' : ''}
+    </div>`;
+  }).join('') : '<div class="counsel-box-sub">아직 등록된 시험 분석이 없어요.</div>';
+
+  openModal(`
+    <div class="modal-head">
+      <h3 class="modal-title">📄 ${esc(main.name)} 상담 카드</h3>
+      <button class="btn btn-soft btn-sm" onclick="closeModal()">닫기</button>
+    </div>
+    <div class="counsel-kicker">${esc(clsNames)} · ${esc(grade)}${school ? ` · ${esc(school)}` : ''}${period ? ` · ${esc(period)}` : ''}</div>
+    <div class="counsel-grid">
+      <div class="counsel-box att">
+        <div class="counsel-box-t">✅ 출석률</div>
+        <div class="counsel-box-main">${d.attTotal ? `${d.attRate}<span class="u">%</span>` : '–'}<span class="u">${d.attTotal ? `${d.attTotal}회` : '기록 없음'}</span></div>
+        <div class="counsel-bar"><span style="width:${d.attTotal ? d.attRate : 0}%"></span></div>
+        <div class="counsel-box-sub">출석 ${d.cnt.present} · 지각 ${d.cnt.late} · 결석 ${d.cnt.absent} · 보강 ${d.cnt.makeup}</div>
+      </div>
+      <div class="counsel-box mk">
+        <div class="counsel-box-t">🛟 보강 현황</div>
+        <div class="counsel-box-main">${d.mkPending}<span class="u">미보강</span></div>
+        <div class="counsel-box-sub">완료 ${d.mkDone} · 미보강 ${d.mkPending}</div>
+      </div>
+      <div class="counsel-box hw">
+        <div class="counsel-box-t">📝 과제 제출률</div>
+        <div class="counsel-box-main">${d.hw.total ? `${d.hwRate}<span class="u">%</span>` : '–'}<span class="u">${d.hw.total ? `${d.hw.done}/${d.hw.total}` : '기록 없음'}</span></div>
+        <div class="counsel-bar blue"><span style="width:${d.hw.total ? d.hwRate : 0}%"></span></div>
+        <div class="counsel-box-sub">완료 ${d.hw.done} · 미제출 ${d.hw.pending} · 지각 ${d.hw.late}${d.hw.incomplete ? ` · 미흡 ${d.hw.incomplete}` : ''}</div>
+      </div>
+      <div class="counsel-box wn">
+        <div class="counsel-box-t">📒 오답노트</div>
+        <div class="counsel-box-main">${d.wnTotal}<span class="u">개</span></div>
+        <div class="counsel-box-sub">총 ${d.wnTotal} · 완료 ${d.wnDone} · 다시 풀기 ${d.wnTodo}</div>
+      </div>
+    </div>
+    <div class="counsel-box exam">
+      <div class="counsel-box-t">📊 최근 시험 점수 추이</div>
+      ${scoresHtml}
+      <div class="counsel-box-t" style="margin-top:9px;">🧭 시험 분석 요약</div>
+      ${eaHtml}
+    </div>
+    <div class="counsel-box pull">
+      <div class="counsel-box-t">💬 주간 피드백 초안</div>
+      <div class="stu-meta" style="line-height:1.5;">마지막으로 전송한 주간 피드백 <strong>이후</strong> 기록만 모아 초안을 만들어요.</div>
+      <button type="button" class="btn btn-primary btn-block" id="counselPullBtn" style="margin-top:7px;" onclick="counselPullDraft()">📋 주간 피드백으로 불러오기</button>
+      <div class="counsel-pull-hint" id="counselPullHint" style="display:none;"></div>
+      <div id="counselDraftWrap" style="display:none;">
+        <textarea id="counselDraftText" class="input" rows="8" spellcheck="false" aria-label="주간 피드백 초안"></textarea>
+        <div style="display:flex; gap:6px; margin-top:6px;">
+          <button type="button" class="btn btn-soft btn-sm" style="flex:1;" onclick="counselCopyDraft()">📋 초안 복사</button>
+          <button type="button" class="btn btn-soft btn-sm" style="flex:1;" onclick="counselPullDraft()">🔄 다시 불러오기</button>
+        </div>
+      </div>
+    </div>
+  `);
+  const sheet = document.getElementById('modalSheet');
+  if (sheet) sheet.classList.add('modal-sheet-counsel');
+}
+
+function counselPullDraft() {
+  const ids = (_counselStudentIds && _counselStudentIds.length) ? _counselStudentIds : (window._counselStudentIds || []);
+  const r = buildCounselDraft(ids);
+  const wrap = document.getElementById('counselDraftWrap');
+  const ta = document.getElementById('counselDraftText');
+  const hint = document.getElementById('counselPullHint');
+  if (ta) ta.value = r.text;
+  if (wrap) wrap.style.display = '';
+  if (hint) { hint.textContent = '🗂️ ' + r.hint; hint.style.display = ''; }
+  window._counselDraft = r;
+  return r;
+}
+function counselCopyDraft() {
+  const ta = document.getElementById('counselDraftText');
+  const txt = (ta && ta.value) || (window._counselDraft ? window._counselDraft.text : '');
+  if (!txt) return showToast('먼저 📋 주간 피드백으로 불러오기를 눌러 주세요');
+  fbCopyText(txt, '상담 카드 초안을 복사했어요');
+}
+
+// 피드백 탭 학생별 메모 — 📋 주간 피드백으로 불러오기 (마지막 전송 이후 기록만 · 메모에 이어 붙이기)
+function fbPullMemoFromRecords(key) {
+  if (!fbModel) return null;
+  const people = fbBuildPeople(fbModel);
+  const p = people.find(x => x.key === key);
+  if (!p) return null;
+  const r = buildCounselDraft(p.studentIds || [p.key]);
+  const ta = document.getElementById('fbMemo_' + key);
+  const cur = String((fbModel.studentMemos && fbModel.studentMemos[key]) || '');
+  const next = cur.trim() ? (cur.replace(/\s+$/, '') + '\n' + r.text) : r.text;
+  if (ta) ta.value = next;
+  fbOnMemoInput(key, next);
+  window._fbMemoHints = window._fbMemoHints || {};
+  window._fbMemoHints[key] = r.hint;   // 다시 그려도 컷오프 안내가 남아 있게
+  const hintEl = document.getElementById('fbMemoHint_' + key);
+  if (hintEl) { hintEl.textContent = r.hint; hintEl.style.display = 'inline'; }
+  showToast('📋 ' + r.hint);
+  return r;
+}
 
 
 // ---------- Boot ----------
