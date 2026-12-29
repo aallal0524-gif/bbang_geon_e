@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- v335 · 2026-12-29 · 📋 '이번 주 진도 불러오기' → '지난 진도 불러오기' 문구만 수정 — 반별 공통 멘트 버튼 '📋 이번 주 진도 불러오기' → '📋 지난 진도 불러오기' · 공통 멘트 입력칸 placeholder '이번 주 수업 진도 · 과제 · 클리닉 · 시험 대비 내용' → '수업 진도 · 과제 · 클리닉 · 시험 대비 내용' · 끼워 넣는 줄 접두 '· 이번 주 수업 진도:' → '· 수업 진도:' · '· 이번 주 과제:' → '· 과제:' · 토스트('이미 이번 주 진도가 들어 있어요' → '이미 지난 진도가 들어 있어요')·주석·안내 문구의 '이번 주 진도' → '지난 진도' · fbPullClassProgress 가 옛 문구('· 이번 주 수업 진도:' / '· 이번 주 과제:')와 새 문구('· 수업 진도:' / '· 과제:') 블록을 정규식(fbClassProgressBlockRe)으로 모두 찾아 교체 → 두 번 눌러도·v334 옛 블록이 남아 있어도 중복 없음. 진도·과제 필터 로직 · sentAt 컷오프 · buildCounselDraft · assignedWatchBadgeMeta · Supabase 변경 없음 (?v=335) -->
 <!-- v334 · 2026-12-29 · 📋 주간 피드백 진도/특이사항 분리 + 🏷️ 지정 시청 영상 단계별 1개 배지 — ① Supabase feedback:2026-12-21 status 'sent' · sentAt '2026-12-21T11:02:02.095Z' 복원(본문·멘트·메모 빈 값 그대로) → fbLastSentCutoff 컷오프 인식 → 피드백 탭 상단 배지·안내 '지난 전송(12/21) 이후 기록만 불러옴' (더 이상 '첫 피드백' 아님) ② 반별 공통 멘트 '📋 이번 주 진도 불러오기' (fbPullClassProgress · fbBuildClassProgress) — 마지막 sentAt 이후 그 반(classId)의 수업 진도(prog:*)·공통 과제(hw:*)만 요약('· 이번 주 수업 진도: 12/26 완자 통합과학1 — 2단원-02-01 원소의 주기성과 화학 결합' / '· 이번 주 과제: 완자 p.62-76 (마감 1/9)'), 기존 내용 있으면 뒤에 이어 붙이기 · 두 번 눌러도 중복 없음(이전 블록 교체) · hint span ③ 학생별 메모 '📋 특이사항 불러오기' (fbPullMemoFromRecords) — buildCounselDraft에서 반 공통 진도(prog:*) 제외, 마지막 sentAt 이후 개별 출결(지각/결석/보강)·과제 제출/미제출·오답노트·시험 점수·시험 분석·특이사항(stuNote)만 · 중복 방지 ④ 학생 탭 📄 상담 카드 → 📋 주간 피드백으로 불러오기도 같은 buildCounselDraft 사용(진도 제외 · 12/21 이후만) ⑤ 지정 시청 영상 상태 배지 2개 칩 → 단계별 1개 배지(assignedWatchBadgeMeta · assignedWatchBadgeHtml): '영상 열람 필요'(2개 이상 일부 열람 '영상 열람 1/2') → '확인문제 풀기' → '선생님 확인중' → '다시 풀기' → 승인 후 초록 '✅ 선생님 확인 완료'(목록에서 사라짐 · 복습 영상 카드에만) — 학생 🚨 내 놓친 수업 지정 시청 영상 · 학생 복습 영상(progWatchStateBadgeHtml) · 강사 📌 지정 시청 영상 현황(getAssignedVideoStatusList — 미열람 none 포함 · vqstatStatusPillHtml · 요약 배지 · 선생님 확인중 카드) 공통. 원장님 Byte 기준(2,650~2,750B · 4~5문단 · FB_GUIDELINE) 변경 없음 · Supabase 쓰기 없음, v333 기능 100% 보존 (?v=334) -->
 <!-- v333 · 2026-12-29 · 🎬 '영상 열람' ≠ '완료' 문구·색상 정리 + 확인 문제 3개 모달 제출 버튼 동적 생성 + 강사 홈 '🚨 보강·질문' → '🚨 보강 · 지정영상' — ① 학생 🚨 내 놓친 수업 → 📌 지정 시청 영상 카드: 진행 칩 '🎬 영상 k/n 완료'(초록) → '🎬 영상 열람 k/n'(파스텔 블루 assigned-chip.viewed, '완료' 단어 제거) · 강사 ✓ 확인 완료(vquiz approved) 전에는 초록 완료 표시 없음 → 승인 후에만 초록 '✅ 선생님 확인 완료' · 안내 1줄 '영상 열람 → 확인 문제 3개 제출 → 선생님 확인 완료' ② 학생 수업/과제 → 복습 영상 카드(progWatchStateBadgeHtml): 지정 시청 + 확인 문제 3개 ON 학생은 선생님 확인 완료 전까지 초록 완료 배지 없음('🎬 영상 열람 k/n' · '📝 문제 대기' · '⏳ 확인 대기' · '↩️ 다시 풀기' · '아직 시청 기록 없음') → 강사 ✓ 확인 완료 승인 후에만 초록 '✅ 선생님 확인 완료'(getProgVideoWatchState state 'confirmed' · quizGateConfirmed · 게이트 학생은 출석보다 확인 완료가 우선) ③ 확인 문제 3개 모달(openVquizModal): 3문제 답안을 모두 입력(trim)하기 전에는 '선생님께 제출' 버튼 숨김(display:none) + '3문제를 모두 입력하면 제출 버튼이 나타나요 (k/3)' 안내(onVquizAnswerInput · updateVquizSubmitState), 3문제 모두 입력 시에만 버튼 표시, submitVquiz 방어 검증 유지 ④ 강사 홈 서브탭 '🚨 보강·질문' → '🚨 보강 · 지정영상': 💬 미답변 질문 카드 제거(질문/분석 탭·질문 데이터 그대로), 📌 지정 시청 영상 현황 카드(#homeVquizCareCard · getAssignedVideoStatusList) — 문제 대기 · 영상 시청 중 · 확인 대기 · 반려 학생을 반/이름/과목/상태 배지로 표시, 확인 대기는 기존 학생 답·모범답안 + ✓ 확인 완료 / ↩️ 반려 버튼 그대로 ⑤ 학생 📚 자료/질문 3서브탭 순서 📒 오답노트 | 💬 질문 | 📚 PDF (PDF를 맨 뒤로) · 탭 진입 기본 선택 = 오답노트(STU_MAT_SUBTABS ['wnote','q','pdf'] · state.stuMatSubTab 'wnote'). Supabase 쓰기 없음, v332 기능 100% 보존 (?v=333) -->
 <!-- v332 · 2026-12-29 · 🕒 출석 > 시청 우선 · 지정 시청(확인 문제 ON) '확인 완료' 전에는 시청 완료 아님 · 📌 지정 시청 영상을 '내 놓친 수업'으로 통합 — ① 시청 현황·집계·표시: 그 수업 날짜(prog.date)에 출석(present·late·보강 makeup)한 학생은 나중에 복습 영상을 열어 vwatch 가 찍혀 있어도 항상 '출석' 우선(getEffectiveVideoWatch 가 출석을 먼저 판정 · vwatch 원본 레코드는 그대로 둠 · 사진·메모는 vwatch 에서 유지) — 최승호 12-26 물리·화학 → 출석 ② 지정 시청(assignedStudentIds) + 확인 문제 ON(isQuizRequiredForStudent · assignedQuizRequired 기본 ON · quiz 3개) 학생: 영상을 눌러 열면(recordVideoWatchOpen) clickedVideoUrls·watchedAt 만 남기고 watched·confirmed 로 확정하지 않는다 → 상태 판정(getProgVideoWatchState): 미시청 → 영상 시청 중 (k/n) → 문제 대기(모두 열람·문제 미제출) → 확인 대기(vquiz submitted) → 강사 ✓ 확인 완료(vquiz approved) 또는 타일 직접 확인(memo '선생님 확인 처리') 때만 시청 완료 · getEffectiveVideoWatch 는 확인 전이면 null(시청 완료 아님) · 시청 현황 타일·집계에 진행 상태 배지(📝 확인 대기 · 🎬 진행 중) 추가 · 상태 점검에서 정상 진행 건은 제외 ③ 학생 홈의 📌 봐야 할 영상 카드 제거 → 🎬 수업/과제 탭 🚨 내 놓친 수업 안에 📌 지정 시청 영상(영상 열기 · 확인 문제 3개 버튼)으로 통합 · 내 놓친 수업 배지에 지정 영상 수 합산. Supabase 쓰기 없음, v331 기능 100% 보존 (?v=332) -->
@@ -24450,9 +24451,9 @@ function fbHtmlStep1Card(model, people) {
       <div class="fb-class-head">${esc(formatClassLabel(c))} <span class="stu-meta" style="font-weight:600;">${plist.length - absentN}명${absentN ? ` · 결석 ${absentN}` : ''}</span></div>
       <div class="field">
         <label>&lt; ${esc(formatClassLabel(c))} 공통 멘트 &gt;</label>
-        <textarea id="fbCls_${c.id}" style="min-height:72px;font-size:14px;" placeholder="이번 주 수업 진도 · 과제 · 클리닉 · 시험 대비 내용" oninput="fbOnClassCommentInput('${c.id}', this.value)" onfocus="fbFocusIn()" onblur="fbFocusOut()">${esc(model.classComments && model.classComments[c.id] ? model.classComments[c.id] : '')}</textarea>
+        <textarea id="fbCls_${c.id}" style="min-height:72px;font-size:14px;" placeholder="수업 진도 · 과제 · 클리닉 · 시험 대비 내용" oninput="fbOnClassCommentInput('${c.id}', this.value)" onfocus="fbFocusIn()" onblur="fbFocusOut()">${esc(model.classComments && model.classComments[c.id] ? model.classComments[c.id] : '')}</textarea>
         <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-top:5px;">
-          <button type="button" class="btn btn-soft btn-sm fb-cls-pull-btn" data-fb-class-pull="${esc(c.id)}" style="padding:4px 9px; font-size:11.5px; border-color:#A7F3D0; background:#ECFDF5; color:#047857;" onclick="fbPullClassProgress('${esc(c.id)}')">📋 이번 주 진도 불러오기</button>
+          <button type="button" class="btn btn-soft btn-sm fb-cls-pull-btn" data-fb-class-pull="${esc(c.id)}" style="padding:4px 9px; font-size:11.5px; border-color:#A7F3D0; background:#ECFDF5; color:#047857;" onclick="fbPullClassProgress('${esc(c.id)}')">📋 지난 진도 불러오기</button>
           <span class="stu-meta fb-cls-hint" id="fbClsHint_${esc(c.id)}" style="${clsHint ? '' : 'display:none;'} font-size:11px; font-weight:800; color:#0F766E;">${esc(clsHint)}</span>
         </div>
       </div>
@@ -24756,7 +24757,7 @@ function fbClassCutoff(classId) {
   return fbLastSentCutoff(ids);
 }
 
-// ?v=334 ① 반별 공통 멘트 — 📋 이번 주 진도 불러오기
+// ?v=334 ① 반별 공통 멘트 — 📋 지난 진도 불러오기 (?v=335 문구)
 //   마지막 전송(sentAt) 이후 그 반(classId)의 수업 진도(prog:*)와 공통 과제(hw:*)만 깔끔한 문구로 요약 (학생별 기록은 제외)
 function fbBuildClassProgress(classId) {
   const cutoff = fbClassCutoff(classId);
@@ -24783,7 +24784,7 @@ function fbBuildClassProgress(classId) {
       const subjParts = [...bySubj.entries()].map(([subj, titles]) => subj ? `${subj} — ${titles.join(', ')}` : titles.join(', '));
       return `${counselMd(d)} ${subjParts.join(' / ')}`;
     });
-    lines.push(`· 이번 주 수업 진도: ${dateParts.join(' · ')}`);
+    lines.push(`· 수업 진도: ${dateParts.join(' · ')}`);
   }
   // ② 공통 과제 (hw:*) — 마감 빠른 순 · ?v=334 마지막 전송 이후 날짜(date)에 낸 과제만 (이미 지난 피드백에서 다룬 과제 제외)
   const hws = getHomeworks().filter(h => h && h.classId === classId && inWin(h.date));
@@ -24794,12 +24795,17 @@ function fbBuildClassProgress(classId) {
       const due = h.dueDate ? ` (마감 ${counselMd(h.dueDate)})` : '';
       return `${body}${due}`;
     });
-    lines.push(`· 이번 주 과제: ${hwParts.join(' / ')}`);
+    lines.push(`· 과제: ${hwParts.join(' / ')}`);
   }
   return { text: lines.join('\n'), hint: fbCutoffHint(cutoff), cutoffDate, cutoff, lineCount: lines.length };
 }
 
-// 피드백 탭 반별 공통 멘트 — 📋 이번 주 진도 불러오기 (기존 내용 뒤에 이어 붙이기 · 두 번 눌러도 중복 없음)
+// ?v=335 반별 공통 멘트에 끼워 넣은 진도·과제 블록 찾기 — 옛 문구('· 이번 주 수업 진도:' / '· 이번 주 과제:')와 새 문구('· 수업 진도:' / '· 과제:') 모두 인식
+function fbClassProgressBlockRe() {
+  return /(?:\n|^)(· (?:이번 주 )?(?:수업 진도|과제):[^\n]*(?:\n· (?:이번 주 )?(?:수업 진도|과제):[^\n]*)*)/g;
+}
+
+// 피드백 탭 반별 공통 멘트 — 📋 지난 진도 불러오기 (?v=335 문구 · 기존 내용 뒤에 이어 붙이기 · 두 번 눌러도 중복 없음 · v334 옛 블록도 교체)
 function fbPullClassProgress(classId) {
   if (!fbModel) return null;
   const r = fbBuildClassProgress(classId);
@@ -24814,18 +24820,28 @@ function fbPullClassProgress(classId) {
   const ta = document.getElementById('fbCls_' + classId);
   const cur = String((fbModel.classComments && fbModel.classComments[classId]) || '');
   const block = r.text;
-  window._fbClassPulled = window._fbClassPulled || {};
-  const prevBlock = window._fbClassPulled[classId];
+  const matches = [...cur.matchAll(fbClassProgressBlockRe())];
   let next = cur;
-  if (prevBlock && cur.includes(prevBlock)) {
-    if (prevBlock === block) { showToast('이미 이번 주 진도가 들어 있어요'); return r; }
-    next = cur.replace(prevBlock, block);
+  if (matches.length) {
+    // 이미 같은 내용이 들어 있으면 그대로 — v334 옛 문구('· 이번 주 …') 블록은 내용이 같아도 새 문구로 바꿔 준다
+    if (matches.length === 1 && matches[0][1] === block) { showToast('이미 지난 진도가 들어 있어요'); return r; }
+    // 첫 블록 자리에 새 블록을 넣고, 남아 있는 옛 블록·중복 블록은 떼어낸다
+    let out = '';
+    let pos = 0;
+    matches.forEach((m, i) => {
+      const full = m[0];
+      out += cur.slice(pos, m.index);
+      if (i === 0) out += (full.startsWith('\n') ? '\n' : '') + block;
+      pos = m.index + full.length;
+    });
+    out += cur.slice(pos);
+    next = out;
   } else if (cur.trim()) {
-    if (cur.includes(block)) { showToast('이미 이번 주 진도가 들어 있어요'); return r; }
     next = cur.replace(/\s+$/, '') + '\n' + block;
   } else {
     next = block;
   }
+  window._fbClassPulled = window._fbClassPulled || {};
   window._fbClassPulled[classId] = block;
   if (ta) ta.value = next;
   fbOnClassCommentInput(classId, next);
@@ -24980,7 +24996,7 @@ function buildCounselDraft(studentIds) {
       if (note && inWin(nd)) lines.push(`· 특이사항: ${counselClip(note, 80)}`);
     } catch (e) {}
   });
-  // ?v=334 반 공통 진도(prog:*)는 학생별 특이사항에서 제외 — 피드백 탭 반별 공통 멘트의 '📋 이번 주 진도 불러오기'로 따로
+  // ?v=334 반 공통 진도(prog:*)는 학생별 특이사항에서 제외 — 피드백 탭 반별 공통 멘트의 '📋 지난 진도 불러오기'로 따로
 
   const hint = fbCutoffHint(cutoff);
   const text = lines.length ? lines.join('\n') : '· 새 기록 없음 — 기간 안에 출석·보강·과제·시험 기록이 없어요.';
@@ -25070,7 +25086,7 @@ function openCounselCardModal(studentId) {
     </div>
     <div class="counsel-box pull">
       <div class="counsel-box-t">💬 주간 피드백 초안</div>
-      <div class="stu-meta" style="line-height:1.5;">마지막으로 전송한 주간 피드백 <strong>이후</strong>의 개별 기록(출결 · 과제 · 오답노트 · 시험 · 특이사항)만 모아 초안을 만들어요. 반 공통 진도는 피드백 탭의 <strong>📋 이번 주 진도 불러오기</strong>로 따로 불러와요.</div>
+      <div class="stu-meta" style="line-height:1.5;">마지막으로 전송한 주간 피드백 <strong>이후</strong>의 개별 기록(출결 · 과제 · 오답노트 · 시험 · 특이사항)만 모아 초안을 만들어요. 반 공통 진도는 피드백 탭의 <strong>📋 지난 진도 불러오기</strong>로 따로 불러와요.</div>
       <button type="button" class="btn btn-primary btn-block" id="counselPullBtn" style="margin-top:7px;" onclick="counselPullDraft()">📋 주간 피드백으로 불러오기</button>
       <div class="counsel-pull-hint" id="counselPullHint" style="display:none;"></div>
       <div id="counselDraftWrap" style="display:none;">
