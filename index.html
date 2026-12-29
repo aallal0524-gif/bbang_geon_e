@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- v315 · 2026-12-29 · 🗓️ 학생·학부모 월간 출석 달력 보강 완료 구분 — "보강 완료 vs 보강 대기(미완료)"를 색·라벨로 분리. studentAttStatusMeta: makeupDone → label '보강 완료'·cell '보강✓'·badge 'badge-mkdone'·stat 'mkdone'(틸 #CCFBF1/#0F766E), makeupPending → label '보강 대기'·cell '보강대기'·badge 'badge-mkpend'·stat 'mkpend'(주황 #FFEDD5/#C2410C). CSS: .badge-mkdone·.badge-mkpend·.att-cal-stat.mkdone·.att-cal-stat.mkpend·.att-cal-mkline·.att-cal-grid.att-cal-grid-stu(repeat(7,minmax(0,1fr)) 7열 고정 — '보강대기' 4글자도 43px 칸 안에 들어가게 mkpend pill은 8.5px·padding 1px 3px) 추가(기존 .badge-mk·.att-cal-stat.mk 유지). renderStudentMonthAttSummaryHtml: 이번 달 출석 N회(=출석+지각+보강완료)·출석 X·지각 Y·결석 Z 유지, 보강 자리를 '보강✓ A'(완료 ≥1)·'미보강 B'(대기 ≥1)로 나눠 표시(둘 다 0이면 '보강 0'). renderStudentAttDetailBarHtml: 보강 날짜 탭 시 상태 배지 '보강 완료'/'보강 대기' + 둘째 줄에 '🎬 영상 보강 완료 · 보강 완료일 M월 D일 (요일)'(완료, makeupType/videoWatched 기준 대면/영상) 또는 '⏳ 아직 보강 하지 않음'/'📝 확인 대기 중'/'↩️ 다시 확인 필요'(대기). getStudentMonthAttMap 분류·저장 스키마·?v=313 과외반 출석시간 숨김·?v=312 학원일정 분리·강사 달력 그대로 (?v=315) -->
 <!-- v314 · 2026-12-29 · 🗓️ 학생·학부모 월간 출석 달력(기본=달력, [달력 | 목록] 전환) — 사용자 선택: "월간 달력 기본 + 상단 이번 달 출석 N회 요약 (목록 보기 전환 버튼 포함)". 최상위 공용 도우미 getStudentAttUi·setStudentAttView·shiftStudentAttMonth·selectStudentAttCalDate·getStudentMonthAttMap·studentAttStatusMeta·renderStudentAttViewToggleHtml·renderStudentMonthAttSummaryHtml·renderStudentAttDetailBarHtml·renderStudentMonthAttCalendar(stu, opts). 보기 상태는 메모리 전용 state.stuAttView/stuAttYm/stuAttSelDate · parentAttView/parentAttYm/parentAttSelDate (기본 'cal' · 이번 달). 기존 .att-cal-* CSS 재사용 + 상단 요약(이번 달 출석 N회 = 출석+지각+보강완료, 출석 X·지각 Y·결석 Z·보강 W 파스텔 배지), ◀ 2026년 12월 ▶ 월 이동, 일~토 그리드(출석 초록·지각 노랑·결석 빨강·보강 파랑 pill), 기록 있는 날짜 탭 → 달력 아래 1줄 상세(날짜·상태·getAttTimeDisplay(rec) 시각 — ?v=313 과외반 출석시간 숨김 유지, 일반 반은 표시). 학생 홈 '내 출석 이력' details 카드 안: 카드를 펼친 상태에서 달력/목록·◀/▶를 눌러도 isDetailOpen('stuAttHistory') 로 열림 유지. 학부모 '출결 · 과제' 탭의 '출결 · 보강 내역' 카드 안에 같은 달력, '목록'은 기존 출결·보강 목록 그대로(아래 보강·영상·과제 카드 그대로). Supabase 데이터·저장 스키마 변경 없음 (?v=314) -->
 <!-- v313 · 2026-12-29 · ① 진도 작성 단원 필수조건 해제 — "그 단원 나간 게 아닐 경우도 있어서". 진도·영상 기록 모달(saveProgressRecordModal)과 진도 수정 모달(saveProgressEdit)에서 단원명이 비어 있어도 저장: 줄에 단원·메모·페이지·영상·과목 중 하나라도 있으면 저장(hasProgRowContent), 반만 고르면 수정 저장 가능. 단원명 칸 라벨·placeholder에 (선택) 표시, '표시 미리보기'에 '(단원 없이 저장 가능)'. prog:* 에 unit='' 로 저장되며 새 헬퍼 getProgDisplayTitle(p)·getProgPagesSuffix(p)가 빈 단원 대신 메모 → 페이지 → 과목 순으로 대체 제목을 쓰고 진도 카드·홈 오늘 진도·학생·학부모·보강·시청 현황·복습영상 라이브러리·푸시 알림(sendProgressPushNotification)까지 빈 제목/undefined 없이 표시. ② 과외반 출석시간 숨김 — isSeparateFromAcademyClass(🧸 고2 과외 c_mxkszx8h_6ml7) 반은 출석시간(checkedAt HH:MM)을 화면에서 표시하지 않음(getAttTimeDisplay): 강사 출결 탭 배지·📊 출석부 툴팁·학생 상세·학생 홈(오늘 출석·내 출석 이력)·학부모 출결·보강 내역. 저장된 checkedAt 값은 지우지 않고 그대로 두며, 과외반 강사 직접 출석(setAttendance)·일괄 출석(markAllPresent)에는 새 checkedAt 을 남기지 않는다(기존 checkedAt 은 보존). 일반 반(c1·c2·c3·c4·c_sutk_dec·c_msci_exam)의 출석시간 표시·기록은 기존 그대로 (?v=313) -->
 <!-- v312 · 2026-12-29 · 🧸 고2 과외반을 학원 휴일·방학(daily:holidays)에서 분리 — "과외반은 학원 일정과 별도로 움직이는 반". 공지는 사용자가 반별 체크로 직접 관리하므로 공지 로직(getActiveNoticesForClass•팝업•알림)은 손대지 않는다. 최상위 도우미 isSeparateFromAcademyClass(clsOrId) 추가(cls.separateFromAcademy 이거나 id==='c_mxkszx8h_6ml7' → true). getAcademyHolidayForDate(dateStr, skipCustom=false) 두 번째 인자 추가(skipCustom=true 면 daily:holidays 의 학원 자체 휴일·방학을 건너뛰고 공휴일 KR_HOLIDAYS_BB 표만 본다 — 공휴일 처리는 기존 그대로). ① renderClassSkipNoticeCard(classId): 별도 반은 getAcademyHolidays()(daily:holidays, 예: 12/31~1/3 학원 방학)의 upcomingHols 를 섞지 않는다 — 그 반 자체 휴강(daily:classOv:*[classId].skipped) 항목은 그대로 보여 준다. ② renderAttendance: curHoliday = getAcademyHolidayForDate(state.attDate, isSeparateFromAcademyClass(curClass)) → 별도 반은 학원 방학/휴일 배너•출석 인원 숨김 없음. ③ renderAttMonthCalendar: 별도 반만 범위로 보고 있거나(scopeIsSeparateOnly) 그 날 별도 반 수업이 있으면(sepActiveOnDay) 그 날짜는 skipCustom=true 로 계산해 학원 방학 '방학' 표시 대신 수업일로 그린다. ④ 학생 위치 출석 제외 — renderStudentHome 의 '📍 오늘 출석 체크' GPS 카드는 isSeparateFromAcademyClass(stu.classId) 면 아예 그리지 않고, studentCheckInAttendance 도 과외반이면 토스트만 띄우고 거부한다(출석은 강사 출결 탭 직접 체크 — 강사 출결•수동 출석•월간 달력•출석부는 그대로). 일반 반(c1·c2·c3·c4·c_sutk_dec·c_msci_exam)의 공지•팝업•알림•위치 출석•dateOverrides 로직과 v311 이하 기능은 그대로 (?v=312) -->
@@ -694,6 +695,8 @@
     grid-template-columns: repeat(7, 1fr);
     gap: 3px;
   }
+  /* ?v=315 학생·학부모 달력은 열 폭을 고정해 pill 글자가 넓어도 7열이 밀리지 않게 한다 */
+  .att-cal-grid.att-cal-grid-stu { grid-template-columns: repeat(7, minmax(0, 1fr)); }
   .att-cal-dow {
     text-align: center;
     font-size: 10.5px;
@@ -764,6 +767,9 @@
 
   /* ?v=314 학생·학부모 월간 출석 달력 — [달력|목록] 전환·월 이동·보강(파랑) 배지·선택 날짜 상세 */
   .badge-mk { background: #DBEAFE; color: #1D4ED8; }
+  /* ?v=315 보강 완료(틸) vs 보강 대기(주황) 배지 */
+  .badge-mkdone { background: #CCFBF1; color: #0F766E; box-shadow: inset 0 0 0 1px #5EEAD4; }
+  .badge-mkpend { background: #FFEDD5; color: #C2410C; box-shadow: inset 0 0 0 1px #FDBA74; }
   .att-view-toggle { display: inline-flex; background: var(--surface-2); border: 1px solid var(--border); border-radius: 999px; padding: 2px; gap: 2px; }
   .att-view-toggle button { border: 0; background: transparent; color: var(--text-muted); font-weight: 800; font-size: 12px; padding: 5px 12px; border-radius: 999px; cursor: pointer; line-height: 1.1; }
   .att-view-toggle button.active { background: var(--primary); color: #fff; }
@@ -772,10 +778,13 @@
   .att-cal-nav .att-cal-nav-btn:active { background: var(--primary-soft); }
   .att-cal-nav .att-cal-nav-ym { font-size: 13.5px; font-weight: 900; min-width: 92px; text-align: center; letter-spacing: -0.02em; color: var(--text); }
   .att-cal-stat.mk { background: #DBEAFE; color: #1D4ED8; }
+  .att-cal-stat.mkdone { background: #CCFBF1; color: #0F766E; box-shadow: inset 0 0 0 1px #5EEAD4; }
+  .att-cal-stat.mkpend { background: #FFEDD5; color: #C2410C; box-shadow: inset 0 0 0 1px #FDBA74; font-size: 8.5px; padding: 1px 3px; letter-spacing: -0.03em; }
   div.att-cal-cell { cursor: default; }
   .att-cal-cell.att-cal-rec { cursor: pointer; }
   .att-cal-detail { margin-top: 8px; padding: 8px 10px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12.5px; color: var(--text); }
   .att-cal-detail.is-pick { background: var(--primary-soft); border-color: var(--primary); }
+  .att-cal-mkline { font-size: 11.5px; font-weight: 800; line-height: 1.35; word-break: keep-all; }
   .att-cal-month-empty { margin-top: 8px; text-align: center; font-size: 12px; font-weight: 700; color: var(--text-muted); padding: 4px 0 0; }
 
   .att-top {
@@ -13983,8 +13992,9 @@ function studentAttStatusMeta(entry) {
   if (st === 'present') return { label: '출석', cell: '출석', badge: 'badge-green', stat: 'ok', color: '#10B981' };
   if (st === 'late') return { label: '지각', cell: '지각', badge: 'badge-amber', stat: 'warn', color: '#F59E0B' };
   if (st === 'absent') return { label: '결석', cell: '결석', badge: 'badge-red', stat: 'bad', color: '#EF4444' };
-  if (st === 'makeupDone') return { label: '보강완료', cell: '보강', badge: 'badge-mk', stat: 'mk', color: '#3B82F6' };
-  if (st === 'makeupPending') return { label: '보강대기', cell: '보강', badge: 'badge-mk', stat: 'mk', color: '#3B82F6' };
+  // ?v=315 보강 완료(틸·체크) vs 보강 대기(주황) — 출석(초록)과도 구분되는 pill
+  if (st === 'makeupDone') return { label: '보강 완료', cell: '보강✓', badge: 'badge-mkdone', stat: 'mkdone', color: '#0F766E' };
+  if (st === 'makeupPending') return { label: '보강 대기', cell: '보강대기', badge: 'badge-mkpend', stat: 'mkpend', color: '#C2410C' };
   return { label: '기록', cell: '기록', badge: 'badge-muted', stat: 'plan', color: '#94A3B8' };
 }
 
@@ -14025,24 +14035,29 @@ function renderStudentAttViewToggleHtml(ctx, view) {
 }
 
 function renderStudentMonthAttSummaryHtml(monthMap, ym) {
-  let cPresent = 0, cLate = 0, cAbsent = 0, cMakeup = 0, cMakeupDone = 0;
+  let cPresent = 0, cLate = 0, cAbsent = 0, cMakeupDone = 0, cMakeupPending = 0;
   Object.values(monthMap).forEach(e => {
     if (e.status === 'present') cPresent++;
     else if (e.status === 'late') cLate++;
     else if (e.status === 'absent') cAbsent++;
-    else if (e.status === 'makeupDone') { cMakeup++; cMakeupDone++; }
-    else if (e.status === 'makeupPending') cMakeup++;
+    else if (e.status === 'makeupDone') cMakeupDone++;
+    else if (e.status === 'makeupPending') cMakeupPending++;
   });
   const attended = cPresent + cLate + cMakeupDone;
   const monthNum = parseInt(String(ym).slice(5, 7), 10);
   const isCurMonth = ym === todayStr().slice(0, 7);
   const lb = isCurMonth ? '이번 달' : `${monthNum}월`;
+  // ?v=315 보강을 '보강✓ 완료'와 '미보강 대기'로 나눠 표시 — 둘 다 0이면 '보강 0'
+  let mkBadgesHtml = '';
+  if (cMakeupDone > 0) mkBadgesHtml += `<span class="badge badge-mkdone" style="font-size:10.5px; padding:2px 7px;">보강✓ ${cMakeupDone}</span>`;
+  if (cMakeupPending > 0) mkBadgesHtml += `<span class="badge badge-mkpend" style="font-size:10.5px; padding:2px 7px;">미보강 ${cMakeupPending}</span>`;
+  if (!mkBadgesHtml) mkBadgesHtml = `<span class="badge badge-mk" style="font-size:10.5px; padding:2px 7px;">보강 0</span>`;
   return `<div class="att-cal-summary" style="margin-bottom:8px; gap:5px 6px;">
     <span style="font-size:12px; color:var(--text);">${lb} 출석 <strong class="kpi-rate" style="font-size:15px;">${attended}</strong>회</span>
     <span class="badge badge-green" style="font-size:10.5px; padding:2px 7px;">출석 ${cPresent}</span>
     <span class="badge badge-amber" style="font-size:10.5px; padding:2px 7px;">지각 ${cLate}</span>
     <span class="badge badge-red" style="font-size:10.5px; padding:2px 7px;">결석 ${cAbsent}</span>
-    <span class="badge badge-mk" style="font-size:10.5px; padding:2px 7px;">보강 ${cMakeup}</span>
+    ${mkBadgesHtml}
   </div>`;
 }
 
@@ -14065,14 +14080,27 @@ function renderStudentAttDetailBarHtml(monthMap, ym, selDate) {
   } else if (memo && !(isSeparateFromAcademyClass(rec ? rec.classId : e.classId) && memo === '위치 출석')) {
     parts.push(memo);
   }
-  if (e.status === 'makeupDone' && e.mk) {
-    const dd = e.mk.doneDate || e.mk.videoWatchedDate || '';
-    if (dd) parts.push(`보강 완료 ${formatKorDate(dd)}`);
+  // ?v=315 보강 날짜 상세 — 보강 완료(틸) vs 보강 대기(주황), 종류(영상/대면)·완료일을 둘째 줄에
+  let mkNoteHtml = '';
+  if (e.status === 'makeupDone') {
+    const mk = e.mk || {};
+    const dd = mk.doneDate || mk.videoWatchedDate || '';
+    const isVideo = mk.makeupType === 'video' || (!mk.makeupType && !!mk.videoWatched);
+    const kind = mk.makeupType === 'inperson' ? '🤝 대면 보강 완료' : (isVideo ? '🎬 영상 보강 완료' : '✅ 보강 완료');
+    const bits = [kind];
+    if (dd) bits.push(`보강 완료일 ${formatKorDate(dd)}`);
+    mkNoteHtml = `<div class="att-cal-mkline" style="color:#0F766E;">${esc(bits.join(' · '))}</div>`;
   } else if (e.status === 'makeupPending') {
-    parts.push('보강 대기 중');
+    const mk = e.mk || {};
+    const submitted = !!(mk.videoWatched || mk.quizSubmittedAt || (Array.isArray(mk.quizAnswers) && mk.quizAnswers.length));
+    const pendTxt = mk.quizRejected ? '↩️ 다시 확인 필요' : (submitted ? '📝 확인 대기 중 · 아직 보강 완료 전' : '⏳ 아직 보강 하지 않음');
+    mkNoteHtml = `<div class="att-cal-mkline" style="color:#C2410C;">${esc(pendTxt)}</div>`;
   }
   return `<div class="att-cal-detail is-pick">
-    <span style="min-width:0;"><strong>${esc(formatKorDate(selDate))}</strong>${parts.length ? ` <span class="stu-meta">· ${esc(parts.join(' · '))}</span>` : ''}</span>
+    <span style="min-width:0; display:flex; flex-direction:column; gap:2px;">
+      <span><strong>${esc(formatKorDate(selDate))}</strong>${parts.length ? ` <span class="stu-meta">· ${esc(parts.join(' · '))}</span>` : ''}</span>
+      ${mkNoteHtml}
+    </span>
     <span class="badge ${meta.badge}" style="flex-shrink:0;">${esc(meta.label)}</span>
   </div>`;
 }
@@ -14118,7 +14146,7 @@ function renderStudentMonthAttCalendar(stu, opts) {
     </div>
   </div>`;
 
-  return `${topHtml}${renderStudentMonthAttSummaryHtml(monthMap, ym)}<div class="att-cal-grid">${dowHtml}${cellsHtml}</div>${renderStudentAttDetailBarHtml(monthMap, ym, sel)}`;
+  return `${topHtml}${renderStudentMonthAttSummaryHtml(monthMap, ym)}<div class="att-cal-grid att-cal-grid-stu">${dowHtml}${cellsHtml}</div>${renderStudentAttDetailBarHtml(monthMap, ym, sel)}`;
 }
 
 function renderStudentHome(stu) {
