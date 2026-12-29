@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- v324 · 2026-12-29 · 📝 영상별 기본 확인 문제 3개 (prog.quiz · vquiz:*) — ① 진도 수정 모달에 📝 기본 확인 문제 (3개) 편집 칸: 질문·모범답안 3쌍을 보고 고쳐 저장(prog.quiz = [{q,a}] × 3 · 비우면 삭제 · 다른 반 함께 수정 시 같이 복사) ② 👤 학생 지정 모달에 📝 확인 문제 3개 제출 필요 체크박스(prog.assignedQuizRequired, 기본 ON = !== false) — v323 결석·미보강 자동 체크 그대로 ③ 학생 📌 봐야 할 영상 카드: 지정 + 확인문제 ON + prog.quiz 3개면 ▶ 영상 보기 옆에 📝 확인 문제 3개 풀기 버튼 → 모달에서 3문제 답안 제출(vquiz:{progId}:{stuId} = { progId, studentId, answers, status, submittedAt, rejectReason }) — ⏳ 선생님 확인 대기 / ↩️ 반려 사유 + 다시 풀기 / ✓ 완료(approved)면 vwatch watched:true + 카드 자동 숨김(문제 푸는 동안은 영상을 봐도 카드 유지) ④ 강사 홈 🚨 보강·질문 상단 📌 지정 영상 확인 문제 대기 (N) 카드: 학생 답과 모범답안을 나란히 → ✓ 확인 완료(vquiz approved + vwatch watched:true) / ↩️ 반려(사유 입력, 칩 3종) — vquiz:* 는 SYNC_PREFIXES 에 추가해 Supabase 동기화. DB: 영상 있는 prog 24건에 quiz 3개 등록(^·_ 0건). Supabase 스키마 변경 없음, v312~v323 기능 그대로 (?v=324) -->
 <!-- v323 · 2026-12-29 · 🚀 3차 묶음 + 스마트 자동 체크 — ① 📄 상담 카드: 학생 탭 카드마다 📄 상담 카드 버튼 → 학생 1장 요약 모달(출석률·보강 현황·과제 제출률·최근 시험 추이·시험 분석 요약·오답노트 수) ② 📋 주간 피드백으로 불러오기: 상담 카드 모달 + 피드백 탭 학생별 메모에 버튼 — feedback:* 에 저장된 마지막 전송(sentAt/status=sent/generated[key].sent·sentAt)을 찾아 그 날짜 이후 기록만 출석·보강·과제·시험·시험분석·오답노트·수업 진도 불릿 초안으로 만들고 컷오프 안내 표시(지난 전송(12/21) 이후 자료만 포함했어요 / 첫 피드백이라 전체 기간 포함) ③ PC·아이패드 가로(@media min-width:960px, body[data-mode=teacher]) 2열: app-shell 1180px, 강사 홈 왼쪽 오늘 수업 진도·영상 / 오른쪽 오늘 수업 반(#homeSub_today.two-col), 보강·질문 서브탭 2열, 학생 목록 2열 카드, 진도/자료 펼친 폴더 카드 2열(.prog-folder-grid), 과제 카드 2열(#hwListArea) — 폰(<960px) 1열 100% 그대로 ④ 학생 📚 자료/질문 3서브탭: 📚 PDF | 📒 오답노트 | 💬 질문 (state.stuMatSubTab·setStuMatSubTab) — 학생 홈의 📒 내 오답노트 카드를 오답노트 서브탭으로 이동, 홈은 📌 봐야 할 영상 → ✅ 오늘 출석 체크 → 📅 내 출석 이력 → 📢 학원 공지 순서로 정리 ⑤ 고1 alpha(c4) 기본 교재에서 수능특강 시리즈 제외(STU_CLASS_DEFAULT_RULES.c4.mExclude + materialIsForStudentSubjectBase c4 가드) → c4 기본 7권(공통수학2·미적분1), c_sutk_dec 2권·c_mxkszx8h_6ml7 37권 그대로 ⑥ 👤 학생 지정 모달 자동 체크: prog.date 에 결석(absent)·미보강(makeup !done)인 학생을 자동으로 체크 + 이름 옆 보강 배지(저장하기를 눌러야 반영, 열기만으로는 DB 쓰기 없음). Supabase 쓰기·스키마 변경 없음, v312~v322 기능 그대로 (?v=323) -->
 <!-- v322 · 2026-12-29 · 🚀 2차 묶음 + 수정사항 전체 — ① 반별 입장 안내 원클릭 복사(📋 입장 안내 복사 → 반 이름·반 코드·앱 주소·QR 안내·아이폰 홈 화면 추가/알림 단계, 토스트 '복사됐어요!') ② 강사 홈 오늘 수업 반 옆 빵일상 연동 배지(빵일상 ✓ 초록 / dateOverrides 만 있으면 '빵일상 △ 날짜예외' 노랑) ③ 보강 사진 업로드 UI 없음 유지 + 기존 proofImages 읽기 전용 보기 유지 ④ 학부모 홈 최상단 3칸 요약(이번 달 출석 N회 · 미제출 과제 N건 · 다음 수업) ⑤ 수강 과목 매트릭스 — 과학 5과목도 접기/펼치기, 수학 7과목 2022 개정(공통수학1·공통수학2·대수·미적분1·미적분2·기하·확률과 통계; 수학1→대수, 수학2→미적분1), 7개 반별 기본 영상·교재 오픈 기준(중등과학·c4 공수2/미적1·c1 통합과학·과외 모두·c2/c3 과학 전체·수능특강은 수특 대수/미적1 영상과 수특 교재만) ⑥ 📌 지정 시청 영상(prog.assignedStudentIds · 👤 학생 지정 모달 · 학생 홈 상단 📌 봐야 할 영상, 시청 완료 시 자동 숨김) ⑦ 영상 목록 과목 × 교재 2단 드롭다운 필터(강사 진도/자료·학생 수업·복습 영상) ⑧ 영상 카드/행의 진도 날짜 표시 숨김(DB date 유지) ⑨ 강사 진도 카드 중복 📌 댓글 버튼 제거(진도 수정 모달의 📌 학생 정정·안내만 유지) ⑩ 학교명 자동 통일(~고등학교→~고, ~중학교→~중) + placeholder '예: 배방고, 신당고' ⑪ 🎬 영상 있는 것만 토글 제거 — 강사 진도/자료는 기본 영상 있는 진도만(빠른 검색 점프 시만 전체 표시), DB 유지 ⑫ 📝 실수 노트 진입 버튼 제거 — 📒 오답노트 하나로 통합 ⑬ [긴급] 반 규칙 skipGpsCheck = 위치 확인만 건너뛰고 학생 홈 '오늘 출석 체크' 카드·출석 버튼 유지(즉시 출석) — 체크박스 이름 '📍 위치 확인 없이 출석 버튼만 사용', hideAttTime 그대로. Supabase 쓰기·스키마 변경 없음, v312~v321 기능 그대로 (?v=322) -->
 <!-- v321 · 2026-12-29 · 🚀 1차 편의성 묶음(2·3·4·5·11·13번) — ② 진도 수정 모달에 '📌 학생 정정·안내 (선택)' 입력칸 — 기존 prog.videoNotes 저장소를 그대로 읽고 쓴다(카드 📌 댓글·학생 화면 📌 선생님 정정·안내와 같은 곳, 한 줄에 하나씩·비우면 삭제·기존 댓글 id/createdAt 유지, 선택 반 전부에 함께 저장). ③ 반·학생 개별 규칙 체크박스 — 반 모달에 🏫 학원 휴일·방학에서 분리(cls.separateFromAcademy)·📍 학생 위치 출석 끄기(cls.skipGpsCheck)·⏱ 출석시간 숨김(cls.hideAttTime), 학생 모달에 📍 위치 출석 예외(stu.skipGpsCheck). 최상위 getClassRuleFlag·isClassSkipGpsCheck·isClassHideAttTime 추가, isSeparateFromAcademyClass 는 cls.separateFromAcademy 가 boolean 이면 그 값을 따르고 undefined 일 때만 c_mxkszx8h_6ml7=true(기본값은 과외반만 true — ?v=312·313 동작 그대로). 위치 출석 카드 숨김·studentCheckInAttendance·hidePosAtt → isClassSkipGpsCheck, getAttTimeDisplay·checkedAt 기록·'위치 출석' memo 숨김 → isClassHideAttTime. ④ 강사 홈 상단 '🔍 빠른 검색' 한 줄 — 학생(이름·학교)·진도/영상(과목·단원명·메모)·과제(제목·항목) 실시간 최대 10건(homeQuickSearchInput·homeQuickSearchResults·✕ 지우기), 학생 → openStudentModal, 영상 → openVideoWatchStatusModal, 영상 없는 진도 → 진도/자료 탭(progReviewOnly 해제), 과제 → 과제 탭 카드(data-hw-id)로 이동. ⑤ 점검 배지 — 학생 탭 카드에 pushsub:<stuId>:* 가 없으면 작은 '🔕 알림 꺼짐' 배지, 강사 홈에 getStateCheckList() 불일치(보강 done·videoWatched 인데 실제 시청 판정 없음 / vwatch watched:true 인데 effective 없음)가 있으면 '⚠️ 상태 점검 N건' 배너(0건이면 숨김, openStateCheckModal). ⑪ 학생 탭 퇴원·수강종료 학생은 목록 아래 접힘 <details id="stuArchivedDetails"> '📦 퇴원 · 수강종료 (N명)' 보관함으로 분리(기록 100% 그대로, 펼치면 기존 카드). ⑬ normalizeClassCode(공백 제거·대문자) — 반 코드 입력·저장·조회·QR ?code 전부 자동 보정("sci 101" → SCI101). Supabase 쓰기·스키마 변경 없음, v312~v320 기능 그대로 (?v=321) -->
@@ -2894,6 +2895,34 @@ input, select, textarea { font-size: 16px; }
     body[data-mode="teacher"] #hwListArea > .card:not([data-hw-id]) { grid-column: 1 / -1; }
   }
 
+  /* ========== ?v=324 — 영상별 기본 확인 문제 3개 (prog.quiz · vquiz:*) ========== */
+  .vq-pill { display: inline-flex; align-items: center; gap: 3px; padding: 2px 8px; border-radius: 999px; font-size: 10.5px; font-weight: 800; white-space: nowrap; line-height: 1.5; }
+  .vq-pill.waiting { background: #FEF3C7; color: #B45309; border: 1px solid #FCD34D; }
+  .vq-pill.submitted { background: #DBEAFE; color: #1D4ED8; border: 1px solid #BFDBFE; }
+  .vq-pill.rejected { background: #FFEDD5; color: #C2410C; border: 1px solid #FDBA74; }
+  .vq-pill.approved { background: #DCFCE7; color: #15803D; border: 1px solid #86EFAC; }
+  .vq-reject-box { margin-top: 6px; padding: 8px 10px; border-radius: 10px; background: #FFF1F2; border: 1.5px solid #FCA5A5; }
+  .vq-edit-details { margin-top: 10px; border: 1px solid #DDD6FE; border-radius: 12px; background: #FCFBFF; padding: 8px 10px; }
+  .vq-edit-details > summary { cursor: pointer; font-size: 12.5px; font-weight: 800; color: #5B21B6; list-style: none; display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+  .vq-edit-details > summary::-webkit-details-marker { display: none; }
+  .vq-edit-details > summary::after { content: '▾'; margin-left: auto; color: #7C3AED; font-size: 12px; }
+  .vq-edit-details[open] > summary::after { transform: rotate(180deg); }
+  .vq-edit-grid { display: flex; flex-direction: column; gap: 7px; margin-top: 8px; }
+  .vq-edit-item { border: 1px solid #E9E3FB; background: #fff; border-radius: 11px; padding: 8px 9px; }
+  .vq-edit-no { display: block; font-size: 11px; font-weight: 900; color: #6D5BC0; margin-bottom: 4px; }
+  .vq-edit-item textarea { font-size: 12.5px; margin-top: 4px; background: #fff; }
+  .vq-edit-item textarea.vq-a { background: #F0FDF4; border-color: #A7F3D0; }
+  .vq-ans-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-top: 6px; }
+  .vq-ans-grid .mkquiz-row { margin-top: 0; min-width: 0; }
+  .vquiz-care-card { border: 1.5px solid #BFDBFE; background: linear-gradient(135deg, #F8FAFF 0%, #EFF6FF 100%); }
+  .vquiz-care-list { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
+  .vquiz-care-item { background: #fff; border: 1px solid #DBEAFE; border-radius: 12px; padding: 10px 11px; }
+  .vquiz-care-actions { display: flex; gap: 6px; margin-top: 8px; }
+  .vquiz-care-actions .btn { flex: 1; min-height: 38px; font-size: 12.5px; }
+  @media (min-width: 960px) {
+    body[data-mode="teacher"] #homeSub_care > #homeVquizCareCard { grid-column: 1 / -1; }
+  }
+
 </style>
 </head>
 <body>
@@ -2950,6 +2979,7 @@ input, select, textarea { font-size: 16px; }
       </div>
 
       <div id="homeSub_care" style="display:none;">
+        <div class="card vquiz-care-card" id="homeVquizCareCard" style="display:none;"></div>
         <div class="card">
           <div class="card-head">
             <h2 class="card-title" style="white-space:nowrap;">🚨 미보강 학생 <span class="badge badge-red" id="homeMakeupCount">0</span></h2>
@@ -3701,7 +3731,7 @@ function lsGetAll(prefix) {
 
 const SB_URL = "https://adhhvnlgolndcdpsahex.supabase.co/rest/v1/academy_kv";
 const SB_KEY = "sb_publishable_IkfcRUf4AEI0qYI5SgR8Eg_29CuTpxz";
-const SYNC_PREFIXES = ['cls:', 'stu:', 'att:', 'prog:', 'makeup:', 'hw:', 'hwsub:', 'stuNote:', 'q:', 'seeded:', 'teacherPin', 'rev:', 'customTextbooks', 'vwatch:', 'loginLog:', 'parentLoginLog:', 'scores:', 'scoresByPhone:', 'joinReq:', 'curr:', 'notice:', 'pushsub:', 'daily:schoolExams', 'daily:classOv:', 'daily:holidays', 'feedback:', 'actlog:', 'exampapers:', 'examan:', 'examanfile:', 'materials:', 'mistake_note:', 'wnote:'];
+const SYNC_PREFIXES = ['cls:', 'stu:', 'att:', 'prog:', 'makeup:', 'vquiz:', 'hw:', 'hwsub:', 'stuNote:', 'q:', 'seeded:', 'teacherPin', 'rev:', 'customTextbooks', 'vwatch:', 'loginLog:', 'parentLoginLog:', 'scores:', 'scoresByPhone:', 'joinReq:', 'curr:', 'notice:', 'pushsub:', 'daily:schoolExams', 'daily:classOv:', 'daily:holidays', 'feedback:', 'actlog:', 'exampapers:', 'examan:', 'examanfile:', 'materials:', 'mistake_note:', 'wnote:'];
 // 교재 PDF 본문(materials:file:<id>)은 몇 MB라서 통째로 동기화하지 않고, 열 때 그때 받아 온다.
 const MAT_FILE_KEY_PREFIX = 'materials:file:';
 // 기출 시험지 사진(exampaper_img:<id>)도 몇 MB라서 v285부터 통째로 동기화하지 않는다.
@@ -7467,12 +7497,12 @@ function setHomeSubTab(tab) {
   renderHome();
 }
 
-function renderHomeSubTabs(pendingMkCnt, pendingQCnt) {
+function renderHomeSubTabs(pendingMkCnt, pendingQCnt, pendingVquizCnt = 0) {
   const sub = state.homeSubTab || 'today';
   state.homeSubTab = sub;
   const el = document.getElementById('homeSubTabChips');
   if (el) {
-    const careCnt = (pendingMkCnt || 0) + (pendingQCnt || 0);
+    const careCnt = (pendingMkCnt || 0) + (pendingQCnt || 0) + (pendingVquizCnt || 0);
     const tabs = [
       ['today', '📅 오늘 수업'],
       ['care', `🚨 보강·질문${careCnt ? ` (${careCnt})` : ''}`],
@@ -7723,7 +7753,13 @@ function renderHome() {
   const t = todayStr();
   const todayProgs = getProgressList().filter(p => p.date === t);
 
-  renderHomeSubTabs(pending.length, pendingQs.length);
+  const pendingVquiz = getPendingVquizList();
+  renderHomeSubTabs(pending.length, pendingQs.length, pendingVquiz.length);
+  const vquizCardEl = document.getElementById('homeVquizCareCard');
+  if (vquizCardEl) {
+    if (pendingVquiz.length) { vquizCardEl.style.display = ''; vquizCardEl.innerHTML = renderVquizCareCardInnerHtml(pendingVquiz); }
+    else { vquizCardEl.style.display = 'none'; vquizCardEl.innerHTML = ''; }
+  }
 
   // ?v=321 상태 점검 배지 — 보강 완료·시청 기록과 실제 시청 판정(getEffectiveVideoWatch)이 어긋난 건 (0건이면 배너 숨김)
   const stateChecks = getStateCheckList();
@@ -8206,6 +8242,259 @@ function getMakeupQuizItems(m) {
   return m.quiz
     .filter(x => x && String(x.q || '').trim())
     .map(x => ({ q: String(x.q).trim(), a: String(x.a || '').trim() }));
+}
+
+// ================= ?v=324 영상별 기본 확인 문제 3개 (prog.quiz · vquiz:*) =================
+// prog.quiz = [{q, a}] × 3 (기존 makeup.quiz 와 같은 스키마). 모범답안(a)은 강사 전용 — 학생·학부모 화면에 절대 내보내지 않는다.
+function getProgQuizItems(p) {
+  if (!p || !Array.isArray(p.quiz)) return [];
+  return p.quiz
+    .filter(x => x && (typeof x === 'string' ? String(x).trim() : String(x.q || '').trim()))
+    .map(x => typeof x === 'string' ? { q: String(x).trim(), a: '' } : { q: String(x.q).trim(), a: String(x.a || '').trim() });
+}
+// 지정 학생에게 '확인 문제 3개 제출 필요'가 켜져 있고 기본 확인 문제가 3개 이상 있을 때만 학생 카드에 📝 버튼을 띄운다.
+// assignedQuizRequired 는 기본 ON(undefined → true), false 일 때만 끔.
+function isProgAssignedQuizOn(p) {
+  return !!p && p.assignedQuizRequired !== false && getProgQuizItems(p).length >= 3;
+}
+function getVquizKey(progId, stuId) { return `vquiz:${progId}:${stuId}`; }
+function getVquiz(progId, stuId) {
+  const raw = localStorage.getItem(getVquizKey(progId, stuId));
+  if (!raw) return null;
+  try { const o = JSON.parse(raw); return (o && typeof o === 'object') ? o : null; } catch (e) { return null; }
+}
+function getVquizList() {
+  return lsGetAll('vquiz:').map(x => (x && x.val && typeof x.val === 'object') ? { key: x.key, ...x.val } : null).filter(Boolean);
+}
+function getPendingVquizList() {
+  return getVquizList().filter(v => v && v.status === 'submitted')
+    .sort((a, b) => String(a.submittedAt || '').localeCompare(String(b.submittedAt || '')));
+}
+function vquizDomSafeId(s) { return String(s || '').replace(/[^a-zA-Z0-9_]/g, '_'); }
+
+// 진도 수정 모달 — 📝 기본 확인 문제 (3개) 편집 칸 (질문/모범답안 3쌍)
+function progQuizEditRowsHtml(quiz) {
+  const items = Array.isArray(quiz) ? quiz : [];
+  const n = Math.max(3, items.length);
+  const rows = [];
+  for (let i = 0; i < n; i++) {
+    const it = items[i] || {};
+    rows.push(`<div class="vq-edit-item" data-vq-idx="${i}">
+      <span class="vq-edit-no">Q${i + 1}</span>
+      <textarea id="mEditProgQuizQ_${i}" class="input vq-q" rows="4" placeholder="질문 ${i + 1} — 학생에게 보이는 문제" aria-label="기본 확인 문제 ${i + 1} 질문">${esc(it.q || '')}</textarea>
+      <textarea id="mEditProgQuizA_${i}" class="input vq-a" rows="2" placeholder="모범답안 ${i + 1} — 강사 전용" aria-label="기본 확인 문제 ${i + 1} 모범답안">${esc(it.a || '')}</textarea>
+    </div>`);
+  }
+  return rows.join('');
+}
+
+// --- 학생: 📝 확인 문제 3개 모달 · 제출 (vquiz:{progId}:{stuId}) ---
+function saveVquizDraft(progId, stuId, idx, val) {
+  const k = getVquizKey(progId, stuId);
+  if (!window._vquizDraft) window._vquizDraft = {};
+  const arr = window._vquizDraft[k] || (window._vquizDraft[k] = []);
+  arr[Number(idx)] = val;
+}
+function openVquizModal(progId) {
+  const auth = getAuthSession();
+  if (!auth || auth.role !== 'student' || !auth.studentId) return;
+  const stuId = auth.studentId;
+  const raw = localStorage.getItem(`prog:${progId}`);
+  if (!raw) { showToast('진도 기록을 찾을 수 없어요'); return; }
+  let p = null;
+  try { p = JSON.parse(raw); } catch (e) { p = null; }
+  if (!p) return;
+  const quiz = getProgQuizItems(p);
+  if (!quiz.length) { showToast('기본 확인 문제가 아직 없어요'); return; }
+  const vq = getVquiz(progId, stuId) || {};
+  const prevAns = Array.isArray(vq.answers) ? vq.answers : [];
+  const rejected = vq.status === 'rejected';
+  const rejectReasonTxt = rejected ? String(vq.rejectReason || '').trim() : '';
+  const dkey = getVquizKey(progId, stuId);
+  const draft = (window._vquizDraft && window._vquizDraft[dkey]) || [];
+  const safe = vquizDomSafeId(progId);
+  openModal(`
+    <div class="modal-head">
+      <h3 class="modal-title">📝 확인 문제 ${quiz.length}개</h3>
+      <button class="btn btn-soft btn-sm" onclick="closeModal()">닫기</button>
+    </div>
+    <div class="stu-meta" style="margin-bottom:8px;">${esc(getProgDisplayTitle(p))}${p.subject ? ` · ${esc(p.subject)}` : ''}</div>
+    ${rejected ? `
+      <div class="vq-reject-box" style="margin:0 0 8px;">
+        <div style="font-size:12.5px; font-weight:800; color:#B91C1C;">⚠️ 선생님이 다시 확인을 요청했어요</div>
+        ${rejectReasonTxt ? `<div style="font-size:12.5px; font-weight:800; color:#7F1D1D; margin-top:3px; white-space:pre-wrap; word-break:break-word;">사유: ${esc(rejectReasonTxt)}</div>` : ''}
+        <div style="font-size:11.5px; color:#9A3412; margin-top:3px;">기존 답변을 고쳐서 다시 제출해 주세요.</div>
+      </div>` : ''}
+    <div style="padding:8px 10px; border-radius:10px; background:#FFFBEB; border:1px solid #FDE68A; font-size:12px; color:#92400E; font-weight:700; line-height:1.5; margin-bottom:8px;">
+      영상을 본 뒤 핵심 내용을 문제마다 답해 주세요. 제출하면 선생님이 확인해 완료 처리해요.
+    </div>
+    ${quiz.map((qq, i) => `
+      <div class="mkquiz-item" style="margin-bottom:8px;">
+        <div class="mkquiz-qrow">
+          <span class="mkquiz-qno">Q${i + 1}</span>
+          <div class="mkquiz-qtext">${esc(qq.q)}</div>
+        </div>
+        <textarea id="vqAns_${safe}_${i}" class="input" rows="2" style="min-height:52px; font-size:12.5px; background:#fff; margin-top:6px;" placeholder="답변을 입력해 주세요" oninput="saveVquizDraft('${esc(progId)}', '${esc(stuId)}', ${i}, this.value)">${esc(draft[i] !== undefined ? draft[i] : (prevAns[i] || ''))}</textarea>
+      </div>`).join('')}
+    <button class="btn btn-primary btn-block" style="min-height:42px;" onclick="submitVquiz('${esc(progId)}')">${rejected ? '↩️ 다시 제출하기' : (vq.status === 'submitted' ? '답변 수정 제출' : '확인 문제 제출하기')}</button>
+    <div class="stu-meta" style="margin-top:5px;">제출하면 선생님 확인을 거쳐 완료돼요 · 선생님 확인 후 📌 봐야 할 영상에서 사라져요.</div>
+  `);
+}
+function submitVquiz(progId) {
+  const auth = getAuthSession();
+  if (!auth || auth.role !== 'student' || !auth.studentId) return;
+  const stuId = auth.studentId;
+  const raw = localStorage.getItem(`prog:${progId}`);
+  if (!raw) return;
+  let p = null;
+  try { p = JSON.parse(raw); } catch (e) { p = null; }
+  if (!p) return;
+  const quiz = getProgQuizItems(p);
+  const safe = vquizDomSafeId(progId);
+  const dkey = getVquizKey(progId, stuId);
+  const draft = (window._vquizDraft && window._vquizDraft[dkey]) || [];
+  const answers = [];
+  for (let i = 0; i < quiz.length; i++) {
+    const el = document.getElementById(`vqAns_${safe}_${i}`);
+    const val = String(el ? el.value : (draft[i] || '')).trim();
+    if (!val) {
+      showToast(`확인 문제 ${i + 1}번 답변을 입력해 주세요!`);
+      if (el) { el.style.borderColor = 'var(--red)'; el.focus(); }
+      return;
+    }
+    answers.push(val);
+  }
+  const prev = getVquiz(progId, stuId) || {};
+  // 제출해도 자동 완료하지 않는다 — 선생님이 ✓ 확인 완료해야 vwatch watched:true 가 된다.
+  const rec = { ...prev, progId, studentId: stuId, answers, status: 'submitted', submittedAt: new Date().toISOString(), rejectReason: '', rejectedAt: '' };
+  lsSet(dkey, rec);
+  if (window._vquizDraft) delete window._vquizDraft[dkey];
+  logActivity('영상 확인 문제', `${getProgDisplayTitle(p)} 확인 문제 ${quiz.length}문제 답변 제출`);
+  closeModal();
+  showToast('확인 문제 답변을 제출했어요! 선생님 확인 후 완료 처리돼요');
+  renderAll();
+}
+
+// --- 강사: 홈 🚨 보강·질문 상단 📌 지정 영상 확인 문제 대기 카드 ---
+function vquizTeacherCardItemHtml(v, stuMap, clsMap) {
+  const p = (() => { try { return JSON.parse(localStorage.getItem(`prog:${v.progId}`) || 'null'); } catch (e) { return null; } })();
+  const quiz = getProgQuizItems(p);
+  const answers = Array.isArray(v.answers) ? v.answers : [];
+  const stu = stuMap[v.studentId] || { name: v.studentId || '학생' };
+  const cls = clsMap[(p && p.classId) || (stu && stu.classId)] || null;
+  const subTxt = formatMdHm(v.submittedAt);
+  const rows = quiz.map((qq, i) => {
+    const ans = String(answers[i] || '').trim();
+    return `
+      <div class="mkquiz-item" style="margin-top:6px;">
+        <div class="mkquiz-qrow">
+          <span class="mkquiz-qno">Q${i + 1}</span>
+          <div class="mkquiz-qtext">${esc(qq.q)}</div>
+        </div>
+        <div class="vq-ans-grid">
+          <div class="mkquiz-row mkquiz-ans-filled"><span class="mkquiz-row-label">학생 답 · ${esc(stu.name)}</span><div class="mkquiz-row-text">${esc(ans || '—')}</div></div>
+          <div class="mkquiz-row mkquiz-model"><span class="mkquiz-row-label">모범답안 · 강사 전용</span><div class="mkquiz-row-text">${esc(qq.a || '미입력')}</div></div>
+        </div>
+      </div>`;
+  }).join('');
+  return `
+    <div class="vquiz-care-item" data-vquiz-prog="${esc(v.progId)}" data-vquiz-stu="${esc(v.studentId)}">
+      <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
+        <span style="font-weight:800; font-size:14px;">${esc(stu.name)}</span>
+        ${cls ? `<span class="badge badge-primary" style="font-size:10.5px; padding:2px 6px;">${esc(formatClassLabel(cls))}</span>` : ''}
+        ${p && p.date ? `<span class="stu-meta">${esc(formatKorDate(p.date))}</span>` : ''}
+        <span class="vq-pill submitted" style="margin-left:auto;">✓ 제출 ${subTxt ? esc(subTxt) : ''}</span>
+      </div>
+      <div class="stu-meta" style="margin-top:3px; font-size:11.5px; font-weight:700;">📌 ${esc(p ? getProgDisplayTitle(p) : v.progId)}${p && p.subject ? ` · ${esc(p.subject)}` : ''}</div>
+      ${rows}
+      <div class="vquiz-care-actions">
+        <button class="btn btn-warn-soft btn-sm" onclick="openVquizRejectModal('${esc(v.progId)}', '${esc(v.studentId)}')">↩️ 반려</button>
+        <button class="btn btn-green btn-sm" onclick="approveVquiz('${esc(v.progId)}', '${esc(v.studentId)}')">✓ 확인 완료</button>
+      </div>
+    </div>`;
+}
+function renderVquizCareCardInnerHtml(pending) {
+  const list = Array.isArray(pending) ? pending : getPendingVquizList();
+  if (!list.length) return '';
+  const stuMap = Object.fromEntries(getStudents().map(s => [s.id, s]));
+  const clsMap = Object.fromEntries(getClasses().map(c => [c.id, c]));
+  return `
+    <div class="card-head">
+      <h2 class="card-title" style="white-space:nowrap;">📌 지정 영상 확인 문제 대기 <span class="badge badge-primary" id="homeVquizCount">${list.length}</span></h2>
+    </div>
+    <div class="stu-meta" style="margin-bottom:2px; font-size:11.5px;">학생 답과 모범답안을 나란히 보고 ✓ 확인 완료 또는 ↩️ 반려하세요. 완료하면 학생의 📌 봐야 할 영상이 사라져요.</div>
+    <div class="vquiz-care-list">${list.map(v => vquizTeacherCardItemHtml(v, stuMap, clsMap)).join('')}</div>`;
+}
+function approveVquiz(progId, stuId) {
+  const key = getVquizKey(progId, stuId);
+  const raw = localStorage.getItem(key);
+  if (!raw) return;
+  let v = null;
+  try { v = JSON.parse(raw); } catch (e) { return; }
+  if (!v) return;
+  const p = (() => { try { return JSON.parse(localStorage.getItem(`prog:${progId}`) || 'null'); } catch (e) { return null; } })();
+  v.progId = progId; v.studentId = stuId;
+  v.status = 'approved';
+  v.approvedAt = new Date().toISOString();
+  v.rejectReason = ''; v.rejectedAt = '';
+  lsSet(key, v);
+  // 완료 → vwatch watched:true (📌 봐야 할 영상에서 자동 완료·숨김)
+  const vkey = `prog:${progId}`;
+  const prevW = getVideoWatch(vkey, stuId) || {};
+  const now = new Date();
+  const stamp = `${todayStr()} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+  setVideoWatch(vkey, stuId, { ...prevW, watched: true, date: prevW.date || todayStr(), watchedAt: prevW.watchedAt || stamp, confirmed: true });
+  logActivity('영상 확인 문제 완료', `${p ? getProgDisplayTitle(p) : progId} 확인 문제 확인 완료`, findStudentName(stuId));
+  showToast('✓ 확인 완료 처리했어요');
+  renderAll();
+}
+const VQUIZ_REJECT_CHIPS = ['답변 보완 필요', '영상 다시 확인', '핵심 내용 누락'];
+function setVquizRejectReason(text) {
+  const ta = document.getElementById('vquizRejectReason');
+  if (ta) { ta.value = text; ta.focus(); }
+}
+function openVquizRejectModal(progId, stuId) {
+  const p = (() => { try { return JSON.parse(localStorage.getItem(`prog:${progId}`) || 'null'); } catch (e) { return null; } })();
+  const stuName = findStudentName(stuId);
+  openModal(`
+    <div class="modal-head">
+      <h3 class="modal-title">↩️ 영상 확인 문제 반려 (${esc(stuName)})</h3>
+      <button class="btn btn-soft btn-sm" onclick="closeModal()">닫기</button>
+    </div>
+    <div class="stu-meta" style="margin-bottom:10px;">${esc(p ? getProgDisplayTitle(p) : progId)}</div>
+    <div style="padding:8px 10px; border-radius:10px; background:#FFF7ED; border:1px solid #FDBA74; font-size:12.5px; color:#7C2D12; font-weight:700; margin-bottom:10px;">
+      학생 답변은 지워지지 않아요. 학생이 고쳐서 다시 제출할 수 있어요.
+    </div>
+    <div class="field">
+      <label>반려 사유 <span style="font-weight:500;">(선택 · 학생에게 그대로 보여요)</span></label>
+      <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:6px;">
+        ${VQUIZ_REJECT_CHIPS.map(c => `<button type="button" class="chip" onclick="setVquizRejectReason('${esc(c)}')">${esc(c)}</button>`).join('')}
+      </div>
+      <textarea id="vquizRejectReason" class="input" rows="2" placeholder="예: 2번 답변을 다시 확인해 주세요" style="min-height:56px; font-size:13px; background:#fff;"></textarea>
+    </div>
+    <div style="display:flex; gap:8px; margin-top:12px;">
+      <button class="btn btn-soft" onclick="closeModal()">취소</button>
+      <button class="btn btn-primary" style="flex:1; background:#DC2626;" onclick="confirmVquizReject('${esc(progId)}', '${esc(stuId)}')">반려 확정</button>
+    </div>
+  `);
+}
+function confirmVquizReject(progId, stuId) {
+  const key = getVquizKey(progId, stuId);
+  const raw = localStorage.getItem(key);
+  if (!raw) return;
+  let v = null;
+  try { v = JSON.parse(raw); } catch (e) { return; }
+  if (!v) return;
+  const reason = String(document.getElementById('vquizRejectReason')?.value || '').trim();
+  v.status = 'rejected';
+  v.rejectReason = reason;
+  v.rejectedAt = new Date().toISOString();
+  lsSet(key, v);
+  const p = (() => { try { return JSON.parse(localStorage.getItem(`prog:${progId}`) || 'null'); } catch (e) { return null; } })();
+  logActivity('영상 확인 문제 반려', `${p ? getProgDisplayTitle(p) : progId} 확인 문제 반려${reason ? ` · 사유: ${reason}` : ''}`, findStudentName(stuId));
+  closeModal();
+  showToast(reason ? `확인 문제를 반려했어요 · 사유: ${reason}` : '확인 문제를 반려했어요 · 학생이 다시 제출할 수 있어요');
+  renderAll();
 }
 
 // 강사 화면 전용 — 보강 확인 문제 카드(헤더 · 상태 배지 · Q별 미니카드 · 학생 답 · 모범답안).
@@ -10724,11 +11013,21 @@ function openAssignVideoModal(repId) {
     </div>
     <div class="stu-meta" style="margin-bottom:8px;">${esc(getProgDisplayTitle(rep))}</div>
     <div style="padding:9px 11px; border-radius:11px; background:#FFFBEB; border:1px solid #FDE68A; font-size:12px; color:#92400E; font-weight:700; line-height:1.5; margin-bottom:8px;">
-      📌 지정한 학생의 홈 맨 위에 <strong>📌 봐야 할 영상</strong>으로 떠요. 영상을 보면 자동으로 사라지고, 정규 수업 진도 목록과 섞이지 않아요.
+      📌 지정한 학생의 홈 맨 위에 <strong>📌 봐야 할 영상</strong>으로 떠요. 영상을 보면 자동으로 사라지고, 정규 수업 진도 목록과 섞이지 않아요. 📝 확인 문제 3개 제출 필요를 켜면 학생이 문제를 제출하고 선생님이 ✓ 확인 완료할 때까지 남아요.
     </div>
     ${rep.date ? `<div style="padding:8px 10px; border-radius:11px; background:#F0FDF4; border:1px solid #BBF7D0; font-size:11.5px; color:#166534; font-weight:800; line-height:1.5; margin-bottom:10px;">
       ✅ 이 수업(${esc(formatKorDate(rep.date))}) <strong>결석·미보강</strong> 학생${autoChecked ? ` <strong>${autoChecked}명</strong>을 자동으로 체크했어요` : '은 없어요'}${autoChecked ? ' — 빼려면 체크를 풀어 주세요' : ''}. <strong>저장하기</strong>를 눌러야 반영돼요.
     </div>` : ''}
+    ${(() => {
+      // ?v=324 📝 확인 문제 3개 제출 필요 — 기본 ON(assignedQuizRequired !== false)
+      const quizCnt = getProgQuizItems(rep).length;
+      const quizReqOn = rep.assignedQuizRequired !== false;
+      return `<label title="켜면 지정한 학생의 📌 봐야 할 영상에 📝 확인 문제 3개 풀기 버튼이 보여요" style="display:flex; align-items:center; gap:7px; padding:9px 11px; border-radius:11px; background:#F5F3FF; border:1px solid #DDD6FE; font-size:12.5px; font-weight:800; color:#5B21B6; cursor:pointer; margin:0 0 10px;">
+        <input type="checkbox" id="assignVideoQuizReq" name="assignVideoQuizReq" ${quizReqOn ? 'checked' : ''} style="width:auto; min-height:0; margin:0; flex-shrink:0;">
+        <span>📝 확인 문제 3개 제출 필요</span>
+        <span class="stu-meta" style="margin-left:auto; font-weight:600; font-size:10.5px; color:${quizCnt >= 3 ? '#7C3AED' : '#B45309'}; text-align:right; line-height:1.3;">${quizCnt >= 3 ? `기본 확인 문제 ${quizCnt}개 준비됨` : `기본 확인 문제 ${quizCnt}개 · 진도 수정에서 3개를 먼저 넣어 주세요`}</span>
+      </label>`;
+    })()}
     ${classIds.map(cid => {
       const list = students.filter(s => s.classId === cid);
       return `<div style="margin-bottom:10px;">
@@ -10759,6 +11058,8 @@ function saveAssignVideoStudents(repId, clearAll) {
   if (!clearAll) ids.forEach(id => { try { const o = JSON.parse(localStorage.getItem(`prog:${id}`) || 'null'); (o && Array.isArray(o.assignedStudentIds) ? o.assignedStudentIds : []).forEach(x => prevIds.add(x)); } catch (e) {} });
   const checked = clearAll ? [] : [...document.querySelectorAll('input[name="assignVideoStu"]:checked')].map(el => el.value).filter(Boolean);
   const picked = clearAll ? [] : Array.from(new Set([...checked, ...[...prevIds].filter(id => !visibleIds.has(id))]));
+  // ?v=324 📝 확인 문제 3개 제출 필요 — 모달의 체크박스 값을 함께 저장(지정 해제 시 같이 삭제)
+  const quizReq = clearAll ? false : !!document.getElementById('assignVideoQuizReq')?.checked;
   let changed = 0;
   ids.forEach(id => {
     const raw = localStorage.getItem(`prog:${id}`);
@@ -10766,8 +11067,8 @@ function saveAssignVideoStudents(repId, clearAll) {
     let obj = null;
     try { obj = JSON.parse(raw); } catch (e) { return; }
     if (!obj) return;
-    if (picked.length) obj.assignedStudentIds = picked.slice();
-    else delete obj.assignedStudentIds;
+    if (picked.length) { obj.assignedStudentIds = picked.slice(); obj.assignedQuizRequired = quizReq; }
+    else { delete obj.assignedStudentIds; delete obj.assignedQuizRequired; }
     obj.updatedAt = Date.now();
     lsSet(`prog:${id}`, obj);
     changed++;
@@ -11333,6 +11634,11 @@ function openProgressEditModal(id) {
       </div>
       <div id="mEditProgVideoRows" style="display:flex; flex-direction:column; gap:6px;"></div>
     </div>
+    <details class="vq-edit-details" id="mEditProgQuizDetails">
+      <summary>📝 기본 확인 문제 (3개) <span class="stu-meta" style="font-weight:600;">— 지정 영상 학생이 풀어요</span></summary>
+      <div class="vq-edit-grid" id="mEditProgQuizRows">${progQuizEditRowsHtml(p.quiz)}</div>
+      <div class="stu-meta" style="margin-top:6px; font-size:11px;">질문과 모범답안(강사 전용) · 비우면 삭제 · 3개가 다 있어야 학생에게 📝 확인 문제 3개 풀기 버튼이 보여요</div>
+    </details>
     <label style="display:inline-flex; align-items:center; gap:6px; font-size:12.5px; font-weight:700; color:var(--primary); cursor:pointer; margin:10px 0 0;">
       <input type="checkbox" id="mEditProgPushChk" style="width:auto; margin:0;">
       <span>🔔 학생 기기로 알림 보내기${quietPushNoticeHtml()}</span>
@@ -11400,6 +11706,17 @@ function saveProgressEdit(id) {
   else delete p.videoNotes;
   p.videoUrl = collectVideoLinkRows('mEditProgVideoRows');
   delete p.reviewVideoUrl;
+  // ?v=324 📝 기본 확인 문제 3개 (prog.quiz) — 질문/모범답안 3쌍. 질문이 빈 칸은 무시하고, 다 비면 삭제
+  const quizRowEls = [...document.querySelectorAll('#mEditProgQuizRows .vq-edit-item')];
+  const nextQuiz = quizRowEls.map(row => {
+    const idx = row.dataset.vqIdx;
+    return {
+      q: String(document.getElementById(`mEditProgQuizQ_${idx}`)?.value || '').trim(),
+      a: String(document.getElementById(`mEditProgQuizA_${idx}`)?.value || '').trim()
+    };
+  }).filter(x => x.q);
+  if (nextQuiz.length) p.quiz = nextQuiz;
+  else delete p.quiz;
   lsSet(`prog:${id}`, p);
 
   const allProgs = getProgressList();
@@ -15757,10 +16074,16 @@ function renderStudentHome(stu) {
     return activeVidSubj === 'all' ? l : l.filter(p => p.revSubj === activeVidSubj);
   })();
 
-  // ?v=322 📌 지정 시청 영상 — 선생님이 나에게 지정한 영상(아직 안 본 것만 · 시청 완료하면 자동 숨김 · 정규 진도와 안 섮임)
-  const assignedProgVideos = getProgressList().filter(p => p && Array.isArray(p.assignedStudentIds) && p.assignedStudentIds.includes(stu.id)
-    && (p.videoUrl || p.reviewVideoUrl) && canViewByEndDate(p.date)
-    && !getEffectiveVideoWatch(`prog:${p.id}`, stu.id)?.watched).slice(0, 10);
+  // ?v=324 📌 지정 시청 영상 — 확인 문제 3개 제출 필요(isProgAssignedQuizOn)가 켜진 영상은 선생님 ✓ 확인 완료 전까지 남는다.
+  //   (문제를 푸는 동안 ▶ 영상 보기를 눌러도 카드가 사라지지 않음 · 승인되면 vwatch watched:true + 카드 자동 숨김)
+  const assignedProgVideos = getProgressList().filter(p => {
+    if (!p || !Array.isArray(p.assignedStudentIds) || !p.assignedStudentIds.includes(stu.id)) return false;
+    if (!(p.videoUrl || p.reviewVideoUrl) || !canViewByEndDate(p.date)) return false;
+    const vq = getVquiz(p.id, stu.id);
+    if (vq && vq.status === 'approved') return false;
+    if (isProgAssignedQuizOn(p)) return true;
+    return !getEffectiveVideoWatch(`prog:${p.id}`, stu.id)?.watched;
+  }).slice(0, 10);
   const assignedVideosHtml = assignedProgVideos.length ? `
     <div class="card" id="stuAssignedVideosCard" style="margin-bottom:12px; border:1.5px solid #FDE68A; background:linear-gradient(135deg,#FFFBEB 0%,#FFF7ED 100%);">
       <div class="card-head" style="margin-bottom:6px; flex-wrap:wrap; gap:4px;">
@@ -15772,16 +16095,33 @@ function renderStudentHome(stu) {
         const pTitle = getProgDisplayTitle(p);
         const pLinks = parseVideoLinks(p.videoUrl || p.reviewVideoUrl, pTitle);
         const pCls = clsMap[p.classId];
+        // ?v=324 📝 확인 문제 3개 — 지정 + 제출 필요 ON + prog.quiz 3개가 있을 때만
+        const quizOn = isProgAssignedQuizOn(p);
+        const quizItems = getProgQuizItems(p);
+        const vq = quizOn ? getVquiz(p.id, stu.id) : null;
+        const vqStatus = vq ? String(vq.status || '') : '';
+        const vqRejected = vqStatus === 'rejected';
+        const vqSubmitted = vqStatus === 'submitted';
+        const vqReason = vqRejected ? String(vq.rejectReason || '').trim() : '';
         return `<div class="list-row" style="background:#fff; border-radius:11px; margin-bottom:6px;" data-assigned-video="${esc(p.id)}">
           <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
             <span class="badge badge-amber" style="font-size:10.5px; padding:2px 6px;">📌 지정</span>
             ${p.subject ? `<span class="badge badge-primary" style="font-size:10.5px; padding:2px 6px;">${esc(p.subject)}</span>` : ''}
+            ${quizOn ? `<span class="badge" style="font-size:10.5px; padding:2px 6px; background:#F5F3FF; color:#5B21B6; border:1px solid #DDD6FE;">📝 확인 문제 ${quizItems.length}개</span>` : ''}
             ${pCls ? `<span class="stu-meta" style="font-size:11px;">${esc(formatClassLabel(pCls))}</span>` : ''}
           </div>
           <div style="font-weight:800; font-size:13.5px; margin-top:4px; line-height:1.35;">${esc(pTitle)}</div>
-          <div style="margin-top:6px; display:flex; gap:5px; flex-wrap:wrap;">
+          <div style="margin-top:6px; display:flex; gap:5px; flex-wrap:wrap; align-items:center;">
             ${pLinks.map((l, i) => inAppVideoBtnHtml(l.url, l.label || pTitle, { class: 'btn btn-primary btn-sm', style: 'padding:4px 10px; font-size:12px;', text: pLinks.length > 1 ? `▶ ${esc(l.label || ('영상 ' + (i + 1)))}` : '▶ 영상 보기', videoKey: vkey, trackOnClick: `recordVideoWatchOpen('${esc(vkey)}', '${esc(stu.id)}')` })).join('')}
+            ${quizOn ? (vqSubmitted
+              ? `<span class="vq-pill submitted" data-vquiz-status="submitted" style="font-size:11.5px; padding:5px 9px;">⏳ 선생님 확인 대기</span>`
+              : `<button type="button" class="btn ${vqRejected ? 'btn-warn-soft' : 'btn-soft'} btn-sm" data-vquiz-open="${esc(p.id)}" style="padding:4px 10px; font-size:12px; border-color:#DDD6FE; color:#5B21B6; background:#F5F3FF;" onclick="openVquizModal('${esc(p.id)}')">${vqRejected ? '📝 확인 문제 3개 다시 풀기' : '📝 확인 문제 3개 풀기'}</button>`) : ''}
           </div>
+          ${quizOn && vqRejected ? `<div class="vq-reject-box" data-vquiz-reject="${esc(p.id)}">
+            <div style="font-size:12px; font-weight:800; color:#B91C1C;">⚠️ 선생님이 다시 확인을 요청했어요</div>
+            ${vqReason ? `<div style="font-size:12px; font-weight:800; color:#7F1D1D; margin-top:3px; white-space:pre-wrap; word-break:break-word;">사유: ${esc(vqReason)}</div>` : ''}
+            <div style="font-size:11px; color:#9A3412; margin-top:2px;">위 버튼으로 답변을 고쳐 다시 제출해 주세요.</div>
+          </div>` : ''}
         </div>`;
       }).join('')}
     </div>
