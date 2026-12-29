@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- v332 · 2026-12-29 · 🕒 출석 > 시청 우선 · 지정 시청(확인 문제 ON) '확인 완료' 전에는 시청 완료 아님 · 📌 지정 시청 영상을 '내 놓친 수업'으로 통합 — ① 시청 현황·집계·표시: 그 수업 날짜(prog.date)에 출석(present·late·보강 makeup)한 학생은 나중에 복습 영상을 열어 vwatch 가 찍혀 있어도 항상 '출석' 우선(getEffectiveVideoWatch 가 출석을 먼저 판정 · vwatch 원본 레코드는 그대로 둠 · 사진·메모는 vwatch 에서 유지) — 최승호 12-26 물리·화학 → 출석 ② 지정 시청(assignedStudentIds) + 확인 문제 ON(isQuizRequiredForStudent · assignedQuizRequired 기본 ON · quiz 3개) 학생: 영상을 눌러 열면(recordVideoWatchOpen) clickedVideoUrls·watchedAt 만 남기고 watched·confirmed 로 확정하지 않는다 → 상태 판정(getProgVideoWatchState): 미시청 → 영상 시청 중 (k/n) → 문제 대기(모두 열람·문제 미제출) → 확인 대기(vquiz submitted) → 강사 ✓ 확인 완료(vquiz approved) 또는 타일 직접 확인(memo '선생님 확인 처리') 때만 시청 완료 · getEffectiveVideoWatch 는 확인 전이면 null(시청 완료 아님) · 시청 현황 타일·집계에 진행 상태 배지(📝 확인 대기 · 🎬 진행 중) 추가 · 상태 점검에서 정상 진행 건은 제외 ③ 학생 홈의 📌 봐야 할 영상 카드 제거 → 🎬 수업/과제 탭 🚨 내 놓친 수업 안에 📌 지정 시청 영상(영상 열기 · 확인 문제 3개 버튼)으로 통합 · 내 놓친 수업 배지에 지정 영상 수 합산. Supabase 쓰기 없음, v331 기능 100% 보존 (?v=332) -->
 <!-- v331 · 2026-12-29 · 🚪 학생 전원 1회 로그아웃 — academy_kv 의 meta:studentForceLogoutAt(ISO 시각)을 기준으로, 그 시각 이전에 로그인한 실제 학생 세션(authSession.role==='student' && !preview · loggedInAt 이 없는 예전 세션은 0으로 간주)만 로그인 게이트로 로그아웃 + 토스트 '보안 업데이트로 다시 한 번 로그인해 주세요'. 강사(role==='teacher') · 학부모(role==='parent') · 강사→학생/학부모 화면 체험(preview:true)은 절대 로그아웃하지 않는다. 학생이 다시 로그인하면 loggedInAt = new Date().toISOString()(기기 시계가 기준 시각보다 늦으면 기준+1초)을 세션에 기록해 두 번 다시 튕기지 않고, v330 기기 2대 검사(checkStudentDeviceGate)를 그대로 거쳐 stuDevice:{stuId} 에 정상 등록된다. 확인 위치: renderAll 첫머리(앱 시작·모든 렌더) + sbSyncAll 끝(동기화로 새 기준 시각이 들어오면 모달이 열려 있어도 즉시). SYNC_PREFIXES 에 'meta:studentForceLogoutAt' 추가. 서버 쓰기 없음, v330 기능 100% 보존 (?v=331) -->
 <!-- v330 · 2026-12-29 · 🔒 학생 로그인 기기 2대 제한 · 강사 기기 초기화 — ① 학생 로그인(gateStudentJoin · 승인 대기→자동 입장)에서 서버의 stuDevice:{stuId} 를 직접 GET 해 기기를 검사: 이미 등록된 기기면 lastSeenAt 갱신 후 통과 · 2대 미만이면 내 기기 추가 후 통과 · 2대가 이미 있고 내 기기가 아니면 로그인 차단 + 안내 문구(이미 다른 기기 2대에 등록된 학생 계정이에요 / 새 기기(폰·태블릿)로 바꾸셨다면 선생님께 기기 초기화를 요청해 주세요) ② 기기 ID 는 기존 getPushDeviceId(dev_…) 재사용 · 라벨 getStuDeviceLabel(iPhone · Safari / iPad · Safari / Android · Chrome / PC · Chrome 등) · 저장 { maxDevices:2, devices:[{deviceId,label,boundAt,lastSeenAt}] } · SYNC_PREFIXES 에 'stuDevice:' 추가 ③ 강사 모드·강사→학생 화면 체험(preview)·강사→학부모 체험·학부모 로그인(gateParentLogin)·이미 인증된 학생의 반 전환 칩(switchStudentClassSession)은 검사·기기 등록 없음(강사 기기는 stuDevice 에 등록하지 않음) ④ 네트워크 오류로 서버 GET 실패 시 제한 없이 통과 + 콘솔 경고 ⑤ 강사 학생 정보 수정 모달에 📱 등록된 기기 (N / 2대) 섹션 · 라벨 · 등록일(YYYY-MM-DD) · 최근 접속 · 기기별 ✕ 삭제 · 🔓 기기 초기화(확인 후 빈 목록 저장, 토스트 '등록 기기를 초기화했어요. 학생이 새 기기에서 로그인할 수 있어요.') ⑥ 서버 쓰기는 로그인(기기 등록·lastSeenAt)·강사 초기화/삭제 때만, v329 기능 100% 보존 (?v=330) -->
 <!-- v329 · 2026-12-29 · 📂 단일 대단원 폴더 자동 건너뛰기 — 교재(교과서) 폴더 안 대단원 그룹이 1개뿐이면 '📂 대단원 폴더' 타일 단계를 건너뛰고 바로 4단계 접힌 영상 카드 목록을 보여 준다 (강사 진도/자료 · 학생 수업·복습 영상 공통). 대단원이 2개 이상인 교재(예: 통합과학1 > 완자 = 1단원·2단원)는 지금처럼 대단원 폴더 타일 유지. ① 강사: progUnitPicked · progAutoSingleUnit · activeProgUnit — 자동 1단원일 때 빵부스러기 ‹ 단원 폴더 버튼·📂 단원 숨김(‹ 과목 폴더 · ‹ 교재 폴더 + 📁 과목 · 📚 교재 (N)), 제목 📂 단원 · 영상 N개 · ✏️ 이름 바꾸기 · 모두 펼치기/모두 접기 유지 ② 학생: activeVidUnitPick · stuAutoSingleUnit · activeVidUnit · stuShowUnitBackBtn — 2개 이상에서 단원을 고른 경우에만 ‹ 단원 폴더 표시 ③ state.progFilterUnit · state.studentVideoUnitFilter 는 메모리 전용 그대로, 과목·교재 변경 시 초기화 그대로, 빠른 검색 진도 점프 그대로 ④ Supabase 쓰기·스키마 변경 없음, v325~v328 기능 100% 보존 (?v=329) -->
@@ -1963,6 +1964,10 @@
   .watch-tile-sub { font-size: 11px; margin-top: 3px; opacity: 0.85; font-weight: 600; }
   /* ?v=301 출석·지각으로 시청 완료 인정된 학생 표시 배지 */
   .watch-att-badge { display: inline-block; padding: 1px 6px; border-radius: 999px; background: #fff; border: 1px solid var(--green); color: var(--green); font-size: 10px; font-weight: 800; line-height: 1.5; }
+  /* ?v=332 지정 시청(확인 문제 ON) 진행 중 타일 — 확인 완료 전에는 시청 완료가 아니다 */
+  .watch-tile.pending { background: #FFF7ED; border-color: #FDBA74; color: #C2410C; }
+  .watch-tile.pending-quiz { background: #EFF6FF; border-color: #93C5FD; color: #1D4ED8; }
+  .watch-pending-badge { display: inline-block; padding: 1px 6px; border-radius: 999px; background: #fff; border: 1px solid currentColor; color: inherit; font-size: 10px; font-weight: 800; line-height: 1.5; }
 
 html, body {
   touch-action: pan-x pan-y;
@@ -7986,7 +7991,10 @@ function getStateCheckList() {
     if (!visible.length) return;
     const anyWatched = visible.some(p => {
       const w = getEffectiveVideoWatch(`prog:${p.id}`, stu.id);
-      return !!(w && w.watched);
+      if (w && w.watched) return true;
+      // ?v=332 지정 시청 + 확인 문제 ON — 영상 열람·문제 제출 후 확인 대기 중인 건 정상 상태라 점검에서 뺀다
+      const pst = getProgVideoWatchState(`prog:${p.id}`, stu.id);
+      return ['opening', 'quiz_pending', 'submitted', 'rejected'].includes(pst.state);
     });
     if (!anyWatched) {
       out.push({
@@ -8005,6 +8013,9 @@ function getStateCheckList() {
     if (!videoKey || !stuId) return;
     const eff = getEffectiveVideoWatch(videoKey, stuId);
     if (!(eff && eff.watched)) {
+      // ?v=332 지정 시청 + 확인 문제 ON — 영상만 열어 둔 상태(문제 대기 · 확인 대기 등)는 정상이라 점검에서 뺀다
+      const pSt = getProgByVideoKey(videoKey);
+      if (pSt && isProgQuizConfirmPending(pSt, stuId, w)) return;
       out.push({
         type: 'vwatch', id: key, studentId: stuId, name: (stuMap[stuId] || {}).name || stuId,
         label: videoKey, message: '시청 완료(watched:true) 기록이 실제 시청 판정에서 빠져 있어요'
@@ -8656,7 +8667,7 @@ function openVquizModal(progId) {
         <textarea id="vqAns_${safe}_${i}" class="input" rows="2" style="min-height:52px; font-size:12.5px; background:#fff; margin-top:6px;" placeholder="답변을 입력해 주세요" oninput="saveVquizDraft('${esc(progId)}', '${esc(stuId)}', ${i}, this.value)">${esc(draft[i] !== undefined ? draft[i] : (prevAns[i] || ''))}</textarea>
       </div>`).join('')}
     <button class="btn btn-primary btn-block" style="min-height:42px;" onclick="submitVquiz('${esc(progId)}')">${rejected ? '↩️ 다시 제출하기' : (vq.status === 'submitted' ? '답변 수정 제출' : '확인 문제 제출하기')}</button>
-    <div class="stu-meta" style="margin-top:5px;">제출하면 선생님 확인을 거쳐 완료돼요 · 선생님 확인 후 📌 봐야 할 영상에서 사라져요.</div>
+    <div class="stu-meta" style="margin-top:5px;">제출하면 선생님 확인을 거쳐 완료돼요 · 선생님 확인 후 내 놓친 수업에서 사라져요.</div>
   `);
 }
 function submitVquiz(progId) {
@@ -8741,7 +8752,7 @@ function renderVquizCareCardInnerHtml(pending) {
     <div class="card-head">
       <h2 class="card-title" style="white-space:nowrap;">📌 지정 영상 확인 문제 대기 <span class="badge badge-primary" id="homeVquizCount">${list.length}</span></h2>
     </div>
-    <div class="stu-meta" style="margin-bottom:2px; font-size:11.5px;">학생 답과 모범답안을 나란히 보고 ✓ 확인 완료 또는 ↩️ 반려하세요. 완료하면 학생의 📌 봐야 할 영상이 사라져요.</div>
+    <div class="stu-meta" style="margin-bottom:2px; font-size:11.5px;">학생 답과 모범답안을 나란히 보고 ✓ 확인 완료 또는 ↩️ 반려하세요. 완료하면 학생의 내 놓친 수업 지정 영상이 사라져요.</div>
     <div class="vquiz-care-list">${list.map(v => vquizTeacherCardItemHtml(v, stuMap, clsMap)).join('')}</div>`;
 }
 function approveVquiz(progId, stuId) {
@@ -10591,14 +10602,24 @@ function recordVideoWatchOpen(videoKey, studentId, url) {
   const history = Array.isArray(prev.history) ? [...prev.history] : [];
   if (!history.includes(stamp)) history.push(stamp);
   if (history.length > 20) history.splice(0, history.length - 20);
+  // ?v=332 지정 시청 + 확인 문제 ON 학생은 영상 열람 기록만 남기고 시청 완료(watched·confirmed)로 확정하지 않는다
+  const pForGate = getProgByVideoKey(videoKey);
+  const gatePending = !!(pForGate && isProgQuizConfirmPending(pForGate, studentId, prev));
   const next = {
     ...prev,
-    watched: true,
     date: dateStr,
     watchedAt: stamp,
-    history,
-    confirmed: true
+    history
   };
+  if (gatePending) {
+    delete next.watched;
+    delete next.manualUnwatched;
+    next.videoOpened = true;
+    next.confirmed = false;
+  } else {
+    next.watched = true;
+    next.confirmed = true;
+  }
   // ?v=326 영상 URL 별 열람 기록 — 확인 문제 잠금 해제(모든 영상 열기) 판정에 사용
   const u = String(url || '').trim();
   if (u) {
@@ -10676,12 +10697,75 @@ function getProgAttendanceWatch(videoKey, studentId) {
   return { watched: true, date: p.date, watchedAt: getAttendanceWatchLabel(att.status), byAttendance: true, attStatus: att.status, confirmed: true };
 }
 
+// ===== ?v=332 지정 시청(확인 문제 ON) '영상 열람 ≠ 시청 완료' 판정 =====
+function getProgByVideoKey(videoKey) {
+  if (!videoKey || !String(videoKey).startsWith('prog:')) return null;
+  try { return JSON.parse(localStorage.getItem(videoKey) || 'null'); } catch (e) { return null; }
+}
+// 이 학생에게 '지정 시청 + 확인 문제 3개 ON'(isQuizRequiredForStudent · assignedQuizRequired 기본 ON · quiz 3개) 인가
+function isProgQuizGateOn(p, stuId) {
+  return !!p && !!stuId && isQuizRequiredForStudent(p, stuId) && getProgQuizItems(p).length >= 3;
+}
+// 선생님의 확인 완료(✓ 확인 완료 → vquiz approved · 타일 직접 확인 → memo '선생님 확인 처리') 전인가
+function isProgQuizConfirmPending(p, stuId, w) {
+  if (!isProgQuizGateOn(p, stuId)) return false;
+  const vq = getVquiz(p.id, stuId);
+  if (vq && vq.status === 'approved') return false;
+  if (w && String(w.memo || '').trim() === '선생님 확인 처리') return false;
+  return true;
+}
+// ?v=332 영상 시청 상태 판정(표시 전용 — vwatch 원본 레코드는 건드리지 않는다)
+//   ① 출석 > 시청: 수업 날짜에 출석(present·late·보강 makeup)했으면 vwatch 가 있어도 '출석' 우선
+//   ② 지정 시청 + 확인 문제 3개 ON 학생: 미시청 → 영상 시청 중 (k/n) → 문제 대기(모두 열람·문제 미제출) → 확인 대기(문제 제출) → 확인 완료 때만 시청 완료
+function getProgVideoWatchState(videoKey, studentId) {
+  const attW = getProgAttendanceWatch(videoKey, studentId);
+  if (attW) return { done: true, byAttendance: true, attStatus: attW.attStatus, state: 'attended', label: getAttendanceWatchLabel(attW.attStatus) || '출석', watch: getEffectiveVideoWatch(videoKey, studentId) };
+  const w = getVideoWatch(videoKey, studentId);
+  const p = getProgByVideoKey(videoKey);
+  if (p && isProgQuizConfirmPending(p, studentId, w)) {
+    const vq = getVquiz(p.id, studentId);
+    const vqStatus = vq ? String(vq.status || '') : '';
+    if (vqStatus === 'rejected') return { done: false, state: 'rejected', label: '다시 풀기', watch: w || null };
+    if (vqStatus === 'submitted') return { done: false, state: 'submitted', label: '확인 대기', watch: w || null };
+    const prog = getProgVideoOpenProgress(p, studentId);
+    if (prog.total > 0 && prog.allOpened) return { done: false, state: 'quiz_pending', label: '문제 대기', opened: prog.opened, total: prog.total, watch: w || null };
+    if (prog.opened > 0) return { done: false, state: 'opening', label: `영상 시청 중 (${prog.opened}/${prog.total})`, opened: prog.opened, total: prog.total, watch: w || null };
+    return { done: false, state: 'none', label: '미시청', opened: prog.opened, total: prog.total, watch: w || null };
+  }
+  if (w && w.manualUnwatched && !w.watched) return { done: false, state: 'none', label: '미시청' };
+  if (w && w.watched) return { done: true, byAttendance: false, state: 'watched', label: '시청', watch: w };
+  return { done: false, state: 'none', label: '미시청' };
+}
+// ?v=332 학생 영상 카드용 상태 배지 HTML (확인 완료 전 진행 상태 포함)
+function progWatchStateBadgeHtml(st, fontSize = '11px') {
+  if (!st) return '';
+  if (st.done) {
+    if (st.byAttendance) return `<span class="badge badge-green" style="font-size:${fontSize};">✅ 시청 완료 (${esc(getAttendanceWatchLabel(st.attStatus) || '출석')})</span>`;
+    return `<span class="badge badge-green" style="font-size:${fontSize};">🕒 ${esc(formatWatchTimeLabel(st.watch))} 시청</span>`;
+  }
+  if (st.state === 'none') return `<span class="stu-meta" style="font-size:${fontSize}; font-weight:600;">아직 시청 기록 없음</span>`;
+  const icon = st.state === 'submitted' ? '⏳ ' : (st.state === 'rejected' ? '↩️ ' : (st.state === 'quiz_pending' ? '📝 ' : '🎬 '));
+  const bg = st.state === 'submitted' ? '#DBEAFE' : '#FFF7ED';
+  const col = st.state === 'submitted' ? '#1D4ED8' : '#C2410C';
+  const bd = st.state === 'submitted' ? '#BFDBFE' : '#FDBA74';
+  return `<span class="badge" data-watch-state="${esc(st.state)}" style="font-size:${fontSize}; background:${bg}; color:${col}; border:1px solid ${bd};">${icon}${esc(st.label)}</span>`;
+}
+
 function getEffectiveVideoWatch(videoKey, studentId) {
   const w = getVideoWatch(videoKey, studentId);
+  // ?v=332 ① 출석 > 시청 — 수업 날짜에 출석(present·late·makeup)한 학생은 나중에 복습 영상을 열어 vwatch 가 찍혀도 '출석' 우선(집계·표시 모두)
+  const attW = getProgAttendanceWatch(videoKey, studentId);
+  if (attW) {
+    if (w && w.watched) return { ...w, ...attW, proofImages: Array.isArray(w.proofImages) ? w.proofImages : attW.proofImages, memo: w.memo || attW.memo, actualWatchedAt: w.watchedAt || '', actualWatchedDate: w.date || '' };
+    return attW;
+  }
+  // ?v=332 ② 지정 시청 + 확인 문제 ON — 선생님 확인 완료(vquiz approved · 직접 확인 memo) 전에는 영상 열람만으로 시청 완료가 아니다
+  const p = getProgByVideoKey(videoKey);
+  if (p && isProgQuizConfirmPending(p, studentId, w)) return null;
   // ?v=318 manualUnwatched 는 watched 가 아닐 때만(선생님 숨김) 시청 기록을 가린다 — watched:true 면 옛 manualUnwatched 가 남아 있어도 시청 완료
   if (w && w.manualUnwatched && !w.watched) return null;
   if (w && w.watched) return w;   // 실제로 영상을 연 학생 — 클릭 시각 그대로
-  return getProgAttendanceWatch(videoKey, studentId);
+  return null;
 }
 
 function getVideoWatchSummary(videoKey, classId) {
@@ -10705,19 +10789,29 @@ function openVideoWatchStatusModal(videoKey, classId, title) {
   const watchedStudents = [];
   let watchedCount = 0;
   let attWatchCount = 0;   // ?v=301 출석·지각으로 시청 완료 인정된 학생 수
+  let pendingQuizCount = 0;   // ?v=332 확인 대기 (확인 문제 제출 · 선생님 확인 전)
+  let pendingStudyCount = 0;  // ?v=332 영상 시청 중 · 문제 대기 · 반려
+  let notStartedCount = 0;    // ?v=332 아직 아무것도 안 한 미시청
 
   const tilesHtml = students.map(s => {
-    const w = getEffectiveVideoWatch(videoKey, s.id);
-    const isDone = !!(w && w.watched);
+    const st = getProgVideoWatchState(videoKey, s.id);
+    const isDone = !!st.done;
     if (isDone) {
       watchedCount++;
-      if (w.byAttendance) attWatchCount++;
-      watchedStudents.push({ stu: s, w });
-    }
+      if (st.byAttendance) attWatchCount++;
+      const effW = getEffectiveVideoWatch(videoKey, s.id);
+      watchedStudents.push({ stu: s, w: effW || st.watch || {} });
+    } else if (st.state === 'submitted') pendingQuizCount++;
+    else if (st.state === 'quiz_pending' || st.state === 'opening' || st.state === 'rejected') pendingStudyCount++;
+    else notStartedCount++;
+    const tileCls = isDone ? 'done' : (st.state === 'submitted' ? 'pending-quiz' : ((st.state === 'quiz_pending' || st.state === 'opening' || st.state === 'rejected') ? 'pending' : 'todo'));
+    const subHtml = isDone
+      ? (st.byAttendance ? `<span class="watch-att-badge">출석</span>` : '시청')
+      : (st.state === 'none' ? '미시청' : `<span class="watch-pending-badge">${esc(st.label)}</span>`);
     return `
-      <button type="button" class="watch-tile ${isDone ? 'done' : 'todo'}" onclick="teacherToggleVideoWatch('${esc(videoKey)}', '${esc(s.id)}', '${esc(classId)}', '${esc(title)}')">
+      <button type="button" class="watch-tile ${tileCls}" data-watch-state="${esc(st.state)}" onclick="teacherToggleVideoWatch('${esc(videoKey)}', '${esc(s.id)}', '${esc(classId)}', '${esc(title)}')">
         <div class="watch-tile-name">${isDone ? '✓ ' : ''}${esc(s.name)}</div>
-        <div class="watch-tile-sub">${isDone ? (w.byAttendance ? `<span class="watch-att-badge">출석</span>` : '시청') : '미시청'}</div>
+        <div class="watch-tile-sub">${subHtml}</div>
       </button>
     `;
   }).join('');
@@ -10735,9 +10829,11 @@ function openVideoWatchStatusModal(videoKey, classId, title) {
     <div class="stu-meta" style="margin-bottom:12px;">이름 블럭을 터치하면 시청 ↔ 미시청이 바로 전환돼요. · 현장 출석한 학생은 출석으로 표시되고 미시청으로 바뀌지 않아요.${excludedStudents.length ? ` · 제외 과목 ${excludedStudents.length}명(${excludedStudents.map(s => esc(s.name)).join(', ')})은 빠짐` : ''}</div>
 
     <div style="display:flex; gap:8px; margin-bottom:12px; flex-wrap:wrap;">
-      <span class="badge badge-green" style="padding:5px 10px;">✓ 시청 완료 ${watchedCount}명</span>
+      <span class="badge badge-green" style="padding:5px 10px;" data-watch-count="done">✓ 시청 완료 ${watchedCount}명</span>
       ${attWatchCount ? `<span class="badge badge-green" style="padding:5px 10px;">📍 출석 인정 ${attWatchCount}명</span>` : ''}
-      <span class="badge badge-red" style="padding:5px 10px;">⏳ 미시청 ${students.length - watchedCount}명</span>
+      ${pendingQuizCount ? `<span class="badge" style="padding:5px 10px; background:#DBEAFE; color:#1D4ED8; border:1px solid #BFDBFE;" data-watch-count="submitted">⏳ 확인 대기 ${pendingQuizCount}명</span>` : ''}
+      ${pendingStudyCount ? `<span class="badge" style="padding:5px 10px; background:#FFF7ED; color:#C2410C; border:1px solid #FDBA74;" data-watch-count="pending">🎬 영상 시청 중·문제 대기 ${pendingStudyCount}명</span>` : ''}
+      <span class="badge badge-red" style="padding:5px 10px;" data-watch-count="none">⏳ 미시청 ${notStartedCount}명</span>
       <span class="badge badge-green" style="padding:5px 10px;">📸 사진 제출 ${photoCount}명</span>
       <span class="badge badge-amber" style="padding:5px 10px;">📷 사진 미제출 ${noPhotoCount}명</span>
     </div>
@@ -10772,6 +10868,8 @@ function openMultiVideoWatchStatusModal(entries, title) {
   let totalCount = 0;
   let totalPhoto = 0;
   let totalAttWatch = 0;   // ?v=301 출석·지각으로 시청 완료 인정된 학생 수
+  let totalPendingQuiz = 0;   // ?v=332 확인 대기
+  let totalPendingStudy = 0;  // ?v=332 영상 시청 중 · 문제 대기 · 반려
   const allPhotoItems = [];
 
   const sectionsHtml = entries.map(ent => {
@@ -10783,22 +10881,32 @@ function openMultiVideoWatchStatusModal(entries, title) {
     let watchedCount = 0;
     let photoCount = 0;
     let attWatchCount = 0;
+    let pendingQuizCount = 0;
+    let pendingStudyCount = 0;
+    let notStartedCount = 0;
     const tilesHtml = students.map(s => {
-      const w = getEffectiveVideoWatch(ent.videoKey, s.id);
-      const isDone = !!(w && w.watched);
+      const st = getProgVideoWatchState(ent.videoKey, s.id);
+      const w = st.done ? getEffectiveVideoWatch(ent.videoKey, s.id) : null;
+      const isDone = !!st.done;
       const hasPhoto = Array.isArray(w?.proofImages) && w.proofImages.length > 0;
       if (isDone) {
         watchedCount++;
-        if (w.byAttendance) attWatchCount++;
+        if (st.byAttendance) attWatchCount++;
         if (hasPhoto) photoCount++;
         if ((Array.isArray(w.proofImages) && w.proofImages.length > 0) || (w.memo && w.memo !== '선생님 확인 처리')) {
           allPhotoItems.push({ stu: s, w, cname });
         }
-      }
+      } else if (st.state === 'submitted') pendingQuizCount++;
+      else if (st.state === 'quiz_pending' || st.state === 'opening' || st.state === 'rejected') pendingStudyCount++;
+      else notStartedCount++;
+      const tileCls = isDone ? 'done' : (st.state === 'submitted' ? 'pending-quiz' : ((st.state === 'quiz_pending' || st.state === 'opening' || st.state === 'rejected') ? 'pending' : 'todo'));
+      const subHtml = isDone
+        ? (st.byAttendance ? `<span class="watch-att-badge">출석</span>` : '시청')
+        : (st.state === 'none' ? '미시청' : `<span class="watch-pending-badge">${esc(st.label)}</span>`);
       return `
-        <button type="button" class="watch-tile ${isDone ? 'done' : 'todo'}" onclick="teacherToggleMultiVideoWatch('${esc(ent.videoKey)}', '${esc(s.id)}')">
+        <button type="button" class="watch-tile ${tileCls}" data-watch-state="${esc(st.state)}" onclick="teacherToggleMultiVideoWatch('${esc(ent.videoKey)}', '${esc(s.id)}')">
           <div class="watch-tile-name">${isDone ? '✓ ' : ''}${esc(s.name)}</div>
-          <div class="watch-tile-sub">${isDone ? (w.byAttendance ? `<span class="watch-att-badge">출석</span>` : '시청') : '미시청'}</div>
+          <div class="watch-tile-sub">${subHtml}</div>
         </button>
       `;
     }).join('');
@@ -10806,10 +10914,12 @@ function openMultiVideoWatchStatusModal(entries, title) {
     totalCount += students.length;
     totalPhoto += photoCount;
     totalAttWatch += attWatchCount;
+    totalPendingQuiz += pendingQuizCount;
+    totalPendingStudy += pendingStudyCount;
     return `
       <div style="margin-bottom:14px; padding:12px; border-radius:12px; background:#F8FAFC; border:1px solid var(--border);">
         <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
-          <div style="font-weight:800; font-size:14px;">🏫 ${esc(cname)}<div class="stu-meta" style="font-weight:600; margin-top:2px;">📸 사진 제출 ${photoCount}명 · 📷 사진 미제출 ${Math.max(0, watchedCount - photoCount - attWatchCount)}명${attWatchCount ? ` · 📍 출석 ${attWatchCount}명` : ''}${excludedInEntry.length ? ` · 제외 과목 ${excludedInEntry.length}명` : ''}</div></div>
+          <div style="font-weight:800; font-size:14px;">🏫 ${esc(cname)}<div class="stu-meta" style="font-weight:600; margin-top:2px;">📸 사진 제출 ${photoCount}명 · 📷 사진 미제출 ${Math.max(0, watchedCount - photoCount - attWatchCount)}명${attWatchCount ? ` · 📍 출석 ${attWatchCount}명` : ''}${pendingQuizCount ? ` · ⏳ 확인 대기 ${pendingQuizCount}명` : ''}${pendingStudyCount ? ` · 🎬 진행 중 ${pendingStudyCount}명` : ''}${excludedInEntry.length ? ` · 제외 과목 ${excludedInEntry.length}명` : ''}</div></div>
           <span class="badge ${watchedCount === students.length && students.length > 0 ? 'badge-green' : 'badge-amber'}">${watchedCount} / ${students.length}명</span>
         </div>
         ${students.length ? `<div class="watch-tile-grid">${tilesHtml}</div>` : '<div class="empty-state" style="padding:10px;">수강 중인 학생이 없어요.</div>'}
@@ -10826,9 +10936,11 @@ function openMultiVideoWatchStatusModal(entries, title) {
     <div class="stu-meta" style="margin-bottom:10px;">이름 블럭을 터치하면 시청 완료 ↔ 미시청이 바로 전환돼요.</div>
 
     <div style="display:flex; gap:8px; margin-bottom:12px; flex-wrap:wrap;">
-      <span class="badge badge-green" style="padding:5px 10px;">✓ 시청 완료 ${totalWatched}명</span>
+      <span class="badge badge-green" style="padding:5px 10px;" data-watch-count="done">✓ 시청 완료 ${totalWatched}명</span>
       ${totalAttWatch ? `<span class="badge badge-green" style="padding:5px 10px;">📍 출석 인정 ${totalAttWatch}명</span>` : ''}
-      <span class="badge badge-red" style="padding:5px 10px;">⏳ 미시청 ${totalCount - totalWatched}명</span>
+      ${totalPendingQuiz ? `<span class="badge" style="padding:5px 10px; background:#DBEAFE; color:#1D4ED8; border:1px solid #BFDBFE;" data-watch-count="submitted">⏳ 확인 대기 ${totalPendingQuiz}명</span>` : ''}
+      ${totalPendingStudy ? `<span class="badge" style="padding:5px 10px; background:#FFF7ED; color:#C2410C; border:1px solid #FDBA74;" data-watch-count="pending">🎬 영상 시청 중·문제 대기 ${totalPendingStudy}명</span>` : ''}
+      <span class="badge badge-red" style="padding:5px 10px;" data-watch-count="none">⏳ 미시청 ${Math.max(0, totalCount - totalWatched - totalPendingQuiz - totalPendingStudy)}명</span>
       <span class="badge badge-green" style="padding:5px 10px;">📸 사진 제출 ${totalPhoto}명</span>
       <span class="badge badge-amber" style="padding:5px 10px;">📷 사진 미제출 ${Math.max(0, totalWatched - totalPhoto - totalAttWatch)}명</span>
     </div>
@@ -11575,10 +11687,10 @@ function openAssignVideoModal(repId) {
     </div>
     <div class="stu-meta" style="margin-bottom:8px;">${esc(getProgDisplayTitle(rep))}</div>
     <div style="padding:9px 11px; border-radius:11px; background:#FFFBEB; border:1px solid #FDE68A; font-size:12px; color:#92400E; font-weight:700; line-height:1.5; margin-bottom:8px;">
-      📌 지정한 학생의 홈 맨 위에 <strong>📌 봐야 할 영상</strong>으로 떠요. 학생마다 <strong>🎬 영상</strong>(지정)과 <strong>📝 문제</strong>(확인 문제 3개 제출 필요)를 따로 켤 수 있어요. 영상만 보면 자동으로 사라지고, 📝 문제를 켠 학생은 문제를 제출하고 선생님이 ✓ 확인 완료할 때까지 남아요.
+      📌 지정한 학생의 <strong>🎬 수업/과제 탭 → 🚨 내 놓친 수업</strong> 안에 <strong>📌 지정 시청 영상</strong>으로 떠요. 학생마다 <strong>🎬 영상</strong>(지정)과 <strong>📝 문제</strong>(확인 문제 3개 제출 필요)를 따로 켤 수 있어요. 영상만 보면 자동으로 사라지고, 📝 문제를 켠 학생은 문제를 제출하고 선생님이 ✓ 확인 완료할 때까지 남아요.
     </div>
     ${elsewhereAssigned.size ? `<div style="padding:8px 10px; border-radius:11px; background:#FEF3C7; border:1px solid #FDE68A; font-size:11.5px; color:#92400E; font-weight:700; line-height:1.5; margin-bottom:8px;">
-      🔁 같은 영상이 다른 반 기록에도 이미 지정돼 있어요: <strong>${elsewhereAssigned.size}명</strong> — 학생 화면 <strong>📌 봐야 할 영상</strong>에는 같은 영상이 1개만 보여요.
+      🔁 같은 영상이 다른 반 기록에도 이미 지정돼 있어요: <strong>${elsewhereAssigned.size}명</strong> — 학생 화면 <strong>📌 지정 시청 영상</strong>에는 같은 영상이 1개만 보여요.
     </div>` : ''}
     ${rep.date ? `<div style="padding:8px 10px; border-radius:11px; background:#F0FDF4; border:1px solid #BBF7D0; font-size:11.5px; color:#166534; font-weight:800; line-height:1.5; margin-bottom:10px;">
       ✅ 이 수업(${esc(formatKorDate(rep.date))}) <strong>결석·미보강</strong> 학생${autoChecked ? ` <strong>${autoChecked}명</strong>을 자동으로 체크했어요` : '은 없어요'}${autoChecked ? ' — 빼려면 체크를 풀어 주세요' : ''}. <strong>저장하기</strong>를 눌러야 반영돼요.
@@ -11605,7 +11717,7 @@ function openAssignVideoModal(repId) {
             <span class="assign-stu-name">${esc(s.name)}</span>
             ${autoTag ? `<span class="badge" style="flex-shrink:0; background:#FEF3C7; color:#B45309; border:1px solid #FDE68A; font-size:10px; padding:1px 5px;">${esc(autoTag)}</span>` : ''}
             ${(!current.has(s.id) && !autoTag && elsewhereAssigned.has(s.id)) ? `<span class="badge" title="다른 반의 같은 영상 기록에 이미 지정된 학생" style="flex-shrink:0; background:#FEF3C7; color:#B45309; border:1px solid #FDE68A; font-size:10px; padding:1px 5px;">🔁 다른 반 지정</span>` : ''}
-            <label class="assign-chk-pill" title="🎬 영상 — 이 학생의 📌 봐야 할 영상에 지정">
+            <label class="assign-chk-pill" title="🎬 영상 — 이 학생의 내 놓친 수업 📌 지정 시청 영상에 지정">
               <input type="checkbox" name="assignVideoStu" value="${esc(s.id)}" ${isAssigned ? 'checked' : ''} data-auto="${autoTag ? '1' : ''}" onchange="onAssignVideoCheckChange(this)">
               <span>🎬 영상</span>
             </label>
@@ -16716,11 +16828,12 @@ function renderStudentHome(stu) {
     });
     return deduped.slice(0, 10);
   })();
+  // ?v=332 📌 봐야 할 영상 카드는 학생 홈에서 빼고 🚨 내 놓친 수업(수업/과제 탭) 안으로 통합 — 지정 시청 영상(영상 열기 · 확인 문제 3개 버튼)
   const assignedVideosHtml = assignedProgVideos.length ? `
-    <div class="card" id="stuAssignedVideosCard" style="margin-bottom:12px; border:1.5px solid #FDE68A; background:linear-gradient(135deg,#FFFBEB 0%,#FFF7ED 100%);">
-      <div class="card-head" style="margin-bottom:6px; flex-wrap:wrap; gap:4px;">
-        <h2 class="card-title" style="font-size:15px; white-space:nowrap;">📌 봐야 할 영상 <span class="badge badge-amber">${assignedProgVideos.length}</span></h2>
-        <span class="stu-meta" style="font-size:10.5px; white-space:nowrap;">지정 영상 · 보면 사라져요</span>
+    <div id="stuAssignedVideosList" style="margin-top:8px; padding-top:8px; border-top:1px dashed #FDE68A;">
+      <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap; margin-bottom:6px;">
+        <span style="font-size:12.5px; font-weight:800; color:#B45309; white-space:nowrap;">📌 지정 시청 영상 <span class="badge badge-amber" style="font-size:10.5px;">${assignedProgVideos.length}</span></span>
+        <span class="stu-meta" style="font-size:10.5px; white-space:nowrap;">지정 영상 · 완료되면 사라져요</span>
       </div>
       ${assignedProgVideos.map(p => {
         const vkey = `prog:${p.id}`;
@@ -16816,7 +16929,7 @@ function renderStudentHome(stu) {
       </div>
     ` : ''}
     ${renderClassSkipNoticeCard(stu.classId)}
-    ${assignedVideosHtml}
+    <!-- ?v=332 📌 봐야 할 영상 카드는 학생 홈에서 제거 → 🎬 수업/과제 탭 🚨 내 놓친 수업 안에 통합 -->
     <!-- ?v=323 📒 내 오답노트 카드는 📚 자료/질문 → 오답노트 서브탭으로 이동 -->
 
     ${ended ? `
@@ -16974,9 +17087,9 @@ function renderStudentHome(stu) {
 
   // 🎬 수업/과제 — 놓친 수업 · 내 과제 · 수업/복습 영상 순서
   const studyHtml = `
-    <div class="card">
+    <div class="card" id="stuLostClassCard">
       <div class="card-head">
-        <h2 class="card-title">🚨 내 놓친 수업 <span class="badge ${myMakeups.length ? 'badge-red' : 'badge-green'}">${myMakeups.length}</span></h2>
+        <h2 class="card-title">🚨 내 놓친 수업 <span class="badge ${(myMakeups.length + assignedProgVideos.length) ? 'badge-red' : 'badge-green'}">${myMakeups.length + assignedProgVideos.length}</span></h2>
       </div>
       ${myMakeups.length ? myMakeups.map(m => {
         const progs = isTutoringClass(m.classId) ? [] : findProgressFor(m.date, m.classId);
@@ -17096,7 +17209,8 @@ function renderStudentHome(stu) {
             ` : ''; })()}
           </div>
         `;
-      }).join('') : '<div class="empty-state" style="padding:16px;">미보강 수업이 없어요!</div>'}
+      }).join('') : (assignedProgVideos.length ? '' : '<div class="empty-state" style="padding:16px;">미보강 수업이 없어요!</div>')}
+      ${assignedVideosHtml}
       ${myDoneMakeups.length ? `
         <details data-open-key="stuDoneMakeups" ${isDetailOpen('stuDoneMakeups') ? 'open' : ''} style="margin-top:10px; border-top:1px dashed var(--border); padding-top:8px;">
           <summary onclick="toggleDetailKey(event, 'stuDoneMakeups')" style="cursor:pointer; font-size:13px; font-weight:800; color:var(--green); list-style:none; display:flex; align-items:center; justify-content:space-between;">
@@ -17269,13 +17383,12 @@ function renderStudentHome(stu) {
                   const stuProgPages = getProgPagesSuffix(p);
                   const links = parseVideoLinks(p.reviewVideoUrl, stuProgTitle);
                   const w = getEffectiveVideoWatch(p.vkey, stu.id);
+                  const wst = getProgVideoWatchState(p.vkey, stu.id);
                   const isTeacherView = isTeacherRoleView();
                   // ?v=306 강사 뷰 + 영상 2개 이상 — 1줄 1영상 행으로 쌓고 시청 상태는 아래로
                   const teacherMultiVid = isTeacherView && links.length > 1;
-                  const watchStateHtml = w?.watched ? (w.byAttendance
-                          ? `<span class="badge badge-green" style="font-size:11px;">✅ 시청 완료 (${esc(getAttendanceWatchLabel(w.attStatus) || '출석')})</span>`
-                          : `<span class="badge badge-green" style="font-size:11px;">🕒 ${esc(formatWatchTimeLabel(w))} 시청</span>`)
-                          : `<span class="stu-meta" style="font-size:11.5px;">아직 시청 기록 없음</span>`;
+                  // ?v=332 확인 완료 전(지정 시청 + 확인 문제 ON) 진행 상태까지 표시 — 출석 > 시청 우선은 getProgVideoWatchState 가 판정
+                  const watchStateHtml = progWatchStateBadgeHtml(wst);
                   // ?v=327 4단계 영상 카드도 기본 접힘 <details> 1줄 요약 — 제목 + 시청 배지 + ▾, 누르면 기존 버튼·정정 댓글 100% 그대로
                   const cardKey = `stuVidCard:${p.vkey}`;
                   const noteCnt = Array.isArray(p.videoNotes) ? p.videoNotes.length : 0;
