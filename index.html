@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- v311 · 2026-12-29 · 🧸 고2 과외반 출결 노출 수정 — 날짜별 예외 시간표(dateOverrides)에 시간이 있는 날만 수업이 있는 반(과외반: timetable {} + dateOverrides 12/29·12/30·1/7 11:00-12:30, 12/26은 빈 값=수업 없음)이 ?v=299의 hasClassRegularSchedule()에서 정규 일정이 없다고 빠져 출결 탭에서 통째로 사라지던 문제. 최상위 도우미 hasDateOverrideSchedule(cls) 추가(dateOverrides 중 YYYY-MM-DD 키에 시간이 하나라도 있으면 true) → hasClassRegularSchedule(cls)이 이 도우미도 true면 포함, renderAttendance()의 hasTimetable 판정에도 hasDateOverrideSchedule(c) 추가해 getClassTimeForDate(c, state.attDate)가 빈 날(12/26·12/28·12/31 등)에는 오늘 반 목록에 넣지 않고 12/29·12/30·1/7에만 '🧸 고2 과외 · 11:00-12:30'으로 표시(강태율). 출석 달력·📊 출석부 모달도 getAttendanceClasses()를 쓰므로 과외반 반 범위 선택·예외 수업일 열이 함께 살아난다. 일정·dateOverrides가 없는 🔬 중등과학 시험대비(c_msci_exam)는 그대로 숨김. DB·시간표 데이터·v310 이하 기능 그대로 (?v=311) -->
 <!-- v310 · 2026-12-29 · ① 강사 '🚨 미보강 학생' 카드 접기 — 카드를 <details class="list-row mk-card"><summary class="mk-head">로 바꿔 기본 접힘, 헤더 한 줄(이름·반 배지·결석일·🎬/📝/📸 아이콘·상태 배지(인증 제출/↩️ 반려/🔔 재촉/미제출/보강 완료)·▾)만 표시하고 탭하면 기존 카드 내용(버튼 4칸·보강 영상·보강 확인 문제·반려·옛 사진) 그대로 펼침. 카드 오른쪽에 '모두 펼치기/모두 접기' 버튼(homeMakeupFoldAllBtn·toggleAllMakeupCards) 추가. 펼침 상태는 메모리 Set _openMakeupCards(최상위 isMakeupCardOpen·toggleMakeupCardKey·updateMakeupFoldAllBtn)만 사용 — DB·localStorage 저장 없음, 2분 동기화 재렌더에도 유지. ② 과제 관리 '진행 중' 분류 — 마감일(dueDate)이 지났어도 미제출(pendCnt>0)이 남아 있으면 진행 중에 유지하고 카드에 '⏰ 마감 지남'·'🚨 미제출 N명'(pendStuCnt) 배지 표시. 전원 제출(doneCnt===total)이거나 마감 지났고 미제출 0일 때만 📦 지난 이력으로. 진행 중/지난 이력 칩 개수(activeList·archivedList)도 같은 기준으로 자동 일치. v309 이하 그대로 (?v=310) -->
 <!-- v309 · 2026-12-28 · 📒 심플 오답노트(학생 + 강사) — 학생이 틀린 문제 사진을 찍어 올리면 문제만 모아 두고 다시 풀기/완료로 관리. 데이터: academy_kv의 wnote:<id>(가벼운 메타데이터, SYNC_PREFIXES에 'wnote:' 추가 — ownerType/studentId/classId/studentName/subject/sourceType/sourceLabel/point/caution/answer/memo/status(pending·review·done)/cleanImageUrl/driveUrl/createdAt/updatedAt/cleanedAt) + wnoteimg:<id>(Canvas 최대 1000px·JPEG 0.7 압축 사진 dataUrl, 서버에만 두고 카드가 보일 때 그때 받아 옴 — exampaper_img와 같은 방식, localStorage·벌크 동기화 제외). 학생 홈 상단 '📒 내 오답노트' 카드(오답노트 열기 / + 오답 올리기) → 모달: 과목(전체/📐 수학/🔬 과학) · 상태(전체/🔁 다시 풀기/✅ 완료) 필터 + 카드(사진 확대 뷰어·출처/과목/상태 배지·원탭 🔁 다시 풀기/✅ 완료 토글·💡 핵심 포인트·⚠️ 주의·정답 보기 details·📂 Drive 보기·메모 수정·삭제) + 올리기 모달(사진 선택/촬영·과목·출처 종류(완자/교과서/기출시험지/교재·프린트/기타)·교재명/학교·시험명(sourceName)·페이지(sourcePage)·문항 번호(sourceNumber) → sourceLabel 자동 조합(예: '통합과학1 완자 p.32 5번', '교과서 p.45 3번'), 사진 없이 출처만으로도 등록 가능(사진 또는 출처 중 하나 이상)·내가 체크한 답(myAnswer — 카드에 '❌ 체크한 답: 3번' 표시, 정답 details 안에서 '내 답 vs 정답' 비교, 강사 수정 모달에서 myAnswer·answer 둘 다 수정)·헷갈린 점 한 줄 → '⏳ 정리 대기'). 강사: 진도/자료 탭 '📒 오답노트' 버튼(내 오답·학생 건수) → 모달 두 탭 '📒 내 오답' / '🎒 학생 오답'(반·학생 드롭다운 필터, 학생 Drive 폴더 링크, 핵심 포인트·주의·정답·상태·메모·Drive 링크·정리된 이미지 URL 수정). 학부모·게스트에게는 버튼·모달 없음. 기존 📝 실수 노트(mistake_note:*)는 손대지 않음 (?v=309) -->
 <!-- v305 · 2026-12-26 · 복습 영상 과목 분류 오류 수정 — normalizeReviewSubject(item): 과목·교재(primary = subject + textbook)에서 과목을 먼저 찾고(통합과학1·통합과학2를 생명과학·화학·물리학·물리보다 앞에, 정확히 일치하는 과목명은 먼저 일치로 처리), 거기서 못 찾았을 때만 단원명(unit)으로 짐작한다. '2단원-02-01~02 원소의 주기성과 화학 결합'(subject 통합과학1)이 단원명의 '화학' 때문에 화학으로 새던 문제 해결. getSubjectStyle·getScoreTrendGroup은 이미 통합과학 우선이라 그대로, v304·v303 이하 그대로 유지 -->
@@ -4232,15 +4233,24 @@ function getClasses() {
 }
 
 // ---------- ?v=299 출석부 반 목록 — 정규 수업 일정이 지정된 반만 ----------
-// scheduleSlots·timetable·timetablePhases 중 시간이 하나라도 들어 있는 반만 ‘정규 수업이 있는 반’으로 본다.
-// 셋 다 비어 있으면(🔬 중등과학 시험대비·🧸 과외처럼 수업 시간을 정해 두지 않은 반) 출석부(출결 탭 반 선택·출석 달력 범위·📊 출석부 모달)의
+// scheduleSlots·timetable·timetablePhases·dateOverrides 중 시간이 하나라도 들어 있는 반만 ‘정규 수업이 있는 반’으로 본다.
+// 다 비어 있으면(🔬 중등과학 시험대비처럼 수업 시간을 정해 두지 않은 반) 출석부(출결 탭 반 선택·출석 달력 범위·📊 출석부 모달)의
 // 반 목록·통계에서 자동으로 빠지고, 반 관리에서 수업을 지정하면 다시 자동으로 나타난다.
+// ?v=311: 날짜별 예외 시간표(dateOverrides)만 있는 반(🧸 고2 과외 — 12/29·12/30·1/7 11:00-12:30, 12/26은 빈 값=수업 없음)도 일정이 있는 반으로 포함.
+//        표시는 각 날짜의 getClassTimeForDate()가 시간을 돌려주는 날에만 되므로 12/26·12/28 등 다른 날에는 수업으로 뜨지 않는다.
+function hasDateOverrideSchedule(cls) {
+  const ov = cls && cls.dateOverrides;
+  if (!ov || typeof ov !== 'object') return false;
+  return Object.keys(ov).some(ds => /^\d{4}-\d{2}-\d{2}$/.test(ds) && !!String(ov[ds] || '').trim());
+}
+
 function hasClassRegularSchedule(cls) {
   if (!cls) return false;
   if (getScheduleSlots(cls).length > 0) return true;
   const tt = cls.timetable;
   if (tt && typeof tt === 'object' && Object.keys(tt).some(k => String(tt[k] || '').trim())) return true;
   if (Array.isArray(cls.timetablePhases) && cls.timetablePhases.some(p => p && p.timetable && typeof p.timetable === 'object' && Object.keys(p.timetable).some(k => String(p.timetable[k] || '').trim()))) return true;
+  if (hasDateOverrideSchedule(cls)) return true;
   return false;
 }
 
@@ -7514,7 +7524,8 @@ function renderAttendance() {
   const scopeId = state.attCalScope === 'all' ? '' : state.attCalScope;
   const scheduledToday = allClasses.filter(c => {
     if (!isClassActiveOn(c, state.attDate)) return false;
-    const hasTimetable = (c.timetable && Object.keys(c.timetable).length > 0) || getScheduleSlots(c).length > 0 || (Array.isArray(c.timetablePhases) && c.timetablePhases.length > 0);
+    // ?v=311: dateOverrides(날짜별 예외 시간표)만 있는 반도 그 날 getClassTimeForDate가 빈 값이면 수업 없는 날로 걸러낸다
+    const hasTimetable = (c.timetable && Object.keys(c.timetable).length > 0) || getScheduleSlots(c).length > 0 || (Array.isArray(c.timetablePhases) && c.timetablePhases.length > 0) || hasDateOverrideSchedule(c);
     return hasTimetable ? !!getClassTimeForDate(c, state.attDate) : true;
   });
   const classes = scopeId ? scheduledToday.filter(c => c.id === scopeId) : scheduledToday;
