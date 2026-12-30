@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- v348 · 2026-12-30 · 🪶 강사 진도/자료 영상 카드 초슬림 + 📝 과제 카드 제공일 제목 통일 — ① 강사 📖 진도/자료 영상 카드(renderSlimProgressCard · renderCollapsedProgVideoCard): 위쪽 [과목 배지][수정][삭제] 전용 행 제거 → 접힘 1줄 요약 <summary>는 왼쪽 '단원명 (p.10-25)', 오른쪽 '(접힘일 때만) 👀 N/M명 배지 + ▾' 만 — 과목·교재 텍스트 배지 제거(왼쪽 과목 색 띠 border-left 4px 로 구분) · 펼친 안쪽은 중복 제목 줄도 없이 메모 · 📌 정정 댓글(있으면) → 영상 1·2·3 버튼 → [👤 학생 지정 (N)] [👀 시청 현황 (N/M)] [수정] [삭제] 한 줄(padding:4px 7px · font-size:11px · gap:4px · flex-wrap:nowrap · 수정·삭제 오른쪽 끝 margin-left:auto) — 클릭 동작·색상(다 되면 초록, 아니면 앰버) 그대로 · inAccordion 인자로 접힘 래퍼 없는 단독 진도 카드는 제목 줄 + 오른쪽 과목·인강 배지 유지 · 영상 없는 일반 진도 카드 종전 그대로 ② 📝 강사 과제 탭 과제 카드: 항목이 1개여도 여러 항목 카드와 같은 구조로 '26.12.19(토) 과제' 제공일 제목(hwProvidedDateStr · hwDateHeading — 저장된 date → assignedDate → createdAt 순, 날짜 필드가 전혀 없는 레거시는 title fallback) + 아래 [문제풀이] 완자 p.62-76 항목 줄 · 학생 📝 내 과제 · 학부모 📝 과제 제출 내역 · 과제 제출 체크 모달 제목도 같은 제목 규칙으로 통일(단건 항목 줄은 상태 배지 중복 없이 항목만) · 빠른 검색 과제 라벨은 항목 텍스트 유지 · Supabase 쓰기 없음 (?v=348) -->
 <!-- v347 · 2026-12-30 · 🏷️ 화면 반 이름에서 학년 접두사 제거 + 학생 이름 옆 학년 배지 — ① 화면 표시용 반 이름(classLabelCore·formatClassLabel)에서 '고1 / '·'고2 / '·'고3 / '·'중등 / ' 접두사 제거 → '🐣 통합과학' · '🌟 alpha' · '🧸 과외' · '🧪 물화생(일반)' · '🧬 물화생(진로)' · '🚀 수능특강' · '🔬 과학 시험대비' · cls.grade·반 정렬(sortClassesByGrade)·DB cls:* 레코드는 그대로 보존, 직접 cls.name을 쓰던 출결 시간표 줄·반 QR 칩·QR 이미지 저장 이름도 formatClassLabel로 통일, 반 수정 모달 미리보기는 '🌟 alpha (학년: 고1)' ② 최상위 공용 헬퍼 getStudentGradeLabel(stu, cls) · studentGradeBadgeHtml(stu, cls) — stu.grade 우선(예비고1~3 → 고1~3) → 없으면 소속 반 cls.grade · 중1~3 / 고1~3 처럼 명확한 값만, '중등' 같은 애매한 값은 생략 · 이름 바로 뒤 작은 연회색 인라인 배지(.stu-grade-badge · 10.5px · font-weight 700 · margin-left 4px · 시청 타일은 9.5px) ③ 적용 화면: 👀 공지 읽음 확인 모달(확인한 학부모·미확인 목록 이름 옆 배지 · 아랫줄은 반·학교만 — 중복 학년 꼬리표 제거) · 강사 홈 🚨 보강 · 지정영상(📌 지정 시청 영상 현황 학생 카드 awStudentCardHtml · 확인문제 대기 카드 vquizTeacherCardItemHtml · vqstatRow · 🚨 미보강 학생 카드 makeupStuCardHtml — 안쪽 결석일 줄 학년 제거) · 학생 탭 학생 목록 카드 · 출결 탭 학생 목록 · 시청 현황(단건·전체) 이름 타일 · 사진 제출 목록 · 과제 제출 체크/미제출·미흡 목록 · 주간 피드백(메모 행 · 생성 카드 · Byte 검증표 — 아랫줄은 학교만) · OMR 응시 현황/학생별 추이/배정 칩 · 입장 승인 대기 · 학생 지정 모달 · 질문 카드 · 학생 로그인 현황 타일 · 반 소속 학생 명단 · 학생 리포트 제목 · 학부모 홈 제목 · 빠른 검색 결과 ④ Supabase 쓰기 없음, v346 기능 100% 보존 (?v=347) -->
 <!-- v346 · 2026-12-30 · 🧹 강사 홈 🚨 보강 · 지정영상 접힌 요약 헤더 정리 — ① 📌 지정 시청 영상 현황 바깥 <details> 요약 헤더에서 '대기 N건' 배지 옆 우측 상태 배지(assignedWatchBadgeHtml · 예 '확인문제 풀기' + 'N명') 제거 → '📌 지정 시청 영상 현황 [대기 N건] ▾' ② 학생별 접힘 카드(awStudentCardHtml) <summary> 오른쪽 상태 배지 제거 → 이름 · 반 칩 · N건 · ▾ 만 (최승호 [🧪 고2 / 물화생(일반)] [5건] ▾) — 학생 카드를 펼쳤을 때 나오는 개별 영상 행 상태 배지(vqstatStatusPillHtml · vquizTeacherCardItemHtml)와 상단 요약 칩 4개(영상 열람 필요 · 확인문제 풀기 · 선생님 확인중 · 다시 풀기 N명)는 그대로 ③ 🚨 미보강 학생 바깥 요약 헤더(homeMakeupTopBadge)에서 🔔 재촉 상태 배지 표시 제거(가장 급한 상태가 'nudged'면 배지 비움) — 학생 카드 안쪽 재촉 버튼(🔔 재촉) · 항목 카드 상태 배지 그대로 ④ 학생 화면(🚨 내 놓친 수업 지정 시청 영상 요약 배지 · 복습 영상 상태 배지)과 assignedWatchBadgeHtml · makeupStatusBadgeHtml 로직은 변경 없음 · Supabase 쓰기 없음 (?v=346) -->
 <!-- v345 · 2026-12-30 · 📒 오답노트 올리기 모달 정리 — ① 출처 종류 ↔ 교재명 중복 제거: wnoteMaterialSourceName 이 완자·교과서 교재(교재명이 곧 출처 종류인 것)일 때 교재명 칸에 '통합과학1' · '물리학'처럼 과목만 넣는다(마플교과서·강의교안·서브노트·수능예시·교육청모의 유형노트·기출픽처럼 제목 자체가 구분인 교재는 과목+제목 유지) · composeWnoteSourceLabel 은 sourceType 이 '완자' 또는 '교과서'이고 sourceName 에 아직 그 낱말이 없으면 '통합과학1 완자' 꼴로 합쳐 카드 표시가 '통합과학1 완자 p.32 5번'으로 자연스럽게(이미 '통합과학1 완자'로 저장된 기존 레코드는 중복으로 붙지 않음) — 수정 모달·OMR 자동 등록·기존 wnote:* 표시 그대로 ② 📝 문제 목록 초슬림 1줄 행: 문제마다 [번호] [p. 입력] [번 입력] [📷] [▾] [✕] 한 줄 + ▾ 로 펼치는 아래 패널(내가 체크한 답 · 헷갈린 점 한 줄 · 사진 미리보기/사진 빼기) — 펼침 상태는 _wnOpenIdx(메모리 Set)로 + 문제 추가·사진 첨부·입력 중 재렌더에도 유지, ✕ 는 행 삭제(1개면 내용만 비움) · 📷 는 그 행 사진 바로 고르기(첨부되면 📷✓, 드라이브 교재는 은은한 보조 아이콘) · 아래 버튼 줄 '+ 문제 추가' + '📷 사진 여러 장 한꺼번에' 1줄 · 카드별 중복 미리보기 줄·긴 안내 문구 제거, 상단 '📚 카드 표시' 1줄만 유지 ③ 저장 로직(saveWnoteForm·buildWnoteRecords)·wnote:*/wnoteimg:* 스키마·wnote 카드 표시·v338 드라이브 교재 연동·v339 OMR·v344 시청 현황 100% 보존 ④ 강사 📖 진도/자료 영상 카드(renderSlimProgressCard·renderCollapsedProgVideoCard) 정리: hasAnyVideo 카드에서 반 배지·🕐 시간 배지·📌 지정 N명 배지 제거(반·과목은 폴더 안, 시청 현황 모달은 반별로 나뉘어 있고, 👤 학생 지정 (N) 버튼이 아래에 이미 있어 중복) · 👀 N/M명 배지 + 시청 현황 버튼 2개 → '👀 시청 현황 (N/M)' 버튼 1개(모두 보면 초록, 아니면 앰버 — 클릭 동작·data-entries 그대로) · 접힌 1줄 영상 카드 요약에서도 📌 지정 N명 배지 제거(접힘: 👀 배지만 · 펼치면 요약의 👀 배지는 숨겨 안쪽 '👀 시청 현황 (N/M)' 버튼 1개와 겹치지 않게) · 👤 학생 지정 버튼 유지 + 확인 문제 필수 인원은 툴팁으로 · 영상 없는 일반 진도 카드는 종전 그대로 · Supabase 쓰기 없음 (?v=345) -->
@@ -8153,11 +8154,12 @@ function getQuickSearchResults(query) {
   getHomeworks().forEach(h => {
     if (out.length >= MAX) return;
     const items = hwGetItems(h);
-    const hay = normalizeQuickSearchText([h.title, h.memo, ...items.map(it => `${it.type || ''} ${it.text || ''}`)].join(' '));
+    const quickItems = hwGetItems(h);
+    const hay = normalizeQuickSearchText([h.title, h.memo, ...quickItems.map(it => `${it.type || ''} ${it.text || ''}`)].join(' '));
     if (!hay.includes(q)) return;
     const cls = clsMap[h.classId];
     out.push({
-      type: 'homework', id: h.id, label: hwDisplayHeading(h) || h.title || '과제',
+      type: 'homework', id: h.id, label: quickItems.length ? quickItems.map(it => it.text).join(' · ') : (hwDisplayHeading(h) || h.title || '과제'),
       sub: `과제 · ${formatClassLabel(cls || { name: '반 미정' })}${h.dueDate ? ` · 마감 ${formatKorDate(h.dueDate)}` : ''}`
     });
   });
@@ -12296,7 +12298,9 @@ function renderProgressTab() {
     }).join('');
   };
 
-  const renderSlimProgressCard = (g) => {
+  // ?v=348 영상 카드 초슬림 — hasAnyVideo 카드: (단독이면 제목 줄 + 과목 배지) → 메모 → 정정 댓글 → 영상 버튼 → [👤 학생 지정][👀 시청 현황][수정][삭제] 1줄.
+  //   inAccordion(폴더 안 접힘 카드)이면 제목·과목 배지는 바깥 <summary> 에서 보여 주므로 안쪽에선 제목 줄을 뺀다(왼쪽 과목 색 띠로 과목 구분). 영상 없는 일반 진도 카드는 종전 그대로.
+  const renderSlimProgressCard = (g, inAccordion = false) => {
     const p = g.rep;
     const sharedItems = allSigMap[g.sig] || g.items;
     const sharedClassIds = [...new Set(sharedItems.map(x => x.classId))];
@@ -12329,7 +12333,7 @@ function renderProgressTab() {
       if (it.assignedQuizRequired !== false && Array.isArray(it.assignedStudentIds)) return it.assignedStudentIds;
       return [];
     }))).filter(sid => assignedIds.includes(sid));
-    const assignBtnHtml = hasAnyVideo ? `<button class="btn btn-soft btn-sm" style="padding:4px 8px; font-size:11.5px; ${assignedIds.length ? 'border-color:#FDE68A; background:#FFFBEB; color:#B45309;' : ''}" title="👤 지정 ${assignedIds.length}명${quizRequiredIds.length ? ` · 📝 확인 문제 필수 ${quizRequiredIds.length}명` : ''}" onclick="openAssignVideoModal('${esc(p.id)}')">👤 학생 지정${assignedIds.length ? ` (${assignedIds.length})` : ''}</button>` : '';
+    const assignBtnHtml = hasAnyVideo ? `<button class="btn btn-soft btn-sm" style="padding:4px 7px; font-size:11px; white-space:nowrap; flex-shrink:0; ${assignedIds.length ? 'border-color:#FDE68A; background:#FFFBEB; color:#B45309;' : ''}" title="👤 지정 ${assignedIds.length}명${quizRequiredIds.length ? ` · 📝 확인 문제 필수 ${quizRequiredIds.length}명` : ''}" onclick="openAssignVideoModal('${esc(p.id)}')">👤 학생 지정${assignedIds.length ? ` (${assignedIds.length})` : ''}</button>` : '';
     // ?v=345 👀 배지 + 시청 현황 버튼 2개 → '👀 시청 현황 (N/M)' 버튼 1개 (다 되면 초록, 아니면 앰버) — 클릭 동작은 그대로
     const watchToolsHtml = hasAnyVideo ? (() => {
       const watchAllDone = sumT > 0 && sumW >= sumT;
@@ -12339,17 +12343,46 @@ function renderProgressTab() {
       const watchOnclick = g.items.length > 1
         ? `openMultiVideoWatchStatusModal(JSON.parse(this.dataset.entries), '${esc(progTitle)}')`
         : `openVideoWatchStatusModal('prog:${esc(p.id)}', '${esc(p.classId)}', '${esc(progTitle)}')`;
-      return `<button class="btn btn-soft btn-sm" style="padding:4px 9px; font-size:11.5px; font-weight:800; ${watchTone}"${g.items.length > 1 ? ` data-entries="${entriesJson}"` : ''} onclick="${watchOnclick}">👀 시청 현황 (${sumW}/${sumT})</button>`;
+      return `<button class="btn btn-soft btn-sm" style="padding:4px 7px; font-size:11px; font-weight:800; white-space:nowrap; flex-shrink:0; ${watchTone}"${g.items.length > 1 ? ` data-entries="${entriesJson}"` : ''} onclick="${watchOnclick}">👀 시청 현황 (${sumW}/${sumT})</button>`;
     })() : '';
-    // ?v=345 영상 카드는 반·시간·📌 지정 N명 배지를 걷어냈다 — 아래 👤 학생 지정 (N) 버튼과 👀 시청 현황 (N/M) 버튼으로 1개씩만 (영상 없는 일반 진도 카드는 종전 그대로)
+    const memoHtml = p.memo && !memoIsTitle ? `<div style="font-size:12.5px; ${inAccordion ? '' : 'margin-top:3px; '}color:var(--muted); white-space:pre-wrap;">${esc(p.memo)}</div>` : '';
+    const videoNotesHtml = Array.isArray(p.videoNotes) && p.videoNotes.length ? `
+          <div style="margin-top:6px; padding:6px 9px; border-radius:8px; background:#FFFBEB; border:1px solid #FDE68A;">
+            <div style="font-size:11px; font-weight:800; color:#B45309; margin-bottom:2px;">📌 정정 · 안내 댓글 (${p.videoNotes.length})</div>
+            ${p.videoNotes.map(n => `<div style="font-size:12px; color:#78350F; line-height:1.4;">• ${esc(n.text)}</div>`).join('')}
+          </div>
+        ` : '';
+    // ?v=348 영상 카드 버튼 1줄 — 순서 고정: 👤 학생 지정 → 👀 시청 현황 → 수정 → 삭제 (수정·삭제는 오른쪽 끝으로)
+    const actionBtnsHtml = `<button class="btn btn-soft btn-sm" style="margin-left:auto; padding:4px 7px; font-size:11px; white-space:nowrap; flex-shrink:0;" onclick="openProgressEditModal('${esc(p.id)}')">수정</button><button class="btn btn-danger-soft btn-sm" style="padding:4px 7px; font-size:11px; white-space:nowrap; flex-shrink:0;" onclick="deleteProgress('${esc(p.id)}')">삭제</button>`;
+    // ?v=348 초슬림 영상 카드 — 위쪽 [과목 배지][수정][삭제] 전용 행 제거. 단독 카드는 제목 줄 오른쪽에 과목(·인강) 배지, 접힘 카드(inAccordion) 안쪽은 제목 줄 자체를 뺀다
+    if (hasAnyVideo) {
+      return `
+      <div class="prog-slim-card" style="padding:10px 11px; border-radius:12px; background:#fff; border:1px solid var(--border); border-left:4px solid ${st.color}; margin-bottom:7px;">
+        ${inAccordion ? '' : `<div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
+          <div style="font-size:14.5px; font-weight:800; line-height:1.35; min-width:0; flex:1; overflow-wrap:anywhere;">${esc(progTitle)}${progPages ? ` <span class="stu-meta" style="font-weight:600; font-size:12.5px;">(${esc(progPages)})</span>` : ''}</div>
+          <div style="display:flex; align-items:center; gap:4px; flex-shrink:0;">
+            ${!p.date ? `<span class="badge" style="background:#f3e8ff; color:#7e22ce; font-size:10.5px; padding:2px 6px;">인강</span>` : ''}
+            <span class="badge" style="background:${st.bg}; color:${st.color}; font-size:11px; padding:2px 6px;">${esc(p.subject || '수업')}</span>
+          </div>
+        </div>`}
+        ${memoHtml}
+        ${videoNotesHtml}
+        <div style="margin-top:${inAccordion ? '4' : '7'}px; display:flex; flex-direction:column; gap:5px;">
+          <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">${renderCompactVideoBtns(videoRaw, progTitle)}</div>
+          <div class="prog-slim-actions" style="display:flex; align-items:center; gap:4px; flex-wrap:nowrap;">${assignBtnHtml}${watchToolsHtml}${actionBtnsHtml}</div>
+        </div>
+      </div>
+    `;
+    }
+    // 영상 없는 일반 진도 카드 — 종전 그대로
     return `
       <div class="prog-slim-card" style="padding:10px 11px; border-radius:12px; background:#fff; border:1px solid var(--border); border-left:4px solid ${st.color}; margin-bottom:7px;">
         <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
           <div style="display:flex; align-items:center; gap:4px; flex-wrap:wrap; min-width:0; flex:1;">
             <span class="badge" style="background:${st.bg}; color:${st.color}; font-size:11px; padding:2px 6px;">${esc(p.subject || '수업')}</span>
-            ${!hasAnyVideo ? sharedClassIds.map(cid => `<span class="badge badge-primary" style="font-size:11px; padding:2px 6px;">${esc(formatClassLabel(clsMap[cid] || { name: '반 미정' }))}</span>`).join('') : ''}
+            ${sharedClassIds.map(cid => `<span class="badge badge-primary" style="font-size:11px; padding:2px 6px;">${esc(formatClassLabel(clsMap[cid] || { name: '반 미정' }))}</span>`).join('')}
             ${!p.date ? `<span class="badge" style="background:#f3e8ff; color:#7e22ce; font-size:11px; padding:2px 6px;">인강</span>` : ''}
-            ${!hasAnyVideo && p.slotLabel ? `<span class="badge" style="background:#F1F5F9; color:#475569; font-size:11px; padding:2px 6px;">🕐 ${esc(p.slotLabel)}</span>` : ''}
+            ${p.slotLabel ? `<span class="badge" style="background:#F1F5F9; color:#475569; font-size:11px; padding:2px 6px;">🕐 ${esc(p.slotLabel)}</span>` : ''}
           </div>
           <div style="display:flex; align-items:center; gap:4px; flex-shrink:0;">
             <button class="btn btn-soft btn-sm" style="padding:3px 7px; font-size:11.5px;" onclick="openProgressEditModal('${esc(p.id)}')">수정</button>
@@ -12357,30 +12390,13 @@ function renderProgressTab() {
           </div>
         </div>
         <div style="font-size:14.5px; font-weight:800; margin-top:5px; line-height:1.35;">${esc(progTitle)}${progPages ? ` <span class="stu-meta" style="font-weight:600; font-size:12.5px;">(${esc(progPages)})</span>` : ''}</div>
-        ${p.memo && !memoIsTitle ? `<div style="font-size:12.5px; margin-top:3px; color:var(--muted); white-space:pre-wrap;">${esc(p.memo)}</div>` : ''}
-        ${Array.isArray(p.videoNotes) && p.videoNotes.length ? `
-          <div style="margin-top:6px; padding:6px 9px; border-radius:8px; background:#FFFBEB; border:1px solid #FDE68A;">
-            <div style="font-size:11px; font-weight:800; color:#B45309; margin-bottom:2px;">📌 정정 · 안내 댓글 (${p.videoNotes.length})</div>
-            ${p.videoNotes.map(n => `<div style="font-size:12px; color:#78350F; line-height:1.4;">• ${esc(n.text)}</div>`).join('')}
-          </div>
-        ` : ''}
-        ${teacherMultiVid ? `
-        <div style="margin-top:7px; display:flex; flex-direction:column; gap:5px;">
-          ${renderCompactVideoBtns(videoRaw, progTitle)}
-          <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap;">
-            <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">${assignBtnHtml}</div>
-            ${watchToolsHtml}
-          </div>
-        </div>
-        ` : `
+        ${memoHtml}
+        ${videoNotesHtml}
         <div style="margin-top:7px; display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap;">
           <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
-            ${hasAnyVideo ? renderCompactVideoBtns(videoRaw, progTitle) : `<button class="btn btn-soft btn-sm" style="padding:4px 8px; font-size:12px;" onclick="openProgressVideoModal('${esc(p.id)}')">+ 영상</button>`}
-            ${assignBtnHtml}
+            <button class="btn btn-soft btn-sm" style="padding:4px 8px; font-size:12px;" onclick="openProgressVideoModal('${esc(p.id)}')">+ 영상</button>
           </div>
-          ${watchToolsHtml}
         </div>
-        `}
       </div>
     `;
   };
@@ -12402,6 +12418,7 @@ function renderProgressTab() {
   const renderCollapsedProgVideoCard = (g) => {
     const p = g.rep;
     const progTitle = getProgDisplayTitle(p);
+    const progPages = getProgPagesSuffix(p);
     const hasAnyVideo = p.videoUrl || p.reviewVideoUrl;
     const assignedIds = Array.from(new Set(g.items.flatMap(it => Array.isArray(it.assignedStudentIds) ? it.assignedStudentIds : [])));
     const quizRequiredIds = Array.from(new Set(g.items.flatMap(it => {
@@ -12416,13 +12433,16 @@ function renderProgressTab() {
     return `
       <details class="prog-video-acc" data-open-key="${esc(ck)}" data-prog-card="${esc(p.id)}" ${isDetailOpen(ck) ? 'open' : ''} style="margin-bottom:7px; background:#fff; border:1px solid var(--border); border-left:4px solid ${st.color}; border-radius:12px; overflow:hidden;">
         <summary onclick="toggleDetailKey(event, this.parentElement?.dataset?.openKey)" style="cursor:pointer; list-style:none; display:flex; align-items:center; justify-content:space-between; gap:6px; padding:9px 11px;">
-          <span style="display:flex; align-items:center; gap:4px; flex-wrap:wrap; min-width:0; flex:1;">
-            <span data-prog-card-title style="font-size:13.5px; font-weight:800; line-height:1.35; min-width:0; overflow-wrap:anywhere;">${esc(progTitle)}</span>
-            ${hasAnyVideo ? `<span class="badge pvc-watch-badge ${sumW === sumT && sumT > 0 ? 'badge-green' : 'badge-amber'}" style="font-size:11px; padding:2px 6px;">👀 ${sumW}/${sumT}명</span>` : ''}
+          <span style="display:flex; align-items:center; gap:4px; min-width:0; flex:1;">
+            <span data-prog-card-title style="font-size:13.5px; font-weight:800; line-height:1.35; min-width:0; overflow-wrap:anywhere;">${esc(progTitle)}${hasAnyVideo && progPages ? ` <span class="stu-meta" style="font-weight:600; font-size:11.5px;">(${esc(progPages)})</span>` : ''}</span>
           </span>
-          <span class="prog-acc-caret badge badge-primary" style="flex-shrink:0;">▾</span>
+          <span style="display:flex; align-items:center; gap:4px; flex-shrink:0;">
+            ${hasAnyVideo && !p.date ? `<span class="badge" style="background:#f3e8ff; color:#7e22ce; font-size:10.5px; padding:2px 6px;">인강</span>` : ''}
+            ${hasAnyVideo ? `<span class="badge pvc-watch-badge ${sumW === sumT && sumT > 0 ? 'badge-green' : 'badge-amber'}" style="font-size:11px; padding:2px 6px; white-space:nowrap;">👀 ${sumW}/${sumT}명</span>` : ''}
+            <span class="prog-acc-caret badge badge-primary" style="flex-shrink:0;">▾</span>
+          </span>
         </summary>
-        <div style="padding:0 8px 8px;">${renderSlimProgressCard(g)}</div>
+        <div style="padding:0 8px 8px;">${renderSlimProgressCard(g, !!hasAnyVideo)}</div>
       </details>
     `;
   };
@@ -12441,7 +12461,7 @@ function renderProgressTab() {
         </span>
       </summary>
       <div class="prog-folder-grid" style="margin-top:6px;">
-        ${items.map(renderSlimProgressCard).join('')}
+        ${items.map(g => renderSlimProgressCard(g)).join('')}
       </div>
     </details>
   `;
@@ -13863,21 +13883,32 @@ function deleteProgress(id) {
 }
 
 // ---------- Homework (Stage 2) ----------
+// ?v=348 과제 제공일(저장된 date · assignedDate · createdAt 순) — '26.12.19(토) 과제' 제목용
+function hwProvidedDateStr(hw) {
+  const cands = [hw && hw.date, hw && hw.assignedDate, hw && hw.createdAt];
+  for (let i = 0; i < cands.length; i++) {
+    const m = String(cands[i] || '').trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (m) return `${m[1]}-${m[2]}-${m[3]}`;
+  }
+  return '';
+}
+function hwDateHeading(hw) {
+  const ds = hwProvidedDateStr(hw);
+  if (!ds) return '';
+  const parts = ds.split('-');
+  const yy = parts[0].slice(2);
+  const d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+  const dow = ['일', '월', '화', '수', '목', '금', '토'][d.getDay()] || '';
+  return `${yy}.${parts[1]}.${parts[2]}(${dow}) 과제`;
+}
+// ?v=348 과제 카드 제목은 항목이 1개여도 항상 제공일 제목('26.12.19(토) 과제') — 날짜 필드가 전혀 없는 레거시만 항목 텍스트/title 로 대체
 function hwDisplayHeading(hw) {
+  const dh = hwDateHeading(hw);
+  if (dh) return dh;
   const items = hwGetItems(hw);
   if (items.length === 1) return items[0].text;
-  if (items.length > 1) {
-    const ds = hw.date || hw.dueDate || todayStr();
-    const parts = ds.split('-');
-    if (parts.length === 3) {
-      const yy = parts[0].slice(2);
-      const d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
-      const dow = ['일', '월', '화', '수', '목', '금', '토'][d.getDay()] || '';
-      return `${yy}.${parts[1]}.${parts[2]}(${dow}) 과제`;
-    }
-    return `${ds} 과제`;
-  }
-  return hw.title || '과제';
+  if (items.length > 1) return items.map(it => `[${it.type}] ${it.text}`).join(' · ');
+  return (hw && hw.title) || '과제';
 }
 
 function renderHomeworkTab() {
@@ -14004,7 +14035,8 @@ function renderHomeworkTab() {
 
   area.innerHTML = targetList.map(({ hw, cls, doneCnt, incCnt, pendCnt, pendStuCnt, lateStuCnt, pct, isOverdue }) => {
     const items = hwGetItems(hw);
-    const itemsHtml = items.length > 1
+    // ?v=348 항목이 1개여도 제공일 제목(예: 26.12.26(토) 과제) 아래에 [문제풀이] 완자 p.62-76 항목 줄을 똑같이 보여 준다
+    const itemsHtml = items.length >= 1
       ? `<div style="display:flex; flex-direction:column; gap:2px; margin-top:3px;">
           ${items.map(it => `<div style="font-size:11.5px; color:var(--text); display:flex; align-items:center; gap:4px; min-width:0;">
             <span class="badge ${it.type === '암기' ? 'badge-purple' : 'badge-primary'}" style="font-size:9.5px; padding:1px 5px; flex-shrink:0;">${esc(it.type)}</span>
@@ -14018,7 +14050,6 @@ function renderHomeworkTab() {
         <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
           <div style="display:flex; align-items:center; gap:5px; min-width:0; flex:1;">
             <span class="badge badge-primary" style="font-size:10px; padding:1px 5px; flex-shrink:0;">${esc(formatClassLabel(cls))}</span>
-            ${items.length === 1 ? `<span class="badge ${items[0].type === '암기' ? 'badge-purple' : 'badge-primary'}" style="font-size:9.5px; padding:1px 5px; flex-shrink:0;">${esc(items[0].type)}</span>` : ''}
             <span style="font-size:13px; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(hwDisplayHeading(hw))}</span>
           </div>
           <div style="display:flex; gap:3px; flex-shrink:0;">
@@ -14479,6 +14510,7 @@ function openHwCheckModal(hwId) {
     <div style="margin-bottom:10px;">
       <span class="badge badge-primary">${esc(cls ? formatClassLabel(cls) : '')}</span>
       <div style="font-weight:800; font-size:15px; margin-top:6px;">${esc(hwDisplayHeading(hw))}</div>
+      ${items.length ? `<div style="display:flex; flex-direction:column; gap:2px; margin-top:3px;">${items.map(it => `<div style="font-size:12px; color:var(--text); display:flex; align-items:center; gap:4px; min-width:0;"><span class="badge ${it.type === '암기' ? 'badge-purple' : 'badge-primary'}" style="font-size:9.5px; padding:1px 5px; flex-shrink:0;">${esc(it.type)}</span><span style="min-width:0; overflow-wrap:anywhere;">${esc(it.text)}</span></div>`).join('')}</div>` : ''}
       <div class="stu-meta">마감: ${formatKorDate(hw.dueDate)} ${esc(hw.dueTime || '23:59')}</div>
     </div>
     <button class="btn btn-green btn-sm btn-block" style="margin-bottom:12px;" onclick="markAllHwDone('${esc(hwId)}')">전원 완료 처리</button>
@@ -18273,9 +18305,16 @@ function renderStudentHome(stu) {
           : (sub.status === 'done'
             ? '<span class="badge badge-green" style="flex-shrink:0;">완료</span>'
             : (sub.status === 'incomplete' ? '<span class="badge badge-amber" style="flex-shrink:0;">미흡</span>' : '<span class="badge badge-red" style="flex-shrink:0;">미제출</span>'));
-        const subItemsHtml = items.length > 1
+        // ?v=348 항목이 1개여도 제공일 제목 아래 항목 줄([문제풀이] 완자 p.62-76)을 같은 구조로 — 단건은 상태 배지를 위쪽 배지·🕒 제출 줄이 이미 보여 주므로 중복 표시 없음
+        const subItemsHtml = items.length >= 1
           ? `<div style="display:flex; flex-direction:column; gap:3px; margin-top:5px;">
               ${items.map(it => {
+                if (items.length === 1) {
+                  return `<div style="display:flex; align-items:center; gap:4px; font-size:12px; min-width:0;">
+                    <span class="badge ${it.type === '암기' ? 'badge-purple' : 'badge-primary'}" style="font-size:10px; padding:1px 5px; flex-shrink:0;">${esc(it.type)}</span>
+                    <span style="min-width:0; flex:1; overflow-wrap:anywhere;">${esc(it.text)}</span>
+                  </div>`;
+                }
                 const ist = (sub.itemStatuses && sub.itemStatuses[it.id]) || sub.status || 'pending';
                 const ib = ist === 'done' ? '<span class="badge badge-green" style="font-size:10px; padding:1px 5px;">완료</span>'
                   : (ist === 'incomplete' ? '<span class="badge badge-amber" style="font-size:10px; padding:1px 5px;">미흡</span>'
@@ -18297,7 +18336,7 @@ function renderStudentHome(stu) {
           <div class="list-row">
             <div class="list-row-top">
               <div style="min-width:0; flex:1;">
-                <div style="font-weight:700; font-size:14px;">${esc(items.length === 1 ? `[${items[0].type}] ${items[0].text}` : hwDisplayHeading(h))}</div>
+                <div style="font-weight:700; font-size:14px;">${esc(hwDisplayHeading(h))}</div>
                 <div style="margin-top:3px; font-size:12px; font-weight:800; color:#b91c1c;">마감‼️ ${formatKorDate(h.dueDate)}${h.dueTime && h.dueTime !== '23:59' ? ` ${esc(h.dueTime)}` : ''}${h.memo ? ` <span style="font-weight:600; color:var(--text-sub);">· ${esc(h.memo)}</span>` : ''}</div>
                 ${isLate && subTm ? `<div style="margin-top:2px; font-size:11px; font-weight:700; color:#C2410C;">🕒 제출 ${esc(subTm)}</div>` : ''}
               </div>
@@ -18959,9 +18998,15 @@ function renderParentHome(stu) {
           : (sub.status === 'done'
             ? '<span class="badge badge-green" style="flex-shrink:0;">완료</span>'
             : (sub.status === 'incomplete' ? '<span class="badge badge-amber" style="flex-shrink:0;">미흡</span>' : '<span class="badge badge-red" style="flex-shrink:0;">미제출</span>'));
-        const subItemsHtml = items.length > 1
+        const subItemsHtml = items.length >= 1
           ? `<div style="display:flex; flex-direction:column; gap:3px; margin-top:5px; width:100%;">
               ${items.map(it => {
+                if (items.length === 1) {
+                  return `<div style="display:flex; align-items:center; gap:4px; font-size:12px; min-width:0;">
+                    <span class="badge ${it.type === '암기' ? 'badge-purple' : 'badge-primary'}" style="font-size:10px; padding:1px 5px; flex-shrink:0;">${esc(it.type)}</span>
+                    <span style="min-width:0; flex:1; overflow-wrap:anywhere;">${esc(it.text)}</span>
+                  </div>`;
+                }
                 const ist = (sub.itemStatuses && sub.itemStatuses[it.id]) || sub.status || 'pending';
                 const ib = ist === 'done' ? '<span class="badge badge-green" style="font-size:10px; padding:1px 5px;">완료</span>'
                   : (ist === 'incomplete' ? '<span class="badge badge-amber" style="font-size:10px; padding:1px 5px;">미흡</span>'
@@ -18982,7 +19027,7 @@ function renderParentHome(stu) {
         return `<div class="list-row">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
             <div style="min-width:0; flex:1;">
-              <div style="font-weight:700;">${esc(items.length === 1 ? `[${items[0].type}] ${items[0].text}` : hwDisplayHeading(h))}</div>
+              <div style="font-weight:700;">${esc(hwDisplayHeading(h))}</div>
               <div style="font-size:12px; font-weight:800; color:#b91c1c;">마감‼️ ${formatKorDate(h.dueDate)}${h.dueTime && h.dueTime !== '23:59' ? ` ${esc(h.dueTime)}` : ''}${h.memo ? ` <span style="font-weight:600; color:var(--text-sub);">· ${esc(h.memo)}</span>` : ''}</div>
               ${isLate && subTm ? `<div style="margin-top:2px; font-size:11px; font-weight:700; color:#C2410C;">🕒 제출 ${esc(subTm)}</div>` : ''}
             </div>
