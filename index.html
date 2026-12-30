@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- v342 · 2026-12-30 · 📌 '지정 시청 영상 현황' 학생별 접기 + 지정 시청 영상 단원 순 정렬 — ① 강사 홈 🚨 보강 · 지정영상 > #homeVquizCareCard(📌 지정 시청 영상 현황) 펼친 안쪽 목록을 학생(stuId)별로 묶어 학생마다 기본 접힌 <details class="aw-collapse aw-stu-item" data-open-key="homeAwStu:<stuId>"> 카드로 — 요약 1줄 헤더: 이름 + 반 칩 + N건 + 가장 급한 상태 배지 1개(선생님 확인중 → 다시 풀기 → 확인문제 풀기 → 영상 열람 필요/k/n) + ▾. 학생 카드를 탭하면 그 학생의 지정 시청 영상들이 단원 순서대로(선생님 확인중 카드는 학생 답·모범답안 + ↩️ 반려 / ✓ 확인 완료 버튼 그대로) 펼쳐짐. 학생 정렬: 급한 상태(선생님 확인중 우선) → 이름 가나다순. 열어 둔 학생 카드는 _openDetailsKeys 'homeAwStu:<stuId>' 로 2분 자동 동기화·재렌더에도 열림 유지(기본 접힘 · DB·localStorage 저장 없음) ② 지정 시청 영상 정렬(cmpAssignedVideoOrder): 과목 순서(VIDEO_SUBJECT_ORDER · videoSubjectRank) → 단원 코드 순(cmpUnitTitleAsc: 1단원_01_01 → 01_02 → 02_01 → 02_02 → 02_03) — 강사 학생 카드 내부 + 학생 🚨 내 놓친 수업 #stuAssignedVideosList 내부 양쪽 공통 ③ 바깥 <details data-open-key="homeAssignedWatch">(v341) · 칩 4개 · 상태 배지 · 80% 해금(v336) · 중복 방지·승인 교차 해소(v338) · OMR(v339·v340) 100% 보존 · Supabase 쓰기 없음 (?v=342) -->
 <!-- v341 · 2026-12-30 · 📌 '지정 시청 영상' 기본 접힘 — ① 강사 홈 🚨 보강 · 지정영상 > #homeVquizCareCard(📌 지정 시청 영상 현황 · getAssignedVideoStatusList)를 기본 접힌 <details class="aw-collapse" data-open-key="homeAssignedWatch">로 감싸고 요약 1줄 헤더('📌 지정 시청 영상 현황' + '대기 N건' 배지 + 가장 급한 상태 배지 1개(선생님 확인중 → 다시 풀기 → 확인문제 풀기 → 영상 열람 필요, 같으면 'N명') + ▾)만 노출 — 탭하면 기존 내용(안내 1줄 · 상태 칩 4개 · vqstat 행(학생 이름·반·과목·상태 배지) · '선생님 확인중' 카드의 학생 답·모범답안 + ✓ 확인 완료 / ↩️ 반려 버튼) 그대로 펼침 ② 학생 🎬 수업/과제 > 🚨 내 놓친 수업 안 #stuAssignedVideosList(📌 지정 시청 영상)도 기본 접힌 <details class="aw-collapse aw-stu" data-open-key="stuAssignedVideos"> + 요약 1줄 헤더('📌 지정 시청 영상 N건' + '확인 완료 X / N' + 가장 급한 상태 배지 1개 + ▾) — 탭하면 기존 흐름 안내 · 영상 카드(▶ 영상 보기 · 📝 확인 문제 3개 풀기 · 🔒 잠금 안내 · ↩️ 반려 사유) 그대로. 확인 완료 X = 승인(또는 타일 직접 확인)된 지정 영상 수, N = 승인 포함 전체 지정 영상 수(중복 영상 ID 제거·본인 반 우선, ?v=338 승인 교차 해소 그대로) ③ 접힘 상태는 _openDetailsKeys(메모리 Set · isDetailOpen/toggleDetailKey)만 사용 — DB·localStorage 저장 없음, 2분 자동 동기화 재렌더·항목 승인/반려 후에도 열어 둔 상태 유지 ④ v333~v340 기능(지정 시청 단계별 1개 배지 · 확인 문제 3개 모달 · 80% 해금 · OMR) 100% 보존 · Supabase 쓰기 없음 (?v=341) -->
 <!-- v340 · 2026-12-30 · 📚 OMR '기출에서 가져오기' 선택 UI 개편(검색 + 과목 칩 + 카드 목록) + ⚡ 사설·모의고사 정답 네모칸 격자 입력 — ① 기출 선택: 29종 <select> 드롭다운 → 🔍 빠른 검색(학교·과목·연도/회차 실시간 필터 · 공백 AND) + 🏷 과목 칩 한 줄(EXAM_SUBJECT_ORDER 순 · 전체 + 과목별 개수) + 카드 목록(max-height 280px 스크롤 · 학교명 볼드·과목 칩·학년·연도/학기/회차·N문항 배지·이미 등록된 기출 '등록됨'·선택 시 ✓ 선택됨) · 탭하면 목록 스크롤 유지(재렌더 없이 클래스만)한 채 아래 미리보기(문항 수·객관식/서술·단답·서술형 포함 체크·정답 칩·총점 균등 배분)와 시험 이름·PDF·배정·공개·저장 폼 연동 — 기존 기능 100% 보존 ② 사설·모의고사 직접 등록: 정답 입력을 네모칸 격자 보드로 — 맨 위 '문항 수 [25] 문항 [칸 만들기]'(Enter · 1~100 · 기존 답 유지·줄이면 앞쪽 N개만) + +1문항·+5문항 · 칸에 1~5/①~⑤ 자동 정규화 후 다음 칸 포커스(빈 칸 Backspace/← 이전 칸 · Enter/→ 다음 칸) · 번호 누르면 객관식↔단답형 전환 · 배점 자동 균등 배분(문항 수 바뀌어도 유지·수동 수정 시 보존) + ⚖️ 총점 100점 자동 배분 · 정답표 한 줄 붙여넣기는 details 로 접음 · 문항별 배점·해설·오답팁 편집도 details 로 접음 · 격자↔상세 편집 실시간 양방향 동기화 · 저장 포맷(_omrDraft.items) 동일. v339 기능 100% 보존 (?v=340) -->
 <!-- v339 · 2026-12-30 · 📝 시험지 OMR 답안 입력 · 자동 채점 · 오답노트 자동 등록 · 성적/분석 연동 — ① 저장 키: academy_kv 'omrexam:<id>'(시험 메타: kind existing(기출 연동·exampapers:answers 실시간 참조) / custom(사설·모의 직접 등록 items), title·subject·examDate·assignedClassIds·assignedStudentIds·pdfUrl·answerPdfUrl·isOpen·autoSyncWnote) · 'omrsub:<omrExamId>:<stuId>'(제출·채점: submittedBy student|teacher, answers, score·totalPoints·correctCount·wrongCount·ungradedCount, results[{no,label,userAnswer,correctAnswer,isCorrect,points,earned,explanation}], manualGrades, autoWnoteIds) — SYNC_PREFIXES 에 'omrexam:'·'omrsub:' 추가(기존 exampapers:*·wnote:*·scores:* 비파괴) ② 강사: 진도/자료 탭 '📝 OMR 채점' 버튼 → 모달 — 배정 시험 목록(출처 배지·문항·응시 N/M·평균·공개 ON/OFF 토글·삭제) + '+ 새 OMR 시험 만들기'(탭 A 📚 빵돌이 기출에서 가져오기: 정답·해설 등록된 기출 드롭다운·서술형 포함 체크·총점 100점 균등 배분·정답 미리보기 / 탭 B 📄 사설·모의고사 직접 등록: 시험명·과목·시행일·PDF·해설지 링크·정답표 간편 입력 파서 parseOmrAnswerKey("1:3, 2:1" · "3 1 5 2 4" · "1. ③" · "4:산화") + 문항별 ①~⑤/단답·배점·해설·오답팁 편집·총점 100점 자동 배분) + 배정 반·개별 학생 체크 + 바로 공개 토글 ③ 상세: 평균·최고·최저·응시율 타일 · 🔥 오답률 Top 5(최다 오답 선지) · 👥 응시 현황(학생별 점수·맞음/틀림·제출자·시각·✏️ 답안 입력/수정) · 📊 문항별 오답률 막대 + ①~⑤ 선지 분포(정답 초록·최다 오답 빨강) · 강사 대리 답안 입력 모달(객관식 ①~⑤·단답형 입력·자동/정답/오답 채점 선택) ④ 학생: 📚 자료/질문 4서브탭 '📝 OMR' — isOpen:true 이고 배정된 시험만 노출(미공개·미배정 시험 절대 안 보임 · 체험 모드 제출 차단) → 모바일 터치 OMR 카드(①~⑤ 큰 버튼·단답형 입력·진행률 응시 N/M·📄 시험지 열기) → 채점하기 → 점수/맞음/틀림/미채점 + 문항별 정오표·정답·해설 + '틀린 M문항이 내 오답노트에 자동으로 저장됐어요!' 배지 + 📒 오답노트 바로 보기 ⑤ 자동 오답노트: isCorrect===false 문항을 wnote:<id>에 등록(ownerType student·subject 과학/수학 정규화·sourceType 기출시험지/기타·sourceLabel 시험명+번호·myAnswer ②/텍스트·answer 정답·point/keyPoint 해설 앞 220자·caution 오답팁·memo 'OMR 자동 등록'·status review·omrExamId·omrNo·autoFromOmr:true·autoWnoteIds) — 같은 omrExamId+stuId+omrNo 기존 노트는 새로 만들지 않고 업데이트(재제출 중복 방지) ⑥ 성적·분석: 질문/분석 탭 상단 '📝 모의 · OMR 시험 성적' 카드(시험별·반 평균 막대 + 학생별 최근 추이 미니 막대 · 반 필터 · OMR 채점 열기) + 학생 상담 카드 '📝 모의·OMR 시험 성적' + 주간 피드백 초안 '모의·OMR' 줄. 기존 scores:* 는 그대로. v338 기능 100% 보존 (?v=339) -->
@@ -3005,6 +3006,17 @@ input, select, textarea { font-size: 16px; }
   @media (prefers-reduced-motion: reduce) {
     .aw-chev { transition: none; }
   }
+  /* ========== ?v=342 강사 📌 지정 시청 영상 현황 — 학생별 접힘 카드 ========== */
+  .aw-stu-list { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+  details.aw-stu-item { background: #fff; border: 1px solid #DBEAFE; border-radius: 12px; overflow: hidden; }
+  details.aw-stu-item > summary.aw-summary { padding: 8px 10px; gap: 5px; }
+  details.aw-stu-item[open] > summary.aw-summary { border-bottom: 1px dashed #DBEAFE; }
+  .aw-stu-name { font-size: 13.5px; flex: 0 1 auto; max-width: 42%; }
+  details.aw-stu-item .aw-stu-cls { max-width: 46%; overflow: hidden; text-overflow: ellipsis; }
+  .aw-stu-n { font-size: 10.5px; font-weight: 800; padding: 2px 6px; border-radius: 999px; background: #EFF6FF; color: #1D4ED8; border: 1px solid #BFDBFE; white-space: nowrap; flex-shrink: 0; }
+  .aw-stu-body { padding: 8px 9px 9px; display: flex; flex-direction: column; gap: 6px; }
+  .aw-stu-body > .vqstat-row { border-color: #E2E8F0; }
+  .aw-stu-body > .vquiz-care-item { border-color: #DDD6FE; }
 
   /* ========== ?v=325 — 영상 과목 폴더 타일 (과목/교재 드롭다운 제거) ========== */
   .subj-folder-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
@@ -4178,6 +4190,15 @@ function cmpUnitTitleAsc(a, b) {
     }
   }
   return 0;
+}
+
+// ?v=342 지정 시청 영상 정렬 — ① 과목 순서(VIDEO_SUBJECT_ORDER · videoSubjectRank) ② 단원 코드 순(cmpUnitTitleAsc: 대단원 → 중단원 → 소단원, 1단원_01_01 → 01_02 → 02_01 → 02_02 → 02_03)
+//   강사 📌 지정 시청 영상 현황 학생 카드 내부 + 학생 🚨 내 놓친 수업 📌 지정 시청 영상 내부 공통 · 같은 순서끼리는 원래 순서 유지(안정 정렬)
+function cmpAssignedVideoOrder(a, b) {
+  const sa = videoSubjectRank(normalizeReviewSubject(a));
+  const sb = videoSubjectRank(normalizeReviewSubject(b));
+  if (sa !== sb) return sa - sb;
+  return cmpUnitTitleAsc(String((a && a.unit) || '').trim(), String((b && b.unit) || '').trim());
 }
 
 async function sbSyncAll(silent = true, opts = {}) {
@@ -9031,6 +9052,35 @@ function vqstatRowHtml(item, stuMap, clsMap) {
       ${rejectReasonTxt ? `<div style="font-size:11.5px; font-weight:800; color:#7F1D1D; margin-top:3px; white-space:pre-wrap; word-break:break-word;">사유: ${esc(rejectReasonTxt)}</div>` : ''}
     </div>`;
 }
+// ?v=342 강사 📌 지정 시청 영상 현황 — 학생별 접힘 카드 (기본 접힘 · _openDetailsKeys 'homeAwStu:<stuId>' · 펼친 상태는 2분 동기화·재렌더에도 유지)
+function awStudentCardHtml(stu, stuItems, stuMap, clsMap) {
+  const awOrder = { submitted: 0, rejected: 1, quiz_pending: 2, opening: 3, none: 4 };
+  const sorted = stuItems.slice().sort((a, b) => cmpAssignedVideoOrder(a.prog, b.prog));
+  let topItem = null;
+  sorted.forEach(it => { if (!topItem || (awOrder[it.st.state] ?? 9) < (awOrder[topItem.st.state] ?? 9)) topItem = it; });
+  const topBadge = topItem ? assignedWatchBadgeHtml(topItem.st, '10.5px') : '';
+  const cls = clsMap[(topItem && topItem.prog.classId) || stu.classId] || null;
+  const openKey = `homeAwStu:${stu.id}`;
+  const bodyHtml = sorted.map(it => {
+    if (it.st.state === 'submitted') return it.vq ? vquizTeacherCardItemHtml(it.vq, stuMap, clsMap) : '';
+    return vqstatRowHtml(it, stuMap, clsMap);
+  }).join('');
+  return `
+    <details class="aw-collapse aw-stu-item" data-open-key="${esc(openKey)}" data-aw-stu="${esc(stu.id)}"${isDetailOpen(openKey) ? ' open' : ''}>
+      <summary class="aw-summary aw-stu-sum" onclick="toggleDetailKey(event, this.parentElement?.dataset?.openKey)">
+        <span class="aw-sum-main">
+          <span class="aw-title aw-stu-name">${esc(stu.name)}</span>
+          ${cls ? `<span class="badge badge-primary aw-count aw-stu-cls">${esc(formatClassLabel(cls))}</span>` : ''}
+          <span class="aw-stu-n">${sorted.length}건</span>
+        </span>
+        <span class="aw-sum-right">
+          ${topBadge}
+          <span class="mk-chev aw-chev" aria-hidden="true">▾</span>
+        </span>
+      </summary>
+      <div class="aw-stu-body">${bodyHtml}</div>
+    </details>`;
+}
 function renderAssignedVideoStatusCardInnerHtml(list) {
   const items = Array.isArray(list) ? list : getAssignedVideoStatusList();
   if (!items.length) return '';
@@ -9040,10 +9090,19 @@ function renderAssignedVideoStatusCardInnerHtml(list) {
   const counts = { none: 0, opening: 0, quiz_pending: 0, submitted: 0, rejected: 0 };
   items.forEach(it => { if (counts[it.st.state] != null) counts[it.st.state]++; });
   const viewCount = counts.none + counts.opening;
-  const submitted = items.filter(it => it.st.state === 'submitted' && it.vq);
-  const studyRows = items.filter(it => it.st.state !== 'submitted');
-  // ?v=341 기본 접힘 — 요약 1줄 헤더: 제목 · 대기 N명 · 가장 급한 상태 배지 1개 (탭하면 아래 내용 그대로 펼침)
+  // ?v=342 학생(stuId)별 묶음 — 학생 카드는 기본 접힘, 정렬: 급한 상태(선생님 확인중 우선) → 이름 가나다순
   const awOrder = { submitted: 0, rejected: 1, quiz_pending: 2, opening: 3, none: 4 };
+  const awGroupMap = new Map();
+  items.forEach(it => {
+    const sid = String((it.stu && it.stu.id) || '');
+    if (!sid) return;
+    if (!awGroupMap.has(sid)) awGroupMap.set(sid, { stu: it.stu, items: [], rank: 9 });
+    const g = awGroupMap.get(sid);
+    g.items.push(it);
+    g.rank = Math.min(g.rank, awOrder[it.st.state] ?? 9);
+  });
+  const awStuGroups = [...awGroupMap.values()].sort((a, b) => (a.rank - b.rank) || String(a.stu.name).localeCompare(String(b.stu.name), 'ko'));
+  // ?v=341 기본 접힘 — 요약 1줄 헤더: 제목 · 대기 N명 · 가장 급한 상태 배지 1개 (탭하면 아래 내용 그대로 펼침)
   let awTopState = null;
   items.forEach(it => { if (!awTopState || (awOrder[it.st.state] ?? 9) < (awOrder[awTopState] ?? 9)) awTopState = it.st.state; });
   const awTopCount = items.filter(it => it.st.state === awTopState).length;
@@ -9070,11 +9129,7 @@ function renderAssignedVideoStatusCardInnerHtml(list) {
           <span class="assigned-chip wait" data-vqstat-count="submitted">선생님 확인중 ${counts.submitted}명</span>
           <span class="assigned-chip reject" data-vqstat-count="rejected">다시 풀기 ${counts.rejected}명</span>
         </div>
-        ${studyRows.length ? `<div class="vqstat-rows">${studyRows.map(it => vqstatRowHtml(it, stuMap, clsMap)).join('')}</div>` : ''}
-        ${submitted.length ? `
-          <div class="vqstat-sub"><span class="assigned-chip wait" data-vqstat-state="submitted">선생님 확인중</span> — 학생 답 · 모범답안 비교 <span class="badge badge-primary">${submitted.length}</span></div>
-          <div class="vquiz-care-list">${submitted.map(it => vquizTeacherCardItemHtml(it.vq, stuMap, clsMap)).join('')}</div>
-        ` : ''}
+        ${awStuGroups.length ? `<div class="aw-stu-list">${awStuGroups.map(g => awStudentCardHtml(g.stu, g.items, stuMap, clsMap)).join('')}</div>` : ''}
       </div>
     </details>`;
 }
@@ -17604,7 +17659,8 @@ function renderStudentHome(stu) {
       keys.forEach(k => seenVideoKeys.add(k));
       deduped.push(p);
     });
-    return deduped;
+    // ?v=342 지정 시청 영상도 단원 순서대로 — 과목 순서(VIDEO_SUBJECT_ORDER) → 대단원·중단원·소단원(cmpUnitTitleAsc: 1단원_01_01 → 01_02 → 02_01 → 02_02 → 02_03)
+    return deduped.sort(cmpAssignedVideoOrder);
   })();
   // ?v=341 아직 남아 있는(확인 완료 전) 지정 시청 영상 — 카드로 보여 줄 목록 (최대 10개)
   const assignedProgVideosPendingAll = assignedProgVideosAll.filter(p => {
