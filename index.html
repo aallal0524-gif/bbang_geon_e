@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- v351 · 2026-12-31 · 🗂️ 강사 전용 '내 강의 정리함' (📖 진도/자료 안 · 새 하단 탭 없음) — ① 진입점: 강사 📖 진도/자료 헤더의 📒 오답노트 바로 옆 `🗂️ 내 강의 정리함 [N개]` 버튼(renderLnoteEntry · #progLnoteEntry · .prog-entry-row) — auth.role==='teacher' 일 때만 그리고, 학생·학부모·게스트는 버튼·모달·데이터 전부 없음 ② 저장: academy_kv `lnote:<id>` (SYNC_PREFIXES 에 'lnote:' 추가 · 2분 자동 동기화 그대로) 필드 id·category('ice'🎤 썰·아이스브레이킹 | 'analogy'💡 개념 비유 | 'example'📝 판서·예시 | 'link'🔗 링크)·title·body(멀티라인 평문)·url(선택 · http/https 만 lnSafeLink 통과)·tags(문자열 배열)·usedClassIds(반별 사용 체크)·createdAt·updatedAt. 학생·학부모 세션에서는 lnote:* 를 기기에 저장하지 않음(isLnoteSessionAllowed · 강사 기기 화면 체험 preview 는 허용) ③ 모달: 분류 칩(전체 · 🎤 썰 · 💡 비유 · 📝 예시 · 🔗 링크 · 개수 배지) + 검색(제목·내용·태그 · 입력 중에는 목록만 갱신해 포커스 유지) + `+ 새 정리 추가`(분류 4버튼·제목·내용 textarea·링크·태그 쉼표 입력 · 저장/수정) ④ 카드: 분류 파스텔 pill + 제목 + 내용(길면 `<details>` 로 접어 첫 줄만 미리보기 · 펼치면 전체) + 🔗 링크 열기(새 탭 · noopener) + 📋 복사(제목+내용 복사 · 토스트 '복사됐어요!') + 수정/삭제(confirm) + ✅ 사용한 반: 전체 반 칩(formatClassLabel · 학년 접두사 없음 ?v=347) 탭으로 usedClassIds 즉시 토글·lsSet 저장 ⑤ 첫 카드 1건을 Supabase academy_kv 에 시드: `lnote:ln_20261231_idiom3` — '사자성어 3개 아이스브레이킹 (이지영쌤 썰)' (ice · youtube shorts 링크 · 태그 3개) ⑥ v350 기능 100% 보존 (?v=351) -->
 <!-- v350 · 2026-12-30 · 📒 오답노트 올리기 모달 — 📂 교재·기출(PDF 연동) / 📷 사설·따로 푸는 문제 두 모드 분리 + PDF 연동 시 사진 업로드 UI 완전 숨김 + 기출시험지 선택 — ① 상단 모드 탭 2개(1줄 · .wn-mode-tabs/.wn-mode-tab): 기본 `📂 교재 · 기출 (PDF 연동)`(사진 없음) / 전환 `📷 사설 · 따로 푸는 문제`(사진 첨부) — 아래 1줄 안내(.wn-mode-hint) ② PDF 모드: `<select id="wnFormMaterial">` 안에 `<optgroup>`으로 기존 등록 교재(getWnoteMaterialChoices(auth) · 과목군 🔬 과학 / 📐 수학 · 강사 전용 교재 잠금 그대로 · 학생은 본인 허용 교재만) + 새 `📝 기출시험지 (N종)` optgroup(exampapers:index 중 쪽 이미지가 실제로 연결된 기출 — getWnoteExamChoices · 학생도 exampapers:index 가 기기에 동기화되고 쪽 이미지는 공개 파일이라 배정 제한 필드가 없어 교사·학생 모두 전체 노출, 단 학생이 '시험지 열기' 로 열면 정답·해설 탭·PDF답안은 숨기고 쪽 이미지만) · value 는 `xp:<examId>` ③ PDF 연동 항목(교재 또는 기출)을 고르면 문제 행 📷 숨김(wnoteItemRowHtml) · 하단 `📷 사진 여러 장 한꺼번에` 숨김(#wnMultiPhotoBtn) · ▾ 펼침 패널의 사진 미리보기/사진 없음 줄 숨김(wnoteRowMorePanelHtml) · 안내 `📂 PDF 연동됨 — 사진 없이 페이지·번호만 올려요!` + `교재 열기`(드라이브 링크) / `시험지 열기`(openWnoteExamPaper → openExamPaperViewer back:'wnoteUpload', 학생 hideAnswers) · 미선택 시 `위에서 교재나 기출시험지를 골라 주세요 (사설·기타 문제는 위 탭 전환)` · 저장 시 saveWnoteForm 이 PDF 모드에서 `img` 를 비우고 buildWnoteRecords 로 넘겨 wnoteimg:* 쓰기 0건, 교재·기출 미선택이면 저장 차단 ④ 기출 선택: 과목(wnoteExamSubject)·출처 종류 '기출시험지'·교재명(wnoteExamSourceName: `쌍용고 통합과학1 2026학년도 1학기 제2회 고사`) 자동 채움 · wnote 레코드에 선택 필드 `examId` 추가(기존 wnote:* 스키마 100% 호환 · examId 없으면 필드도 안 씀) · wnoteCardHtml 에 `📝 시험지 열기` 버튼(openWnoteExamFromCard · back:'wnoteList' → 닫으면 오답노트 목록) ⑤ 사설 모드: 과목·출처 종류(새 '사설'·'모의고사' 추가 — WN_SOURCE_TYPES·WN_SRC_EMOJI·WN_SRC_PLACEHOLDER)·교재명 직접 입력 + 📷 행 버튼·📷 사진 여러 장 한꺼번에·▾ 패널 사진 영역 전부 표시 · pdf→사설 전환 시 _wnMaterialId·_wnExamId 해제·교재명 비움 · 사설→pdf 전환 시 미저장 사진이 있으면 confirm 안내 후 초기화 ⑥ 시험지 뷰어(openExamPaperViewer 3번째 인자 opts {back, hideAnswers} · closeExamPaperViewer 가 back 에 따라 업로드 모달(임시 보관 _wnDraft 복원)/오답노트 목록/보관함으로 복귀 · renderExamPaperViewer 학생 hideAnswers 면 정답·해설 탭·탭바 숨김) ⑦ 강사 `📒 오답노트 → 🎒 학생 오답` 학생 명단별 접힘 폴더(renderWnoteStudentFoldersHtml · wnoteStudentFolderHtml · `<details class="wn-stu-folder">` 기본 접힘 · 열림 상태 _wnFolderOpen 메모리 Set · 2분 동기화·재렌더 후에도 유지): 요약 1줄 `📁 김수현 [중3] [반 칩] 8건 ⏳ 정리 대기 N · 🔁 다시 풀기 N · ✅ 완료 N ▾`(studentGradeBadgeHtml 그대로) · 오답 있는 학생 먼저(정리 대기 있는 학생 → 다시 풀기 많은 순 → 이름 가나다순) · 펼치면 기존 오답 카드 그대로(showStudent:false) + `📂 ○○ 드라이브 폴더` 링크(WN_DRIVE_STUDENT_FOLDERS) · 특정 학생 드롭다운 필터 시 해당 폴더 자동 펼침 · `📁 오답 0건 학생 보기 (N명)` 기본 접힘 회색 묶음(과목·상태 필터 땐 숨김 · 퇴원·수강종료 isStudentEnded 제외) · 학생 본인 오답노트·다른 탭은 종전 카드 그대로 · v349 까지 기능 100% 보존 · Supabase 쓰기 없음 (?v=350) -->
 <!-- v349 · 2026-12-30 · 🎨 진도/자료 폴더 상단 경로 표시를 과목 색상 파스텔 타원 배지로 — 강사 진도/자료 · 학생 수업/복습 영상의 빵부스러기 경로(`📁 통합과학1 · 📚 완자 (5)` · `📁 물리학 (1)` 등)가 단순 노란 글자로만 떠 있던 것을 getSubjectStyle(subject)의 bg·color 를 그대로 쓰는 파스텔 타원 배지(progCrumbPillHtml · .subj-crumb-pill · border-radius:999px · padding:4px 10px · font-size:12px · font-weight:800 · border 1px solid st.color+'55')로 감쌈 — 왼쪽 영상 카드 과목 색 띠(border-left:4px solid st.color)와 같은 색 · 적용 7곳: 강사 ① 교재 폴더 단계 경로 `📁 과목 (N)` ② 대단원 폴더 단계 `📁 과목 · 📚 교재 (N)` ③ 4단계 영상 카드 경로(📂 단원 포함) ④ 단원 폴더 없는 경로 + 학생 수업·복습 영상의 같은 3곳(개수 표기 유지) · 빵부스러기 버튼(‹ 과목 폴더 등) · 폴더 타일 · 영상 카드 · Supabase 쓰기 없음 (?v=349) -->
 <!-- v348 · 2026-12-30 · 🪶 강사 진도/자료 영상 카드 초슬림 + 📝 과제 카드 제공일 제목 통일 — ① 강사 📖 진도/자료 영상 카드(renderSlimProgressCard · renderCollapsedProgVideoCard): 위쪽 [과목 배지][수정][삭제] 전용 행 제거 → 접힘 1줄 요약 <summary>는 왼쪽 '단원명 (p.10-25)', 오른쪽 '(접힘일 때만) 👀 N/M명 배지 + ▾' 만 — 과목·교재 텍스트 배지 제거(왼쪽 과목 색 띠 border-left 4px 로 구분) · 펼친 안쪽은 중복 제목 줄도 없이 메모 · 📌 정정 댓글(있으면) → 영상 1·2·3 버튼 → [👤 학생 지정 (N)] [👀 시청 현황 (N/M)] [수정] [삭제] 한 줄(padding:4px 7px · font-size:11px · gap:4px · flex-wrap:nowrap · 수정·삭제 오른쪽 끝 margin-left:auto) — 클릭 동작·색상(다 되면 초록, 아니면 앰버) 그대로 · inAccordion 인자로 접힘 래퍼 없는 단독 진도 카드는 제목 줄 + 오른쪽 과목·인강 배지 유지 · 영상 없는 일반 진도 카드 종전 그대로 ② 📝 강사 과제 탭 과제 카드: 항목이 1개여도 여러 항목 카드와 같은 구조로 '26.12.19(토) 과제' 제공일 제목(hwProvidedDateStr · hwDateHeading — 저장된 date → assignedDate → createdAt 순, 날짜 필드가 전혀 없는 레거시는 title fallback) + 아래 [문제풀이] 완자 p.62-76 항목 줄 · 학생 📝 내 과제 · 학부모 📝 과제 제출 내역 · 과제 제출 체크 모달 제목도 같은 제목 규칙으로 통일(단건 항목 줄은 상태 배지 중복 없이 항목만) · 빠른 검색 과제 라벨은 항목 텍스트 유지 · Supabase 쓰기 없음 (?v=348) -->
@@ -3198,6 +3199,62 @@ input, select, textarea { font-size: 16px; }
   .omr-gbox.short.filled { background: #F5F3FF; border-color: #A78BFA; color: #6D28D9; }
   .omr-gbox:focus { outline: 2px solid var(--primary); outline-offset: 0; border-color: transparent; }
 
+  /* ==========?v=351 🗂️ 내 강의 정리함 (강사 전용 · 📖 진도/자료 안) ========== */
+  .prog-entry-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .prog-entry-row > div { flex: 1 1 100%; min-width: 0; }
+  .prog-entry-row .wn-entry-btn { margin-top: 0; }
+  @media (min-width: 720px) { .prog-entry-row > div { flex: 1 1 0; } }
+  .ln-entry-btn { width: 100%; justify-content: center; white-space: nowrap; margin-top: 0; background: #F5F3FF; border: 1px solid #DDD6FE; color: #5B21B6; }
+  .ln-entry-btn .badge { background: #EDE9FE; color: #6D28D9; }
+  .ln-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px; }
+  .ln-chip { display: inline-flex; align-items: center; gap: 3px; padding: 5px 10px; border-radius: 999px; border: 1.5px solid var(--border); background: var(--surface); color: var(--text-muted); font-family: inherit; font-size: 11.5px; font-weight: 800; cursor: pointer; white-space: nowrap; line-height: 1.2; }
+  .ln-chip b { font-weight: 800; opacity: .7; font-size: 10.5px; }
+  .ln-chip.active { background: var(--primary-soft); border-color: var(--primary); color: var(--primary); }
+  .ln-chip[data-ln-cat="ice"].active { background: #FCE7F3; border-color: #F472B6; color: #BE185D; }
+  .ln-chip[data-ln-cat="analogy"].active { background: #FEF3C7; border-color: #FBBF24; color: #92400E; }
+  .ln-chip[data-ln-cat="example"].active { background: #DBEAFE; border-color: #60A5FA; color: #1D4ED8; }
+  .ln-chip[data-ln-cat="link"].active { background: #D1FAE5; border-color: #34D399; color: #047857; }
+  .ln-search-wrap { margin-bottom: 8px; }
+  .ln-search-input { min-height: 40px !important; padding: 8px 10px !important; font-size: 14px !important; }
+  .ln-top-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+  .ln-count { font-size: 12px; font-weight: 800; color: var(--text-muted); }
+  .ln-card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 11px 12px; margin-bottom: 9px; }
+  .ln-card-head { display: flex; align-items: flex-start; gap: 6px; flex-wrap: wrap; margin-bottom: 5px; }
+  .ln-cat-pill { flex-shrink: 0; display: inline-flex; align-items: center; font-size: 10.5px; font-weight: 800; padding: 2px 7px; border-radius: 999px; border: 1px solid transparent; white-space: nowrap; }
+  .ln-cat-pill.ln-cat-ice { background: #FCE7F3; border-color: #FBCFE8; color: #BE185D; }
+  .ln-cat-pill.ln-cat-analogy { background: #FEF3C7; border-color: #FDE68A; color: #92400E; }
+  .ln-cat-pill.ln-cat-example { background: #DBEAFE; border-color: #BFDBFE; color: #1D4ED8; }
+  .ln-cat-pill.ln-cat-link { background: #D1FAE5; border-color: #A7F3D0; color: #047857; }
+  .ln-card-title { flex: 1 1 130px; min-width: 0; font-size: 14px; font-weight: 900; line-height: 1.35; word-break: keep-all; }
+  .ln-body { font-size: 12.5px; line-height: 1.55; white-space: pre-wrap; word-break: break-word; color: var(--text); }
+  .ln-details { margin-top: 2px; }
+  .ln-details > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 800; color: var(--text-muted); }
+  .ln-details > summary::-webkit-details-marker { display: none; }
+  .ln-details > summary .ln-prev { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+  .ln-details > summary .ln-more { flex-shrink: 0; font-size: 10.5px; font-weight: 800; color: var(--primary); background: var(--primary-soft); border-radius: 999px; padding: 1px 7px; white-space: nowrap; }
+  .ln-details[open] > summary .ln-prev, .ln-details[open] > summary .ln-more { display: none; }
+  .ln-details[open] > summary::before { content: '▾ 접기'; font-size: 10.5px; font-weight: 800; color: var(--primary); background: var(--primary-soft); border-radius: 999px; padding: 1px 7px; white-space: nowrap; }
+  .ln-details > .ln-body { margin-top: 6px; padding: 8px 10px; border-radius: 10px; background: var(--surface-2); }
+  .ln-url { margin-top: 5px; font-size: 11px; font-weight: 700; color: #1D4ED8; word-break: break-all; }
+  .ln-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+  .ln-tag { font-size: 10.5px; font-weight: 800; color: var(--text-muted); background: var(--surface-2); border: 1px solid var(--border); border-radius: 999px; padding: 1px 7px; }
+  .ln-actions { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 8px; }
+  .ln-actions .btn { padding: 5px 10px; font-size: 11.5px; min-height: 30px; }
+  .ln-actions a.btn { text-decoration: none; }
+  .ln-actions .ln-del { color: var(--red); }
+  .ln-used-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 8px; padding-top: 7px; border-top: 1px dashed var(--border); }
+  .ln-used-label { font-size: 10.5px; font-weight: 800; color: var(--text-muted); margin-right: 1px; white-space: nowrap; }
+  .ln-used-chip { font-family: inherit; font-size: 10.5px; font-weight: 800; padding: 3px 8px; border-radius: 999px; border: 1px dashed var(--border); background: var(--surface-2); color: var(--text-muted); cursor: pointer; line-height: 1.25; white-space: nowrap; }
+  .ln-used-chip.active { background: #DCFCE7; border: 1px solid #86EFAC; color: #15803D; }
+  .ln-form-cats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
+  .ln-form-cat { height: 38px; padding: 0 6px; border-radius: 11px; border: 1.5px solid var(--border); background: var(--surface); font-family: inherit; font-size: 12px; font-weight: 800; color: var(--text-muted); cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ln-form-cat.active { background: var(--primary-soft); border-color: var(--primary); color: var(--primary); }
+  .ln-form-cat.active[data-cat="ice"] { background: #FCE7F3; border-color: #F472B6; color: #BE185D; }
+  .ln-form-cat.active[data-cat="analogy"] { background: #FEF3C7; border-color: #FBBF24; color: #92400E; }
+  .ln-form-cat.active[data-cat="example"] { background: #DBEAFE; border-color: #60A5FA; color: #1D4ED8; }
+  .ln-form-cat.active[data-cat="link"] { background: #D1FAE5; border-color: #34D399; color: #047857; }
+  .ln-form textarea { min-height: 140px; line-height: 1.5; }
+
 </style>
 </head>
 <body>
@@ -3375,7 +3432,10 @@ input, select, textarea { font-size: 16px; }
           <button class="btn btn-soft btn-sm" style="width:100%; justify-content:center; white-space:nowrap; padding-left:4px; padding-right:4px;" onclick="openMaterialBankModal()">📚 교재 PDF</button>
         </div>
         <button class="btn btn-primary btn-sm" style="width:100%; justify-content:center; white-space:nowrap; margin-top:6px;" onclick="openNewProgressModal()">+ 진도 · 영상</button>
-        <div id="progWnoteEntry"></div>
+        <div id="progEntryRow" class="prog-entry-row">
+          <div id="progWnoteEntry"></div>
+          <div id="progLnoteEntry"></div>
+        </div>
         <div id="progOmrEntry"></div>
       </div>
 
@@ -4006,7 +4066,7 @@ function lsGetAll(prefix) {
 
 const SB_URL = "https://adhhvnlgolndcdpsahex.supabase.co/rest/v1/academy_kv";
 const SB_KEY = "sb_publishable_IkfcRUf4AEI0qYI5SgR8Eg_29CuTpxz";
-const SYNC_PREFIXES = ['cls:', 'stu:', 'att:', 'prog:', 'makeup:', 'vquiz:', 'hw:', 'hwsub:', 'stuNote:', 'q:', 'seeded:', 'teacherPin', 'rev:', 'customTextbooks', 'vwatch:', 'loginLog:', 'parentLoginLog:', 'scores:', 'scoresByPhone:', 'joinReq:', 'curr:', 'notice:', 'pushsub:', 'daily:schoolExams', 'daily:classOv:', 'daily:holidays', 'feedback:', 'actlog:', 'exampapers:', 'examan:', 'examanfile:', 'materials:', 'mistake_note:', 'wnote:', 'stuDevice:', 'meta:studentForceLogoutAt', 'omrexam:', 'omrsub:'];
+const SYNC_PREFIXES = ['cls:', 'stu:', 'att:', 'prog:', 'makeup:', 'vquiz:', 'hw:', 'hwsub:', 'stuNote:', 'q:', 'seeded:', 'teacherPin', 'rev:', 'customTextbooks', 'vwatch:', 'loginLog:', 'parentLoginLog:', 'scores:', 'scoresByPhone:', 'joinReq:', 'curr:', 'notice:', 'pushsub:', 'daily:schoolExams', 'daily:classOv:', 'daily:holidays', 'feedback:', 'actlog:', 'exampapers:', 'examan:', 'examanfile:', 'materials:', 'mistake_note:', 'wnote:', 'stuDevice:', 'meta:studentForceLogoutAt', 'omrexam:', 'omrsub:', 'lnote:'];
 // 교재 PDF 본문(materials:file:<id>)은 몇 MB라서 통째로 동기화하지 않고, 열 때 그때 받아 온다.
 const MAT_FILE_KEY_PREFIX = 'materials:file:';
 // 기출 시험지 사진(exampaper_img:<id>)도 몇 MB라서 v285부터 통째로 동기화하지 않는다.
@@ -4111,6 +4171,7 @@ async function sbRefreshHeavyByPrefix(prefixes, cooldownMs = 120000) {
     let changed = 0;
     rows.forEach(r => {
       if (!r || typeof r.k !== 'string' || !isSyncKey(r.k)) return;
+      if (r.k.startsWith('lnote:') && !isLnoteSessionAllowed()) return; // ?v=351 강의 정리함은 강사 세션 기기에만 받는다
       const raw = (typeof r.v === 'string') ? r.v : JSON.stringify(r.v);
       if (raw.length >= SB_HEAVY_CHARS) heavy.add(r.k); else heavy.delete(r.k);
       if (typeof fbIsDirtyKey === 'function' && fbIsDirtyKey(r.k)) return;
@@ -4392,6 +4453,8 @@ async function sbSyncAll(silent = true, opts = {}) {
       }
       if (!isSyncKey(r.k)) continue;
       if (serverKeys) serverKeys.add(r.k);
+      // ?v=351 강의 정리함(lnote:*)은 강사 전용 — 학생·학부모 세션 기기에는 저장하지 않는다
+      if (r.k.startsWith('lnote:') && !isLnoteSessionAllowed()) continue;
       const raw = (typeof r.v === 'string') ? r.v : JSON.stringify(r.v);
       if (raw.length >= SB_HEAVY_CHARS) heavy.add(r.k); else heavy.delete(r.k);
       if (r.k.startsWith('notice:') && !prevNoticeIds.has(r.k)) noticeRows.push(r);
@@ -4438,6 +4501,7 @@ async function sbSyncAll(silent = true, opts = {}) {
           const arrived = new Set(extra.map(r => r && r.k));
           for (const r of extra) {
             if (!r || typeof r.k !== 'string' || !isSyncKey(r.k)) continue;
+            if (r.k.startsWith('lnote:') && !isLnoteSessionAllowed()) continue; // ?v=351 강의 정리함은 강사 세션 기기에만 받는다
             const raw = (typeof r.v === 'string') ? r.v : JSON.stringify(r.v);
             if (raw.length >= SB_HEAVY_CHARS) heavy.add(r.k); else heavy.delete(r.k);
             if (r.k.startsWith('notice:') && !prevNoticeIds.has(r.k) && typeof maybeNotifyNewNotices === 'function') {
@@ -7349,6 +7413,8 @@ function renderAll() {
   renderMistakeNoteEntry(auth);
   // 📒 오답노트 진입 버튼(강사 전용) — 학생은 홈 카드에서 연다.
   renderWnoteEntry(auth);
+  // ?v=351 🗂️ 내 강의 정리함 진입 버튼(강사 전용)
+  renderLnoteEntry(auth);
   // 📝 OMR 채점 진입 버튼(강사 전용, ?v=339)
   renderOmrEntry(auth);
   const teacherMain = document.getElementById('teacherMain');
@@ -20098,6 +20164,7 @@ function gateTeacherLogin() {
   setAuthSession({ role: 'teacher', studentId: '' });
   showToast('선생님 모드로 로그인했어요');
   renderAll();
+  syncAfterTeacherLogin(); // ?v=351 로그인 전(게이트)에는 lnote:* 를 받지 않으므로 강사 로그인 직후 한 번 맞춘다
 }
 
 
@@ -20277,6 +20344,7 @@ function verifyTeacherPin() {
   closeModal();
   showToast('강사 화면으로 돌아왔어요');
   renderAll();
+  syncAfterTeacherLogin(); // ?v=351 강사 화면으로 돌아오면 lnote:* 포함 동기화
 }
 
 function openTeacherPinModal() {
@@ -25333,6 +25401,403 @@ function deleteWnote(id) {
   renderWnoteStudentEntryOnly();
 }
 
+
+// ================= 🗂️ 내 강의 정리함 (강사 전용 · v351) =================
+// 수업에 쓰는 아이스브레이킹 썰 · 개념 비유 · 판서 예시 · 링크를 모아 두는 강사 개인 정리함.
+// 저장: academy_kv 의 lnote:<id> (가벼운 메타데이터 · SYNC_PREFIXES 에 'lnote:' 추가)
+// 학생·학부모·게스트 화면에는 버튼도, 모달도, 데이터도 절대 그리지 않는다 (진입점은 강사 📖 진도/자료 탭).
+const LN_PREFIX = 'lnote:';
+const LN_CATS = [
+  { id: 'ice', label: '🎤 썰', pill: '🎤 썰·아이스브레이킹' },
+  { id: 'analogy', label: '💡 비유', pill: '💡 개념 비유' },
+  { id: 'example', label: '📝 예시', pill: '📝 판서·예시' },
+  { id: 'link', label: '🔗 링크', pill: '🔗 링크' }
+];
+let _lnCat = 'all';       // 'all' | 'ice' | 'analogy' | 'example' | 'link'
+let _lnQuery = '';        // 검색어 (제목·내용·태그)
+let _lnView = 'list';     // 'list' | 'form'
+let _lnEditId = '';       // 수정 중인 lnote id ('' = 새로 추가)
+let _lnFormCat = 'ice';   // 폼에서 고른 분류
+
+// ?v=351 lnote:* 는 강사 세션(과 강사 기기의 화면 체험 preview)에만 내려받는다.
+//   로그인 전(게이트) · 학생 · 학부모 세션 기기에는 저장하지 않는다.
+function isLnoteSessionAllowed() {
+  const a = getAuthSession();
+  if (!a) return false;
+  if (a.role === 'teacher') return true;
+  return a.preview === true;
+}
+// ?v=351 강사 로그인 직후 lnote:* 포함 한 번 맞춘다 (부팅 동기화가 아직 진행 중이면 잠시 뒤 재시도)
+function syncAfterTeacherLogin() {
+  sbSyncAll(true).then(ok => { if (!ok) setTimeout(() => { if (isTeacherAuth()) sbSyncAll(true); }, 1500); });
+}
+
+// http:// · https:// 링크만 통과 (javascript: · data: 등 차단)
+function lnSafeLink(u) {
+  const s = String(u || '').trim();
+  if (!s) return '';
+  if (!/^https?:\/\//i.test(s)) return '';
+  try {
+    const url = new URL(s);
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') return '';
+    return s;
+  } catch (e) { return ''; }
+}
+
+function lnCatMeta(cat) {
+  return LN_CATS.find(c => c.id === cat) || LN_CATS[0];
+}
+function normalizeLnoteCategory(cat) {
+  return LN_CATS.some(c => c.id === cat) ? cat : LN_CATS[0].id;
+}
+// 태그 — 배열 또는 쉼표로 구분된 문자열 모두 허용
+function lnSplitTags(tags) {
+  const arr = Array.isArray(tags) ? tags : String(tags || '').split(/[,，\n]/);
+  const out = [];
+  arr.forEach(t => {
+    const s = String(t || '').trim().replace(/^#/, '');
+    if (s && !out.includes(s)) out.push(s);
+  });
+  return out.slice(0, 20);
+}
+function lnGetRaw(id) {
+  const v = lsGet(LN_PREFIX + id, null);
+  return (v && typeof v === 'object' && v.id) ? v : null;
+}
+function lnNoteNormalize(n) {
+  return {
+    ...n,
+    id: String(n.id),
+    category: normalizeLnoteCategory(n.category),
+    title: String(n.title || '').trim() || '제목 없음',
+    body: String(n.body || ''),
+    url: lnSafeLink(n.url || ''),
+    tags: lnSplitTags(n.tags),
+    usedClassIds: Array.isArray(n.usedClassIds) ? n.usedClassIds.map(String) : [],
+    createdAt: Number(n.createdAt) || 0,
+    updatedAt: Number(n.updatedAt) || Number(n.createdAt) || 0
+  };
+}
+// 강사 전용 데이터 — 학생·학부모·게스트에게는 절대 돌려주지 않는다.
+function getLnoteList() {
+  if (!isTeacherAuth()) return [];
+  return lsGetAll(LN_PREFIX)
+    .map(x => (x.val && typeof x.val === 'object' && x.val.id) ? x.val : null)
+    .filter(Boolean)
+    .map(lnNoteNormalize)
+    .sort((a, b) => (b.createdAt - a.createdAt) || String(b.id).localeCompare(String(a.id)));
+}
+function getLnoteById(id) {
+  if (!isTeacherAuth() || !id) return null;
+  return getLnoteList().find(n => n.id === id) || null;
+}
+
+// ---------- 진입 버튼 (강사 전용 · 📖 진도/자료 헤더 · 📒 오답노트 바로 옆) ----------
+// ?v=351 학생·학부모 세션 기기에 남아 있는 lnote:* 캐시도 지운다 (강사 기기 화면 체험 preview 는 제외)
+function purgeLnoteLocal() {
+  try {
+    const stale = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith(LN_PREFIX)) stale.push(k);
+    }
+    stale.forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
+    return stale.length;
+  } catch (e) { return 0; }
+}
+function renderLnoteEntry(auth) {
+  const box = document.getElementById('progLnoteEntry');
+  if (!box) return;
+  const isTeacher = !!(auth && auth.role === 'teacher');
+  if (!isTeacher) {
+    box.innerHTML = '';
+    if (auth && auth.preview !== true) purgeLnoteLocal(); // ?v=351 학생·학부모 기기에는 lnote:* 를 남기지 않는다
+    return;
+  }
+  const n = getLnoteList().length;
+  box.innerHTML = `<button type="button" class="btn btn-soft btn-sm wn-entry-btn ln-entry-btn" onclick="openLnoteModal()">🗂️ 내 강의 정리함 <span class="badge" id="lnEntryBadge">${n}개</span></button>`;
+}
+function refreshLnoteEntryCounter() {
+  const el = document.getElementById('lnEntryBadge');
+  if (el && isTeacherAuth()) el.textContent = `${getLnoteList().length}개`;
+}
+
+// ---------- 목록 모달 ----------
+function openLnoteModal() {
+  const auth = getAuthSession();
+  if (!auth || auth.role !== 'teacher') return; // 강사 전용 — 학생·학부모·게스트는 열 수 없다
+  _lnView = 'list';
+  _lnEditId = '';
+  openModal(`
+    <div class="modal-head">
+      <h3 class="modal-title">🗂️ 내 강의 정리함</h3>
+      <button class="btn btn-soft btn-sm" onclick="closeModal()">닫기</button>
+    </div>
+    <div id="lnModalBody"></div>
+  `);
+  _sbModalTag = 'lnote';
+  renderLnoteModalBody();
+  if (Date.now() - _sbLastSyncAt > 15000) {
+    sbSyncAll(true).then(ok => {
+      if (ok && _sbModalTag === 'lnote' && _lnView === 'list' && document.getElementById('lnModalBody') && document.getElementById('modalBackdrop')?.classList.contains('open')) renderLnoteModalBody();
+    });
+  }
+}
+
+function renderLnoteModalBody() {
+  const box = document.getElementById('lnModalBody');
+  if (!box) return;
+  if (!isTeacherAuth()) { box.innerHTML = ''; return; }
+  const all = getLnoteList();
+  const catCount = c => all.filter(n => n.category === c).length;
+  const chips = [
+    `<button type="button" class="ln-chip${_lnCat === 'all' ? ' active' : ''}" data-ln-cat="all" onclick="setLnoteCat('all')">전체 <b>${all.length}</b></button>`,
+    ...LN_CATS.map(c => `<button type="button" class="ln-chip${_lnCat === c.id ? ' active' : ''}" data-ln-cat="${c.id}" onclick="setLnoteCat('${c.id}')">${c.label} <b>${catCount(c.id)}</b></button>`)
+  ].join('');
+  box.innerHTML = `
+    <div class="ln-chips" role="tablist" aria-label="강의 정리 분류">${chips}</div>
+    <div class="ln-search-wrap">
+      <input type="search" id="lnSearchInput" class="input ln-search-input" placeholder="제목·내용·태그 검색" aria-label="강의 정리 검색" value="${esc(_lnQuery)}" oninput="onLnoteSearchInput(this.value)">
+    </div>
+    <div class="ln-top-actions">
+      <span class="ln-count" id="lnCountText"></span>
+      <button type="button" class="btn btn-primary btn-sm" onclick="openLnoteForm('')">+ 새 정리 추가</button>
+    </div>
+    <div id="lnListArea"></div>`;
+  renderLnoteList();
+}
+
+function setLnoteCat(cat) {
+  _lnCat = (cat === 'all' || LN_CATS.some(c => c.id === cat)) ? cat : 'all';
+  renderLnoteList();
+}
+
+// 입력 중에는 목록만 다시 그린다 (검색창 포커스 유지)
+function onLnoteSearchInput(val) {
+  _lnQuery = String(val || '');
+  renderLnoteList();
+}
+
+function lnoteFilteredList(all) {
+  let arr = all || getLnoteList();
+  if (_lnCat !== 'all') arr = arr.filter(n => n.category === _lnCat);
+  const words = String(_lnQuery || '').trim().toLowerCase().split(/\s+/).filter(Boolean);
+  if (words.length) {
+    arr = arr.filter(n => {
+      const hay = [n.title, n.body, (n.tags || []).join(' ')].join(' ').toLowerCase();
+      return words.every(w => hay.includes(w));
+    });
+  }
+  return arr;
+}
+
+function renderLnoteList() {
+  const area = document.getElementById('lnListArea');
+  if (!area) return;
+  if (!isTeacherAuth()) { area.innerHTML = ''; return; }
+  const all = getLnoteList();
+  const list = lnoteFilteredList(all);
+  document.querySelectorAll('#lnModalBody .ln-chip').forEach(b => b.classList.toggle('active', b.getAttribute('data-ln-cat') === _lnCat));
+  const cnt = document.getElementById('lnCountText');
+  if (cnt) cnt.textContent = `정리 ${list.length}개${list.length !== all.length ? ` / 전체 ${all.length}개` : ''}`;
+  if (!list.length) {
+    area.innerHTML = all.length
+      ? `<div class="mn-empty"><div class="mn-empty-emoji">🔍</div><div class="mn-empty-title">검색 결과가 없어요</div><div class="stu-meta">다른 검색어나 분류를 골라 보세요.</div></div>`
+      : `<div class="mn-empty"><div class="mn-empty-emoji">🗂️</div><div class="mn-empty-title">아직 정리가 없어요</div><div class="stu-meta">수업에 쓸 썰 · 비유 · 예시 · 링크를 <strong>+ 새 정리 추가</strong>로 모아 보세요.</div></div>`;
+    return;
+  }
+  area.innerHTML = list.map(lnoteCardHtml).join('');
+}
+
+function lnoteCardHtml(n) {
+  const meta = lnCatMeta(n.category);
+  const usedSet = new Set(n.usedClassIds || []);
+  const usedChips = getClasses().map(c => {
+    const on = usedSet.has(String(c.id));
+    const label = formatClassLabel(c) || classLabelCore(c) || c.id;
+    return `<button type="button" class="ln-used-chip${on ? ' active' : ''}" data-ln-id="${esc(n.id)}" data-ln-cls="${esc(c.id)}" data-ln-label="${esc(label)}" aria-pressed="${on ? 'true' : 'false'}" onclick="toggleLnoteUsed('${esc(n.id)}','${esc(c.id)}',this)">${on ? '✓ ' : ''}${esc(label)}</button>`;
+  }).join('');
+  const body = String(n.body || '');
+  const lines = body.split('\n').filter(l => l.trim());
+  const firstLine = (lines[0] || body).trim();
+  const isLong = body.length > 110 || body.split('\n').length > 3;
+  const bodyHtml = !body
+    ? ''
+    : isLong
+      ? `<details class="ln-details"><summary><span class="ln-prev">${esc(firstLine)}</span><span class="ln-more">더 보기 ▾</span></summary><div class="ln-body">${esc(body)}</div></details>`
+      : `<div class="ln-body">${esc(body)}</div>`;
+  const link = lnSafeLink(n.url || '');
+  const tags = n.tags || [];
+  return `
+  <div class="ln-card" data-ln-id="${esc(n.id)}">
+    <div class="ln-card-head">
+      <span class="ln-cat-pill ln-cat-${esc(n.category)}">${esc(meta.pill)}</span>
+      <div class="ln-card-title">${esc(n.title)}</div>
+    </div>
+    ${bodyHtml}
+    ${link ? `<div class="ln-url">🔗 ${esc(link)}</div>` : ''}
+    ${tags.length ? `<div class="ln-tags">${tags.map(t => `<span class="ln-tag">#${esc(t)}</span>`).join('')}</div>` : ''}
+    <div class="ln-actions">
+      ${link ? `<a class="btn btn-soft btn-sm" href="${esc(link)}" target="_blank" rel="noopener noreferrer">🔗 링크 열기</a>` : ''}
+      <button type="button" class="btn btn-soft btn-sm" onclick="copyLnoteCard('${esc(n.id)}')">📋 복사</button>
+      <button type="button" class="btn btn-soft btn-sm" onclick="openLnoteForm('${esc(n.id)}')">수정</button>
+      <button type="button" class="btn btn-soft btn-sm ln-del" onclick="deleteLnote('${esc(n.id)}')">삭제</button>
+    </div>
+    <div class="ln-used-row">
+      <span class="ln-used-label">✅ 사용한 반</span>
+      ${usedChips || '<span class="ln-used-label">등록된 반이 없어요</span>'}
+    </div>
+  </div>`;
+}
+
+// 반별 사용 체크 — 탭하면 usedClassIds 를 즉시 토글해서 Supabase 에 저장한다 (펼쳐 둔 내용은 그대로)
+function toggleLnoteUsed(id, classId, el) {
+  if (!isTeacherAuth()) return;
+  const rec = lnGetRaw(id);
+  if (!rec) return;
+  const used = new Set(Array.isArray(rec.usedClassIds) ? rec.usedClassIds.map(String) : []);
+  if (used.has(classId)) used.delete(classId); else used.add(classId);
+  rec.usedClassIds = [...used];
+  rec.updatedAt = Date.now();
+  lsSet(LN_PREFIX + id, rec);
+  if (el) {
+    const on = used.has(classId);
+    el.classList.toggle('active', on);
+    el.setAttribute('aria-pressed', on ? 'true' : 'false');
+    const label = el.getAttribute('data-ln-label') || '';
+    el.textContent = (on ? '✓ ' : '') + label;
+  }
+}
+
+// ---------- 복사 ----------
+function lnoteLegacyCopy(text) {
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.cssText = 'position:fixed; left:-9999px; top:0; opacity:0;';
+    document.body.appendChild(ta);
+    ta.focus(); ta.select();
+    const ok = document.execCommand('copy');
+    document.body.removeChild(ta);
+    return !!ok;
+  } catch (e) { return false; }
+}
+function lnoteCopyText(text) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    return navigator.clipboard.writeText(text).then(() => true).catch(() => lnoteLegacyCopy(text));
+  }
+  return Promise.resolve(lnoteLegacyCopy(text));
+}
+function copyLnoteCard(id) {
+  if (!isTeacherAuth()) return;
+  const n = getLnoteById(id);
+  if (!n) return;
+  const text = [n.title, n.body].filter(s => String(s || '').trim()).join('\n\n');
+  lnoteCopyText(text).then(ok => showToast(ok ? '복사됐어요!' : '복사에 실패했어요 — 길게 눌러 복사해 주세요'));
+}
+
+// ---------- 추가 · 수정 폼 ----------
+function openLnoteForm(id) {
+  if (!isTeacherAuth()) return;
+  const n = id ? getLnoteById(id) : null;
+  _lnView = 'form';
+  _lnEditId = n ? n.id : '';
+  _lnFormCat = n ? n.category : 'ice';
+  openModal(`
+    <div class="modal-head">
+      <h3 class="modal-title">${n ? '✏️ 정리 수정' : '🗂️ 새 정리 추가'}</h3>
+      <button class="btn btn-soft btn-sm" onclick="backToLnoteList()">← 목록</button>
+    </div>
+    <div id="lnModalBody">${lnoteFormHtml(n)}</div>
+  `);
+  _sbModalTag = 'lnote';
+}
+
+function backToLnoteList() {
+  _lnView = 'list';
+  _lnEditId = '';
+  openLnoteModal();
+}
+
+function lnoteFormHtml(n) {
+  const cat = normalizeLnoteCategory(_lnFormCat || (n ? n.category : 'ice'));
+  const catBtns = LN_CATS.map(c => `<button type="button" class="ln-form-cat${c.id === cat ? ' active' : ''}" data-cat="${c.id}" onclick="pickLnoteFormCat('${c.id}')">${c.pill}</button>`).join('');
+  return `
+    <div class="ln-form">
+      <div class="field">
+        <label>분류</label>
+        <div class="ln-form-cats" id="lnFormCats">${catBtns}</div>
+      </div>
+      <div class="field">
+        <label for="lnFormTitle">제목</label>
+        <input type="text" class="input" id="lnFormTitle" value="${esc(n ? n.title : '')}" placeholder="예: 사자성어 3개 아이스브레이킹">
+      </div>
+      <div class="field">
+        <label for="lnFormBody">내용</label>
+        <textarea class="input" id="lnFormBody" rows="8" placeholder="수업에서 그대로 꺼내 쓸 수 있게 적어 두세요">${esc(n ? n.body : '')}</textarea>
+      </div>
+      <div class="field">
+        <label for="lnFormUrl">링크 (선택)</label>
+        <input type="url" class="input" id="lnFormUrl" value="${esc(n ? n.url : '')}" placeholder="https://...">
+      </div>
+      <div class="field">
+        <label for="lnFormTags">태그 (선택 · 쉼표로 구분)</label>
+        <input type="text" class="input" id="lnFormTags" value="${esc(n ? (n.tags || []).join(', ') : '')}" placeholder="예: 아이스브레이킹, 첫수업, 사자성어">
+      </div>
+      <button type="button" class="btn btn-primary btn-block" id="lnFormSaveBtn" onclick="saveLnoteForm()">${n ? '수정 저장' : '정리 추가'}</button>
+    </div>`;
+}
+
+function pickLnoteFormCat(cat) {
+  _lnFormCat = normalizeLnoteCategory(cat);
+  document.querySelectorAll('#lnFormCats .ln-form-cat').forEach(b => b.classList.toggle('active', b.getAttribute('data-cat') === _lnFormCat));
+}
+
+function saveLnoteForm() {
+  const auth = getAuthSession();
+  if (!auth || auth.role !== 'teacher') return;
+  const title = (document.getElementById('lnFormTitle')?.value || '').trim();
+  const body = (document.getElementById('lnFormBody')?.value || '').trim();
+  const urlRaw = (document.getElementById('lnFormUrl')?.value || '').trim();
+  const tags = lnSplitTags(document.getElementById('lnFormTags')?.value || '');
+  if (!title) { showToast('제목을 입력해 주세요'); const el = document.getElementById('lnFormTitle'); if (el) el.focus(); return; }
+  if (!body && !urlRaw) { showToast('내용이나 링크를 하나는 넣어 주세요'); return; }
+  let url = '';
+  if (urlRaw) {
+    url = lnSafeLink(urlRaw);
+    if (!url) { showToast('http:// 또는 https:// 로 시작하는 링크만 넣을 수 있어요'); return; }
+  }
+  const now = Date.now();
+  const prev = _lnEditId ? lnGetRaw(_lnEditId) : null;
+  const id = prev ? prev.id : ('ln_' + now + '_' + Math.random().toString(36).slice(2, 6));
+  const rec = {
+    id,
+    category: normalizeLnoteCategory(_lnFormCat),
+    title,
+    body,
+    tags,
+    usedClassIds: prev && Array.isArray(prev.usedClassIds) ? prev.usedClassIds.map(String) : [],
+    createdAt: prev ? (Number(prev.createdAt) || now) : now,
+    updatedAt: now
+  };
+  if (url) rec.url = url;
+  lsSet(LN_PREFIX + id, rec);
+  showToast(prev ? '정리를 수정했어요' : '새 정리를 추가했어요');
+  refreshLnoteEntryCounter();
+  openLnoteModal();
+}
+
+function deleteLnote(id) {
+  if (!isTeacherAuth()) return;
+  const n = getLnoteById(id);
+  if (!n) return;
+  if (!confirm(`「${n.title}」 정리를 지울까요?`)) return;
+  lsDel(LN_PREFIX + id);
+  showToast('정리를 지웠어요');
+  refreshLnoteEntryCounter();
+  renderLnoteModalBody();
+}
 
 // ================= 💬 주간 피드백 (학부모 문자) =================
 const FB_PREFIX = 'feedback:';
