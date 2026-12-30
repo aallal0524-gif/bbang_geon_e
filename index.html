@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- v343 · 2026-12-30 · 🚨 '미보강 학생' 전체 접힘 + 학생별 묶어 접기 — ① 강사 홈 🚨 보강 · 지정영상 > #homeMakeupCard(🚨 미보강 학생)를 기본 접힌 <details class="aw-collapse mk-outer" data-open-key="homeMakeupOuter">로 감싸고 요약 1줄 헤더('🚨 미보강 학생' + 'N명 · N건' 배지(예: 6명 · 7건) + 가장 급한 상태 배지 1개 (인증 제출 → ↩️ 반려 → 🔔 재촉 → 미제출) + ▾)만 노출 — 탭하면 펼친 상단에 기존 '모두 펼치기/모두 접기'(homeMakeupFoldAllBtn) · '완료 내역'(homeMakeupCompletedBtn) 버튼 + 목록. 완료 내역을 보는 중에는 헤더가 '✅ 보강 완료 내역' + N명 · N건(보라 배지) ② 펼친 안쪽 목록을 학생(stuId)별로 묶어 학생마다 기본 접힌 <details class="aw-collapse aw-stu-item mk-stu-item" data-open-key="homeMakeupStu:<stuId>"> 카드로 — 요약 1줄 헤더: 이름 + 반 칩 + N건 + 가장 급한 상태 배지 1개 + ▾ (예: 정다인 🐣 고1 / 통합과학 2건 🔔 재촉 ▾ — 기존에 12/26 · 12/05 두 줄로 따로 나오던 것이 한 줄로 묶임). 학생 정렬: 급한 상태(인증 제출 → ↩️ 반려 → 🔔 재촉 → 미제출 → 보강 완료) → 이름 가나다순 · 안쪽 건들은 날짜 최신순(getMakeups 순서 그대로). 학생 카드를 탭하면 그 학생의 미보강 건들이 v310 카드 그대로(날짜 헤더 + 🎬/📝/📸 아이콘 + 상태 배지 + ✅ 완료 / ✏️ 수정 / ↩️ 반려 / 🔔 재촉 / 🗑 삭제 버튼 · 보강 영상 · 확인 문제 3개 · 옛 제출 사진) 펼쳐짐 — 항목별 추가 접힘 없이 바로 보인다(2번 탭으로 버튼까지). 모두 펼치기/모두 접기 버튼은 바깥이 펼쳐져 있을 때 그 안의 모든 학생 카드를 한꺼번에 펼침/접음(_openDetailsKeys homeMakeupStu:<stuId>). 접힘 상태는 v342와 같은 _openDetailsKeys(메모리 Set)만 사용 — DB·localStorage 저장 없음, 2분 자동 동기화·재렌더·완료/반려/재촉 후에도 열림 유지(기본 접힘) ③ v333~v342 기능(지정 시청 학생별 접힘·단원순 정렬, OMR, 80% 시청 해금 등) 100% 보존 · Supabase 쓰기 없음 (?v=343) -->
 <!-- v342 · 2026-12-30 · 📌 '지정 시청 영상 현황' 학생별 접기 + 지정 시청 영상 단원 순 정렬 — ① 강사 홈 🚨 보강 · 지정영상 > #homeVquizCareCard(📌 지정 시청 영상 현황) 펼친 안쪽 목록을 학생(stuId)별로 묶어 학생마다 기본 접힌 <details class="aw-collapse aw-stu-item" data-open-key="homeAwStu:<stuId>"> 카드로 — 요약 1줄 헤더: 이름 + 반 칩 + N건 + 가장 급한 상태 배지 1개(선생님 확인중 → 다시 풀기 → 확인문제 풀기 → 영상 열람 필요/k/n) + ▾. 학생 카드를 탭하면 그 학생의 지정 시청 영상들이 단원 순서대로(선생님 확인중 카드는 학생 답·모범답안 + ↩️ 반려 / ✓ 확인 완료 버튼 그대로) 펼쳐짐. 학생 정렬: 급한 상태(선생님 확인중 우선) → 이름 가나다순. 열어 둔 학생 카드는 _openDetailsKeys 'homeAwStu:<stuId>' 로 2분 자동 동기화·재렌더에도 열림 유지(기본 접힘 · DB·localStorage 저장 없음) ② 지정 시청 영상 정렬(cmpAssignedVideoOrder): 과목 순서(VIDEO_SUBJECT_ORDER · videoSubjectRank) → 단원 코드 순(cmpUnitTitleAsc: 1단원_01_01 → 01_02 → 02_01 → 02_02 → 02_03) — 강사 학생 카드 내부 + 학생 🚨 내 놓친 수업 #stuAssignedVideosList 내부 양쪽 공통 ③ 바깥 <details data-open-key="homeAssignedWatch">(v341) · 칩 4개 · 상태 배지 · 80% 해금(v336) · 중복 방지·승인 교차 해소(v338) · OMR(v339·v340) 100% 보존 · Supabase 쓰기 없음 (?v=342) -->
 <!-- v341 · 2026-12-30 · 📌 '지정 시청 영상' 기본 접힘 — ① 강사 홈 🚨 보강 · 지정영상 > #homeVquizCareCard(📌 지정 시청 영상 현황 · getAssignedVideoStatusList)를 기본 접힌 <details class="aw-collapse" data-open-key="homeAssignedWatch">로 감싸고 요약 1줄 헤더('📌 지정 시청 영상 현황' + '대기 N건' 배지 + 가장 급한 상태 배지 1개(선생님 확인중 → 다시 풀기 → 확인문제 풀기 → 영상 열람 필요, 같으면 'N명') + ▾)만 노출 — 탭하면 기존 내용(안내 1줄 · 상태 칩 4개 · vqstat 행(학생 이름·반·과목·상태 배지) · '선생님 확인중' 카드의 학생 답·모범답안 + ✓ 확인 완료 / ↩️ 반려 버튼) 그대로 펼침 ② 학생 🎬 수업/과제 > 🚨 내 놓친 수업 안 #stuAssignedVideosList(📌 지정 시청 영상)도 기본 접힌 <details class="aw-collapse aw-stu" data-open-key="stuAssignedVideos"> + 요약 1줄 헤더('📌 지정 시청 영상 N건' + '확인 완료 X / N' + 가장 급한 상태 배지 1개 + ▾) — 탭하면 기존 흐름 안내 · 영상 카드(▶ 영상 보기 · 📝 확인 문제 3개 풀기 · 🔒 잠금 안내 · ↩️ 반려 사유) 그대로. 확인 완료 X = 승인(또는 타일 직접 확인)된 지정 영상 수, N = 승인 포함 전체 지정 영상 수(중복 영상 ID 제거·본인 반 우선, ?v=338 승인 교차 해소 그대로) ③ 접힘 상태는 _openDetailsKeys(메모리 Set · isDetailOpen/toggleDetailKey)만 사용 — DB·localStorage 저장 없음, 2분 자동 동기화 재렌더·항목 승인/반려 후에도 열어 둔 상태 유지 ④ v333~v340 기능(지정 시청 단계별 1개 배지 · 확인 문제 3개 모달 · 80% 해금 · OMR) 100% 보존 · Supabase 쓰기 없음 (?v=341) -->
 <!-- v340 · 2026-12-30 · 📚 OMR '기출에서 가져오기' 선택 UI 개편(검색 + 과목 칩 + 카드 목록) + ⚡ 사설·모의고사 정답 네모칸 격자 입력 — ① 기출 선택: 29종 <select> 드롭다운 → 🔍 빠른 검색(학교·과목·연도/회차 실시간 필터 · 공백 AND) + 🏷 과목 칩 한 줄(EXAM_SUBJECT_ORDER 순 · 전체 + 과목별 개수) + 카드 목록(max-height 280px 스크롤 · 학교명 볼드·과목 칩·학년·연도/학기/회차·N문항 배지·이미 등록된 기출 '등록됨'·선택 시 ✓ 선택됨) · 탭하면 목록 스크롤 유지(재렌더 없이 클래스만)한 채 아래 미리보기(문항 수·객관식/서술·단답·서술형 포함 체크·정답 칩·총점 균등 배분)와 시험 이름·PDF·배정·공개·저장 폼 연동 — 기존 기능 100% 보존 ② 사설·모의고사 직접 등록: 정답 입력을 네모칸 격자 보드로 — 맨 위 '문항 수 [25] 문항 [칸 만들기]'(Enter · 1~100 · 기존 답 유지·줄이면 앞쪽 N개만) + +1문항·+5문항 · 칸에 1~5/①~⑤ 자동 정규화 후 다음 칸 포커스(빈 칸 Backspace/← 이전 칸 · Enter/→ 다음 칸) · 번호 누르면 객관식↔단답형 전환 · 배점 자동 균등 배분(문항 수 바뀌어도 유지·수동 수정 시 보존) + ⚖️ 총점 100점 자동 배분 · 정답표 한 줄 붙여넣기는 details 로 접음 · 문항별 배점·해설·오답팁 편집도 details 로 접음 · 격자↔상세 편집 실시간 양방향 동기화 · 저장 포맷(_omrDraft.items) 동일. v339 기능 100% 보존 (?v=340) -->
@@ -2617,21 +2618,18 @@ input, select, textarea { font-size: 16px; }
   }
   .mkquiz-model-empty .mkquiz-row-label { background: #E2E8F0; color: #64748B; }
 
-  /* ---------- 강사 보강(미보강 학생) 카드 접기 · v310 ---------- */
-  details.mk-card { padding: 0; overflow: hidden; }
-  details.mk-card > summary.mk-head {
+  /* ---------- 강사 보강(미보강 학생) 접기 · v310 카드 → ?v=343 학생별 접힘(details.mk-stu-item) 안의 항목 카드(.mk-card) ---------- */
+  #homeMakeupCard { padding: 0; }
+  .mk-card { padding: 0; overflow: hidden; margin-bottom: 0; background: #fff; }
+  .mk-card > .mk-head {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 4px;
-    padding: 9px 10px;
-    list-style: none;
-    cursor: pointer;
-    user-select: none;
-    -webkit-tap-highlight-color: transparent;
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--border);
+    background: #FFFBFB;
   }
-  details.mk-card > summary.mk-head::-webkit-details-marker { display: none; }
-  details.mk-card[open] > summary.mk-head { border-bottom: 1px solid var(--border); background: #fff; }
   .mk-head-main {
     display: flex;
     align-items: center;
@@ -2672,7 +2670,6 @@ input, select, textarea { font-size: 16px; }
     transition: transform 0.2s ease;
     transform: rotate(0deg);
   }
-  details.mk-card[open] .mk-chev { transform: rotate(180deg); }
   .mk-body { padding: 10px 11px 11px; }
   @media (prefers-reduced-motion: reduce) {
     .mk-chev { transition: none; }
@@ -3017,6 +3014,13 @@ input, select, textarea { font-size: 16px; }
   .aw-stu-body { padding: 8px 9px 9px; display: flex; flex-direction: column; gap: 6px; }
   .aw-stu-body > .vqstat-row { border-color: #E2E8F0; }
   .aw-stu-body > .vquiz-care-item { border-color: #DDD6FE; }
+  /* ========== ?v=343 강사 🚨 미보강 학생 — 바깥 전체 접힘 + 학생별 접힘 카드 ========== */
+  #homeMakeupCard details.mk-stu-item { border-color: #FECDD3; margin-bottom: 0; }
+  #homeMakeupCard details.mk-stu-item[open] > summary.aw-summary { border-bottom: 1px dashed #FECDD3; background: #FFF7F8; }
+  #homeMakeupCard .mk-stu-list { margin-top: 0; }
+  .mk-toolbar { display: flex; align-items: center; justify-content: flex-end; gap: 5px; padding: 8px 0 7px; }
+  .mk-stu-body { padding: 8px 8px 9px; display: flex; flex-direction: column; gap: 7px; }
+  .mk-item-date { font-size: 12.5px; color: var(--text); }
 
   /* ========== ?v=325 — 영상 과목 폴더 타일 (과목/교재 드롭다운 제거) ========== */
   .subj-folder-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
@@ -3189,14 +3193,26 @@ input, select, textarea { font-size: 16px; }
 
       <div id="homeSub_care" style="display:none;">
         <div class="card" id="homeMakeupCard">
-          <div class="card-head">
-            <h2 class="card-title" style="white-space:nowrap;">🚨 미보강 학생 <span class="badge badge-red" id="homeMakeupCount">0</span></h2>
-            <div style="display:flex; align-items:center; gap:4px; flex-shrink:0;">
-              <button class="btn btn-soft btn-sm" id="homeMakeupFoldAllBtn" onclick="toggleAllMakeupCards()" style="display:none; padding:4px 7px; font-size:11.5px; min-height:32px; white-space:nowrap;">모두 펼치기</button>
-              <button class="btn btn-soft btn-sm" onclick="toggleCompletedMakeup()" style="padding:4px 7px; font-size:11.5px; min-height:32px; white-space:nowrap;">완료 내역</button>
+          <!-- ?v=343 🚨 미보강 학생 — 바깥 전체 기본 접힘(details · _openDetailsKeys 'homeMakeupOuter') + 안쪽은 학생(stuId)별 기본 접힘 목록 -->
+          <details class="aw-collapse mk-outer" id="homeMakeupOuterDetails" data-open-key="homeMakeupOuter">
+            <summary class="aw-summary mk-outer-summary" onclick="toggleDetailKey(event, 'homeMakeupOuter')">
+              <span class="aw-sum-main">
+                <span class="aw-title" id="homeMakeupTitle">🚨 미보강 학생</span>
+                <span class="badge badge-red aw-count" id="homeMakeupCount">0명 · 0건</span>
+              </span>
+              <span class="aw-sum-right">
+                <span id="homeMakeupTopBadge"></span>
+                <span class="mk-chev aw-chev" aria-hidden="true">▾</span>
+              </span>
+            </summary>
+            <div class="aw-body mk-outer-body">
+              <div class="mk-toolbar">
+                <button class="btn btn-soft btn-sm" id="homeMakeupFoldAllBtn" onclick="toggleAllMakeupCards()" style="display:none; padding:4px 7px; font-size:11.5px; min-height:32px; white-space:nowrap;">모두 펼치기</button>
+                <button class="btn btn-soft btn-sm" id="homeMakeupCompletedBtn" onclick="toggleCompletedMakeup()" style="padding:4px 7px; font-size:11.5px; min-height:32px; white-space:nowrap;">완료 내역</button>
+              </div>
+              <div id="homeMakeupList"></div>
             </div>
-          </div>
-          <div id="homeMakeupList"></div>
+          </details>
         </div>
 
         <!-- ?v=333 📌 지정 시청 영상 현황 — 문제 대기 · 영상 시청 중 · 확인 대기 · 반려 (미답변 질문 카드는 질문/분석 탭에 그대로 있어 여기서는 뺐다) -->
@@ -4118,49 +4134,102 @@ function toggleDetailKey(ev, key) {
   }
 }
 
-// v310: 강사 보강(미보강 학생) 카드 접기 상태 — 메모리 Set만 사용(DB·localStorage 저장 안 함).
-const _openMakeupCards = new Set();
-function isMakeupCardOpen(id) {
-  return _openMakeupCards.has(String(id || ''));
+// ?v=343: 강사 🚨 미보강 학생 접기 — v342 '지정 시청 영상 현황'과 같은 2단 접힘(_openDetailsKeys · DB·localStorage 저장 없음)
+//   ① 바깥 전체 'homeMakeupOuter'(기본 접힘) ② 학생별 'homeMakeupStu:<stuId>'(기본 접힘)
+//   항목 카드(.mk-card — 완료·수정·반려·재촉·삭제 버튼, 보강 영상, 확인 문제, 옛 사진)는 학생 카드를 펼치면 그대로 다 보인다.
+const MAKEUP_STATUS_META = {
+  submitted: { rank: 0, html: '<span class="badge badge-green mk-status">인증 제출</span>' },
+  rejected:  { rank: 1, html: '<span class="badge badge-reject mk-status">↩️ 반려</span>' },
+  nudged:    { rank: 2, html: '<span class="badge badge-amber mk-status">🔔 재촉</span>' },
+  none:      { rank: 3, html: '<span class="badge badge-red mk-status">미제출</span>' },
+  done:      { rank: 4, html: '<span class="badge badge-purple mk-status">보강 완료</span>' }
+};
+function makeupStatusKey(m) {
+  if (!m) return 'none';
+  if (m.done) return 'done';
+  if (m.quizRejected) return 'rejected';
+  if (isMakeupAwaitingReview(m)) return 'submitted';
+  if (m.lastNudgedAt) return 'nudged';
+  return 'none';
 }
-function toggleMakeupCardKey(ev, id) {
-  if (ev) ev.preventDefault();
-  const k = String(id || '');
-  if (!k) return;
-  const det = ev?.currentTarget?.closest('details');
-  if (_openMakeupCards.has(k)) {
-    _openMakeupCards.delete(k);
-    if (det) det.open = false;
-  } else {
-    _openMakeupCards.add(k);
-    if (det) det.open = true;
+function makeupStatusRank(m) {
+  const meta = MAKEUP_STATUS_META[makeupStatusKey(m)];
+  return meta ? meta.rank : 9;
+}
+function makeupStatusBadgeHtml(m) {
+  const meta = MAKEUP_STATUS_META[makeupStatusKey(m)];
+  return meta ? meta.html : '';
+}
+// ?v=343 바깥 요약 1줄 헤더 갱신 — 🚨 미보강 학생 + 'N명 · N건' 배지 + 가장 급한 상태 배지 1개
+function updateMakeupOuterHeader(pending, completed) {
+  const completedView = !!state.showCompletedMakeup;
+  const list = completedView ? (completed || []) : (pending || []);
+  const titleEl = document.getElementById('homeMakeupTitle');
+  const countEl = document.getElementById('homeMakeupCount');
+  const topEl = document.getElementById('homeMakeupTopBadge');
+  if (titleEl) titleEl.textContent = completedView ? '✅ 보강 완료 내역' : '🚨 미보강 학생';
+  const stuCnt = new Set(list.map(m => String(m.studentId || '')).filter(Boolean)).size;
+  if (countEl) {
+    countEl.className = `badge ${completedView ? 'badge-purple' : 'badge-red'} aw-count`;
+    countEl.textContent = `${stuCnt}명 · ${list.length}건`;
   }
-  updateMakeupFoldAllBtn();
+  if (topEl) {
+    if (!completedView && list.length) {
+      let topRank = 99;
+      list.forEach(m => { const r = makeupStatusRank(m); if (r < topRank) topRank = r; });
+      const topItem = list.find(m => makeupStatusRank(m) === topRank);
+      const topCnt = list.filter(m => makeupStatusRank(m) === topRank).length;
+      topEl.innerHTML = `${makeupStatusBadgeHtml(topItem)}${topCnt > 1 ? `<span class="aw-meta" style="margin-left:3px;">${topCnt}명</span>` : ''}`;
+    } else {
+      topEl.innerHTML = '';
+    }
+  }
+}
+// ?v=343 학생(stuId)별 접힘 카드 1줄 헤더 — 이름 + 반 칩 + N건 + 가장 급한 상태 배지 1개 + ▾
+function makeupStuCardHtml(group, clsMap, itemHtml) {
+  const openKey = `homeMakeupStu:${group.sid}`;
+  const topItem = group.items.find(m => makeupStatusRank(m) === group.rank) || group.items[0];
+  const cls = clsMap[group.clsId] || clsMap[(group.items[0] || {}).classId] || null;
+  return `
+    <details class="aw-collapse aw-stu-item mk-stu-item" data-open-key="${esc(openKey)}" data-mk-stu="${esc(group.sid)}"${isDetailOpen(openKey) ? ' open' : ''}>
+      <summary class="aw-summary mk-stu-sum" onclick="toggleDetailKey(event, this.parentElement?.dataset?.openKey); updateMakeupFoldAllBtn();">
+        <span class="aw-sum-main">
+          <span class="aw-title aw-stu-name mk-stu-name">${esc(group.stu.name)}</span>
+          ${cls ? `<span class="badge badge-primary aw-count aw-stu-cls">${esc(formatClassLabel(cls))}</span>` : ''}
+          <span class="aw-stu-n">${group.items.length}건</span>
+        </span>
+        <span class="aw-sum-right">
+          ${makeupStatusBadgeHtml(topItem)}
+          <span class="mk-chev aw-chev" aria-hidden="true">▾</span>
+        </span>
+      </summary>
+      <div class="mk-stu-body">${group.items.map(m => itemHtml(m, group)).join('')}</div>
+    </details>`;
 }
 function updateMakeupFoldAllBtn() {
   const btn = document.getElementById('homeMakeupFoldAllBtn');
   if (!btn) return;
   const list = document.getElementById('homeMakeupList');
-  const cards = list ? Array.from(list.querySelectorAll('details.mk-card')) : [];
-  if (!cards.length) { btn.style.display = 'none'; return; }
+  const groups = list ? Array.from(list.querySelectorAll('details.mk-stu-item')) : [];
+  if (!groups.length) { btn.style.display = 'none'; return; }
   btn.style.display = '';
-  const anyClosed = cards.some(d => !d.open);
+  const anyClosed = groups.some(d => !d.open);
   btn.textContent = anyClosed ? '모두 펼치기' : '모두 접기';
 }
 function toggleAllMakeupCards() {
   const list = document.getElementById('homeMakeupList');
   if (!list) return;
-  const cards = Array.from(list.querySelectorAll('details.mk-card'));
-  if (!cards.length) return;
-  const anyClosed = cards.some(d => !d.open);
-  cards.forEach(d => {
-    const id = String(d.dataset.mkId || '');
-    if (!id) return;
+  const groups = Array.from(list.querySelectorAll('details.mk-stu-item'));
+  if (!groups.length) return;
+  const anyClosed = groups.some(d => !d.open);
+  groups.forEach(d => {
+    const key = String(d.dataset.openKey || '');
+    if (!key) return;
     if (anyClosed) {
-      _openMakeupCards.add(id);
+      _openDetailsKeys.add(key);
       d.open = true;
     } else {
-      _openMakeupCards.delete(id);
+      _openDetailsKeys.delete(key);
       d.open = false;
     }
   });
@@ -8256,7 +8325,7 @@ function renderHome() {
 
   document.getElementById('navMakeupDot').style.display = pending.length ? 'block' : 'none';
   document.getElementById('navQuestionDot').style.display = (pendingQs.length || getExamAnalyses().some(a => a.status !== 'done')) ? 'block' : 'none';
-  document.getElementById('homeMakeupCount').textContent = pending.length;
+  updateMakeupOuterHeader(pending, completed);
   const hqCountEl = document.getElementById('homeQuestionCount');
   if (hqCountEl) hqCountEl.textContent = pendingQs.length;
 
@@ -8331,7 +8400,8 @@ function renderHome() {
   } else {
     const stuMap = Object.fromEntries(students.map(s => [s.id, s]));
     const clsMap = Object.fromEntries(classes.map(c => [c.id, c]));
-    makeupEl.innerHTML = listToRender.map(m => {
+    // ?v=343 미보강 학생 한 건 카드 HTML — v310 카드 그대로(학생 카드 안에서 항상 펼친 상태로 보인다)
+    const makeupItemHtml = (m, group) => {
       const stu = stuMap[m.studentId] || { name: '삭제된 학생', grade: '' };
       const cls = clsMap[m.classId] || { name: '반 미정' };
       const progs = isTutoringClass(m.classId) ? [] : findProgressFor(m.date, m.classId);
@@ -8405,38 +8475,26 @@ function renderHome() {
       const summaryLine = isTutoringClass(m.classId) && !hasCustomProg
         ? `📅 ${shortDate} · 개별 진도 미지정`
         : `📅 ${shortDate} ${progs.length || hasCustomProg ? '진도' : '진도 없음'}${hws.length ? ' · 과제' : ''}`;
-      // v310: 카드 접기 요약 헤더 — 이름·반·결석일·상태 배지·아이콘(영상/확인문제/사진)·화살표
-      const isSubmitted = !m.done && !isRejected && isMakeupAwaitingReview(m);
-      const statusBadgeHtml = m.done
-        ? '<span class="badge badge-purple mk-status">보강 완료</span>'
-        : (isRejected
-          ? '<span class="badge badge-reject mk-status">↩️ 반려</span>'
-          : (isSubmitted
-            ? '<span class="badge badge-green mk-status">인증 제출</span>'
-            : (m.lastNudgedAt
-              ? '<span class="badge badge-amber mk-status">🔔 재촉</span>'
-              : '<span class="badge badge-red mk-status">미제출</span>')));
+      // v310 → ?v=343 카드 요약 헤더 — 결석일·아이콘(영상/확인문제/사진)·상태 배지 (이름·반·상태는 바깥 학생 카드 헤더에)
+      const statusBadgeHtml = makeupStatusBadgeHtml(m);
       const headIcons = [
         allVidLinks.length ? `<span class="mk-ico" title="보강 영상 ${allVidLinks.length}개">🎬${allVidLinks.length > 1 ? allVidLinks.length : ''}</span>` : '',
         quizItems.length ? `<span class="mk-ico" title="확인 문제 ${quizItems.length}문제">📝${quizItems.length}</span>` : '',
         hasProof ? `<span class="mk-ico" title="옛 제출 사진 ${proofImgs.length}장">📸${proofImgs.length}</span>` : ''
       ].filter(Boolean).join('');
-      const cardOpen = isMakeupCardOpen(m.id);
       const shortDateMd = String(m.date || '').slice(5).replace('-', '/');
       return `
-        <details class="list-row mk-card" data-mk-id="${esc(m.id)}"${cardOpen ? ' open' : ''}>
-          <summary class="mk-head" onclick="toggleMakeupCardKey(event, '${esc(m.id)}')">
+        <div class="list-row mk-card mk-item" data-mk-id="${esc(m.id)}">
+          <div class="mk-head">
             <span class="mk-head-main">
-              <span class="mk-name">${esc(stu.name)}</span>
-              <span class="badge badge-primary mk-cls">${esc(formatClassLabel(cls))}</span>
-              <span class="mk-date">${esc(shortDateMd)}</span>
+              <span class="mk-date mk-item-date">📅 ${esc(shortDateMd)}</span>
+              ${group && group.multiClass ? `<span class="badge badge-primary mk-cls">${esc(formatClassLabel(cls))}</span>` : ''}
             </span>
             <span class="mk-head-right">
               ${headIcons ? `<span class="mk-icos">${headIcons}</span>` : ''}
               ${statusBadgeHtml}
-              <span class="mk-chev" aria-hidden="true">▾</span>
             </span>
-          </summary>
+          </div>
           <div class="mk-body">
             <div class="stu-meta">${esc(normalizeStudentGrade(stu.grade))}${stu.school ? ` · ${esc(stu.school)}` : ''} · 결석일: ${shortDate}${reasonTxt ? ` · 사유: ${esc(reasonTxt)}` : ''}</div>
             <div style="font-size:12.5px; font-weight:700; margin-top:5px; color:var(--text);">${summaryLine}</div>
@@ -8458,9 +8516,23 @@ function renderHome() {
             ${rejectedHtml}
             ${proofHtml}
           </div>
-        </details>
+        </div>
       `;
-    }).join('');
+    };
+    // ?v=343 학생(stuId)별로 묶어 각각 기본 접힘 <details data-open-key="homeMakeupStu:<stuId>">
+    //   학생 정렬: 급한 상태(인증 제출 → ↩️ 반려 → 🔔 재촉 → 미제출 → 보강 완료) → 이름 가나다순 · 안쪽 건들은 날짜 최신순(getMakeups 순서 그대로)
+    const mkGroupMap = new Map();
+    listToRender.forEach(m => {
+      const sid = String(m.studentId || '');
+      if (!mkGroupMap.has(sid)) mkGroupMap.set(sid, { sid, stu: stuMap[m.studentId] || { name: '삭제된 학생', grade: '' }, clsId: m.classId, items: [], rank: 99, multiClass: false });
+      const g = mkGroupMap.get(sid);
+      g.items.push(m);
+      const r = makeupStatusRank(m);
+      if (r < g.rank) g.rank = r;
+      if (m.classId !== g.clsId) g.multiClass = true;
+    });
+    const mkGroups = [...mkGroupMap.values()].sort((a, b) => (a.rank - b.rank) || String(a.stu.name).localeCompare(String(b.stu.name), 'ko'));
+    makeupEl.innerHTML = `<div class="aw-stu-list mk-stu-list">${mkGroups.map(g => makeupStuCardHtml(g, clsMap, makeupItemHtml)).join('')}</div>`;
   }
   updateMakeupFoldAllBtn();
 
