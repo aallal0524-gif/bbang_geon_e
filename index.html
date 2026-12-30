@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- v346 · 2026-12-30 · 🧹 강사 홈 🚨 보강 · 지정영상 접힌 요약 헤더 정리 — ① 📌 지정 시청 영상 현황 바깥 <details> 요약 헤더에서 '대기 N건' 배지 옆 우측 상태 배지(assignedWatchBadgeHtml · 예 '확인문제 풀기' + 'N명') 제거 → '📌 지정 시청 영상 현황 [대기 N건] ▾' ② 학생별 접힘 카드(awStudentCardHtml) <summary> 오른쪽 상태 배지 제거 → 이름 · 반 칩 · N건 · ▾ 만 (최승호 [🧪 고2 / 물화생(일반)] [5건] ▾) — 학생 카드를 펼쳤을 때 나오는 개별 영상 행 상태 배지(vqstatStatusPillHtml · vquizTeacherCardItemHtml)와 상단 요약 칩 4개(영상 열람 필요 · 확인문제 풀기 · 선생님 확인중 · 다시 풀기 N명)는 그대로 ③ 🚨 미보강 학생 바깥 요약 헤더(homeMakeupTopBadge)에서 🔔 재촉 상태 배지 표시 제거(가장 급한 상태가 'nudged'면 배지 비움) — 학생 카드 안쪽 재촉 버튼(🔔 재촉) · 항목 카드 상태 배지 그대로 ④ 학생 화면(🚨 내 놓친 수업 지정 시청 영상 요약 배지 · 복습 영상 상태 배지)과 assignedWatchBadgeHtml · makeupStatusBadgeHtml 로직은 변경 없음 · Supabase 쓰기 없음 (?v=346) -->
 <!-- v345 · 2026-12-30 · 📒 오답노트 올리기 모달 정리 — ① 출처 종류 ↔ 교재명 중복 제거: wnoteMaterialSourceName 이 완자·교과서 교재(교재명이 곧 출처 종류인 것)일 때 교재명 칸에 '통합과학1' · '물리학'처럼 과목만 넣는다(마플교과서·강의교안·서브노트·수능예시·교육청모의 유형노트·기출픽처럼 제목 자체가 구분인 교재는 과목+제목 유지) · composeWnoteSourceLabel 은 sourceType 이 '완자' 또는 '교과서'이고 sourceName 에 아직 그 낱말이 없으면 '통합과학1 완자' 꼴로 합쳐 카드 표시가 '통합과학1 완자 p.32 5번'으로 자연스럽게(이미 '통합과학1 완자'로 저장된 기존 레코드는 중복으로 붙지 않음) — 수정 모달·OMR 자동 등록·기존 wnote:* 표시 그대로 ② 📝 문제 목록 초슬림 1줄 행: 문제마다 [번호] [p. 입력] [번 입력] [📷] [▾] [✕] 한 줄 + ▾ 로 펼치는 아래 패널(내가 체크한 답 · 헷갈린 점 한 줄 · 사진 미리보기/사진 빼기) — 펼침 상태는 _wnOpenIdx(메모리 Set)로 + 문제 추가·사진 첨부·입력 중 재렌더에도 유지, ✕ 는 행 삭제(1개면 내용만 비움) · 📷 는 그 행 사진 바로 고르기(첨부되면 📷✓, 드라이브 교재는 은은한 보조 아이콘) · 아래 버튼 줄 '+ 문제 추가' + '📷 사진 여러 장 한꺼번에' 1줄 · 카드별 중복 미리보기 줄·긴 안내 문구 제거, 상단 '📚 카드 표시' 1줄만 유지 ③ 저장 로직(saveWnoteForm·buildWnoteRecords)·wnote:*/wnoteimg:* 스키마·wnote 카드 표시·v338 드라이브 교재 연동·v339 OMR·v344 시청 현황 100% 보존 ④ 강사 📖 진도/자료 영상 카드(renderSlimProgressCard·renderCollapsedProgVideoCard) 정리: hasAnyVideo 카드에서 반 배지·🕐 시간 배지·📌 지정 N명 배지 제거(반·과목은 폴더 안, 시청 현황 모달은 반별로 나뉘어 있고, 👤 학생 지정 (N) 버튼이 아래에 이미 있어 중복) · 👀 N/M명 배지 + 시청 현황 버튼 2개 → '👀 시청 현황 (N/M)' 버튼 1개(모두 보면 초록, 아니면 앰버 — 클릭 동작·data-entries 그대로) · 접힌 1줄 영상 카드 요약에서도 📌 지정 N명 배지 제거(접힘: 👀 배지만 · 펼치면 요약의 👀 배지는 숨겨 안쪽 '👀 시청 현황 (N/M)' 버튼 1개와 겹치지 않게) · 👤 학생 지정 버튼 유지 + 확인 문제 필수 인원은 툴팁으로 · 영상 없는 일반 진도 카드는 종전 그대로 · Supabase 쓰기 없음 (?v=345) -->
 <!-- v344 · 2026-12-30 · 🔧 '시청 현황' 버튼 안 눌림(크래시) 원인·수정 — ① 원인: 강사 시청 현황 타일에서 시청을 직접 풀면 vwatch 가 {watched:false, manualUnwatched:true} 가 되는데, 그 학생에게 확인 문제 approved(vquiz) 가 남아 있으면 getProgVideoWatchState 는 '선생님 확인 완료'(done:true) 를 돌려주고 getEffectiveVideoWatch 는 null 을 돌려줘(manualUnwatched 숨김) → openMultiVideoWatchStatusModal 이 'done' 학생의 w = null 로 `w.proofImages` 를 읽다 TypeError: Cannot read properties of null (reading 'proofImages') 로 죽어 모달이 열리지 않았다(강태율 · 완자 물리 1단원_01_01 평형과 안정성 · vquiz approved + vwatch manualUnwatched). ② 크래시 방지: openMultiVideoWatchStatusModal 의 타일 계산에서 w = getEffectiveVideoWatch(...) || st.watch || {} 로 null 안전화(사진 유무·메모 검사·제출 사진 목록 모두 {} 로 안전 접근), openVideoWatchStatusModal 도 같은 {} 폴백 유지. ③ 근본 정리(일관성): isManualUnwatchState(w) 헬퍼 추가 — 선생님이 타일을 눌러 시청을 직접 푼 기록(watched:false + manualUnwatched:true)이 있으면 확인 문제 approved 가 남아 있어도 getProgVideoWatchState(게이트) 가 confirmed 대신 '미시청'(state:'none', done:false, vquizStatus 는 그대로 참고용) 을 돌려준다 · 강사 홈 📌 지정 시청 영상 현황(getAssignedVideoStatusList)·학생 📌 지정 시청 영상(assignedProgVideosPendingAll) 도 같은 기준으로 다시 목록에 뜬다 · vquiz approved 레코드·vwatch 레코드는 건드리지 않음(읽기만). 다시 타일을 누르면 기존처럼 watched:true · memo '선생님 확인 처리'(setVideoWatch 가 manualUnwatched 제거) → '확인 완료'로 복귀. ④ UI(사용자 요청): 강사 홈 📌 지정 시청 영상 현황 > 학생별 접힘 카드(이름 카드)를 펼치면 반복되던 학생 이름·반 라벨을 안쪽 행에서 제거(vqstatRowHtml · vquizTeacherCardItemHtml 에 opts.inStuCard) — 과목 배지 · 📌 영상 제목 · 상태 배지(+ 확인 대기면 날짜·제출 시각·'선생님 확인중' 칩 · '학생 답'/'모범답안' · ↩️ 반려 / ✓ 확인 완료 버튼)만 깔끔하게, 학생 카드 헤더(이름·반·N건·배지)는 그대로 · 정렬(단원 순)·카운트 100% 유지 ⑤ v333~v343 기능(지정 시청 접힘·OMR·미보강 접기 등) 100% 보존 · Supabase 쓰기 없음 (?v=344) -->
 <!-- v343 · 2026-12-30 · 🚨 '미보강 학생' 전체 접힘 + 학생별 묶어 접기 — ① 강사 홈 🚨 보강 · 지정영상 > #homeMakeupCard(🚨 미보강 학생)를 기본 접힌 <details class="aw-collapse mk-outer" data-open-key="homeMakeupOuter">로 감싸고 요약 1줄 헤더('🚨 미보강 학생' + 'N명 · N건' 배지(예: 6명 · 7건) + 가장 급한 상태 배지 1개 (인증 제출 → ↩️ 반려 → 🔔 재촉 → 미제출) + ▾)만 노출 — 탭하면 펼친 상단에 기존 '모두 펼치기/모두 접기'(homeMakeupFoldAllBtn) · '완료 내역'(homeMakeupCompletedBtn) 버튼 + 목록. 완료 내역을 보는 중에는 헤더가 '✅ 보강 완료 내역' + N명 · N건(보라 배지) ② 펼친 안쪽 목록을 학생(stuId)별로 묶어 학생마다 기본 접힌 <details class="aw-collapse aw-stu-item mk-stu-item" data-open-key="homeMakeupStu:<stuId>"> 카드로 — 요약 1줄 헤더: 이름 + 반 칩 + N건 + 가장 급한 상태 배지 1개 + ▾ (예: 정다인 🐣 고1 / 통합과학 2건 🔔 재촉 ▾ — 기존에 12/26 · 12/05 두 줄로 따로 나오던 것이 한 줄로 묶임). 학생 정렬: 급한 상태(인증 제출 → ↩️ 반려 → 🔔 재촉 → 미제출 → 보강 완료) → 이름 가나다순 · 안쪽 건들은 날짜 최신순(getMakeups 순서 그대로). 학생 카드를 탭하면 그 학생의 미보강 건들이 v310 카드 그대로(날짜 헤더 + 🎬/📝/📸 아이콘 + 상태 배지 + ✅ 완료 / ✏️ 수정 / ↩️ 반려 / 🔔 재촉 / 🗑 삭제 버튼 · 보강 영상 · 확인 문제 3개 · 옛 제출 사진) 펼쳐짐 — 항목별 추가 접힘 없이 바로 보인다(2번 탭으로 버튼까지). 모두 펼치기/모두 접기 버튼은 바깥이 펼쳐져 있을 때 그 안의 모든 학생 카드를 한꺼번에 펼침/접음(_openDetailsKeys homeMakeupStu:<stuId>). 접힘 상태는 v342와 같은 _openDetailsKeys(메모리 Set)만 사용 — DB·localStorage 저장 없음, 2분 자동 동기화·재렌더·완료/반려/재촉 후에도 열림 유지(기본 접힘) ③ v333~v342 기능(지정 시청 학생별 접힘·단원순 정렬, OMR, 80% 시청 해금 등) 100% 보존 · Supabase 쓰기 없음 (?v=343) -->
@@ -4190,7 +4191,12 @@ function updateMakeupOuterHeader(pending, completed) {
       list.forEach(m => { const r = makeupStatusRank(m); if (r < topRank) topRank = r; });
       const topItem = list.find(m => makeupStatusRank(m) === topRank);
       const topCnt = list.filter(m => makeupStatusRank(m) === topRank).length;
-      topEl.innerHTML = `${makeupStatusBadgeHtml(topItem)}${topCnt > 1 ? `<span class="aw-meta" style="margin-left:3px;">${topCnt}명</span>` : ''}`;
+      // ?v=346 바깥 접힌 요약 헤더에서 '🔔 재촉' 상태 배지 표시 제거 — 학생 카드 안쪽 재촉 버튼·항목 카드 상태 배지는 그대로
+      if (makeupStatusKey(topItem) === 'nudged') {
+        topEl.innerHTML = '';
+      } else {
+        topEl.innerHTML = `${makeupStatusBadgeHtml(topItem)}${topCnt > 1 ? `<span class="aw-meta" style="margin-left:3px;">${topCnt}명</span>` : ''}`;
+      }
     } else {
       topEl.innerHTML = '';
     }
@@ -9146,7 +9152,7 @@ function awStudentCardHtml(stu, stuItems, stuMap, clsMap) {
   const sorted = stuItems.slice().sort((a, b) => cmpAssignedVideoOrder(a.prog, b.prog));
   let topItem = null;
   sorted.forEach(it => { if (!topItem || (awOrder[it.st.state] ?? 9) < (awOrder[topItem.st.state] ?? 9)) topItem = it; });
-  const topBadge = topItem ? assignedWatchBadgeHtml(topItem.st, '10.5px') : '';
+  // ?v=346 접힌 학생 요약 줄 오른쪽 상태 배지 제거 — 이름 · 반 칩 · N건만 (펼치면 개별 영상 행 상태 배지 그대로)
   const cls = clsMap[(topItem && topItem.prog.classId) || stu.classId] || null;
   const openKey = `homeAwStu:${stu.id}`;
   // ?v=344 학생 카드 안쪽 행은 학생 이름·반 반복 없이 과목 · 영상 제목 · 상태 배지(+ 확인 대기 답안/버튼)만
@@ -9163,7 +9169,6 @@ function awStudentCardHtml(stu, stuItems, stuMap, clsMap) {
           <span class="aw-stu-n">${sorted.length}건</span>
         </span>
         <span class="aw-sum-right">
-          ${topBadge}
           <span class="mk-chev aw-chev" aria-hidden="true">▾</span>
         </span>
       </summary>
@@ -9192,11 +9197,7 @@ function renderAssignedVideoStatusCardInnerHtml(list) {
   });
   const awStuGroups = [...awGroupMap.values()].sort((a, b) => (a.rank - b.rank) || String(a.stu.name).localeCompare(String(b.stu.name), 'ko'));
   // ?v=341 기본 접힘 — 요약 1줄 헤더: 제목 · 대기 N명 · 가장 급한 상태 배지 1개 (탭하면 아래 내용 그대로 펼침)
-  let awTopState = null;
-  items.forEach(it => { if (!awTopState || (awOrder[it.st.state] ?? 9) < (awOrder[awTopState] ?? 9)) awTopState = it.st.state; });
-  const awTopCount = items.filter(it => it.st.state === awTopState).length;
-  const awTopItem = items.find(it => it.st.state === awTopState);
-  const awTopBadge = awTopItem ? assignedWatchBadgeHtml(awTopItem.st, '10.5px') : '';
+  // ?v=346 바깥 요약 헤더 우측 상태 배지(assignedWatchBadgeHtml · '확인문제 풀기' 등) 제거 → 제목 · '대기 N건' · ▾ 만
   const awOpen = isDetailOpen('homeAssignedWatch');
   return `
     <details class="aw-collapse" data-open-key="homeAssignedWatch"${awOpen ? ' open' : ''}>
@@ -9206,7 +9207,6 @@ function renderAssignedVideoStatusCardInnerHtml(list) {
           <span class="badge badge-primary aw-count" id="homeVquizCount">대기 ${items.length}건</span>
         </span>
         <span class="aw-sum-right">
-          ${awTopBadge}${awTopCount > 1 ? `<span class="aw-meta">${awTopCount}명</span>` : ''}
           <span class="mk-chev aw-chev" aria-hidden="true">▾</span>
         </span>
       </summary>
