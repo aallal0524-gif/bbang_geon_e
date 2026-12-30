@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- v340 · 2026-12-30 · 📚 OMR '기출에서 가져오기' 선택 UI 개편(검색 + 과목 칩 + 카드 목록) + ⚡ 사설·모의고사 정답 네모칸 격자 입력 — ① 기출 선택: 29종 <select> 드롭다운 → 🔍 빠른 검색(학교·과목·연도/회차 실시간 필터 · 공백 AND) + 🏷 과목 칩 한 줄(EXAM_SUBJECT_ORDER 순 · 전체 + 과목별 개수) + 카드 목록(max-height 280px 스크롤 · 학교명 볼드·과목 칩·학년·연도/학기/회차·N문항 배지·이미 등록된 기출 '등록됨'·선택 시 ✓ 선택됨) · 탭하면 목록 스크롤 유지(재렌더 없이 클래스만)한 채 아래 미리보기(문항 수·객관식/서술·단답·서술형 포함 체크·정답 칩·총점 균등 배분)와 시험 이름·PDF·배정·공개·저장 폼 연동 — 기존 기능 100% 보존 ② 사설·모의고사 직접 등록: 정답 입력을 네모칸 격자 보드로 — 맨 위 '문항 수 [25] 문항 [칸 만들기]'(Enter · 1~100 · 기존 답 유지·줄이면 앞쪽 N개만) + +1문항·+5문항 · 칸에 1~5/①~⑤ 자동 정규화 후 다음 칸 포커스(빈 칸 Backspace/← 이전 칸 · Enter/→ 다음 칸) · 번호 누르면 객관식↔단답형 전환 · 배점 자동 균등 배분(문항 수 바뀌어도 유지·수동 수정 시 보존) + ⚖️ 총점 100점 자동 배분 · 정답표 한 줄 붙여넣기는 details 로 접음 · 문항별 배점·해설·오답팁 편집도 details 로 접음 · 격자↔상세 편집 실시간 양방향 동기화 · 저장 포맷(_omrDraft.items) 동일. v339 기능 100% 보존 (?v=340) -->
 <!-- v339 · 2026-12-30 · 📝 시험지 OMR 답안 입력 · 자동 채점 · 오답노트 자동 등록 · 성적/분석 연동 — ① 저장 키: academy_kv 'omrexam:<id>'(시험 메타: kind existing(기출 연동·exampapers:answers 실시간 참조) / custom(사설·모의 직접 등록 items), title·subject·examDate·assignedClassIds·assignedStudentIds·pdfUrl·answerPdfUrl·isOpen·autoSyncWnote) · 'omrsub:<omrExamId>:<stuId>'(제출·채점: submittedBy student|teacher, answers, score·totalPoints·correctCount·wrongCount·ungradedCount, results[{no,label,userAnswer,correctAnswer,isCorrect,points,earned,explanation}], manualGrades, autoWnoteIds) — SYNC_PREFIXES 에 'omrexam:'·'omrsub:' 추가(기존 exampapers:*·wnote:*·scores:* 비파괴) ② 강사: 진도/자료 탭 '📝 OMR 채점' 버튼 → 모달 — 배정 시험 목록(출처 배지·문항·응시 N/M·평균·공개 ON/OFF 토글·삭제) + '+ 새 OMR 시험 만들기'(탭 A 📚 빵돌이 기출에서 가져오기: 정답·해설 등록된 기출 드롭다운·서술형 포함 체크·총점 100점 균등 배분·정답 미리보기 / 탭 B 📄 사설·모의고사 직접 등록: 시험명·과목·시행일·PDF·해설지 링크·정답표 간편 입력 파서 parseOmrAnswerKey("1:3, 2:1" · "3 1 5 2 4" · "1. ③" · "4:산화") + 문항별 ①~⑤/단답·배점·해설·오답팁 편집·총점 100점 자동 배분) + 배정 반·개별 학생 체크 + 바로 공개 토글 ③ 상세: 평균·최고·최저·응시율 타일 · 🔥 오답률 Top 5(최다 오답 선지) · 👥 응시 현황(학생별 점수·맞음/틀림·제출자·시각·✏️ 답안 입력/수정) · 📊 문항별 오답률 막대 + ①~⑤ 선지 분포(정답 초록·최다 오답 빨강) · 강사 대리 답안 입력 모달(객관식 ①~⑤·단답형 입력·자동/정답/오답 채점 선택) ④ 학생: 📚 자료/질문 4서브탭 '📝 OMR' — isOpen:true 이고 배정된 시험만 노출(미공개·미배정 시험 절대 안 보임 · 체험 모드 제출 차단) → 모바일 터치 OMR 카드(①~⑤ 큰 버튼·단답형 입력·진행률 응시 N/M·📄 시험지 열기) → 채점하기 → 점수/맞음/틀림/미채점 + 문항별 정오표·정답·해설 + '틀린 M문항이 내 오답노트에 자동으로 저장됐어요!' 배지 + 📒 오답노트 바로 보기 ⑤ 자동 오답노트: isCorrect===false 문항을 wnote:<id>에 등록(ownerType student·subject 과학/수학 정규화·sourceType 기출시험지/기타·sourceLabel 시험명+번호·myAnswer ②/텍스트·answer 정답·point/keyPoint 해설 앞 220자·caution 오답팁·memo 'OMR 자동 등록'·status review·omrExamId·omrNo·autoFromOmr:true·autoWnoteIds) — 같은 omrExamId+stuId+omrNo 기존 노트는 새로 만들지 않고 업데이트(재제출 중복 방지) ⑥ 성적·분석: 질문/분석 탭 상단 '📝 모의 · OMR 시험 성적' 카드(시험별·반 평균 막대 + 학생별 최근 추이 미니 막대 · 반 필터 · OMR 채점 열기) + 학생 상담 카드 '📝 모의·OMR 시험 성적' + 주간 피드백 초안 '모의·OMR' 줄. 기존 scores:* 는 그대로. v338 기능 100% 보존 (?v=339) -->
 <!-- v338 · 2026-12-30 · 📒 오답노트 한 교재에 여러 문제 한 번에 올리기 + 📚 드라이브 교재 선택(사진 없이 페이지·번호만) + 🔁 같은 Vimeo 영상 중복 지정·승인 교차 해소 — ① 오답 올리기 모달(openWnoteUploadModal) 재구성: 공통 상단(📚 등록된 드라이브 교재 고르기 · 과목 · 출처 종류 · 교재명/학교·시험명 + 카드 표시 미리보기) 딱 1번 + 문제 목록(기본 1개 · + 문제 추가로 무제한 · 개별 ✕ 삭제) — 문제마다 사진 1장 · 페이지 · 문항 번호 · 내가 체크한 답 · 헷갈린 점 한 줄. 위 📷 사진 여러 장 한꺼번에 추가(multiple)는 고른 장수만큼 문제 카드를 자동 생성·압축(빈 카드가 있으면 그 카드부터 채움) ② 저장(saveWnoteForm): 순수 함수 buildWnoteRecords(common, items, now, batchId)가 유효 항목(사진 또는 페이지/번호, 공통 출처가 있으면 메모·체크한 답만도 인정)을 순서대로 각각 기존과 같은 wnote:<id>(+ 사진 있으면 wnoteimg:<id>)로 저장 — 기존 wnote:*·wnoteimg:* 스키마 100% 호환(필드 그대로 + 선택 메타 materialId·batchId·batchSeq·batchSize). 저장 버튼에 'N문제 한 번에 저장' · 완료 토스트 'N문제 저장했어요!' · 같은 batch 는 문제 1→N 순서로 목록에 표시 ③ 📚 교재 선택(materials:index · 오늘 107권 전부 Google Drive URL): 강사는 전체 교재, 학생은 getStudentMaterials 본인이 볼 수 있는 학생용 교재만 · 과목군(🔬 과학 / 📐 수학) optgroup(강의교안·서브노트·개인제작처럼 한 이름 아래 여러 권이 있는 묶음은 제목으로 구분) · 고르면 과목(수학/과학)·출처 종류(완자→완자 · 마플교과서→교과서 · 그 외→교재·프린트)·교재명('통합과학1 완자' 꼴) 자동 입력(직접 수정 가능) · materialId·driveUrl 을 wnote 에 함께 저장 → 카드에 '📂 교재 열기' 버튼(드라이브 링크 · materialId 없는 기존 노트는 '📂 Drive 보기' 그대로) · 안내 배지 '📂 드라이브 연동 교재 — 사진 없이 페이지·번호만 올려도 돼요!' + 각 문제 카드의 사진 첨부는 '📷 선택: 사진도 같이 올리기' 접힌 details 로 강조를 내림(첨부한 사진이 있으면 펼쳐서 미리보기·사진 빼기) · 직접 입력(등록 안 된 교재·프린트·기출)일 때만 기존처럼 사진 첨부 버튼 기본 노출 ④ 같은 Vimeo 영상 중복 지정 재발 방지 — saveAssignVideoStudents: 저장할 때 이번에 지정한 학생을 같은 정규화 영상 ID(getProgVideoIdentityKeys · videoIdentityKey)를 가진 다른 반 prog:* 의 assignedStudentIds·assignedQuizStudentIds 에서 자동 제거(buildCrossProgAssignDedupe · 한 학생·한 영상은 1곳에만 지정 · 지워서 비면 필드 삭제) 후 토스트에 '🔁 다른 반 중복 지정 N건 정리' 표시(지정 해제는 이 그룹만) ⑤ 완료 판정 교차 해소 — getApprovedVquizByVideoKeys(p, stuId): 같은 학생이 같은 영상 ID 를 가진 다른 prog 레코드에서 vquiz approved 됐으면 중복 복사본도 승인으로 간주 → isProgQuizConfirmPending 에 반영해 학생 📌 지정 시청 영상 · 강사 📌 지정 시청 영상 현황 · 시청 현황 타일 · 복습 영상 배지 모두 중복 복사본이 다시 뜨지 않는다. Supabase 스키마·기존 데이터 변경 없음(코드만), v337 기능 100% 보존 (?v=338) -->
 <!-- v337 · 2026-12-30 · 🔢 빵돌이 영상 순서 정렬 수정 — ① 강사 진도/자료 · 학생 수업·복습 영상의 단원 정렬 함수 cmpUnitTitleAsc(a, b): 비교용 문자열에서만 밑줄(_)·대시(–·—)를 하이픈(-)으로 정규화 → '1단원_01_01' 같은 밑줄 단원명과 '1단원-01-01' 하이픈 단원명이 섞여도 "-"(45) < "_"(95) 때문에 02-02·02-03이 01-01·01-02·02-01보다 먼저 뜨던 순서 뒤집힘 해소(01-01 → 01-02 → 02-01 → 02-02 → 02-03). 표시·저장 값은 그대로, '기타 · 일반' 뒤 정렬·과목/교재 폴더 순서(VIDEO_SUBJECT_ORDER)·단원 폴더(getProgUnitGroup) 로직 변경 없음 ② 실제 화면 순서 — 강사 진도/자료 4단계(📂 단원 폴더 안) 영상 카드 목록(grouped)과 학생 수업·복습 영상 4단계 카드 목록(filteredReviewProgs)도 cmpUnitTitleAsc(단원명)로 정렬: 그전에는 만들어진 순서(진도 date·id 역순) 그대로 떠서 1단원_02_03·02_02가 01_01·01_02·02_01보다 위에 오던 것을 1단원_01_01 → 01_02 → 02_01 → 02_02 → 02_03 순서로 보여 준다(같은 단원명끼리는 원래 순서 유지, 정렬은 표시용 복사본에만) ③ Supabase DB: 모든 prog:* 25건 중 단원 코드가 있는 23건의 단원 번호 앞 구분자를 밑줄(_)로 통일 — `^\d+단원[-_]\d+[-_]\d+` 부분만 교체(1단원-01-01→1단원_01_01 · 1단원-01-02→1단원_01_02 · 1단원-02-01→1단원_02_01 · 1단원-02-02→1단원_02_02 · 1단원-02-03→1단원_02_03 · 2단원-01-01→2단원_01_01 · 2단원-01-02→2단원_01_02 · 2단원-02-01→2단원_02_01 · c1 · c2 · c_mxkszx8h_6ml7 전체) — 단원명 본문·quiz·videoUrl·classId·excludeStudentIds 등 나머지 필드 100% 보존(단원 코드 없는 빈 단원 1건 · '2단원 지수함수와 로그함수(1)' 1건은 그대로), sbrev 변경 없음. v336 기능 100% 보존 (?v=337) -->
@@ -3049,6 +3050,43 @@ input, select, textarea { font-size: 16px; }
   .omr-spark > span { flex:0 0 7px; border-radius:3px 3px 0 0; background:linear-gradient(180deg,#7FB8E8,#5B9BD5); min-height:3px; }
   .omr-ans-chip { font-size:10.5px; font-weight:800; padding:1px 6px; border-radius:999px; background:#F1F5F9; border:1px solid #E2E8F0; color:#475569; white-space:nowrap; }
   .omr-ans-chip b { color:#1D4ED8; }
+
+  /* ========== ?v=340 OMR 기출 선택(검색 + 과목 칩 + 카드) · 정답 네모칸 격자 ========== */
+  .omr-pick-search { position: relative; display: block; }
+  .omr-pick-input { padding: 8px 34px 8px 32px !important; min-height: 40px; }
+  .omr-pick-search-ico { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); font-size: 13px; opacity: .6; pointer-events: none; line-height: 1; }
+  .omr-pick-search-clear { position: absolute; right: 7px; top: 50%; transform: translateY(-50%); width: 24px; height: 24px; border-radius: 50%; border: none; background: #E2E8F0; color: #475569; font-size: 11px; font-weight: 900; cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0; line-height: 1; font-family: inherit; }
+  .omr-pick-chips { gap: 5px; padding: 7px 0 2px; }
+  .omr-pick-chips .chip { padding: 5px 10px; font-size: 11.5px; font-weight: 800; white-space: nowrap; flex-shrink: 0; }
+  .omr-pick-chips .chip b.omr-pick-cnt { font-weight: 800; opacity: .7; margin-left: 3px; font-size: 10.5px; }
+  .omr-pick-count { margin: 4px 1px 4px; font-weight: 800; }
+  .omr-pick-list { max-height: 280px; overflow-y: auto; display: flex; flex-direction: column; gap: 5px; padding: 1px 2px 2px 0; overscroll-behavior: contain; }
+  .omr-paper-card { display: block; width: 100%; flex-shrink: 0; text-align: left; border: 1.5px solid var(--border); background: var(--surface); border-radius: 11px; padding: 7px 9px; cursor: pointer; font-family: inherit; color: var(--text); line-height: 1.3; -webkit-tap-highlight-color: transparent; }
+  .omr-paper-card.sel { border-color: var(--primary); background: var(--primary-soft); box-shadow: 0 2px 8px rgba(91,155,213,0.18); }
+  .omr-paper-row { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+  .omr-paper-school { font-size: 13.5px; font-weight: 900; letter-spacing: -0.01em; }
+  .omr-paper-subj { font-size: 10px; font-weight: 800; padding: 1px 6px; border-radius: 999px; background: #FEF3C7; color: #B45309; border: 1px solid #FDE68A; white-space: nowrap; }
+  .omr-paper-grade { font-size: 10px; font-weight: 800; padding: 1px 5px; border-radius: 999px; background: #F1F5F9; color: #64748B; border: 1px solid #E2E8F0; white-space: nowrap; }
+  .omr-paper-reg { font-size: 9.5px; font-weight: 800; padding: 1px 5px; border-radius: 999px; background: #DCFCE7; color: #047857; border: 1px solid #86EFAC; white-space: nowrap; }
+  .omr-paper-check { font-size: 10px; font-weight: 900; padding: 1px 6px; border-radius: 999px; background: var(--primary); color: #fff; white-space: nowrap; }
+  .omr-paper-q { margin-left: auto; font-size: 10px; font-weight: 900; padding: 1px 6px; border-radius: 999px; background: #EFF6FF; color: #1D4ED8; border: 1px solid #BFDBFE; white-space: nowrap; }
+  .omr-paper-name { font-size: 11.5px; font-weight: 700; color: var(--text-muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .omr-pick-preview { border-color: #93C5FD; background: #F8FBFF; }
+  .omr-fit-row { display: flex; align-items: center; gap: 6px; }
+  .omr-fit-label { font-size: 12.5px; font-weight: 900; white-space: nowrap; }
+  .omr-fit-input { width: 72px; flex: 0 0 auto; min-height: 42px; padding: 6px 6px; text-align: center; font-size: 19px !important; font-weight: 900; -moz-appearance: textfield; appearance: textfield; }
+  .omr-fit-input::-webkit-outer-spin-button, .omr-fit-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  .omr-fit-btn { flex: 1 1 auto; justify-content: center; min-height: 42px; font-size: 13.5px; font-weight: 900; }
+  .omr-ggrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(66px, 1fr)); gap: 5px; }
+  .omr-gpair { display: flex; align-items: center; gap: 3px; min-width: 0; }
+  .omr-gno { flex: 0 0 auto; width: 25px; height: 36px; padding: 0; border-radius: 9px; border: 1px solid #BFDBFE; background: #EFF6FF; color: #1D4ED8; font-family: inherit; font-size: 12px; font-weight: 900; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; line-height: 1; }
+  .omr-gno i { font-style: normal; font-size: 8px; margin-left: 0.5px; opacity: .75; }
+  .omr-gpair.short .omr-gno { border-color: #D8B4FE; background: #F3E8FF; color: #7E22CE; }
+  .omr-gbox { flex: 1 1 auto; min-width: 0; width: 100%; height: 36px; min-height: 36px; padding: 0 2px; border-radius: 9px; border: 1.5px solid var(--border); background: #fff; color: var(--text); text-align: center; font-family: inherit; font-size: 16px; font-weight: 900; line-height: 1; -webkit-appearance: none; appearance: none; }
+  .omr-gbox.filled { background: var(--primary-soft); border-color: var(--primary); color: var(--primary); }
+  .omr-gbox.short { border-style: dashed; border-color: #C4B5FD; }
+  .omr-gbox.short.filled { background: #F5F3FF; border-color: #A78BFA; color: #6D28D9; }
+  .omr-gbox:focus { outline: 2px solid var(--primary); outline-offset: 0; border-color: transparent; }
 
 </style>
 </head>
@@ -26058,6 +26096,8 @@ let _omrTeacherView = 'list';          // 'list' | 'create' | 'detail'
 let _omrTeacherExamId = '';
 let _omrCreateTab = 'existing';        // 'existing' | 'custom'
 let _omrCreateExistingId = '';
+let _omrCreateSearch = '';               // ?v=340 기출 검색어
+let _omrCreateSubjectFilter = '전체';    // ?v=340 과목 칩 필터
 let _omrCreateIncludeShort = true;
 let _omrCreateClassIds = new Set();
 let _omrCreateStudentIds = new Set();
@@ -26066,6 +26106,7 @@ let _omrCreateTitleOverride = '';
 let _omrCreatePdfUrl = '';
 let _omrDraft = { title: '', subject: '', examDate: '', pdfUrl: '', answerPdfUrl: '', items: [] };
 let _omrDraftKeyText = '';
+let _omrDraftSeeded = false;           // ?v=340 사설 탭 첫 진입 시 25문항 격자 자동 준비
 let _omrAnswerDraft = null;            // { examId, stuId, answers, overrides }
 let _omrGradeClassFilter = 'all';
 let _stuOmrExamId = '';
@@ -26635,6 +26676,8 @@ function omrTeacherOpenCreate() {
   _omrTeacherExamId = '';
   _omrCreateTab = 'existing';
   _omrCreateExistingId = '';
+  _omrCreateSearch = '';
+  _omrCreateSubjectFilter = '전체';
   _omrCreateIncludeShort = true;
   _omrCreateClassIds = new Set();
   _omrCreateStudentIds = new Set();
@@ -26643,10 +26686,12 @@ function omrTeacherOpenCreate() {
   _omrCreatePdfUrl = '';
   _omrDraft = { title: '', subject: '', examDate: todayStr(), pdfUrl: '', answerPdfUrl: '', items: [] };
   _omrDraftKeyText = '';
+  _omrDraftSeeded = false;
   omrShowTeacherModal();
 }
 function omrCreateSwitchTab(tab) {
   _omrCreateTab = tab === 'custom' ? 'custom' : 'existing';
+  if (_omrCreateTab === 'custom' && !_omrDraftSeeded) omrDraftSeedDefaultGrid();
   renderOmrTeacherModal();
 }
 function omrTeacherCreateHtml() {
@@ -26724,109 +26769,251 @@ function omrUpdateAssignUi() {
 }
 function omrCreateSetOpen(on) { _omrCreateOpen = !!on; }
 
-function omrCreateExistingHtml() {
-  const papers = getExamPapers().filter(p => p && examAnswerCount(p.id) > 0)
+// ---------- ?v=340 기출 시험지 고르기 — 🔍 검색 + 🏷 과목 칩 + 카드 목록 ----------
+function omrPickablePapers() {
+  return getExamPapers().filter(p => p && examAnswerCount(p.id) > 0)
     .sort((a, b) => examSubjectRank(a.subject) - examSubjectRank(b.subject)
       || String(b.examDate || '').localeCompare(String(a.examDate || ''))
       || String(a.school || '').localeCompare(String(b.school || ''), 'ko'));
-  const picked = papers.find(p => p.id === _omrCreateExistingId) || null;
-  const qs = picked ? ((getExamAnswerSet(picked.id) || {}).questions || []) : [];
+}
+function omrPaperSearchText(p) {
+  return [p.school, p.grade, p.subject, p.examName, p.examDate].map(x => String(x || '').toLowerCase()).join(' ');
+}
+function omrPickSubjectList(papers) {
+  return [...new Set((papers || []).map(p => String(p.subject || '').trim()).filter(Boolean))]
+    .sort((a, b) => examSubjectRank(a) - examSubjectRank(b) || String(a).localeCompare(String(b), 'ko'));
+}
+function omrPickFilteredPapers(papers) {
+  const list = papers || omrPickablePapers();
+  const tokens = String(_omrCreateSearch || '').trim().toLowerCase().split(/\s+/).filter(Boolean);
+  return list.filter(p => {
+    if (_omrCreateSubjectFilter !== '전체' && String(p.subject || '').trim() !== _omrCreateSubjectFilter) return false;
+    if (!tokens.length) return true;
+    const hay = omrPaperSearchText(p);
+    return tokens.every(t => hay.includes(t));
+  });
+}
+function omrPaperRegisteredMap() {
+  const map = {};
+  getOmrExams().forEach(ex => {
+    if (ex && ex.kind === 'existing' && ex.sourceExamId) map[ex.sourceExamId] = (map[ex.sourceExamId] || 0) + 1;
+  });
+  return map;
+}
+function omrPickChipsHtml(papers) {
+  const list = papers || omrPickablePapers();
+  const subjects = omrPickSubjectList(list);
+  if (_omrCreateSubjectFilter !== '전체' && !subjects.includes(_omrCreateSubjectFilter)) _omrCreateSubjectFilter = '전체';
+  const counts = {};
+  list.forEach(p => { const s = String(p.subject || '').trim(); if (s) counts[s] = (counts[s] || 0) + 1; });
+  const chip = (label, value, n) => `<button type="button" class="chip chip-class${_omrCreateSubjectFilter === value ? ' active' : ''}" data-omr-subject="${esc(value)}" onclick="omrCreatePickSubject(this.dataset.omrSubject)">${label}${n ? `<b class="omr-pick-cnt">(${n})</b>` : ''}</button>`;
+  return [chip('전체', '전체', list.length), ...subjects.map(s => chip(esc(s), s, counts[s] || 0))].join('');
+}
+function omrPickCardHtml(p, sel, regMap) {
+  const qn = examAnswerCount(p.id);
+  const regN = regMap[p.id] || 0;
+  const dateTxt = p.examDate ? examDateLabel(p.examDate) : '';
+  return `
+    <button type="button" class="omr-paper-card${sel ? ' sel' : ''}" data-omr-paper-id="${esc(p.id)}" onclick="omrCreatePickPaper(this.dataset.omrPaperId)">
+      <div class="omr-paper-row">
+        <span class="omr-paper-school">${esc(p.school || '학교 미정')}</span>
+        <span class="omr-paper-subj">${esc(p.subject || '과목 미정')}</span>
+        ${p.grade ? `<span class="omr-paper-grade">${esc(p.grade)}</span>` : ''}
+        ${regN ? `<span class="omr-paper-reg">등록됨${regN > 1 ? ` ${regN}` : ''}</span>` : ''}
+        <span class="omr-paper-check"${sel ? '' : ' style="display:none;"'}>✓ 선택됨</span>
+        <span class="omr-paper-q">${qn}문항</span>
+      </div>
+      <div class="omr-paper-name">${esc(p.examName || '시험명 없음')}${dateTxt ? ` · ${esc(dateTxt)}` : ''}</div>
+    </button>`;
+}
+function omrPickListHtml(papers) {
+  const all = papers || omrPickablePapers();
+  const filtered = omrPickFilteredPapers(all);
+  const regMap = omrPaperRegisteredMap();
+  const cards = filtered.map(p => omrPickCardHtml(p, p.id === _omrCreateExistingId, regMap)).join('');
+  const countTxt = filtered.length === all.length ? `기출 ${all.length}종` : `검색 결과 ${filtered.length} / ${all.length}종`;
+  return `<div class="stu-meta omr-pick-count">${countTxt}</div>
+    <div class="omr-pick-list" id="omrPickList">${cards || `<div class="empty-state" style="padding:16px 6px; font-size:12px;">조건에 맞는 기출이 없어요.<br>검색어를 지우거나 다른 과목을 눌러 보세요.</div>`}</div>`;
+}
+function omrPickPreviewHtml(picked) {
+  if (!picked) return `<div class="stu-meta" style="margin:0 2px 8px;">기출을 고르면 문항 수·정답·해설을 바로 불러와요.</div>`;
+  const qs = ((getExamAnswerSet(picked.id) || {}).questions || []);
   const mcN = qs.filter(omrQuestionIsMc).length;
   const shortN = qs.length - mcN;
   const effN = _omrCreateIncludeShort ? qs.length : mcN;
-  const titleVal = _omrCreateTitleOverride || (picked ? omrPaperAutoTitle(picked) : '');
   const preview = qs.slice(0, 8).map(q => {
     const isMc = omrQuestionIsMc(q);
     const a = isMc ? omrDigitToCircled(q.answer) : String(q.answer || '').trim();
     return `<span class="omr-ans-chip"><b>${esc(String(q.no))}</b> ${esc(a || '—')}</span>`;
   }).join('');
-  const opts = papers.map(p => `<option value="${esc(p.id)}"${p.id === _omrCreateExistingId ? ' selected' : ''}>${esc([p.school, p.subject, p.examName, p.examDate].filter(Boolean).join(' · '))} (${examAnswerCount(p.id)}문항)</option>`).join('');
   return `
-    <div class="card" style="padding:11px 12px; margin-bottom:8px;">
-      <label class="field" style="margin-top:0;">
-        <span style="font-size:12px; font-weight:800;">📚 기출 시험지 고르기 (정답·해설이 등록된 것만)</span>
-        <select id="omrPickPaper" onchange="omrCreatePickPaper(this.value)">
-          <option value="">— 시험지를 고르세요 —</option>${opts}
-        </select>
-      </label>
-      ${picked ? `
-        <div class="stu-meta" style="margin-top:6px; line-height:1.55;">${qs.length}문항 (객관식 ${mcN} · 서술·단답 ${shortN}) · 정답·해설은 기존 <strong>기출 시험지 보관함</strong>과 실시간 연동돼요(정답을 고치면 자동 반영).</div>
-        ${shortN ? `<label style="display:flex; align-items:flex-start; gap:6px; font-size:12px; font-weight:800; margin-top:7px; line-height:1.45;"><input type="checkbox" style="width:auto; margin-top:2px;" ${_omrCreateIncludeShort ? 'checked' : ''} onchange="omrCreateSetIncludeShort(this.checked)"> <span>서술형·단답형 포함 (${shortN}문항) — 자동 판정은 정답과 똑같이 쓸 때만 정답, 나머지는 미채점으로 두고 강사가 정답/오답을 정해요</span></label>` : ''}
-        ${preview ? `<div style="display:flex; flex-wrap:wrap; gap:4px; margin-top:6px;">${preview}${qs.length > 8 ? `<span class="stu-meta">… 외 ${qs.length - 8}문항</span>` : ''}</div>` : ''}
-        <div class="stu-meta" style="margin-top:6px;">총점 100점을 <strong>${effN}문항</strong>에 균등 배분해요 (문항당 약 ${effN ? omrFormatScore(Math.floor((100 / effN) * 10) / 10) : 0}점).</div>
-      ` : `<div class="stu-meta" style="margin-top:6px;">기출을 고르면 문항 수·정답·해설을 바로 불러와요.</div>`}
-    </div>
-    ${picked ? `
+    <div class="card omr-pick-preview" style="padding:11px 12px; margin-bottom:8px;">
+      <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
+        <span class="badge badge-primary">✓ 선택됨</span>
+        <span style="font-size:13px; font-weight:900;">${esc(picked.school || '학교 미정')} · ${esc(picked.subject || '과목 미정')}</span>
+        ${picked.grade ? `<span class="badge badge-muted">${esc(picked.grade)}</span>` : ''}
+        <span class="badge badge-amber" style="margin-left:auto;">${qs.length}문항</span>
+      </div>
+      <div style="font-size:12px; font-weight:800; margin-top:4px; line-height:1.45;">${esc(picked.examName || '시험명 없음')}${picked.examDate ? ` · ${esc(examDateLabel(picked.examDate))}` : ''}</div>
+      <div class="stu-meta" style="margin-top:5px; line-height:1.55;">${qs.length}문항 (객관식 ${mcN} · 서술·단답 ${shortN}) · 정답·해설은 기존 <strong>기출 시험지 보관함</strong>과 실시간 연동돼요(정답을 고치면 자동 반영).</div>
+      ${shortN ? `<label style="display:flex; align-items:flex-start; gap:6px; font-size:12px; font-weight:800; margin-top:7px; line-height:1.45;"><input type="checkbox" style="width:auto; margin-top:2px;" ${_omrCreateIncludeShort ? 'checked' : ''} onchange="omrCreateSetIncludeShort(this.checked)"> <span>서술형·단답형 포함 (${shortN}문항) — 자동 판정은 정답과 똑같이 쓸 때만 정답, 나머지는 미채점으로 두고 강사가 정답/오답을 정해요</span></label>` : ''}
+      ${preview ? `<div style="display:flex; flex-wrap:wrap; gap:4px; margin-top:6px;">${preview}${qs.length > 8 ? `<span class="stu-meta">… 외 ${qs.length - 8}문항</span>` : ''}</div>` : ''}
+      <div class="stu-meta" style="margin-top:6px;">총점 100점을 <strong>${effN}문항</strong>에 균등 배분해요 (문항당 약 ${effN ? omrFormatScore(Math.floor((100 / effN) * 10) / 10) : 0}점).</div>
+    </div>`;
+}
+function omrPickFormHtml(picked) {
+  const titleVal = _omrCreateTitleOverride || omrPaperAutoTitle(picked);
+  return `
     <div class="field" style="margin-top:0;">
-      <span style="font-size:12px; font-weight:800;">시험 이름 (학생 화면에 보여요)</span>
-      <input type="text" id="omrCreateTitle" value="${esc(titleVal)}" oninput="omrCreateSetTitle(this.value)">
+      <span style="display:block; margin-bottom:4px; font-size:12px; font-weight:800;">시험 이름 (학생 화면에 보여요)</span>
+      <input type="text" id="omrCreateTitle" class="input" value="${esc(titleVal)}" oninput="omrCreateSetTitle(this.value)">
     </div>
     <div class="field">
-      <span style="font-size:12px; font-weight:800;">📄 시험지 PDF 링크 (선택 — 학생 화면 '시험지 열기' 버튼)</span>
-      <input type="text" id="omrCreatePdfUrl" value="${esc(_omrCreatePdfUrl || '')}" placeholder="https://..." oninput="omrCreateSetPdfUrl(this.value)">
+      <span style="display:block; margin-bottom:4px; font-size:12px; font-weight:800;">📄 시험지 PDF 링크 (선택 — 학생 화면 '시험지 열기' 버튼)</span>
+      <input type="text" id="omrCreatePdfUrl" class="input" value="${esc(_omrCreatePdfUrl || '')}" placeholder="https://..." oninput="omrCreateSetPdfUrl(this.value)">
     </div>
     ${omrAssignBlockHtml()}
     <label style="display:flex; align-items:center; gap:6px; font-size:12.5px; font-weight:800; margin-top:8px;"><input type="checkbox" style="width:auto;" ${_omrCreateOpen ? 'checked' : ''} onchange="omrCreateSetOpen(this.checked)"> 지금 바로 학생에게 공개</label>
-    <button type="button" class="btn btn-primary btn-block" style="margin-top:10px;" onclick="omrSaveCreateExisting()">📝 이 기출로 OMR 시험 만들기</button>
-    ` : ''}
-  `;
+    <button type="button" class="btn btn-primary btn-block" style="margin-top:10px;" onclick="omrSaveCreateExisting()">📝 이 기출로 OMR 시험 만들기</button>`;
 }
-function omrCreatePickPaper(id) { _omrCreateExistingId = id || ''; _omrCreateTitleOverride = ''; _omrCreatePdfUrl = ''; renderOmrTeacherModal(); }
-function omrCreateSetIncludeShort(on) { _omrCreateIncludeShort = !!on; renderOmrTeacherModal(); }
+function omrCreateExistingHtml() {
+  const papers = omrPickablePapers();
+  const picked = papers.find(p => p.id === _omrCreateExistingId) || null;
+  return `
+    <div class="card omr-pick-box" style="padding:10px 11px; margin-bottom:8px;">
+      <div class="omr-pick-search">
+        <span class="omr-pick-search-ico">🔍</span>
+        <input type="text" id="omrPickSearch" class="input omr-pick-input" value="${esc(_omrCreateSearch)}" placeholder="학교 · 과목 · 연도/회차 검색 (예: 신당, 2학기, 화학)" oninput="omrCreatePickSearch(this.value)" autocomplete="off" spellcheck="false">
+        <button type="button" class="omr-pick-search-clear" id="omrPickSearchClear" style="${_omrCreateSearch ? '' : 'display:none;'}" onclick="omrCreatePickSearchClear()" aria-label="검색어 지우기">✕</button>
+      </div>
+      <div class="chip-strip omr-pick-chips" id="omrPickChips">${omrPickChipsHtml(papers)}</div>
+      <div id="omrPickListArea">${omrPickListHtml(papers)}</div>
+    </div>
+    <div id="omrPickPreviewArea">${omrPickPreviewHtml(picked)}</div>
+    <div id="omrPickFormArea">${picked ? omrPickFormHtml(picked) : ''}</div>`;
+}
+function omrCreatePickSearch(v) {
+  _omrCreateSearch = String(v ?? '');
+  const listEl = document.getElementById('omrPickListArea');
+  if (listEl) listEl.innerHTML = omrPickListHtml();
+  const clr = document.getElementById('omrPickSearchClear');
+  if (clr) clr.style.display = _omrCreateSearch ? '' : 'none';
+}
+function omrCreatePickSearchClear() {
+  _omrCreateSearch = '';
+  const inp = document.getElementById('omrPickSearch');
+  if (inp) { inp.value = ''; inp.focus(); }
+  omrCreatePickSearch('');
+}
+function omrCreatePickSubject(subject) {
+  _omrCreateSubjectFilter = String(subject || '전체') || '전체';
+  const papers = omrPickablePapers();
+  const chipsEl = document.getElementById('omrPickChips');
+  if (chipsEl) chipsEl.innerHTML = omrPickChipsHtml(papers);
+  const listEl = document.getElementById('omrPickListArea');
+  if (listEl) listEl.innerHTML = omrPickListHtml(papers);
+}
+function omrCreatePickPaper(id) {
+  _omrCreateExistingId = id || '';
+  _omrCreateTitleOverride = '';
+  _omrCreatePdfUrl = '';
+  const picked = omrPickablePapers().find(p => p.id === _omrCreateExistingId) || null;
+  // 목록 스크롤 위치를 유지하려고 목록은 다시 그리지 않고 선택 표시만 바꾼다
+  document.querySelectorAll('#omrPickListArea [data-omr-paper-id]').forEach(el => {
+    const on = el.dataset.omrPaperId === _omrCreateExistingId;
+    el.classList.toggle('sel', on);
+    const chk = el.querySelector('.omr-paper-check');
+    if (chk) chk.style.display = on ? '' : 'none';
+  });
+  const prevEl = document.getElementById('omrPickPreviewArea');
+  if (prevEl) prevEl.innerHTML = omrPickPreviewHtml(picked);
+  const formEl = document.getElementById('omrPickFormArea');
+  if (formEl) formEl.innerHTML = picked ? omrPickFormHtml(picked) : '';
+  if (picked && prevEl) {
+    const r = prevEl.getBoundingClientRect();
+    if (r.bottom > window.innerHeight - 12) prevEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+}
+function omrCreateSetIncludeShort(on) {
+  _omrCreateIncludeShort = !!on;
+  const prevEl = document.getElementById('omrPickPreviewArea');
+  if (prevEl) prevEl.innerHTML = omrPickPreviewHtml(omrPickablePapers().find(p => p.id === _omrCreateExistingId) || null);
+}
 function omrCreateSetTitle(v) { _omrCreateTitleOverride = String(v || ''); }
 function omrCreateSetPdfUrl(v) { _omrCreatePdfUrl = String(v || ''); }
 
+// ---------- ?v=340 사설·모의고사 직접 등록 — 문항 수 입력 + 네모칸 격자 정답 보드 ----------
+function omrDraftSeedDefaultGrid() {
+  _omrDraftSeeded = true;
+  const items = Array.isArray(_omrDraft.items) ? _omrDraft.items : (_omrDraft.items = []);
+  if (items.length) return;
+  for (let i = 1; i <= 25; i++) items.push({ no: i, label: String(i), type: 'mc', answer: '', points: 0, explanation: '', mistakeTip: '' });
+  omrDraftApplyAutoPoints(items);
+}
 function omrCreateCustomHtml() {
   const d = _omrDraft;
+  const items = Array.isArray(_omrDraft.items) ? _omrDraft.items : [];
   return `
     <div class="card" style="padding:11px 12px; margin-bottom:8px;">
       <label class="field" style="margin-top:0;">
-        <span style="font-size:12px; font-weight:800;">시험 이름 *</span>
-        <input type="text" id="omrDraftTitle" value="${esc(d.title || '')}" placeholder="예: 2026 12월 모의고사 통합과학" oninput="omrDraftSetField('title', this.value)">
+        <span style="display:block; margin-bottom:4px; font-size:12px; font-weight:800;">시험 이름 *</span>
+        <input type="text" id="omrDraftTitle" class="input" value="${esc(d.title || '')}" placeholder="예: 2026 12월 모의고사 통합과학" oninput="omrDraftSetField('title', this.value)">
       </label>
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:7px;">
         <label class="field" style="margin-top:0;">
-          <span style="font-size:12px; font-weight:800;">과목</span>
-          <input type="text" id="omrDraftSubject" list="omrSubjectList" value="${esc(d.subject || '')}" placeholder="예: 통합과학1 / 수학" oninput="omrDraftSetField('subject', this.value)">
+          <span style="display:block; margin-bottom:4px; font-size:12px; font-weight:800;">과목</span>
+          <input type="text" id="omrDraftSubject" class="input" list="omrSubjectList" value="${esc(d.subject || '')}" placeholder="예: 통합과학1 / 수학" oninput="omrDraftSetField('subject', this.value)">
           <datalist id="omrSubjectList">
             ${EXAM_SUBJECT_SUGGEST.concat(['통합과학1', '물질과 에너지', '역학과 에너지', '세포와 물질대사', '화학 반응의 세계', '대수', '미적분1', '확률과 통계', '기하', '수학1', '수학2']).filter((v, i, a) => a.indexOf(v) === i).map(s => `<option value="${esc(s)}"></option>`).join('')}
           </datalist>
         </label>
         <label class="field" style="margin-top:0;">
-          <span style="font-size:12px; font-weight:800;">시행일</span>
-          <input type="date" id="omrDraftDate" value="${esc(d.examDate || todayStr())}" oninput="omrDraftSetField('examDate', this.value)">
+          <span style="display:block; margin-bottom:4px; font-size:12px; font-weight:800;">시행일</span>
+          <input type="date" id="omrDraftDate" class="input" value="${esc(d.examDate || todayStr())}" oninput="omrDraftSetField('examDate', this.value)">
         </label>
       </div>
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:7px;">
         <label class="field" style="margin-top:0;">
-          <span style="font-size:12px; font-weight:800;">📄 시험지 PDF 링크 (선택)</span>
-          <input type="text" id="omrDraftPdfUrl" value="${esc(d.pdfUrl || '')}" placeholder="https://..." oninput="omrDraftSetField('pdfUrl', this.value)">
+          <span style="display:block; margin-bottom:4px; font-size:12px; font-weight:800;">📄 시험지 PDF 링크 (선택)</span>
+          <input type="text" id="omrDraftPdfUrl" class="input" value="${esc(d.pdfUrl || '')}" placeholder="https://..." oninput="omrDraftSetField('pdfUrl', this.value)">
         </label>
         <label class="field" style="margin-top:0;">
-          <span style="font-size:12px; font-weight:800;">📝 해설지 PDF 링크 (선택)</span>
-          <input type="text" id="omrDraftAnswerPdfUrl" value="${esc(d.answerPdfUrl || '')}" placeholder="https://..." oninput="omrDraftSetField('answerPdfUrl', this.value)">
+          <span style="display:block; margin-bottom:4px; font-size:12px; font-weight:800;">📝 해설지 PDF 링크 (선택)</span>
+          <input type="text" id="omrDraftAnswerPdfUrl" class="input" value="${esc(d.answerPdfUrl || '')}" placeholder="https://..." oninput="omrDraftSetField('answerPdfUrl', this.value)">
         </label>
       </div>
     </div>
 
     <div class="card" style="padding:11px 12px; margin-bottom:8px;">
-      <div style="font-size:12.5px; font-weight:900; margin-bottom:4px;">⚡ 정답표 간편 입력</div>
-      <div class="stu-meta" style="line-height:1.55; margin-bottom:5px;">객관식은 <strong>1:3, 2:1, 3:5</strong> 처럼 번호:정답, 번호 없이 <strong>3 1 5 2 4</strong> 처럼 한 줄로 붙여넣어도 돼요. ①~⑤ 로 써도 인식해요. 단답형은 <strong>4:산화</strong> 처럼 적으면 돼요.</div>
-      <textarea id="omrDraftKeyText" class="input" rows="3" placeholder="예: 1:3, 2:1, 3:5, 4:2, 5:1 ... 또는 3 1 5 2 4 ..." oninput="omrDraftSetField('keyText', this.value)" spellcheck="false">${esc(_omrDraftKeyText)}</textarea>
-      <div style="display:flex; gap:6px; margin-top:6px; flex-wrap:wrap;">
-        <button type="button" class="btn btn-primary btn-sm" style="flex:1; justify-content:center;" onclick="omrDraftApplyAnswerKey()">⬇️ 정답표 불러오기</button>
-        <button type="button" class="btn btn-soft btn-sm" onclick="omrDraftDistributePoints()">⚖️ 총점 100점 자동 배분</button>
-        <button type="button" class="btn btn-soft btn-sm" onclick="omrDraftAddItem()">+ 문항 추가</button>
-      </div>
-    </div>
-
-    <div class="card" style="padding:11px 12px; margin-bottom:8px;">
-      <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; margin-bottom:5px;">
-        <div style="font-size:12.5px; font-weight:900;">📋 문항별 정답 · 배점 · 해설</div>
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; margin-bottom:7px;">
+        <div style="font-size:12.5px; font-weight:900;">⚡ 정답 빠른 입력</div>
         <span class="badge badge-primary" id="omrDraftCountBadge">${omrDraftCountText()}</span>
       </div>
-      <div id="omrDraftItemsArea">${omrDraftItemsHtml()}</div>
+      <div class="omr-fit-row">
+        <span class="omr-fit-label">문항 수</span>
+        <input type="number" id="omrDraftFitN" class="input omr-fit-input" min="1" max="100" inputmode="numeric" value="${items.length || 25}" onfocus="this.select()" onkeydown="if(event.key==='Enter'){event.preventDefault(); omrDraftFitCount();}">
+        <span class="omr-fit-label">문항</span>
+        <button type="button" class="btn btn-primary btn-sm omr-fit-btn" onclick="omrDraftFitCount()">칸 만들기</button>
+      </div>
+      <div style="display:flex; gap:5px; flex-wrap:wrap; align-items:center; margin-top:6px;">
+        <button type="button" class="btn btn-soft btn-sm" onclick="omrDraftAddItems(1)">+ 1문항</button>
+        <button type="button" class="btn btn-soft btn-sm" onclick="omrDraftAddItems(5)">+ 5문항</button>
+        <button type="button" class="btn btn-soft btn-sm" onclick="omrDraftDistributePoints()">⚖️ 총점 100점 자동 배분</button>
+      </div>
+      <div class="stu-meta" style="margin:7px 0 5px; line-height:1.5;">칸에 <strong>1~5</strong>(①~⑤)를 치면 다음 칸으로 넘어가요 · 번호를 누르면 <strong>단답형</strong> 전환 · 빈 칸에서 ⌫는 이전 칸</div>
+      <div id="omrDraftGridArea">${omrDraftGridHtml()}</div>
+      <details style="margin-top:8px; border-top:1px dashed var(--border); padding-top:6px;">
+        <summary class="stu-meta" style="cursor:pointer; font-weight:800;">📋 정답표 한 줄 붙여넣기</summary>
+        <div class="stu-meta" style="line-height:1.55; margin:5px 0;">객관식은 <strong>1:3, 2:1, 3:5</strong> 처럼 번호:정답, 번호 없이 <strong>3 1 5 2 4</strong> 처럼 한 줄로 붙여넣어도 돼요. ①~⑤ 로 써도 인식해요. 단답형은 <strong>4:산화</strong> 처럼 적으면 돼요.</div>
+        <textarea id="omrDraftKeyText" class="input" rows="3" placeholder="예: 1:3, 2:1, 3:5, 4:2, 5:1 ... 또는 3 1 5 2 4 ..." oninput="omrDraftSetField('keyText', this.value)" spellcheck="false">${esc(_omrDraftKeyText)}</textarea>
+        <button type="button" class="btn btn-primary btn-sm" style="width:100%; justify-content:center; margin-top:6px;" onclick="omrDraftApplyAnswerKey()">⬇️ 정답표 불러오기</button>
+      </details>
     </div>
+
+    <details class="card" style="padding:11px 12px; margin-bottom:8px;">
+      <summary style="cursor:pointer; font-size:12.5px; font-weight:900;">⚙️ 문항별 배점 · 해설 · 오답팁 편집</summary>
+      <div id="omrDraftItemsArea" style="margin-top:7px;">${omrDraftItemsHtml()}</div>
+    </details>
 
     ${omrAssignBlockHtml()}
     <label style="display:flex; align-items:center; gap:6px; font-size:12.5px; font-weight:800; margin-top:8px;"><input type="checkbox" style="width:auto;" ${_omrCreateOpen ? 'checked' : ''} onchange="omrCreateSetOpen(this.checked)"> 지금 바로 학생에게 공개</label>
@@ -26842,31 +27029,153 @@ function omrDraftCountText() {
   const sum = items.reduce((s, it) => s + (Number(it.points) || 0), 0);
   return `${items.length}문항 · 배점 합계 ${omrFormatScore(sum)}점`;
 }
+function omrDraftPointsAreAuto(items) {
+  const list = Array.isArray(items) ? items : [];
+  if (!list.length) return true;
+  const sum = list.reduce((s, it) => s + (Number(it.points) || 0), 0);
+  if (sum <= 0) return true;
+  const pts = distributeOmrPoints(list.length, 100);
+  return list.every((it, i) => Math.abs((Number(it.points) || 0) - pts[i]) < 0.05);
+}
+function omrDraftApplyAutoPoints(items) {
+  if (!items.length) return;
+  const pts = distributeOmrPoints(items.length, 100);
+  items.forEach((it, i) => { it.points = pts[i]; });
+}
+function omrDraftGridHtml() {
+  const items = _omrDraft.items || [];
+  if (!items.length) return `<div class="empty-state" style="padding:14px 6px; font-size:12px;">아직 문항이 없어요. 위 <strong>문항 수</strong>를 적고 <strong>칸 만들기</strong>를 누르면 네모칸이 만들어져요.</div>`;
+  return `<div class="omr-ggrid" id="omrDraftGrid">${items.map((it, i) => omrDraftGridCellHtml(it, i)).join('')}</div>`;
+}
+function omrDraftGridCellHtml(it, i) {
+  const isShort = it.type === 'short';
+  const disp = isShort ? String(it.answer || '') : (omrDigitToCircled(it.answer) || String(it.answer || ''));
+  return `<div class="omr-gpair${isShort ? ' short' : ''}" data-omr-gpair="${i}">
+      <button type="button" class="omr-gno" onclick="omrDraftGridToggleType(${i})" title="눌러서 객관식 ↔ 단답형 전환" aria-label="${i + 1}번 객관식·단답형 전환">${esc(String(it.label || (i + 1)))}${isShort ? '<i>단</i>' : ''}</button>
+      <input type="text" class="omr-gbox${isShort ? ' short' : ''}${disp ? ' filled' : ''}" id="omrGridBox${i}" data-grid-i="${i}" value="${esc(disp)}" maxlength="${isShort ? 24 : 2}" inputmode="${isShort ? 'text' : 'numeric'}" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="next" placeholder="${isShort ? '답' : ''}" aria-label="${i + 1}번 정답" onfocus="this.select()" oninput="omrDraftGridInput(${i}, this)" onkeydown="omrDraftGridKey(${i}, event)">
+    </div>`;
+}
+function omrDraftFocusBox(i, select) {
+  const items = _omrDraft.items || [];
+  if (i < 0 || i >= items.length) return;
+  const el = document.getElementById('omrGridBox' + i);
+  if (!el) return;
+  try { el.focus({ preventScroll: false }); if (select !== false) el.select(); } catch (e) { el.focus(); }
+}
+function omrDraftRefreshGridCell(i) {
+  const it = (_omrDraft.items || [])[i];
+  const pair = document.querySelector(`#omrDraftGridArea [data-omr-gpair="${i}"]`);
+  if (!pair || !it) return;
+  const isShort = it.type === 'short';
+  pair.classList.toggle('short', isShort);
+  const noBtn = pair.querySelector('.omr-gno');
+  if (noBtn) noBtn.innerHTML = `${esc(String(it.label || (i + 1)))}${isShort ? '<i>단</i>' : ''}`;
+  const box = pair.querySelector('.omr-gbox');
+  if (!box) return;
+  const disp = isShort ? String(it.answer || '') : (omrDigitToCircled(it.answer) || String(it.answer || ''));
+  if (box.value !== disp) box.value = disp;
+  box.classList.toggle('short', isShort);
+  box.classList.toggle('filled', !!disp);
+  box.maxLength = isShort ? 24 : 2;
+  box.setAttribute('inputmode', isShort ? 'text' : 'numeric');
+  box.placeholder = isShort ? '답' : '';
+}
+function omrDraftSyncAnswerUi(i, opts) {
+  opts = opts || {};
+  const it = (_omrDraft.items || [])[i]; if (!it) return;
+  if (!opts.skipGrid) omrDraftRefreshGridCell(i);
+  const row = document.querySelector(`#omrDraftItemsArea [data-omr-draft-item="${i}"]`);
+  if (!row) return;
+  const isMc = it.type !== 'short';
+  const sel = row.querySelector('.omr-draft-type');
+  if (sel) sel.value = isMc ? 'mc' : 'short';
+  const mcWrap = row.querySelector('.omr-choices');
+  if (mcWrap) mcWrap.style.display = isMc ? '' : 'none';
+  const shInp = row.querySelector('.omr-draft-short');
+  if (shInp) {
+    shInp.style.display = isMc ? 'none' : '';
+    if (!isMc && document.activeElement !== shInp) {
+      const v = String(it.answer || '');
+      if (shInp.value !== v) shInp.value = v;
+    }
+  }
+  const d = omrCircledToDigit(it.answer);
+  row.querySelectorAll('.omr-choice').forEach(btn => btn.classList.toggle('active', isMc && btn.dataset.d === d));
+}
+function omrDraftRefreshUi() {
+  const grid = document.getElementById('omrDraftGridArea');
+  if (grid) grid.innerHTML = omrDraftGridHtml();
+  const area = document.getElementById('omrDraftItemsArea');
+  if (area) area.innerHTML = omrDraftItemsHtml();
+  const badge = document.getElementById('omrDraftCountBadge');
+  if (badge) badge.textContent = omrDraftCountText();
+  const fitInp = document.getElementById('omrDraftFitN');
+  if (fitInp && document.activeElement !== fitInp) fitInp.value = String((_omrDraft.items || []).length || '');
+}
+function omrDraftGridInput(i, el) {
+  const it = (_omrDraft.items || [])[i];
+  if (!it) return;
+  const raw = String(el.value ?? '');
+  if (it.type === 'short') {
+    it.answer = raw;
+    omrDraftSyncAnswerUi(i, { skipGrid: true });
+    el.classList.toggle('filled', !!raw.trim());
+    return;
+  }
+  const trimmed = raw.trim();
+  if (!trimmed) { it.answer = ''; omrDraftSyncAnswerUi(i); return; }
+  const d = omrCircledToDigit(trimmed.slice(-1));
+  if (!d) { // 1~5 · ①~⑤ 가 아니면 이전 값으로 되돌림
+    const disp = omrDigitToCircled(it.answer) || '';
+    el.value = disp;
+    el.classList.toggle('filled', !!disp);
+    return;
+  }
+  it.answer = d;
+  omrDraftSyncAnswerUi(i);
+  if (i + 1 < (_omrDraft.items || []).length) omrDraftFocusBox(i + 1);
+}
+function omrDraftGridKey(i, e) {
+  const el = e.target;
+  const n = (_omrDraft.items || []).length;
+  if (e.key === 'Backspace' && !el.value && i > 0) { e.preventDefault(); omrDraftFocusBox(i - 1); return; }
+  if (e.key === 'ArrowRight' && i + 1 < n) { e.preventDefault(); omrDraftFocusBox(i + 1); return; }
+  if (e.key === 'ArrowLeft' && i > 0) { e.preventDefault(); omrDraftFocusBox(i - 1); return; }
+  if (e.key === 'Enter') { e.preventDefault(); if (i + 1 < n) omrDraftFocusBox(i + 1); else el.blur(); }
+}
+function omrDraftGridToggleType(i) {
+  const it = (_omrDraft.items || [])[i]; if (!it) return;
+  const toShort = it.type !== 'short';
+  it.type = toShort ? 'short' : 'mc';
+  if (!toShort) { const d = omrCircledToDigit(it.answer); it.answer = d || ''; }
+  omrDraftSyncAnswerUi(i);
+  showToast(toShort ? `${i + 1}번 · 단답형으로 바꿨어요 (칸에 글자 입력)` : `${i + 1}번 · 객관식(1~5)으로 바꿨어요`);
+}
 function omrDraftItemsHtml() {
   const items = _omrDraft.items || [];
-  if (!items.length) return '<div class="empty-state" style="padding:12px 6px; font-size:12px;">아직 문항이 없어요. 위 정답표를 붙여넣고 <strong>⬇️ 정답표 불러오기</strong>를 누르거나 <strong>+ 문항 추가</strong>로 하나씩 넣어 보세요.</div>';
+  if (!items.length) return '<div class="empty-state" style="padding:12px 6px; font-size:12px;">아직 문항이 없어요. 위 <strong>문항 수</strong>를 적고 <strong>칸 만들기</strong>를 누르거나 <strong>+ 1문항</strong>으로 하나씩 넣어 보세요.</div>';
   return items.map((it, i) => {
     const isMc = it.type !== 'short';
-    const ansBtn = isMc
-      ? `<div class="omr-choices" data-omr-draft-row="${i}">${OMR_CIRCLED.map((c, k) => {
-          const d = String(k + 1);
-          const active = omrCircledToDigit(it.answer) === d;
-          return `<button type="button" class="omr-choice ${active ? 'active' : ''}" onclick="omrDraftPickMc(${i}, '${d}')">${c}</button>`;
-        }).join('')}</div>`
-      : `<input type="text" class="input" style="margin-top:4px;" value="${esc(it.answer || '')}" placeholder="단답형 정답 (예: 산화)" oninput="omrDraftItemField(${i}, 'answer', this.value)">`;
     return `
       <div class="omr-draft-row" data-omr-draft-item="${i}" style="border:1px solid var(--border); border-radius:10px; padding:7px 8px; margin-bottom:6px; background:#fff;">
         <div style="display:flex; align-items:center; gap:4px; flex-wrap:wrap;">
           <span class="badge badge-muted">${i + 1}</span>
-          <input type="text" class="input" style="width:76px; padding:5px 6px; font-size:12px;" value="${esc(it.label)}" placeholder="번호" oninput="omrDraftItemField(${i}, 'label', this.value)">
-          <select style="width:auto; padding:4px 6px; font-size:11.5px; font-family:inherit;" onchange="omrDraftItemType(${i}, this.value)">
+          <input type="text" class="input" style="width:70px; padding:5px 6px; font-size:12px;" value="${esc(it.label)}" placeholder="번호" oninput="omrDraftItemField(${i}, 'label', this.value)">
+          <select class="omr-draft-type" style="width:auto; padding:4px 6px; font-size:11.5px; font-family:inherit;" onchange="omrDraftItemType(${i}, this.value)">
             <option value="mc"${isMc ? ' selected' : ''}>객관식</option>
             <option value="short"${!isMc ? ' selected' : ''}>단답형</option>
           </select>
           <input type="number" step="0.1" min="0" class="input" style="width:58px; padding:5px 6px; font-size:12px;" value="${esc(it.points)}" oninput="omrDraftItemField(${i}, 'points', this.value)">점
           <button type="button" class="btn btn-soft btn-sm" style="margin-left:auto; padding:3px 7px; font-size:11px; color:var(--red);" onclick="omrDraftRemoveItem(${i})">✕</button>
         </div>
-        <div style="margin-top:5px;">${ansBtn}</div>
+        <div style="margin-top:5px;">
+          <div class="omr-choices" data-omr-draft-row="${i}" style="${isMc ? '' : 'display:none;'}">${OMR_CIRCLED.map((c, k) => {
+            const d = String(k + 1);
+            const active = omrCircledToDigit(it.answer) === d;
+            return `<button type="button" class="omr-choice ${active ? 'active' : ''}" data-d="${d}" onclick="omrDraftPickMc(${i}, '${d}')">${c}</button>`;
+          }).join('')}</div>
+          <input type="text" class="input omr-draft-short" style="margin-top:4px; ${isMc ? 'display:none;' : ''}" value="${esc(isMc ? '' : (it.answer || ''))}" placeholder="단답형 정답 (예: 산화)" oninput="omrDraftItemField(${i}, 'answer', this.value)">
+        </div>
         <details style="margin-top:5px;">
           <summary class="stu-meta" style="cursor:pointer; font-weight:800;">📝 해설 · 오답팁 (선택)</summary>
           <textarea class="input" rows="2" style="margin-top:4px; font-size:12px;" placeholder="핵심 해설 (오답노트 핵심 포인트로 들어가요)" oninput="omrDraftItemField(${i}, 'explanation', this.value)">${esc(it.explanation || '')}</textarea>
@@ -26875,56 +27184,83 @@ function omrDraftItemsHtml() {
       </div>`;
   }).join('');
 }
-function omrDraftRefreshItemsUi() {
-  const area = document.getElementById('omrDraftItemsArea');
-  if (area) area.innerHTML = omrDraftItemsHtml();
-  const badge = document.getElementById('omrDraftCountBadge');
-  if (badge) badge.textContent = omrDraftCountText();
+function omrDraftFitCount() {
+  const inp = document.getElementById('omrDraftFitN');
+  const n = Math.floor(Number(inp ? inp.value : 0));
+  if (!n || n < 1 || n > 100) { showToast('문항 수를 1~100 사이 숫자로 적어 주세요'); return; }
+  const items = _omrDraft.items || (_omrDraft.items = []);
+  const auto = omrDraftPointsAreAuto(items);
+  const before = items.length;
+  if (n < items.length) items.length = n;
+  for (let i = items.length; i < n; i++) {
+    const no = i + 1;
+    items.push({ no, label: String(no), type: 'mc', answer: '', points: 0, explanation: '', mistakeTip: '' });
+  }
+  items.forEach((it, i) => { it.no = i + 1; });
+  if (auto) omrDraftApplyAutoPoints(items);
+  omrDraftRefreshUi();
+  if (n > before) showToast(`✅ ${n}문항 네모칸을 만들었어요`);
+  else if (n < before) showToast(`${n}문항으로 줄였어요 (뒤쪽 ${before - n}문항 제외)`);
+  const firstEmpty = items.findIndex(it => !String(it.answer || '').trim());
+  omrDraftFocusBox(firstEmpty >= 0 ? firstEmpty : Math.max(0, n - 1));
+}
+function omrDraftAddItems(k) {
+  const add = Math.max(1, Math.floor(Number(k) || 1));
+  const items = _omrDraft.items || (_omrDraft.items = []);
+  const auto = omrDraftPointsAreAuto(items);
+  const start = items.length;
+  for (let j = 0; j < add; j++) {
+    const no = items.length + 1;
+    items.push({ no, label: String(no), type: 'mc', answer: '', points: 0, explanation: '', mistakeTip: '' });
+  }
+  if (auto) omrDraftApplyAutoPoints(items);
+  omrDraftRefreshUi();
+  omrDraftFocusBox(start);
+}
+function omrDraftRemoveItem(i) {
+  const items = _omrDraft.items || [];
+  if (!items[i]) return;
+  const auto = omrDraftPointsAreAuto(items);
+  items.splice(i, 1);
+  items.forEach((it, k) => { it.no = k + 1; });
+  if (auto) omrDraftApplyAutoPoints(items);
+  omrDraftRefreshUi();
+}
+function omrDraftDistributePoints() {
+  const items = _omrDraft.items || [];
+  if (!items.length) { showToast('먼저 문항 칸을 만들어 주세요'); return; }
+  omrDraftApplyAutoPoints(items);
+  omrDraftRefreshUi();
+  showToast(`총점 100점을 ${items.length}문항에 나눴어요`);
 }
 function omrDraftApplyAnswerKey() {
   const parsed = parseOmrAnswerKey(_omrDraftKeyText || '');
   if (!parsed.length) { showToast('정답표를 인식하지 못했어요. 예: 1:3, 2:1, 3:5 또는 3 1 5 2 4'); return; }
   _omrDraft.items = buildOmrItemsFromParsed(parsed, _omrDraft.items);
-  omrDraftRefreshItemsUi();
+  omrDraftRefreshUi();
   showToast(`✅ ${parsed.length}문항 정답표를 불러왔어요`);
-}
-function omrDraftAddItem() {
-  const n = (_omrDraft.items || []).length + 1;
-  _omrDraft.items.push({ no: n, label: String(n), type: 'mc', answer: '', points: 0, explanation: '', mistakeTip: '' });
-  omrDraftRefreshItemsUi();
-}
-function omrDraftRemoveItem(i) {
-  const items = _omrDraft.items || [];
-  if (!items[i]) return;
-  items.splice(i, 1);
-  items.forEach((it, k) => { it.no = k + 1; });
-  omrDraftRefreshItemsUi();
-}
-function omrDraftDistributePoints() {
-  const items = _omrDraft.items || [];
-  if (!items.length) { showToast('먼저 문항을 불러와 주세요'); return; }
-  const pts = distributeOmrPoints(items.length, 100);
-  items.forEach((it, i) => { it.points = pts[i]; });
-  omrDraftRefreshItemsUi();
-  showToast(`총점 100점을 ${items.length}문항에 나눴어요`);
 }
 function omrDraftItemField(i, field, value) {
   const it = (_omrDraft.items || [])[i]; if (!it) return;
   it[field] = String(value ?? '');
-  if (field === 'points' || field === 'label') { const badge = document.getElementById('omrDraftCountBadge'); if (badge) badge.textContent = omrDraftCountText(); }
+  if (field === 'points' || field === 'label') {
+    const badge = document.getElementById('omrDraftCountBadge');
+    if (badge) badge.textContent = omrDraftCountText();
+    if (field === 'label') omrDraftRefreshGridCell(i);
+  } else if (field === 'answer') {
+    omrDraftSyncAnswerUi(i);
+  }
 }
 function omrDraftItemType(i, type) {
   const it = (_omrDraft.items || [])[i]; if (!it) return;
   it.type = type === 'short' ? 'short' : 'mc';
   if (it.type === 'mc') { const d = omrCircledToDigit(it.answer); it.answer = d || ''; }
-  omrDraftRefreshItemsUi();
+  omrDraftSyncAnswerUi(i);
 }
 function omrDraftPickMc(i, d) {
   const it = (_omrDraft.items || [])[i]; if (!it) return;
   it.answer = String(d);
-  document.querySelectorAll(`#omrDraftItemsArea [data-omr-draft-row="${i}"] .omr-choice`).forEach(btn => {
-    btn.classList.toggle('active', btn.textContent.trim() === OMR_CIRCLED[Number(d) - 1]);
-  });
+  omrDraftSyncAnswerUi(i);
 }
 function omrSaveCreateExisting() {
   const paper = getExamPaper(_omrCreateExistingId);
