@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- v347 · 2026-12-30 · 🏷️ 화면 반 이름에서 학년 접두사 제거 + 학생 이름 옆 학년 배지 — ① 화면 표시용 반 이름(classLabelCore·formatClassLabel)에서 '고1 / '·'고2 / '·'고3 / '·'중등 / ' 접두사 제거 → '🐣 통합과학' · '🌟 alpha' · '🧸 과외' · '🧪 물화생(일반)' · '🧬 물화생(진로)' · '🚀 수능특강' · '🔬 과학 시험대비' · cls.grade·반 정렬(sortClassesByGrade)·DB cls:* 레코드는 그대로 보존, 직접 cls.name을 쓰던 출결 시간표 줄·반 QR 칩·QR 이미지 저장 이름도 formatClassLabel로 통일, 반 수정 모달 미리보기는 '🌟 alpha (학년: 고1)' ② 최상위 공용 헬퍼 getStudentGradeLabel(stu, cls) · studentGradeBadgeHtml(stu, cls) — stu.grade 우선(예비고1~3 → 고1~3) → 없으면 소속 반 cls.grade · 중1~3 / 고1~3 처럼 명확한 값만, '중등' 같은 애매한 값은 생략 · 이름 바로 뒤 작은 연회색 인라인 배지(.stu-grade-badge · 10.5px · font-weight 700 · margin-left 4px · 시청 타일은 9.5px) ③ 적용 화면: 👀 공지 읽음 확인 모달(확인한 학부모·미확인 목록 이름 옆 배지 · 아랫줄은 반·학교만 — 중복 학년 꼬리표 제거) · 강사 홈 🚨 보강 · 지정영상(📌 지정 시청 영상 현황 학생 카드 awStudentCardHtml · 확인문제 대기 카드 vquizTeacherCardItemHtml · vqstatRow · 🚨 미보강 학생 카드 makeupStuCardHtml — 안쪽 결석일 줄 학년 제거) · 학생 탭 학생 목록 카드 · 출결 탭 학생 목록 · 시청 현황(단건·전체) 이름 타일 · 사진 제출 목록 · 과제 제출 체크/미제출·미흡 목록 · 주간 피드백(메모 행 · 생성 카드 · Byte 검증표 — 아랫줄은 학교만) · OMR 응시 현황/학생별 추이/배정 칩 · 입장 승인 대기 · 학생 지정 모달 · 질문 카드 · 학생 로그인 현황 타일 · 반 소속 학생 명단 · 학생 리포트 제목 · 학부모 홈 제목 · 빠른 검색 결과 ④ Supabase 쓰기 없음, v346 기능 100% 보존 (?v=347) -->
 <!-- v346 · 2026-12-30 · 🧹 강사 홈 🚨 보강 · 지정영상 접힌 요약 헤더 정리 — ① 📌 지정 시청 영상 현황 바깥 <details> 요약 헤더에서 '대기 N건' 배지 옆 우측 상태 배지(assignedWatchBadgeHtml · 예 '확인문제 풀기' + 'N명') 제거 → '📌 지정 시청 영상 현황 [대기 N건] ▾' ② 학생별 접힘 카드(awStudentCardHtml) <summary> 오른쪽 상태 배지 제거 → 이름 · 반 칩 · N건 · ▾ 만 (최승호 [🧪 고2 / 물화생(일반)] [5건] ▾) — 학생 카드를 펼쳤을 때 나오는 개별 영상 행 상태 배지(vqstatStatusPillHtml · vquizTeacherCardItemHtml)와 상단 요약 칩 4개(영상 열람 필요 · 확인문제 풀기 · 선생님 확인중 · 다시 풀기 N명)는 그대로 ③ 🚨 미보강 학생 바깥 요약 헤더(homeMakeupTopBadge)에서 🔔 재촉 상태 배지 표시 제거(가장 급한 상태가 'nudged'면 배지 비움) — 학생 카드 안쪽 재촉 버튼(🔔 재촉) · 항목 카드 상태 배지 그대로 ④ 학생 화면(🚨 내 놓친 수업 지정 시청 영상 요약 배지 · 복습 영상 상태 배지)과 assignedWatchBadgeHtml · makeupStatusBadgeHtml 로직은 변경 없음 · Supabase 쓰기 없음 (?v=346) -->
 <!-- v345 · 2026-12-30 · 📒 오답노트 올리기 모달 정리 — ① 출처 종류 ↔ 교재명 중복 제거: wnoteMaterialSourceName 이 완자·교과서 교재(교재명이 곧 출처 종류인 것)일 때 교재명 칸에 '통합과학1' · '물리학'처럼 과목만 넣는다(마플교과서·강의교안·서브노트·수능예시·교육청모의 유형노트·기출픽처럼 제목 자체가 구분인 교재는 과목+제목 유지) · composeWnoteSourceLabel 은 sourceType 이 '완자' 또는 '교과서'이고 sourceName 에 아직 그 낱말이 없으면 '통합과학1 완자' 꼴로 합쳐 카드 표시가 '통합과학1 완자 p.32 5번'으로 자연스럽게(이미 '통합과학1 완자'로 저장된 기존 레코드는 중복으로 붙지 않음) — 수정 모달·OMR 자동 등록·기존 wnote:* 표시 그대로 ② 📝 문제 목록 초슬림 1줄 행: 문제마다 [번호] [p. 입력] [번 입력] [📷] [▾] [✕] 한 줄 + ▾ 로 펼치는 아래 패널(내가 체크한 답 · 헷갈린 점 한 줄 · 사진 미리보기/사진 빼기) — 펼침 상태는 _wnOpenIdx(메모리 Set)로 + 문제 추가·사진 첨부·입력 중 재렌더에도 유지, ✕ 는 행 삭제(1개면 내용만 비움) · 📷 는 그 행 사진 바로 고르기(첨부되면 📷✓, 드라이브 교재는 은은한 보조 아이콘) · 아래 버튼 줄 '+ 문제 추가' + '📷 사진 여러 장 한꺼번에' 1줄 · 카드별 중복 미리보기 줄·긴 안내 문구 제거, 상단 '📚 카드 표시' 1줄만 유지 ③ 저장 로직(saveWnoteForm·buildWnoteRecords)·wnote:*/wnoteimg:* 스키마·wnote 카드 표시·v338 드라이브 교재 연동·v339 OMR·v344 시청 현황 100% 보존 ④ 강사 📖 진도/자료 영상 카드(renderSlimProgressCard·renderCollapsedProgVideoCard) 정리: hasAnyVideo 카드에서 반 배지·🕐 시간 배지·📌 지정 N명 배지 제거(반·과목은 폴더 안, 시청 현황 모달은 반별로 나뉘어 있고, 👤 학생 지정 (N) 버튼이 아래에 이미 있어 중복) · 👀 N/M명 배지 + 시청 현황 버튼 2개 → '👀 시청 현황 (N/M)' 버튼 1개(모두 보면 초록, 아니면 앰버 — 클릭 동작·data-entries 그대로) · 접힌 1줄 영상 카드 요약에서도 📌 지정 N명 배지 제거(접힘: 👀 배지만 · 펼치면 요약의 👀 배지는 숨겨 안쪽 '👀 시청 현황 (N/M)' 버튼 1개와 겹치지 않게) · 👤 학생 지정 버튼 유지 + 확인 문제 필수 인원은 툴팁으로 · 영상 없는 일반 진도 카드는 종전 그대로 · Supabase 쓰기 없음 (?v=345) -->
 <!-- v344 · 2026-12-30 · 🔧 '시청 현황' 버튼 안 눌림(크래시) 원인·수정 — ① 원인: 강사 시청 현황 타일에서 시청을 직접 풀면 vwatch 가 {watched:false, manualUnwatched:true} 가 되는데, 그 학생에게 확인 문제 approved(vquiz) 가 남아 있으면 getProgVideoWatchState 는 '선생님 확인 완료'(done:true) 를 돌려주고 getEffectiveVideoWatch 는 null 을 돌려줘(manualUnwatched 숨김) → openMultiVideoWatchStatusModal 이 'done' 학생의 w = null 로 `w.proofImages` 를 읽다 TypeError: Cannot read properties of null (reading 'proofImages') 로 죽어 모달이 열리지 않았다(강태율 · 완자 물리 1단원_01_01 평형과 안정성 · vquiz approved + vwatch manualUnwatched). ② 크래시 방지: openMultiVideoWatchStatusModal 의 타일 계산에서 w = getEffectiveVideoWatch(...) || st.watch || {} 로 null 안전화(사진 유무·메모 검사·제출 사진 목록 모두 {} 로 안전 접근), openVideoWatchStatusModal 도 같은 {} 폴백 유지. ③ 근본 정리(일관성): isManualUnwatchState(w) 헬퍼 추가 — 선생님이 타일을 눌러 시청을 직접 푼 기록(watched:false + manualUnwatched:true)이 있으면 확인 문제 approved 가 남아 있어도 getProgVideoWatchState(게이트) 가 confirmed 대신 '미시청'(state:'none', done:false, vquizStatus 는 그대로 참고용) 을 돌려준다 · 강사 홈 📌 지정 시청 영상 현황(getAssignedVideoStatusList)·학생 📌 지정 시청 영상(assignedProgVideosPendingAll) 도 같은 기준으로 다시 목록에 뜬다 · vquiz approved 레코드·vwatch 레코드는 건드리지 않음(읽기만). 다시 타일을 누르면 기존처럼 watched:true · memo '선생님 확인 처리'(setVideoWatch 가 manualUnwatched 제거) → '확인 완료'로 복귀. ④ UI(사용자 요청): 강사 홈 📌 지정 시청 영상 현황 > 학생별 접힘 카드(이름 카드)를 펼치면 반복되던 학생 이름·반 라벨을 안쪽 행에서 제거(vqstatRowHtml · vquizTeacherCardItemHtml 에 opts.inStuCard) — 과목 배지 · 📌 영상 제목 · 상태 배지(+ 확인 대기면 날짜·제출 시각·'선생님 확인중' 칩 · '학생 답'/'모범답안' · ↩️ 반려 / ✓ 확인 완료 버튼)만 깔끔하게, 학생 카드 헤더(이름·반·N건·배지)는 그대로 · 정렬(단원 순)·카운트 100% 유지 ⑤ v333~v343 기능(지정 시청 접힘·OMR·미보강 접기 등) 100% 보존 · Supabase 쓰기 없음 (?v=344) -->
@@ -834,6 +835,27 @@
   .stu-meta {
     font-size: 12px;
     color: var(--text-muted);
+  }
+
+  /* ?v=347 학생 이름 옆 학년 배지 — 예: 김도현 [고1] — 이름 바로 뒤에 작은 연회색 인라인 배지 */
+  .stu-grade-badge {
+    display: inline-block;
+    margin-left: 4px;
+    padding: 1px 5px;
+    border-radius: 999px;
+    background: #F1F5F9;
+    border: 1px solid #E2E8F0;
+    color: var(--text-muted);
+    font-size: 10.5px;
+    font-weight: 700;
+    line-height: 1.35;
+    vertical-align: middle;
+    white-space: nowrap;
+  }
+  .watch-tile .stu-grade-badge {
+    margin-left: 3px;
+    padding: 0 4px;
+    font-size: 9.5px;
   }
 
   .att-btns {
@@ -4211,7 +4233,7 @@ function makeupStuCardHtml(group, clsMap, itemHtml) {
     <details class="aw-collapse aw-stu-item mk-stu-item" data-open-key="${esc(openKey)}" data-mk-stu="${esc(group.sid)}"${isDetailOpen(openKey) ? ' open' : ''}>
       <summary class="aw-summary mk-stu-sum" onclick="toggleDetailKey(event, this.parentElement?.dataset?.openKey); updateMakeupFoldAllBtn();">
         <span class="aw-sum-main">
-          <span class="aw-title aw-stu-name mk-stu-name">${esc(group.stu.name)}</span>
+          <span class="aw-title aw-stu-name mk-stu-name">${esc(group.stu.name)}${studentGradeBadgeHtml(group.stu, cls)}</span>
           ${cls ? `<span class="badge badge-primary aw-count aw-stu-cls">${esc(formatClassLabel(cls))}</span>` : ''}
           <span class="aw-stu-n">${group.items.length}건</span>
         </span>
@@ -4876,14 +4898,14 @@ function getClassGradeName(cls) {
   };
 }
 
-// '고1 / alpha' (이모지 제외)
+// ?v=347 화면 표시용 반 이름 핵심 — 학년 접두사 제거('alpha' · '통합과학' · 반 이름이 비면 학년만)
+//   cls.grade 는 DB·정렬·필터용으로 그대로 보존하고, 화면에 보여 주는 반 이름에서는 고1/고2/고3/중등 접두사를 뺀다
 function classLabelCore(cls) {
   const { grade, className } = getClassGradeName(cls);
-  if (grade && className) return `${grade} / ${className}`;
   return className || grade || '';
 }
 
-// 화면 표시용 반 이름 — '고1 / alpha' · 이모지가 있으면 앞에 유지('🌟 고1 / alpha')
+// 화면 표시용 반 이름 — 'alpha' · 이모지가 있으면 앞에 유지('🌟 alpha') · ?v=347 학년 접두사 제거
 function formatClassLabel(cls) {
   if (!cls) return '';
   const core = classLabelCore(cls);
@@ -5003,6 +5025,27 @@ function bbangDailySyncBadgeHtml(cls, dateStr) {
 function normalizeStudentGrade(grade) {
   const map = { '예비고1': '고1', '예비고2': '고2', '예비고3': '고3' };
   return map[grade] || grade || '고1';
+}
+
+// ---------- ?v=347 학생 이름 옆 학년 표시 ----------
+// stu.grade 우선(예비고1~3 → 고1~3) → 없으면 소속 반 cls.grade · 중1~3 / 고1~3 처럼 명확한 값만, '중등' 같은 애매한 값은 생략
+function getStudentGradeLabel(stu, cls) {
+  const norm = (raw) => {
+    const v = String(raw || '').trim();
+    if (/^예비고[123]$/.test(v)) return '고' + v.slice(-1);
+    if (/^예비중[123]$/.test(v)) return '중' + v.slice(-1);
+    return v;
+  };
+  let g = norm(stu && stu.grade);
+  if (!g && cls) g = norm(cls.grade);
+  return /^(중[123]|고[123])$/.test(g) ? g : '';
+}
+
+// 학생 이름 바로 뒤 학년 인라인 배지 HTML — 명확한 학년이 없으면 빈 문자열
+function studentGradeBadgeHtml(stu, cls) {
+  const g = getStudentGradeLabel(stu, cls);
+  if (!g) return '';
+  return `<span class="stu-grade-badge" data-stu-grade="${esc(g)}">${esc(g)}</span>`;
 }
 
 function getStudents() {
@@ -6329,7 +6372,7 @@ function getNoticeReadAudience(notice) {
     const clsIds = [...new Set((live.length ? live : recs).map(r => r.classId))];
     out.push({
       name: base.name || '이름 없음',
-      grade: base.grade || '',
+      grade: getStudentGradeLabel(base, clsMap[clsIds[0]] || null),
       school: base.school || '',
       classNames: clsIds.map(id => clsMap[id] ? formatClassLabel(clsMap[id]) : '반 미배정'),
       sortCls: Math.min(...clsIds.map(id => (clsOrder[id] ?? 99))),
@@ -6374,9 +6417,9 @@ function openNoticeReadModal(noticeId) {
   const unreadList = stats.audience.filter(a => !a.effAt)
     .sort((a, b) => a.sortCls - b.sortCls || a.name.localeCompare(b.name, 'ko'));
 
+  // ?v=347 학년은 이름 옆 배지(studentGradeBadgeHtml)로 보여 주고, 여기서는 반 · 학교만
   const whoLine = (a) => {
     const parts = [a.classNames.join(' · ')];
-    if (a.grade) parts.push(a.grade);
     if (a.school) parts.push(a.school);
     return parts.map(esc).join(' · ');
   };
@@ -6384,7 +6427,7 @@ function openNoticeReadModal(noticeId) {
   const readHtml = readList.length ? readList.map(a => `
     <div class="list-row" style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; padding:10px 12px; margin-bottom:6px; background:#F0FDF4; border-color:#BBF7D0;">
       <div style="min-width:0;">
-        <div style="font-weight:800; font-size:13.5px; color:#166534;">${esc(a.name)}</div>
+        <div style="font-weight:800; font-size:13.5px; color:#166534;">${esc(a.name)}${studentGradeBadgeHtml(a)}</div>
         <div class="stu-meta">${whoLine(a)}</div>
       </div>
       <span class="badge badge-green" style="flex-shrink:0; white-space:nowrap;">${formatDateTimeShort(a.effAt)}</span>
@@ -6394,7 +6437,7 @@ function openNoticeReadModal(noticeId) {
   const unreadHtml = unreadList.length ? unreadList.map(a => `
     <div class="list-row" style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; padding:10px 12px; margin-bottom:6px; background:#FFFBEB; border-color:#FDE68A;">
       <div style="min-width:0;">
-        <div style="font-weight:800; font-size:13.5px; color:#92400E;">${esc(a.name)}</div>
+        <div style="font-weight:800; font-size:13.5px; color:#92400E;">${esc(a.name)}${studentGradeBadgeHtml(a)}</div>
         <div class="stu-meta">${whoLine(a)}</div>
       </div>
       ${aud === 'all' && a.parentAt
@@ -8090,7 +8133,7 @@ function getQuickSearchResults(query) {
     if (!hit) return;
     const cls = clsMap[s.classId];
     out.push({
-      type: 'student', id: s.id, label: s.name,
+      type: 'student', id: s.id, label: s.name, grade: getStudentGradeLabel(s),
       sub: `${formatClassLabel(cls || { name: '반 미배정' })}${s.school ? ` · ${s.school}` : ''}${isStudentEnded(s) ? ' · 수강 종료' : ''}`
     });
   });
@@ -8151,7 +8194,7 @@ function onHomeQuickSearchInput(val) {
     const meta = typeMeta[r.type] || ['', ''];
     return `<button type="button" class="hqs-row" data-hqs-type="${esc(r.type)}" data-hqs-id="${esc(r.id)}" onclick="pickHomeQuickSearchResult(${i})">
         <span class="hqs-type" style="${meta[1]}">${meta[0]}</span>
-        <span class="hqs-main">${esc(r.label)}</span>
+        <span class="hqs-main">${esc(r.label)}${r.grade ? `<span class="stu-grade-badge">${esc(r.grade)}</span>` : ''}</span>
         <span class="hqs-sub">${esc(r.sub)}</span>
       </button>`;
   }).join('');
@@ -8392,7 +8435,7 @@ function renderHome() {
         return `
           <div class="list-row" style="background:#fff; display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
             <div style="min-width:0; flex:1;">
-              <div style="font-weight:800; font-size:14.5px;">${esc(r.name)} <span class="stu-meta">${esc(r.grade)}</span></div>
+              <div style="font-weight:800; font-size:14.5px;">${esc(r.name)}${studentGradeBadgeHtml(r)}</div>
               <div class="stu-meta" style="margin-top:2px;">신청 반: ${esc(cNames)}</div>
               ${r.school ? `<div class="stu-meta" style="margin-top:2px;">학교: ${esc(r.school)}</div>` : ''}
               <div class="stu-meta" style="margin-top:2px;">본인 ${esc(r.phone)} · 학부모 ${esc(r.parentPhone)}</div>
@@ -8513,7 +8556,7 @@ function renderHome() {
             </span>
           </div>
           <div class="mk-body">
-            <div class="stu-meta">${esc(normalizeStudentGrade(stu.grade))}${stu.school ? ` · ${esc(stu.school)}` : ''} · 결석일: ${shortDate}${reasonTxt ? ` · 사유: ${esc(reasonTxt)}` : ''}</div>
+            <div class="stu-meta">${stu.school ? `${esc(stu.school)} · ` : ''}결석일: ${shortDate}${reasonTxt ? ` · 사유: ${esc(reasonTxt)}` : ''}</div>
             <div style="font-size:12.5px; font-weight:700; margin-top:5px; color:var(--text);">${summaryLine}</div>
             ${m.done ? `<div class="stu-meta" style="margin-top:4px; color:var(--green);">${m.makeupType === 'video' ? '🎬 영상 보강 완료' : '🤝 대면 보강 완료'} (${formatKorDate(m.doneDate)})</div>` : ''}
             ${lastNudgedTxt ? `<div class="stu-meta" style="margin-top:4px; color:#C2410C; font-weight:700;">${esc(lastNudgedTxt)}</div>` : ''}
@@ -9055,7 +9098,7 @@ function vquizTeacherCardItemHtml(v, stuMap, clsMap, opts) {
   return `
     <div class="vquiz-care-item" data-vquiz-prog="${esc(v.progId)}" data-vquiz-stu="${esc(v.studentId)}">
       <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
-        ${inStuCard ? '' : `<span style="font-weight:800; font-size:14px;">${esc(stu.name)}</span>`}
+        ${inStuCard ? '' : `<span style="font-weight:800; font-size:14px;">${esc(stu.name)}${studentGradeBadgeHtml(stu, cls)}</span>`}
         ${(!inStuCard && cls) ? `<span class="badge badge-primary" style="font-size:10.5px; padding:2px 6px;">${esc(formatClassLabel(cls))}</span>` : ''}
         ${p && p.date ? `<span class="stu-meta">${esc(formatKorDate(p.date))}</span>` : ''}
         <span class="assigned-chip wait" data-watch-state="submitted" style="margin-left:auto;">선생님 확인중</span>
@@ -9137,7 +9180,7 @@ function vqstatRowHtml(item, stuMap, clsMap, opts) {
   return `
     <div class="vqstat-row" data-vqstat-prog="${esc(p.id)}" data-vqstat-stu="${esc(stu.id)}" data-vqstat-state="${esc(st.state)}">
       <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
-        ${inStuCard ? '' : `<span style="font-weight:800; font-size:13.5px;">${esc(stu.name)}</span>`}
+        ${inStuCard ? '' : `<span style="font-weight:800; font-size:13.5px;">${esc(stu.name)}${studentGradeBadgeHtml(stu, cls)}</span>`}
         ${(!inStuCard && cls) ? `<span class="badge badge-primary" style="font-size:10.5px; padding:2px 6px;">${esc(formatClassLabel(cls))}</span>` : ''}
         ${p.subject ? `<span class="badge" style="font-size:10.5px; padding:2px 6px; background:#F1F5F9; color:#475569; border:1px solid #E2E8F0;">${esc(p.subject)}</span>` : ''}
         <span style="margin-left:auto;">${vqstatStatusPillHtml(st)}</span>
@@ -9164,7 +9207,7 @@ function awStudentCardHtml(stu, stuItems, stuMap, clsMap) {
     <details class="aw-collapse aw-stu-item" data-open-key="${esc(openKey)}" data-aw-stu="${esc(stu.id)}"${isDetailOpen(openKey) ? ' open' : ''}>
       <summary class="aw-summary aw-stu-sum" onclick="toggleDetailKey(event, this.parentElement?.dataset?.openKey)">
         <span class="aw-sum-main">
-          <span class="aw-title aw-stu-name">${esc(stu.name)}</span>
+          <span class="aw-title aw-stu-name">${esc(stu.name)}${studentGradeBadgeHtml(stu, cls)}</span>
           ${cls ? `<span class="badge badge-primary aw-count aw-stu-cls">${esc(formatClassLabel(cls))}</span>` : ''}
           <span class="aw-stu-n">${sorted.length}건</span>
         </span>
@@ -9913,8 +9956,8 @@ function renderAttendance() {
       <div class="att-item ${stCls}">
         <div class="att-top">
           <div style="min-width:0; display:flex; align-items:baseline; gap:6px; flex-wrap:wrap;">
-            <span class="stu-name" style="font-size:14.5px;">${esc(s.name)}</span>
-            <span class="stu-meta" style="font-size:11.5px;">${esc(normalizeStudentGrade(s.grade))}${s.school ? ` · ${esc(s.school)}` : ''}</span>
+            <span class="stu-name" style="font-size:14.5px;">${esc(s.name)}${studentGradeBadgeHtml(s)}</span>
+            ${s.school ? `<span class="stu-meta" style="font-size:11.5px;">${esc(s.school)}</span>` : ''}
           </div>
           ${isAbsent ? '<span class="badge badge-red">결석 · 보강연동</span>' : (rec.status === 'none' ? (curOv.skipped ? '<span class="badge" style="background:#FFF7ED; color:#9A3412; border:1px solid #FED7AA;">🚫 휴강</span>' : '<span class="badge" style="background:#F1F5F9; color:#64748B;">미지정</span>') : (!hidePosAtt && rec.memo === '위치 출석' ? `<span class="badge badge-green">📍 ${esc(attTime || '위치')}${rec.distanceM != null ? ` ${rec.distanceM}m` : (rec.skipGps ? ' · 위치예외' : '')}</span>` : (rec.status === 'present' ? `<span class="badge badge-green">출석${attTime ? ` · ${esc(attTime)}` : ''}</span>` : (rec.status === 'late' ? `<span class="badge badge-amber">지각${attTime ? ` · ${esc(attTime)}` : ''}</span>` : (rec.status === 'makeup' ? `<span class="badge badge-purple">보강${attTime ? ` · ${esc(attTime)}` : ''}</span>` : '')))))}
         </div>
@@ -9956,7 +9999,7 @@ function renderAttendance() {
   const curSubj = curClass ? getClassSubjectOnDate(curClass, state.attDate) : '';
   const timeInfoHtml = curClass
     ? `<div style="font-size:12px; color:${curTime ? 'var(--primary)' : 'var(--text-muted)'}; font-weight:700; margin-bottom:4px;">
-         ${curTime ? `📅 ${formatKorDate(state.attDate)} · ${esc(curClass.name)} (${esc(curTime)}${curSubj ? ` · ${esc(curSubj)}` : ''})` : `📅 ${formatKorDate(state.attDate)} · ${esc(curClass.name)} (정규 수업 없음)`}
+         ${curTime ? `📅 ${formatKorDate(state.attDate)} · ${esc(formatClassLabel(curClass))} (${esc(curTime)}${curSubj ? ` · ${esc(curSubj)}` : ''})` : `📅 ${formatKorDate(state.attDate)} · ${esc(formatClassLabel(curClass))} (정규 수업 없음)`}
          <button type="button" onclick="openClassModal('${esc(curClass.id)}')" style="border:none; background:none; color:var(--primary); font-weight:700; text-decoration:underline; cursor:pointer; padding:0 4px; font-size:12px;">시간표 수정</button>
        </div>`
     : '';
@@ -11681,7 +11724,7 @@ function openVideoWatchStatusModal(videoKey, classId, title) {
       : (st.state === 'none' ? '미시청' : `<span class="watch-pending-badge">${esc(st.label)}</span>`);
     return `
       <button type="button" class="watch-tile ${tileCls}" data-watch-state="${esc(st.state)}" onclick="teacherToggleVideoWatch('${esc(videoKey)}', '${esc(s.id)}', '${esc(classId)}', '${esc(title)}')">
-        <div class="watch-tile-name">${isDone ? '✓ ' : ''}${esc(s.name)}</div>
+        <div class="watch-tile-name">${isDone ? '✓ ' : ''}${esc(s.name)}${studentGradeBadgeHtml(s)}</div>
         <div class="watch-tile-sub">${subHtml}</div>
       </button>
     `;
@@ -11716,7 +11759,7 @@ function openVideoWatchStatusModal(videoKey, classId, title) {
         <div style="font-size:13px; font-weight:800; margin-bottom:8px;">📸 제출된 인증 사진 · 메모</div>
         ${photoItems.map(({ stu, w }) => `
           <div class="list-row" style="padding:8px 0;">
-            <div style="font-weight:700; font-size:13px;">${esc(stu.name)} <span class="stu-meta">${formatKorDate(w.date || '')}</span></div>
+            <div style="font-weight:700; font-size:13px;">${esc(stu.name)}${studentGradeBadgeHtml(stu)} <span class="stu-meta">${formatKorDate(w.date || '')}</span></div>
             ${w.memo ? `<div class="stu-meta" style="color:var(--text); margin-top:2px;">${esc(w.memo)}</div>` : ''}
             ${Array.isArray(w.proofImages) && w.proofImages.length ? `
               <div class="img-thumb-grid" style="margin-top:6px;">
@@ -11777,7 +11820,7 @@ function openMultiVideoWatchStatusModal(entries, title) {
         : (st.state === 'none' ? '미시청' : `<span class="watch-pending-badge">${esc(st.label)}</span>`);
       return `
         <button type="button" class="watch-tile ${tileCls}" data-watch-state="${esc(st.state)}" onclick="teacherToggleMultiVideoWatch('${esc(ent.videoKey)}', '${esc(s.id)}')">
-          <div class="watch-tile-name">${isDone ? '✓ ' : ''}${esc(s.name)}</div>
+          <div class="watch-tile-name">${isDone ? '✓ ' : ''}${esc(s.name)}${studentGradeBadgeHtml(s)}</div>
           <div class="watch-tile-sub">${subHtml}</div>
         </button>
       `;
@@ -11824,7 +11867,7 @@ function openMultiVideoWatchStatusModal(entries, title) {
         <div style="font-size:13px; font-weight:800; margin-bottom:8px;">📸 제출된 인증 사진 · 메모</div>
         ${allPhotoItems.map(({ stu, w, cname }) => `
           <div class="list-row" style="padding:8px 0;">
-            <div style="font-weight:700; font-size:13px;">${esc(stu.name)} <span class="badge badge-primary" style="margin-left:4px;">${esc(cname)}</span> <span class="stu-meta">${formatKorDate(w.date || '')}</span></div>
+            <div style="font-weight:700; font-size:13px;">${esc(stu.name)}${studentGradeBadgeHtml(stu)} <span class="badge badge-primary" style="margin-left:4px;">${esc(cname)}</span> <span class="stu-meta">${formatKorDate(w.date || '')}</span></div>
             ${w.memo ? `<div class="stu-meta" style="color:var(--text); margin-top:2px;">${esc(w.memo)}</div>` : ''}
             ${Array.isArray(w.proofImages) && w.proofImages.length ? `
               <div class="img-thumb-grid" style="margin-top:6px;">
@@ -12589,7 +12632,7 @@ function openAssignVideoModal(repId) {
           const quizDisabled = !quizReady || !isAssigned;
           return `
           <div class="assign-stu-row${autoTag ? ' auto' : ''}" data-assign-row="${esc(s.id)}" title="${autoTag ? `${autoTag} → 자동 체크` : ''}">
-            <span class="assign-stu-name">${esc(s.name)}</span>
+            <span class="assign-stu-name">${esc(s.name)}${studentGradeBadgeHtml(s)}</span>
             ${autoTag ? `<span class="badge" style="flex-shrink:0; background:#FEF3C7; color:#B45309; border:1px solid #FDE68A; font-size:10px; padding:1px 5px;">${esc(autoTag)}</span>` : ''}
             ${(!current.has(s.id) && !autoTag && elsewhereAssigned.has(s.id)) ? `<span class="badge" title="다른 반의 같은 영상 기록에 이미 지정된 학생" style="flex-shrink:0; background:#FEF3C7; color:#B45309; border:1px solid #FDE68A; font-size:10px; padding:1px 5px;">🔁 다른 반 지정</span>` : ''}
             <label class="assign-chk-pill" title="🎬 영상 — 이 학생의 내 놓친 수업 📌 지정 시청 영상에 지정">
@@ -13938,7 +13981,7 @@ function renderHomeworkTab() {
             <div class="list-row-top" style="align-items:center; gap:8px;">
               <div style="min-width:0; flex:1;">
                 <div style="font-weight:800; font-size:13.5px; display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
-                  <span>${esc(stu.name)}</span>
+                  <span>${esc(stu.name)}${studentGradeBadgeHtml(stu)}</span>
                   <span class="badge badge-primary" style="font-size:10px; padding:2px 6px;">${esc(formatClassLabel(cls))}</span>
                   ${sub.status === 'incomplete' ? '<span class="badge badge-amber" style="font-size:10px; padding:2px 6px;">미흡</span>' : '<span class="badge badge-red" style="font-size:10px; padding:2px 6px;">미제출</span>'}
                 </div>
@@ -14456,7 +14499,7 @@ function openHwCheckModal(hwId) {
         return `
           <div class="list-row" data-hw-student="${esc(s.id)}">
             <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px;">
-              <span style="font-weight:800; min-width:0;">${esc(s.name)} <span class="stu-meta">${esc(s.grade)}</span> ${isLate ? `<span class="badge" style="background:#FFF7ED; color:#C2410C; border:1px solid #FDBA74; font-size:10px; padding:1px 6px;">⏰ 지각${subTm ? ` ${esc(subTm)}` : ''}</span>` : (subTm ? `<span class="stu-meta" style="font-size:10.5px;">(${esc(subTm)})</span>` : '')}</span>
+              <span style="font-weight:800; min-width:0;">${esc(s.name)}${studentGradeBadgeHtml(s)} ${isLate ? `<span class="badge" style="background:#FFF7ED; color:#C2410C; border:1px solid #FDBA74; font-size:10px; padding:1px 6px;">⏰ 지각${subTm ? ` ${esc(subTm)}` : ''}</span>` : (subTm ? `<span class="stu-meta" style="font-size:10.5px;">(${esc(subTm)})</span>` : '')}</span>
               <div style="display:flex; gap:4px; align-items:center; flex-shrink:0;">
                 ${lateBtn}
                 <button class="btn btn-green btn-sm" style="padding:2px 8px; font-size:11px;" onclick="setHwSubStatus('${esc(hwId)}','${esc(s.id)}','done'); openHwCheckModal('${esc(hwId)}');">전부 완료</button>
@@ -14499,7 +14542,7 @@ function openHwCheckModal(hwId) {
       return `
         <div class="list-row" data-hw-student="${esc(s.id)}">
           <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px;">
-            <span style="font-weight:700;">${esc(s.name)} <span class="stu-meta">${esc(s.grade)}</span> ${isLate ? `<span class="badge" style="background:#FFF7ED; color:#C2410C; border:1px solid #FDBA74; font-size:10px; padding:1px 6px;">⏰ 지각${subTm ? ` ${esc(subTm)}` : ''}</span>` : (subTm ? `<span class="stu-meta" style="font-size:10.5px;">(${esc(subTm)})</span>` : '')}</span>
+            <span style="font-weight:700;">${esc(s.name)}${studentGradeBadgeHtml(s)} ${isLate ? `<span class="badge" style="background:#FFF7ED; color:#C2410C; border:1px solid #FDBA74; font-size:10px; padding:1px 6px;">⏰ 지각${subTm ? ` ${esc(subTm)}` : ''}</span>` : (subTm ? `<span class="stu-meta" style="font-size:10.5px;">(${esc(subTm)})</span>` : '')}</span>
             ${lateBtn}
           </div>
           <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:6px;">
@@ -15034,7 +15077,7 @@ function renderStudents() {
       <div class="card" style="padding:14px; margin-bottom:10px; cursor:pointer; ${ended ? 'opacity:0.7;' : ''}" onclick="openStudentDetail('${esc(s.id)}')">
         <div class="list-row-top">
           <div style="min-width:0; flex:1;">
-            <div style="font-size:16px; font-weight:800;">${esc(s.name)}${complete ? ' <span title="학생 로그인 완료" style="color:#16a34a;">✅</span>' : ''}${parentIn ? ` <span title="학부모 로그인 완료 ${esc(formatLoginTime(parentAt))}" style="font-size:10.5px; font-weight:800; color:#6d28d9; background:#f5f3ff; border:1px solid #ddd6fe; border-radius:999px; padding:1px 5px; white-space:nowrap; vertical-align:middle; line-height:1.5;">👨‍👩‍👧 ✓</span>` : ''} <span class="stu-meta" style="font-weight:600;">${esc(normalizeStudentGrade(s.grade))}${stuSchool ? ` · ${esc(stuSchool)}` : ''}</span> ${ended ? `<span class="badge badge-red">수강 종료${s.endDate ? ` · ${formatKorDate(s.endDate)}` : ''}</span>` : ''}</div>
+            <div style="font-size:16px; font-weight:800;">${esc(s.name)}${studentGradeBadgeHtml(s)}${complete ? ' <span title="학생 로그인 완료" style="color:#16a34a;">✅</span>' : ''}${parentIn ? ` <span title="학부모 로그인 완료 ${esc(formatLoginTime(parentAt))}" style="font-size:10.5px; font-weight:800; color:#6d28d9; background:#f5f3ff; border:1px solid #ddd6fe; border-radius:999px; padding:1px 5px; white-space:nowrap; vertical-align:middle; line-height:1.5;">👨‍👩‍👧 ✓</span>` : ''} ${stuSchool ? `<span class="stu-meta" style="font-weight:600;">${esc(stuSchool)}</span>` : ''} ${ended ? `<span class="badge badge-red">수강 종료${s.endDate ? ` · ${formatKorDate(s.endDate)}` : ''}</span>` : ''}</div>
           </div>
           <div style="display:flex; gap:5px; align-items:center; flex-wrap:wrap; justify-content:flex-end;">
             <span class="badge badge-primary">과제 ${hwTotal ? hwRate + '%' : '-'}</span>
@@ -15144,7 +15187,7 @@ function openClassQrModal(classId) {
     </div>
     <div style="display:flex; gap:5px; flex-wrap:wrap; margin-bottom:12px;">
       ${classes.map(item => `
-        <button class="chip ${item.id === c.id ? 'active' : ''}" style="font-size:11.5px; padding:5px 9px;" onclick="openClassQrModal('${esc(item.id)}')">${esc(item.name)}</button>
+        <button class="chip ${item.id === c.id ? 'active' : ''}" style="font-size:11.5px; padding:5px 9px;" onclick="openClassQrModal('${esc(item.id)}')">${esc(formatClassLabel(item))}</button>
       `).join('')}
     </div>
     <div style="background:linear-gradient(180deg, #FFFDF7 0%, #F8FAFC 100%); border:1.5px solid var(--border); border-radius:18px; padding:18px 14px; text-align:center;">
@@ -15160,7 +15203,7 @@ function openClassQrModal(classId) {
     </div>
     <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:12px;">
       <button class="btn btn-soft" onclick="copyClassQrUrl('${esc(qrUrl)}')">🔗 링크 복사</button>
-      <button class="btn btn-primary" onclick="downloadClassQrCard('${esc(c.name)}', '${esc(code)}', '${esc(qrImgSrc)}')">📥 이미지 저장</button>
+      <button class="btn btn-primary" onclick="downloadClassQrCard('${esc(formatClassLabel(c))}', '${esc(code)}', '${esc(qrImgSrc)}')">📥 이미지 저장</button>
     </div>
   `);
 }
@@ -15449,7 +15492,7 @@ function onClsGradeChange() {
   updateClsLabelPreview();
 }
 
-// 반 모달 '이렇게 보여요' 미리보기 (예: 🌟 고1 / alpha)
+// 반 모달 '이렇게 보여요' 미리보기 (예: 🌟 alpha · 학년: 고1)
 function updateClsLabelPreview() {
   const el = document.getElementById('mClsLabelPreview');
   if (!el) return;
@@ -15458,10 +15501,11 @@ function updateClsLabelPreview() {
   const emIn = extractClassEmoji(rawName);
   const rest = emIn ? rawName.slice(rawName.indexOf(emIn) + emIn.length).trim() : rawName;
   const emoji = emIn || window._clsModalEmoji || '';
-  const core = grade && rest ? `${grade} / ${rest}` : (rest || grade);
+  // ?v=347 화면에는 학년 없이 반 이름만 보여 준다 — 미리보기도 반 이름만 + 학년은 뒤에 작게
+  const core = rest || '';
   el.textContent = core
-    ? `미리보기: ${emoji ? emoji + ' ' : ''}${core}`
-    : '학년과 반 이름을 넣으면 이렇게 보여요 (예: 고1 / alpha)';
+    ? `미리보기: ${emoji ? emoji + ' ' : ''}${core}${grade ? ` (학년: ${grade})` : ''}`
+    : '학년과 반 이름을 넣으면 이렇게 보여요 (예: 🌟 alpha)';
 }
 
 function openClassModal(editId) {
@@ -15575,8 +15619,8 @@ function openClassModal(editId) {
               return `
                 <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; background:#fff; padding:8px 10px; border-radius:10px; border:1px solid var(--border); flex-wrap:wrap;">
                   <div style="cursor:pointer;" onclick="openStudentDetail('${esc(s.id)}')">
-                    <span style="font-weight:800; font-size:13.5px;">${esc(s.name)}</span>
-                    <span class="stu-meta">${esc(normalizeStudentGrade(s.grade))}${s.school ? ` · ${esc(s.school)}` : ''}</span>
+                    <span style="font-weight:800; font-size:13.5px;">${esc(s.name)}${studentGradeBadgeHtml(s)}</span>
+                    ${s.school ? `<span class="stu-meta">${esc(s.school)}</span>` : ''}
                     ${ended
                       ? `<span class="badge badge-red" style="margin-left:4px;">수강 종료 · ${s.endDate ? formatKorDate(s.endDate) : ''}</span>`
                       : `<span class="badge badge-green" style="margin-left:4px;">수강 중</span>`}
@@ -15934,7 +15978,7 @@ function openStudentDetail(id) {
 
   openModal(`
     <div class="modal-head">
-      <h3 class="modal-title">${esc(stu.name)} <span class="stu-meta" style="font-size:14px;">${esc(normalizeStudentGrade(stu.grade))}${stu.school ? ` · ${esc(stu.school)}` : ''} · 리포트</span></h3>
+      <h3 class="modal-title">${esc(stu.name)}${studentGradeBadgeHtml(stu)} <span class="stu-meta" style="font-size:14px;">${stu.school ? `${esc(stu.school)} · ` : ''}리포트</span></h3>
       <button class="btn btn-soft btn-sm" onclick="closeModal()">닫기</button>
     </div>
 
@@ -17311,7 +17355,7 @@ function renderQuestionCard(q, stuMap, clsMap, isTeacher) {
       <div class="list-row-top">
         <div style="min-width:0; flex:1;">
           <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-            ${isTeacher ? `<strong style="font-size:15px;">${esc(stu.name)}</strong>` : ''}
+            ${isTeacher ? `<strong style="font-size:15px;">${esc(stu.name)}${studentGradeBadgeHtml(stu)}</strong>` : ''}
             ${q.senderRole === 'parent' ? '<span class="badge" style="background:#FEF3C7; color:#92400E;">👨‍👩‍👧 학부모</span>' : ''}
             ${formatClassLabel(cls) ? `<span class="badge badge-primary">${esc(formatClassLabel(cls))}</span>` : ''}
             ${isAnswered
@@ -18703,7 +18747,7 @@ function renderParentHome(stu) {
     <div class="card" style="margin-bottom:12px;">
       <div class="card-head">
         <div>
-          <h2 class="card-title">👨‍👩‍👧 ${esc(stu.name)} 학생 현황</h2>
+          <h2 class="card-title">👨‍👩‍👧 ${esc(stu.name)}${studentGradeBadgeHtml(stu)} 학생 현황</h2>
           <div class="stu-meta">${esc(formatClassLabel(myClass))}${stu.school ? ` · ${esc(stu.school)}` : ''}</div>
         </div>
       </div>
@@ -19569,7 +19613,7 @@ function openStudentLoginStatusModal(filterClassId = 'all', view = 'student') {
     const sub = ok ? formatLoginTime(at) : (isParentView ? '학부모 미로그인' : '미로그인');
     return `
       <div class="watch-tile ${ok ? 'done' : ''}" style="cursor:default;${ok ? '' : ' background:#F8FAFC; border-color:var(--border); color:#64748B;'}">
-        <div class="watch-tile-name" style="font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${ok ? '✓ ' : ''}${esc(g.primary.name)}</div>
+        <div class="watch-tile-name" style="font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${ok ? '✓ ' : ''}${esc(g.primary.name)}${studentGradeBadgeHtml(g.primary)}</div>
         <div class="watch-tile-sub" style="font-size:10.5px; white-space:nowrap; margin-top:2px;">${esc(sub)}</div>
         <div class="watch-tile-sub" style="font-size:10px; opacity:0.72; margin-top:2px; white-space:nowrap;">${isParentView ? `학생 ${otherOk ? '✓' : '·'}` : `👨‍👩‍👧 ${otherOk ? '✓' : '·'}`}</div>
       </div>
@@ -25447,7 +25491,7 @@ function fbHtmlVerifyCard(model, people) {
     const byteCls = !r.filled ? '' : (r.n > targetMax ? ' out' : (r.n < targetMin ? ' low' : ''));
     return `
         <div class="fb-vrow${r.absent ? ' fb-vabsent' : ''}" onclick="fbJumpToCard('${r.p.key}')">
-          <div class="fb-vname fb-v-ell">${esc(r.p.name)}</div>
+          <div class="fb-vname fb-v-ell">${esc(r.p.name)}${studentGradeBadgeHtml(r.p)}</div>
           <div class="fb-vcls fb-v-ell" title="${esc(r.p.classNames.join(' · '))}">${esc(r.p.classNames.map(fbShortClass).join(' · '))}</div>
           <div class="fb-vbyte${byteCls}">${r.absent ? '—' : (r.filled ? fbFmtNum(r.n) : '—')}</div>
           <div class="fb-vverdict"><span class="badge ${r.cls}" style="font-size:9.5px;padding:3px 5px;white-space:nowrap;">${r.verdict}</span></div>
@@ -25561,7 +25605,7 @@ function fbHtmlSettingsCard(model, people) {
 }
 
 function fbHtmlMemoRow(model, p) {
-  const meta = [p.grade, p.school].filter(Boolean).join(' · ');
+  const meta = [p.school].filter(Boolean).join(' · ');
   const multi = p.classNames.length > 1;
   const absent = fbIsAbsent(model, p.key);
   const memo = String((model.studentMemos && model.studentMemos[p.key]) || '');
@@ -25569,7 +25613,7 @@ function fbHtmlMemoRow(model, p) {
   return `
   <div class="fb-memo-row${absent ? ' fb-absent' : ''}">
     <div class="fb-memo-head">
-      <span class="fb-name">${esc(p.name)}</span>
+      <span class="fb-name">${esc(p.name)}${studentGradeBadgeHtml(p)}</span>
       ${meta ? `<span class="stu-meta">${esc(meta)}</span>` : ''}
       ${multi ? `<span class="badge badge-muted" style="font-size:10px;">${esc(p.classNames.join(' · '))}</span>` : ''}
       <button class="chip fb-absent-chip${absent ? ' on' : ''}" type="button" aria-pressed="${absent ? 'true' : 'false'}" title="이번 주 결석이면 눌러 주세요. 피드백·문자 전송에서 빼요" onclick="fbToggleAbsent('${p.key}')">${absent ? '✓ 결석 · 제외' : '결석'}</button>
@@ -25672,7 +25716,7 @@ function fbStatusLabel(st) {
 function fbHtmlGenCard(model, p, g) {
   const text = g.text || '';
   const info = fbByteInfo(text, model);
-  const meta = [p.grade, p.school].filter(Boolean).join(' · ');
+  const meta = [p.school].filter(Boolean).join(' · ');
   const memo = String((model.studentMemos && model.studentMemos[p.key]) || '').trim();
   const absent = fbIsAbsent(model, p.key);
   return `
@@ -25680,7 +25724,7 @@ function fbHtmlGenCard(model, p, g) {
     <div class="fb-gen-head">
       <div style="min-width:0;flex:1;">
         <div class="fb-name" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-          <span>${esc(p.name)}</span>
+          <span>${esc(p.name)}${studentGradeBadgeHtml(p)}</span>
           ${g.sent ? '<span class="badge badge-green" style="font-size:10px;">📨 전송 완료</span>' : ''}
           <button class="chip fb-absent-chip${absent ? ' on' : ''}" type="button" aria-pressed="${absent ? 'true' : 'false'}" title="이번 주 결석이면 눌러 주세요. 피드백·문자 전송에서 빼요" onclick="fbToggleAbsent('${p.key}')">${absent ? '✓ 결석 · 제외' : '결석'}</button>
         </div>
@@ -26978,7 +27022,7 @@ function omrAssignBlockHtml() {
     return `<div style="margin-top:4px;"><div style="font-size:11px; font-weight:800; color:var(--text-muted);">${esc(formatClassLabel(c))}</div>
       <div style="display:flex; flex-wrap:wrap; gap:4px; margin-top:3px;">${arr.map(s => {
         const checked = _omrCreateStudentIds.has(s.id);
-        return `<label class="omr-assign-chip ${checked ? 'on' : ''}"><input type="checkbox" ${checked ? 'checked' : ''} onchange="omrDraftToggleStudent('${esc(s.id)}', this.checked)"> ${esc(s.name)}</label>`;
+        return `<label class="omr-assign-chip ${checked ? 'on' : ''}"><input type="checkbox" ${checked ? 'checked' : ''} onchange="omrDraftToggleStudent('${esc(s.id)}', this.checked)"> ${esc(s.name)}${studentGradeBadgeHtml(s)}</label>`;
       }).join('')}</div></div>`;
   }).filter(Boolean).join('');
   return `
@@ -27641,7 +27685,7 @@ function omrTeacherDetailHtml(exam) {
     const isOrphan = !target.some(t => t.id === stu.id);
     if (!sub) {
       return `<div class="list-row" data-omr-sub-row="${esc(stu.id)}" style="display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap;">
-        <div style="min-width:0;"><strong>${esc(stu.name)}</strong> <span class="stu-meta">${esc(cls ? formatClassLabel(cls) : '')}</span></div>
+        <div style="min-width:0;"><strong>${esc(stu.name)}${studentGradeBadgeHtml(stu)}</strong> <span class="stu-meta">${esc(cls ? formatClassLabel(cls) : '')}</span></div>
         <div style="display:flex; align-items:center; gap:5px;">
           <span class="badge badge-muted">미응시</span>
           <button type="button" class="btn btn-soft btn-sm" onclick="openOmrAnswerModal('${esc(exam.id)}', '${esc(stu.id)}')">✏️ 답안 입력</button>
@@ -27650,7 +27694,7 @@ function omrTeacherDetailHtml(exam) {
     }
     return `<div class="list-row" data-omr-sub-row="${esc(stu.id)}" style="display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap;">
       <div style="min-width:0;">
-        <strong>${esc(stu.name)}</strong> <span class="stu-meta">${esc(cls ? formatClassLabel(cls) : '')}${isOrphan ? ' · 배정 외' : ''}</span>
+        <strong>${esc(stu.name)}${studentGradeBadgeHtml(stu)}</strong> <span class="stu-meta">${esc(cls ? formatClassLabel(cls) : '')}${isOrphan ? ' · 배정 외' : ''}</span>
         <div class="stu-meta" style="margin-top:2px; line-height:1.45;">
           ${sub.submittedBy === 'teacher' ? '👩‍🏫 강사 입력' : '🙋 학생 직접'} · ${esc(omrFormatDateTime(sub.submittedAt))}
           · 맞음 ${sub.correctCount || 0} · 틀림 ${sub.wrongCount || 0}${sub.ungradedCount ? ` · 미채점 ${sub.ungradedCount}` : ''}
@@ -27925,7 +27969,7 @@ function renderOmrGradeSummary() {
     }).join('')}</div>`;
     return `<div class="list-row" data-omr-trend-stu="${esc(sid)}" style="display:flex; align-items:center; gap:7px;">
       <div style="min-width:0; flex:1;">
-        <div style="font-size:12.5px; font-weight:900; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(stu.name)} <span class="stu-meta" style="font-weight:700;">${esc(clsMap[stu.classId] ? formatClassLabel(clsMap[stu.classId]) : '')} · ${list.length}회 · 평균 ${omrFormatScore(avg)}점</span></div>
+        <div style="font-size:12.5px; font-weight:900; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(stu.name)}${studentGradeBadgeHtml(stu)} <span class="stu-meta" style="font-weight:700;">${esc(clsMap[stu.classId] ? formatClassLabel(clsMap[stu.classId]) : '')} · ${list.length}회 · 평균 ${omrFormatScore(avg)}점</span></div>
         <div class="stu-meta" style="height:28px; display:flex; align-items:flex-end; margin-top:2px;">${bars}</div>
       </div>
       <div style="text-align:right; flex-shrink:0;">
