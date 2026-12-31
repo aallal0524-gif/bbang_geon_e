@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- v352 · 2026-12-31 · 🎬 공지 안내 영상 인앱 Vimeo 임베드 + URL 자동 링크 — ① formatNoticeContentHtml 본문의 모든 텍스트(번호 카드 제목·내용·일반 문단·콜아웃)에 noticeLinkifyEsc 로 https?:// URL 자동 링크(target=_blank · rel=noopener noreferrer · color var(--accent-dark,#2563eb) · underline · word-break:break-all) ② getNoticeVideoInfo(notice) — notice.videoUrl 또는 본문 속 vimeo.com/<ID> · player.vimeo.com/video/<ID> 를 parseEmbedVideoInfo 로 Vimeo 임베드 URL(?title=0&byline=0&portrait=0&share=0&badge=0&dnt=1&playsinline=1)로 변환, renderNoticeVideoHtml 이 videoAspect==='9:16' 이면 max-width:270px 세로 프레임(aspect-ratio:9/16 · border-radius:14px · margin:10px auto · 검은 배경 · 그림자), 아니면 16:9 반응형 iframe(referrerpolicy=origin · allow fullscreen/pip/encrypted-media) ③ renderNoticeBodyHtml 이 첫 문단 바로 아래에 영상을 넣고 강사 홈 아코디언(renderHomeNotices)·학생/학부모 홈 아코디언·학생 시작 팝업(openStudentNoticePopup)·공지 미리보기(previewNoticeDraft)가 모두 같은 함수를 쓴다 ④ 아코디언을 닫거나 closeModal 할 때 setNoticeVideoFrames 가 iframe src 를 about:blank 로 비워 소리가 남지 않고, 다시 열면 data-video-src 로 되살린다(강사 아코디언·읽은 공지는 처음부터 about:blank) ⑤ 공지 작성/수정 모달(openNoticeModal)에 `🎬 안내 영상 링크 (선택 · Vimeo)` 입력칸(ntcVideoUrlInp) + `세로형 영상 (9:16)` 체크(ntcVideoAspectChk) 추가, saveNotice 가 videoUrl·videoAspect 를 저장(비어 있으면 기존 공지와 똑같이 필드 자체를 넣지 않음 → 기존 공지 100% 호환) ⑥ 본문이 '📌 제목' + 번호 목록 한 블록이면 제목 콜아웃 + 번호 카드로 나눠 그림(기존 번호 목록·콜아웃·문단 렌더 그대로) ⑦ Supabase 쓰기·스키마 없음 (?v=352) -->
 <!-- v351 · 2026-12-31 · 🗂️ 강사 전용 '내 강의 정리함' (📖 진도/자료 안 · 새 하단 탭 없음) — ① 진입점: 강사 📖 진도/자료 헤더의 📒 오답노트 바로 옆 `🗂️ 내 강의 정리함 [N개]` 버튼(renderLnoteEntry · #progLnoteEntry · .prog-entry-row) — auth.role==='teacher' 일 때만 그리고, 학생·학부모·게스트는 버튼·모달·데이터 전부 없음 ② 저장: academy_kv `lnote:<id>` (SYNC_PREFIXES 에 'lnote:' 추가 · 2분 자동 동기화 그대로) 필드 id·category('ice'🎤 썰·아이스브레이킹 | 'analogy'💡 개념 비유 | 'example'📝 판서·예시 | 'link'🔗 링크)·title·body(멀티라인 평문)·url(선택 · http/https 만 lnSafeLink 통과)·tags(문자열 배열)·usedClassIds(반별 사용 체크)·createdAt·updatedAt. 학생·학부모 세션에서는 lnote:* 를 기기에 저장하지 않음(isLnoteSessionAllowed · 강사 기기 화면 체험 preview 는 허용) ③ 모달: 분류 칩(전체 · 🎤 썰 · 💡 비유 · 📝 예시 · 🔗 링크 · 개수 배지) + 검색(제목·내용·태그 · 입력 중에는 목록만 갱신해 포커스 유지) + `+ 새 정리 추가`(분류 4버튼·제목·내용 textarea·링크·태그 쉼표 입력 · 저장/수정) ④ 카드: 분류 파스텔 pill + 제목 + 내용(길면 `<details>` 로 접어 첫 줄만 미리보기 · 펼치면 전체) + 🔗 링크 열기(새 탭 · noopener) + 📋 복사(제목+내용 복사 · 토스트 '복사됐어요!') + 수정/삭제(confirm) + ✅ 사용한 반: 전체 반 칩(formatClassLabel · 학년 접두사 없음 ?v=347) 탭으로 usedClassIds 즉시 토글·lsSet 저장 ⑤ 첫 카드 1건을 Supabase academy_kv 에 시드: `lnote:ln_20261231_idiom3` — '사자성어 3개 아이스브레이킹 (이지영쌤 썰)' (ice · youtube shorts 링크 · 태그 3개) ⑥ v350 기능 100% 보존 (?v=351) -->
 <!-- v350 · 2026-12-30 · 📒 오답노트 올리기 모달 — 📂 교재·기출(PDF 연동) / 📷 사설·따로 푸는 문제 두 모드 분리 + PDF 연동 시 사진 업로드 UI 완전 숨김 + 기출시험지 선택 — ① 상단 모드 탭 2개(1줄 · .wn-mode-tabs/.wn-mode-tab): 기본 `📂 교재 · 기출 (PDF 연동)`(사진 없음) / 전환 `📷 사설 · 따로 푸는 문제`(사진 첨부) — 아래 1줄 안내(.wn-mode-hint) ② PDF 모드: `<select id="wnFormMaterial">` 안에 `<optgroup>`으로 기존 등록 교재(getWnoteMaterialChoices(auth) · 과목군 🔬 과학 / 📐 수학 · 강사 전용 교재 잠금 그대로 · 학생은 본인 허용 교재만) + 새 `📝 기출시험지 (N종)` optgroup(exampapers:index 중 쪽 이미지가 실제로 연결된 기출 — getWnoteExamChoices · 학생도 exampapers:index 가 기기에 동기화되고 쪽 이미지는 공개 파일이라 배정 제한 필드가 없어 교사·학생 모두 전체 노출, 단 학생이 '시험지 열기' 로 열면 정답·해설 탭·PDF답안은 숨기고 쪽 이미지만) · value 는 `xp:<examId>` ③ PDF 연동 항목(교재 또는 기출)을 고르면 문제 행 📷 숨김(wnoteItemRowHtml) · 하단 `📷 사진 여러 장 한꺼번에` 숨김(#wnMultiPhotoBtn) · ▾ 펼침 패널의 사진 미리보기/사진 없음 줄 숨김(wnoteRowMorePanelHtml) · 안내 `📂 PDF 연동됨 — 사진 없이 페이지·번호만 올려요!` + `교재 열기`(드라이브 링크) / `시험지 열기`(openWnoteExamPaper → openExamPaperViewer back:'wnoteUpload', 학생 hideAnswers) · 미선택 시 `위에서 교재나 기출시험지를 골라 주세요 (사설·기타 문제는 위 탭 전환)` · 저장 시 saveWnoteForm 이 PDF 모드에서 `img` 를 비우고 buildWnoteRecords 로 넘겨 wnoteimg:* 쓰기 0건, 교재·기출 미선택이면 저장 차단 ④ 기출 선택: 과목(wnoteExamSubject)·출처 종류 '기출시험지'·교재명(wnoteExamSourceName: `쌍용고 통합과학1 2026학년도 1학기 제2회 고사`) 자동 채움 · wnote 레코드에 선택 필드 `examId` 추가(기존 wnote:* 스키마 100% 호환 · examId 없으면 필드도 안 씀) · wnoteCardHtml 에 `📝 시험지 열기` 버튼(openWnoteExamFromCard · back:'wnoteList' → 닫으면 오답노트 목록) ⑤ 사설 모드: 과목·출처 종류(새 '사설'·'모의고사' 추가 — WN_SOURCE_TYPES·WN_SRC_EMOJI·WN_SRC_PLACEHOLDER)·교재명 직접 입력 + 📷 행 버튼·📷 사진 여러 장 한꺼번에·▾ 패널 사진 영역 전부 표시 · pdf→사설 전환 시 _wnMaterialId·_wnExamId 해제·교재명 비움 · 사설→pdf 전환 시 미저장 사진이 있으면 confirm 안내 후 초기화 ⑥ 시험지 뷰어(openExamPaperViewer 3번째 인자 opts {back, hideAnswers} · closeExamPaperViewer 가 back 에 따라 업로드 모달(임시 보관 _wnDraft 복원)/오답노트 목록/보관함으로 복귀 · renderExamPaperViewer 학생 hideAnswers 면 정답·해설 탭·탭바 숨김) ⑦ 강사 `📒 오답노트 → 🎒 학생 오답` 학생 명단별 접힘 폴더(renderWnoteStudentFoldersHtml · wnoteStudentFolderHtml · `<details class="wn-stu-folder">` 기본 접힘 · 열림 상태 _wnFolderOpen 메모리 Set · 2분 동기화·재렌더 후에도 유지): 요약 1줄 `📁 김수현 [중3] [반 칩] 8건 ⏳ 정리 대기 N · 🔁 다시 풀기 N · ✅ 완료 N ▾`(studentGradeBadgeHtml 그대로) · 오답 있는 학생 먼저(정리 대기 있는 학생 → 다시 풀기 많은 순 → 이름 가나다순) · 펼치면 기존 오답 카드 그대로(showStudent:false) + `📂 ○○ 드라이브 폴더` 링크(WN_DRIVE_STUDENT_FOLDERS) · 특정 학생 드롭다운 필터 시 해당 폴더 자동 펼침 · `📁 오답 0건 학생 보기 (N명)` 기본 접힘 회색 묶음(과목·상태 필터 땐 숨김 · 퇴원·수강종료 isStudentEnded 제외) · 학생 본인 오답노트·다른 탭은 종전 카드 그대로 · v349 까지 기능 100% 보존 · Supabase 쓰기 없음 (?v=350) -->
 <!-- v349 · 2026-12-30 · 🎨 진도/자료 폴더 상단 경로 표시를 과목 색상 파스텔 타원 배지로 — 강사 진도/자료 · 학생 수업/복습 영상의 빵부스러기 경로(`📁 통합과학1 · 📚 완자 (5)` · `📁 물리학 (1)` 등)가 단순 노란 글자로만 떠 있던 것을 getSubjectStyle(subject)의 bg·color 를 그대로 쓰는 파스텔 타원 배지(progCrumbPillHtml · .subj-crumb-pill · border-radius:999px · padding:4px 10px · font-size:12px · font-weight:800 · border 1px solid st.color+'55')로 감쌈 — 왼쪽 영상 카드 과목 색 띠(border-left:4px solid st.color)와 같은 색 · 적용 7곳: 강사 ① 교재 폴더 단계 경로 `📁 과목 (N)` ② 대단원 폴더 단계 `📁 과목 · 📚 교재 (N)` ③ 4단계 영상 카드 경로(📂 단원 포함) ④ 단원 폴더 없는 경로 + 학생 수업·복습 영상의 같은 3곳(개수 표기 유지) · 빵부스러기 버튼(‹ 과목 폴더 등) · 폴더 타일 · 영상 카드 · Supabase 쓰기 없음 (?v=349) -->
@@ -6609,42 +6610,122 @@ function toggleNoticeAccordion(rowEl) {
   if (!body) return;
   const open = body.style.display === 'none';
   body.style.display = open ? 'block' : 'none';
+  setNoticeVideoFrames(body, open); // ?v=352 닫으면 iframe을 비워 소리 중지 · 다시 열면 data-video-src 로 재생 준비
   if (caret) caret.textContent = open ? '▴' : '▾';
 }
 
-function formatNoticeContentHtml(raw) {
+// ?v=352 공지 본문 URL 자동 링크 — esc() 로 안전하게 바꾼 문자열에서 https?:// 주소만 <a> 로 감싼다
+function noticeLinkifyEsc(raw) {
+  return esc(raw).replace(/https?:\/\/[^\s<>"']+/g, (m) => {
+    let url = m;
+    let tail = '';
+    const tm = url.match(/[.,;:!?]+$/);
+    if (tm) { tail = tm[0]; url = url.slice(0, -tail.length); }
+    if (!/^https?:\/\/\S+$/i.test(url)) return m;
+    return `<a href="${url}" target="_blank" rel="noopener noreferrer" style="color:var(--accent-dark,#2563eb);text-decoration:underline;word-break:break-all;">${url}</a>${tail}`;
+  });
+}
+
+// 번호 목록(1. 제목: 내용 / - 내용) → 카드 리스트
+function noticeNumberedListHtml(lines) {
+  return `<div style="display:flex; flex-direction:column; gap:6px; margin:8px 0;">
+    ${lines.map(l => {
+      const m = l.match(/^(\d+\.)\s*([^:：]+)[:：]\s*(.+)$/);
+      if (m) {
+        return `<div style="display:flex; align-items:flex-start; gap:8px; background:var(--surface-2); border:1px solid var(--border); border-radius:10px; padding:8px 10px;">
+          <span style="flex-shrink:0; width:20px; height:20px; border-radius:999px; background:var(--primary); color:#fff; font-size:11px; font-weight:800; display:inline-flex; align-items:center; justify-content:center; margin-top:1px;">${m[1].replace('.', '')}</span>
+          <div style="min-width:0; flex:1; font-size:12.5px; line-height:1.45;">
+            <div style="font-weight:800; color:var(--text);">${noticeLinkifyEsc(m[2].trim())}</div>
+            <div style="color:var(--text-muted); margin-top:1px;">${noticeLinkifyEsc(m[3].trim())}</div>
+          </div>
+        </div>`;
+      }
+      return `<div style="background:var(--surface-2); border:1px solid var(--border); border-radius:10px; padding:7px 10px; font-size:12.5px; line-height:1.45; color:var(--text);">${noticeLinkifyEsc(l)}</div>`;
+    }).join('')}
+  </div>`;
+}
+
+function formatNoticeContentHtml(raw, afterFirstBlockHtml) {
   const text = String(raw || '').trim();
-  if (!text) return '';
+  const extra = afterFirstBlockHtml || '';
+  if (!text) return extra;
   const blocks = text.split(/\n\s*\n/);
-  return blocks.map(block => {
+  const out = [];
+  let extraPending = !!extra;
+  blocks.forEach(block => {
     const lines = block.split('\n').map(l => l.trim()).filter(Boolean);
-    if (!lines.length) return '';
+    if (!lines.length) return;
+    const isListItem = (l) => /^\d+\.\s+/.test(l) || /^[-•·]\s+/.test(l);
+    const emphasis = /^[🔔📌⚠️❗🚨💡]/;
+    let html = '';
     // 번호 목록(1. 제목: 내용)으로 구성된 블록이면 깔끔한 카드 리스트로
-    const isNumberedList = lines.length >= 2 && lines.every(l => /^\d+\.\s+/.test(l) || /^[-•·]\s+/.test(l));
-    if (isNumberedList) {
-      return `<div style="display:flex; flex-direction:column; gap:6px; margin:8px 0;">
-        ${lines.map(l => {
-          const m = l.match(/^(\d+\.)\s*([^:：]+)[:：]\s*(.+)$/);
-          if (m) {
-            return `<div style="display:flex; align-items:flex-start; gap:8px; background:var(--surface-2); border:1px solid var(--border); border-radius:10px; padding:8px 10px;">
-              <span style="flex-shrink:0; width:20px; height:20px; border-radius:999px; background:var(--primary); color:#fff; font-size:11px; font-weight:800; display:inline-flex; align-items:center; justify-content:center; margin-top:1px;">${m[1].replace('.', '')}</span>
-              <div style="min-width:0; flex:1; font-size:12.5px; line-height:1.45;">
-                <div style="font-weight:800; color:var(--text);">${esc(m[2].trim())}</div>
-                <div style="color:var(--text-muted); margin-top:1px;">${esc(m[3].trim())}</div>
-              </div>
-            </div>`;
-          }
-          return `<div style="background:var(--surface-2); border:1px solid var(--border); border-radius:10px; padding:7px 10px; font-size:12.5px; line-height:1.45; color:var(--text);">${esc(l)}</div>`;
-        }).join('')}
-      </div>`;
+    if (lines.length >= 2 && lines.every(isListItem)) {
+      html = noticeNumberedListHtml(lines);
+    } else if (lines.length >= 3 && emphasis.test(lines[0]) && lines.slice(1).every(isListItem)) {
+      // ?v=352 '📌 제목' + 번호 목록이 한 블록이면 제목 콜아웃 + 번호 카드로 나눠 그린다
+      html = `<div style="background:var(--primary-soft); border:1px solid var(--border); border-left:3px solid var(--primary); border-radius:10px; padding:8px 11px; margin:8px 0 6px; font-size:12.5px; font-weight:800; line-height:1.5; color:var(--text);">${noticeLinkifyEsc(lines[0])}</div>` + noticeNumberedListHtml(lines.slice(1));
+    } else {
+      const joined = lines.join('\n');
+      // 🔔 / 📌 / ⚠️ 등 강조 이모지로 시작하면 콜아웃 박스로
+      if (emphasis.test(joined)) {
+        html = `<div style="background:var(--primary-soft); border:1px solid var(--border); border-left:3px solid var(--primary); border-radius:10px; padding:9px 11px; margin:8px 0; font-size:12.5px; line-height:1.5; color:var(--text); white-space:pre-line;">${noticeLinkifyEsc(joined)}</div>`;
+      } else {
+        html = `<div style="font-size:13px; color:var(--text); white-space:pre-line; line-height:1.55; margin:6px 0;">${noticeLinkifyEsc(joined)}</div>`;
+      }
     }
-    const joined = lines.join('\n');
-    // 🔔 / 📌 / ⚠️ 등 강조 이모지로 시작하면 콜아웃 박스로
-    if (/^[🔔📌⚠️❗🚨💡]/.test(joined)) {
-      return `<div style="background:var(--primary-soft); border:1px solid var(--border); border-left:3px solid var(--primary); border-radius:10px; padding:9px 11px; margin:8px 0; font-size:12.5px; line-height:1.5; color:var(--text); white-space:pre-line;">${esc(joined)}</div>`;
-    }
-    return `<div style="font-size:13px; color:var(--text); white-space:pre-line; line-height:1.55; margin:6px 0;">${esc(joined)}</div>`;
-  }).join('');
+    out.push(html);
+    if (extraPending) { out.push(extra); extraPending = false; }
+  });
+  if (extraPending) out.push(extra);
+  return out.join('');
+}
+
+// ?v=352 공지 안내 영상 — notice.videoUrl 또는 본문 속 vimeo.com/<ID> · player.vimeo.com/video/<ID> 를 인앱 iframe으로
+function getNoticeVideoInfo(n) {
+  if (!n) return null;
+  const toInfo = (u) => {
+    const info = parseEmbedVideoInfo(String(u || '').trim());
+    return (info.provider === 'vimeo' && info.id) ? info : null;
+  };
+  let info = n.videoUrl ? toInfo(n.videoUrl) : null;
+  if (!info && n.content) {
+    const m = String(n.content).match(/https?:\/\/(?:www\.|player\.)?vimeo\.com\/(?:video\/)?\d+(?:\/[A-Za-z0-9]+)?/i);
+    if (m) info = toInfo(m[0]);
+  }
+  if (!info) return null;
+  return { id: info.id, embedUrl: info.embedUrl, aspect: n.videoAspect === '9:16' ? '9:16' : '16:9' };
+}
+
+function renderNoticeVideoHtml(n, opts) {
+  const v = getNoticeVideoInfo(n);
+  if (!v) return '';
+  const play = !(opts && opts.open === false);
+  const frameStyle = v.aspect === '9:16'
+    ? 'position:relative; width:100%; max-width:270px; aspect-ratio:9/16; margin:10px auto; border-radius:14px; overflow:hidden; background:#000; box-shadow:0 6px 18px rgba(0,0,0,.12);'
+    : 'position:relative; width:100%; aspect-ratio:16/9; margin:10px 0; border-radius:12px; overflow:hidden; background:#000; box-shadow:0 4px 12px rgba(0,0,0,.10);';
+  return `<div class="notice-video-wrap" data-video-aspect="${v.aspect}" style="${frameStyle}">
+    <iframe class="notice-video-frame" src="${play ? esc(v.embedUrl) : 'about:blank'}" data-video-src="${esc(v.embedUrl)}" style="position:absolute; inset:0; width:100%; height:100%; border:0; display:block;" title="공지 안내 영상" referrerpolicy="origin" allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowfullscreen></iframe>
+  </div>`;
+}
+
+// 아코디언 닫힘·모달 닫힘 때 iframe을 about:blank 로 비워 소리가 남지 않게 한다
+function setNoticeVideoFrames(root, play) {
+  if (!root || !root.querySelectorAll) return;
+  root.querySelectorAll('iframe.notice-video-frame').forEach(f => {
+    const src = f.getAttribute('data-video-src') || '';
+    if (!src) return;
+    const next = play ? src : 'about:blank';
+    if ((f.getAttribute('src') || '') !== next) { try { f.setAttribute('src', next); } catch (e) {} }
+  });
+}
+
+// 공지 본문 + 안내 영상(첫 문단 바로 아래) — 강사 홈·학생/학부모 홈·팝업·미리보기가 모두 이 함수를 쓴다
+function renderNoticeBodyHtml(n, opts) {
+  if (!n) return '';
+  const videoHtml = renderNoticeVideoHtml(n, opts);
+  const content = String(n.content || '').trim();
+  if (!content) return videoHtml;
+  return formatNoticeContentHtml(content, videoHtml);
 }
 
 // 공지 이미지(선택): [{ url, caption }] 또는 URL 문자열 배열 → 2열 그리드(1장이면 1열), 원본 비율 그대로 잘림 없이 전부 보이게
@@ -6716,7 +6797,7 @@ function renderHomeNotices() {
             </div>
             <div style="font-weight:800; font-size:14.5px; margin-top:4px; line-height:1.35; display:flex; align-items:center; gap:6px;">
               <span>${esc(n.title)}</span>
-              ${(n.content || (Array.isArray(n.images) && n.images.length)) ? '<span class="notice-acc-arrow" style="font-size:12px; color:var(--text-muted); flex-shrink:0;">▾</span>' : ''}
+              ${(n.content || n.videoUrl || (Array.isArray(n.images) && n.images.length)) ? '<span class="notice-acc-arrow" style="font-size:12px; color:var(--text-muted); flex-shrink:0;">▾</span>' : ''}
             </div>
             <div class="stu-meta" style="margin-top:3px;">
               ${esc(targetTxt)} · ${formatKorDate(n.startDate)} ~ ${formatKorDate(n.endDate)}${getNoticeAudience(n) === 'parent' ? ' · 👨‍👩‍👧 학부모 화면에만' : (getNoticeAudience(n) === 'student' ? ' · 🎓 학생 화면에만' : (n.showToParent !== false ? ' · 학부모 포함' : ' · 학생 화면에만'))}
@@ -6727,7 +6808,7 @@ function renderHomeNotices() {
             <button class="btn btn-danger-soft btn-sm" onclick="deleteNotice('${esc(n.id)}')">삭제</button>
           </div>
         </div>
-        ${(n.content || (Array.isArray(n.images) && n.images.length)) ? `<div class="notice-acc-body" style="display:none; margin-top:8px; padding-top:8px; border-top:1px dashed var(--border);">${n.content ? formatNoticeContentHtml(n.content) : ''}${renderNoticeImagesHtml(n.images)}</div>` : ''}
+        ${(n.content || n.videoUrl || (Array.isArray(n.images) && n.images.length)) ? `<div class="notice-acc-body" style="display:none; margin-top:8px; padding-top:8px; border-top:1px dashed var(--border);">${renderNoticeBodyHtml(n, { open: false })}${renderNoticeImagesHtml(n.images)}</div>` : ''}
         <div style="margin-top:8px;" onclick="event.stopPropagation()">
           ${totalCnt
             ? `<button type="button" class="btn btn-sm" style="min-height:30px; padding:4px 11px; font-size:12.5px; font-weight:800; font-family:inherit; border-radius:999px; ${readChipStyle}" onclick="openNoticeReadModal('${esc(n.id)}')">👀 ${readCnt}/${totalCnt}명 읽음${readCnt === totalCnt ? ' · 전원 확인' : ''} ›</button>`
@@ -6767,7 +6848,10 @@ function previewNoticeDraft() {
   if (!box || !inner) return;
   box.style.display = 'block';
   const imgsHtml = renderNoticeImagesHtml(window._ntcEditImages || [], { noZoom: true });
-  inner.innerHTML = `${title ? `<div style="font-weight:800; font-size:14px; margin-bottom:6px;">${esc(title)}</div>` : ''}${content ? formatNoticeContentHtml(content) : (imgsHtml ? '' : '<div class="stu-meta">내용을 입력하면 여기에 미리보기가 떠요.</div>')}${imgsHtml}`;
+  const videoUrl = (document.getElementById('ntcVideoUrlInp')?.value || '').trim();
+  const videoAspect = document.getElementById('ntcVideoAspectChk')?.checked ? '9:16' : '';
+  const bodyHtml = renderNoticeBodyHtml({ content, videoUrl, videoAspect }, { open: true });
+  inner.innerHTML = `${title ? `<div style="font-weight:800; font-size:14px; margin-bottom:6px;">${esc(title)}</div>` : ''}${bodyHtml || (imgsHtml ? '' : '<div class="stu-meta">내용을 입력하면 여기에 미리보기가 떠요.</div>')}${imgsHtml}`;
 }
 
 function polishNoticeDraft() {
@@ -6963,6 +7047,13 @@ function openNoticeModal(noticeId = '') {
       </div>
       <div class="img-thumb-grid" id="ntcImgThumbs"></div>
     </div>
+    <div class="field">
+      <label>🎬 안내 영상 링크 <span style="font-weight:500; color:var(--text-muted); font-size:11px;">(선택 · Vimeo · 공지 안에 플레이어로 떠요)</span></label>
+      <input type="text" id="ntcVideoUrlInp" class="input" placeholder="https://vimeo.com/..." value="${esc(existing?.videoUrl || '')}" oninput="if(document.getElementById('ntcPreviewBox')?.style.display==='block') previewNoticeDraft()">
+      <label style="display:flex; align-items:center; gap:8px; font-size:12.5px; font-weight:600; cursor:pointer; background:var(--surface-2); border:1px solid var(--border); border-radius:10px; padding:8px 10px; margin:6px 0 0;">
+        <input type="checkbox" id="ntcVideoAspectChk" style="width:auto; min-height:0; margin:0;" ${existing && existing.videoAspect === '9:16' ? 'checked' : ''} onchange="if(document.getElementById('ntcPreviewBox')?.style.display==='block') previewNoticeDraft()"> 세로형 영상 (9:16 · 쇼츠·릴스 형태)
+      </label>
+    </div>
     <div class="grid-2" style="gap:10px;">
       <div class="field">
         <label>게시 시작일</label>
@@ -7106,6 +7197,12 @@ function saveNotice(noticeId) {
     createdAt: existing?.createdAt || Date.now(),
     updatedAt: Date.now()
   };
+  // ?v=352 안내 영상(선택) — 비어 있으면 기존 공지처럼 필드 자체를 넣지 않는다(기존 공지 100% 호환)
+  const videoUrl = (document.getElementById('ntcVideoUrlInp')?.value || '').trim();
+  if (videoUrl) {
+    obj.videoUrl = videoUrl;
+    if (document.getElementById('ntcVideoAspectChk')?.checked) obj.videoAspect = '9:16';
+  }
   lsSet(`notice:${id}`, obj);
   logActivity(existing ? '공지 수정' : '공지 등록', title);
   window._ntcEditImages = [];
@@ -7314,7 +7411,7 @@ function openStudentNoticePopup(stuId, noticeIds, asParent = false) {
             <span style="font-weight:800; font-size:15px; color:${asParent ? '#9D174D' : '#1E3A8A'};">📢 ${esc(n.title)}</span>
           </div>
           <div class="stu-meta" style="margin-top:3px;">게시 기간: ${formatKorDate(n.startDate)} ~ ${formatKorDate(n.endDate)}</div>
-          ${n.content ? `<div style="margin-top:8px; font-size:13.5px; color:#1E293B; white-space:pre-line; line-height:1.5;">${esc(n.content)}</div>` : ''}
+          ${(n.content || getNoticeVideoInfo(n)) ? `<div style="margin-top:8px; font-size:13.5px; color:#1E293B; line-height:1.5;">${renderNoticeBodyHtml(n, { open: true })}</div>` : ''}
           ${renderNoticeImagesHtml(n.images)}
         </div>
       `).join('')}
@@ -15287,6 +15384,7 @@ function openModal(html) {
 
 function closeModal() {
   stopInAppVideoPlayback(); // ?v=295 인앱 영상 모달을 닫으면 iframe을 비워 소리가 남지 않게
+  setNoticeVideoFrames(document.getElementById('modalSheet'), false); // ?v=352 공지 팝업·미리보기 안내 영상도 닫으면 멈춤
   document.getElementById('modalBackdrop').classList.remove('open');
   window._openStuDetailId = '';
   _sbModalTag = '';
@@ -18203,7 +18301,7 @@ function renderStudentHome(stu) {
                 </div>
               </div>
               <div class="notice-acc-body" style="display:${isRead ? 'none' : 'block'}; margin-top:10px; padding-top:10px; border-top:1px dashed var(--border);">
-                ${n.content ? formatNoticeContentHtml(n.content) : ''}
+                ${renderNoticeBodyHtml(n, { open: !isRead })}
                 ${renderNoticeImagesHtml(n.images)}
                 <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:10px; padding-top:8px; border-top:1px solid var(--border);">
                   <span class="stu-meta">${formatKorDate(n.endDate)}까지 안내</span>
@@ -18933,7 +19031,7 @@ function renderParentHome(stu) {
               </div>
             </div>
             <div class="notice-acc-body" style="display:${isRead ? 'none' : 'block'}; margin-top:10px; padding-top:10px; border-top:1px dashed var(--border);">
-              ${n.content ? formatNoticeContentHtml(n.content) : ''}
+              ${renderNoticeBodyHtml(n, { open: !isRead })}
               ${renderNoticeImagesHtml(n.images)}
               <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:10px; padding-top:8px; border-top:1px solid var(--border);">
                 <span class="stu-meta">${formatKorDate(n.endDate)}까지 안내</span>
