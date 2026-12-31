@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- v356 · 2027-01-01 · 🏫 학교별 시험기간 중등·고등 구분 + 🗂️ 내 강의 정리함 '사용한 반' 정리 — ① 강사 학생 → 시험관리 📝 학교별 시험기간(getExamSchools 11개교)을 🏫 중등 (N개교) / 🎓 고등 (N개교) 두 섹션으로 분리 — 섹션 헤더 오른쪽에 입력완료 / 전체 배지, 섹션 안은 가나다순, 상단 0 / 11개교 배지·과목 메모·✏️ 입력 폼 그대로 ② 최상위 getSchoolLevel(schoolName): 이름이 중·중학교로 끝나면 'mid'(중등), 고·고등학교·여고·공고로 끝나면 'high'(고등) — 이름이 우선이라 '쌍용중' 학생 중 학년이 '고1'로 적힌 1건이 있어도 중등 · 이름만으로 모르면 그 학교 학생 학년(중1~3 → 중등, 고1~3·예비고 → 고등) · 그래도 없으면 'other'(기타 — 0개교면 숨김) ③ ?v=354 학교명 차단·?v=355 보강완료 초슬림 접기 등 기존 기능 100% 보존, DB 쓰기 0건 ④ 🗂️ 내 강의 정리함 카드 하단 '✅ 사용한 반' 행과 반 칩 전체를 화면에서 제거(lnoteCardHtml) — usedClassIds 데이터·수정 저장 시 보존·toggleLnoteUsed 함수는 그대로 두어 DB 값 유지, 분류 칩·검색·+ 새 정리 추가·더 보기 ▾·링크 열기·복사·수정·삭제 그대로 ⑤ 💬 질문/분석 > 📊 시험 분석 '분석 완료' 카드 기본 접힘 — <details class="card ea-card-fold" data-open-key="eaCard:<id>"> 1줄 요약 헤더(이름 · 반 배지 · 점수 배지 · 날짜 ▾), 펼치면 기존 카드(요약 스트립·오답 칩·첨부·네 섹션·버튼) 그대로, 분석 대기 카드는 그대로 펼침, 열린 카드는 _openDetailsKeys로 재렌더에도 유지, DB 쓰기 0건 (?v=356) -->
 <!-- v355 · 2027-01-01 · 🪶 강사 학생 상세(학습 리포트) 📅 출결·보강 관리 — 보강완료 카드 초슬림 접기 & 중복 정리 (사용자 "지저분한디,,,, 간단하게 바꿀 수 있자나") — ① 보강완료(m.done) 카드는 기본 접힌 <details class="list-row mkdone-card" data-open-key="stuMkDone:<makeupId>"> 1줄 헤더(날짜 · 보강완료 배지 · '· M/D 완료'(formatMdShort(doneDate||videoWatchedDate)) · ▾)만 노출 — 출석 카드와 비슷한 높이, 여러 건이 한눈에 ② 펼치면 사유·진도(기존 값 그대로) · 과제(항목이 2개 이상이면 첫 항목 + '외 N개 ▾' 접힌 <details class="mkdone-hw" data-open-key="stuMkHw:<makeupId>">, 펼치면 전체 항목 그대로 — 정보 누락 없음) · 📝 보강 확인 문제(기존 renderMakeupQuizTeacherCardHTML · mkquiz_d:<makeupId>) · 📷 제출사진 보기(N장) ▾(기존 v354 접힘 유지, 펼치면 날짜·메모·썸네일 그대로) ③ 완료 카드에서 중복이던 노란 '📝 확인 문제 답변 제출됨' 박스 제거 — 학생 메모(proofMemo)는 제출사진 접힘 안에 없을 때만 '💬 메모: ...' 1줄 작게 표시 ④ 오른쪽 세로 버튼 3개 제거 → 카드 하단 가로 1줄(.mkdone-actions) '되돌리기' · '✏️ 수정'(openMakeupVideoModal) · '삭제' 로 전체 폭 사용 ⑤ 미완료(미보강·확인 대기·반려) 보강 카드와 출석 카드는 기존 그대로(완료 카드만 접힘) · 접힘 상태는 _openDetailsKeys 메모리 Set(DB·localStorage 저장 없음, 2분 동기화 재렌더에도 유지) · DB 쓰기 0건 · v354 기능(학교명 검증·과제 제목·보강완료 영상 숨김·sticky 모달 헤더) 100% 보존 (?v=355) -->
 <!-- v354 · 2027-01-01 · 🛡️ 학교명 장난 입력 차단·정리 — ① 최상위 pure isValidSchoolName(raw)·SCHOOL_NAME_DENY·SCHOOL_NAME_HINT: 완성형 한글·영문·공백만 허용(기호 ?, ??, -, ., ~, × / 숫자 123 / 자모 ㅇㅇ·ㅋㅋ·ㄱㄱ·ㄴㄴ / 모름·없음·미정·비밀·test·테스트·학교 등 2자 미만·장난 입력 차단), 빈 값은 선택 입력 칸 호출부가 허용 ② 적용: 학생 가입 신청 게이트(gateStudentJoinInner · 기존 학생 학교 자동 채움도 유효한 학교만) · 강사 학생 추가·수정(saveStudent) · 학생 내 정보 수정(saveStudentSelfProfile) · 입장 승인(approveJoinRequest — 옛 장난 학교값 버림) · 시험관리 학교별 시험기간 getExamSchools() 가 isValidSchoolName 통과 학교만 집계 ③ 안내 토스트 "학교명을 정확히 입력해 주세요 (예: 천안고, 복자여중)" ④ DB stu:s22(권연우) school "?" → "" 정리(백업 후 1필드만, 나머지 42명 보존) ⑤ 강사 학생 상세(학습 리포트) 📚 과제 제출 내역 카드 제목을 h.title → hwDisplayHeading(h)로 통일(26.12.26(토) 과제 · v348 헬퍼 재사용) + 1항목 과제도 항목 줄을 표시해 제목·항목 중복 제거(학생 내 과제·학부모 과제 제출 내역과 동일 구조) ⑥ 강사 학생 상세 📅 출결·보강 관리의 보강완료 카드: 보강완료면 🎬 보강 영상 블록 숨김(미완료 보강만 노출) · 제출 사진은 기본 접힘 <details> 요약 "📷 제출사진 보기 (N장) ▾"(펼치면 날짜·메모·썸네일·확대 보기 그대로), 되돌리기·✏️ 사유·진도·문제·삭제 버튼과 보강 완료일·사유·진도 줄 유지 ⑦ 모든 모달 상단 제목+닫기 줄 스크롤 고정 — .modal-sheet 직계 .modal-head position:sticky top:0 z-index:20 · 시트 상단 패딩 20px을 헤더 padding-top으로 옮겨(음수 마진 없음) 헤더가 시트 맨 위에 틈 없이 고정, padding 20px 18px 12px·좌우 -18px 풀블리드·불투명 var(--surface) 배경·하단 1px 경계선·상단 라운드 20px 20px 0 0 (시험지 뷰어는 좌우 12px·상단 헤더 14px, 인앱 영상 모달은 내부 래퍼 상단 20px + 헤더만 sticky) ⑧ v353 휴일 오늘 수업 카드 숨김 기능 그대로 (?v=354) -->
 <!-- v353 · 2027-01-01 · 🐛 학원 휴일·방학(빵일상 휴일)·휴강인 날 '오늘 수업' 카드 수정 — ① 원인: 강사 홈 '📝 오늘 수업 진도 · 영상'·'📅 오늘 수업 반'(todayScheduled)과 학생 홈 '✅ 오늘 출석 체크'(isRegularClassDay)가 시간표(getClassTimeForDate)만 보고 학원 휴일(daily:holidays·KR_HOLIDAYS_BB)을 보지 않아, 2027-01-01 학원 방학(12/31~1/3)에 🚀 수능특강(금 20:20-21:30)이 '빵일상 휴일' 배지를 단 채 오늘 수업으로 떴다 ② 최상위 getHolidayOpenDays·isHolidayOpenDate 추가 — 빵일상 '휴일 오픈'(daily:holidayOpen, SYNC_PREFIXES 에 추가) 날은 휴일로 보지 않는다(getAcademyHolidayForDate 첫머리에서 null → 출결 배너·월간 달력·빵일상 배지·학부모 다음 수업에도 일관 반영) ③ 최상위 getClassNoClassReasonOn(cls, dateStr) — '' 수업 있음 | 'holiday' 학원 휴일·방학·공휴일 | 'skip' 휴강(daily:classOv) · 과외반 등 isSeparateFromAcademyClass 반은 학원 휴일 검사 없이 dateOverrides·timetablePhases 로만 움직인다(?v=312 그대로) · dateOverrides 에 그 날 시간이 명시되면 휴일이어도 여는 수업으로 본다 ④ 강사 홈 renderHome — 휴일·휴강 반은 todayScheduled 에서 제외하되 오늘 진도가 기록된 반은 유지, '오늘 수업 진도 · 영상' 카드 숨김, '오늘 수업 없는 반'으로 내려 보내며 휴강 뱃지·'빵일상 휴일' 배지 표시, 오늘 수업 반 빈 문구를 '🏖️ 학원 방학이라 오늘은 정규 수업이 없어요.'로 ⑤ 학생 홈 오늘 출석 체크 카드·studentCheckInAttendance 도 같은 기준(휴일·휴강이면 카드 숨김·출석 거부) ⑥ 학부모 홈 '다음 수업'·새 과제 기본 반도 같은 헬퍼 사용 ⑦ DB 쓰기·스키마 없음, v352 기능 그대로 (?v=353) -->
@@ -1608,6 +1609,28 @@
   }
   .ea-review-note { margin-top: 4px; font-size: 11px; font-weight: 700; color: var(--ea-review-ink); line-height: 1.4; word-break: break-word; }
   .ea-sum-note { margin-top: 5px; font-size: 11px; color: var(--text-muted); line-height: 1.4; word-break: break-word; }
+
+  /* ========== ?v=356 시험 분석 — 분석 완료 카드 기본 접힘 (1줄 요약 헤더 · 펼치면 기존 카드 그대로) ========== */
+  details.ea-card-fold { padding: 0; overflow: hidden; }
+  details.ea-card-fold > summary.ea-fold-sum {
+    display: flex; align-items: center; gap: 5px;
+    padding: 10px 12px;
+    list-style: none; cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent;
+  }
+  details.ea-card-fold > summary.ea-fold-sum::-webkit-details-marker { display: none; }
+  details.ea-card-fold > summary.ea-fold-sum::marker { content: ''; }
+  details.ea-card-fold[open] > summary.ea-fold-sum { border-bottom: 1px dashed var(--border); }
+  .ea-fold-name { font-size: 14px; font-weight: 900; flex-shrink: 0; white-space: nowrap; }
+  .ea-fold-cls { flex: 0 1 auto; min-width: 0; max-width: 46%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10.5px; padding: 2px 6px; }
+  .ea-fold-right { margin-left: auto; display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0; }
+  .ea-fold-score { font-size: 10.5px; padding: 2px 6px; white-space: nowrap; }
+  .ea-fold-when { font-size: 11px; font-weight: 700; color: var(--text-muted); white-space: nowrap; }
+  .ea-fold-chev { font-size: 12px; color: var(--text-muted); transition: transform .15s; }
+  details.ea-card-fold[open] > summary.ea-fold-sum .ea-fold-chev { transform: rotate(180deg); }
+  .ea-fold-body { padding: 11px 13px 13px; }
+  @media (prefers-reduced-motion: reduce) {
+    .ea-fold-chev { transition: none; }
+  }
 
   /* ?v=308 시험 분석 카드 — 섹션 강조 박스(왼쪽 3px 선)와 리스트 행 */
   .ea-box {
@@ -15015,6 +15038,23 @@ function getExamSchools() {
   return [...set].sort((a, b) => a.localeCompare(b, 'ko'));
 }
 
+// ?v=356 학교 급 구분 — 'mid'(중등) | 'high'(고등) | 'other'(기타)
+// 학교 이름 끝(중·중학교 → 중등, 고·고등학교·여고·공고 → 고등)을 먼저 본다.
+// 이름만으로 알 수 없을 때만 그 학교 학생들의 학년(중1~3 / 고1~3·예비고)으로 판단한다.
+// 이름과 학년이 다르면(예: '쌍용중' 학생 한 명의 학년이 '고1'로 적힌 경우) 학교 이름을 따른다.
+function getSchoolLevel(schoolName) {
+  const nm = String(schoolName || '').trim();
+  if (!nm) return 'other';
+  if (/(중학교|여중|공중|중)$/.test(nm)) return 'mid';
+  if (/(고등학교|여고|공고|고)$/.test(nm)) return 'high';
+  const grades = getStudents()
+    .filter(s => String(s.school || '').trim() === nm)
+    .map(s => String(s.grade || '').trim());
+  if (grades.some(g => /^(예비)?중[123]$|^중등$/.test(g))) return 'mid';
+  if (grades.some(g => /^(예비)?고[123]$|^고등$/.test(g))) return 'high';
+  return 'other';
+}
+
 function examProgressLabel(ex) {
   const today = todayStr();
   if (!ex.startDate || !ex.endDate) return '';
@@ -15050,7 +15090,7 @@ async function syncSchoolExamsFromCloud() {
   } catch (e) {}
 }
 
-function examSchoolRowHtml(school, exams) {
+function examSchoolRowHtml(school, exams, isFirstInGroup) {
   const mine = exams
     .filter(e => e.school === school && (e.startDate || e.endDate))
     .sort((a, b) => String(a.startDate).localeCompare(String(b.startDate)));
@@ -15071,7 +15111,7 @@ function examSchoolRowHtml(school, exams) {
       </div>`;
   }).join('');
   return `
-  <div style="border-top:1px solid var(--border); padding:8px 0;">
+  <div style="border-top:${isFirstInGroup ? 'none' : '1px solid var(--border)'}; padding:8px 0;">
     <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:8px;">
       <div style="min-width:0; flex:1;">
         <div style="font-size:14px; font-weight:700;">🏫 ${esc(school)}</div>
@@ -15166,14 +15206,33 @@ function renderSchoolExamCard(force) {
   if (!card.innerHTML.trim()) syncSchoolExamsFromCloud();
   const schools = getExamSchools();
   const exams = getSchoolExamList();
-  const filled = schools.filter(sch => exams.some(e => e.school === sch && e.startDate && e.endDate)).length;
+  const isFilledSchool = sch => exams.some(e => e.school === sch && e.startDate && e.endDate);
+  const filled = schools.filter(isFilledSchool).length;
+  // ?v=356 중등 / 고등 섹션 분리 — 각 섹션 안은 가나다순 그대로, 0개교인 섹션(기타)은 숨김
+  const sxGroups = [
+    { key: 'mid', label: '🏫 중등', schools: [] },
+    { key: 'high', label: '🎓 고등', schools: [] },
+    { key: 'other', label: '🏫 기타', schools: [] }
+  ];
+  const sxGroupByKey = {};
+  sxGroups.forEach(g => { sxGroupByKey[g.key] = g; });
+  schools.forEach(sch => { (sxGroupByKey[getSchoolLevel(sch)] || sxGroupByKey.other).schools.push(sch); });
+  const sectionsHtml = sxGroups.filter(g => g.schools.length).map(g => {
+    const gFilled = g.schools.filter(isFilledSchool).length;
+    const gBadge = gFilled === 0 ? 'badge-muted' : (gFilled === g.schools.length ? 'badge-green' : 'badge-primary');
+    return `
+    <div class="sx-group-head" data-sx-group="${g.key}" style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:10px; padding:6px 10px; border-radius:10px; background:var(--bg-soft); border:1px solid var(--border);">
+      <span style="font-size:12.5px; font-weight:800; color:var(--text);">${g.label} <span style="color:var(--text-sub); font-weight:700;">(${g.schools.length}개교)</span></span>
+      <span class="badge ${gBadge}" data-sx-group-count="${g.key}">${gFilled} / ${g.schools.length}개교</span>
+    </div>${g.schools.map((sch, i) => examSchoolRowHtml(sch, exams, i === 0)).join('')}`;
+  }).join('');
   card.innerHTML = `
     <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px; gap:8px;">
       <span style="font-size:13px; font-weight:800; color:var(--text);">📝 학교별 시험기간</span>
       <span class="badge ${filled === schools.length && schools.length ? 'badge-green' : 'badge-primary'}">${filled} / ${schools.length}개교</span>
     </div>
     <div class="stu-meta" style="margin-bottom:6px;">학생 명단의 학교를 자동으로 불러왔어요. 여기서 저장하면 빵일상 캘린더·마감 알림에 바로 떠요.</div>
-    ${schools.length ? schools.map(sch => examSchoolRowHtml(sch, exams)).join('') : '<div class="empty-state" style="padding:8px;">학생 명단에 학교가 없어요.</div>'}
+    ${schools.length ? sectionsHtml : '<div class="empty-state" style="padding:8px;">학생 명단에 학교가 없어요.</div>'}
   `;
 }
 
@@ -17125,8 +17184,7 @@ function renderExamAnalysisCard(rec, stuMap, clsMap) {
   if (detailLine === nameLine.trim()) detailLine = '';
   else if (nm && detailLine.startsWith(`${nm} · `)) detailLine = detailLine.slice(nm.length + 3).trim();
 
-  return `
-    <div class="card" style="padding:13px 15px;">
+  const eaCardBodyHtml = `
       <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
         <strong style="font-size:15px;">${esc(name)}</strong>
         ${clsName ? `<span class="badge badge-primary">${esc(clsName)}</span>` : ''}
@@ -17160,7 +17218,31 @@ function renderExamAnalysisCard(rec, stuMap, clsMap) {
         ${paperLinked ? `<button class="btn btn-soft btn-sm" onclick="openExamPaperViewer('${esc(rec.examPaperId)}', 0)">📝 시험지 보기</button>` : ''}
         <button class="btn btn-soft btn-sm" onclick="openExamAnalysisForm('${rid}')">✏️ 정보 수정</button>
         <button class="btn btn-danger-soft btn-sm" onclick="deleteExamAnalysis('${rid}')">삭제</button>
+      </div>`;
+
+  // ?v=356 분석 완료 카드는 기본 접힌 <details> — 1줄 요약 헤더(이름 · 반 · 점수 · 날짜 ▾), 펼치면 기존 카드 내용 그대로.
+  // 분석 대기 카드는 분석을 써야 해서 그대로 펼쳐 둔다. 열림 상태는 _openDetailsKeys 'eaCard:<id>' 로만 유지(DB·localStorage 저장 없음).
+  if (done) {
+    const openKey = `eaCard:${rec.id}`;
+    const foldScore = eaWrongSummary(rec).score;
+    return `
+    <details class="card ea-card-fold" data-ea-id="${rid}" data-open-key="${esc(openKey)}"${isDetailOpen(openKey) ? ' open' : ''}>
+      <summary class="ea-fold-sum" onclick="toggleDetailKey(event, this.parentElement?.dataset?.openKey)">
+        <strong class="ea-fold-name">${esc(name)}</strong>
+        ${clsName ? `<span class="badge badge-primary ea-fold-cls">${esc(clsName)}</span>` : ''}
+        <span class="ea-fold-right">
+          ${foldScore ? `<span class="badge badge-primary ea-fold-score">${esc(foldScore)}점</span>` : ''}
+          <span class="ea-fold-when">${esc(when)}</span>
+          <span class="ea-fold-chev" aria-hidden="true">▾</span>
+        </span>
+      </summary>
+      <div class="ea-fold-body">${eaCardBodyHtml}
       </div>
+    </details>`;
+  }
+
+  return `
+    <div class="card" style="padding:13px 15px;">${eaCardBodyHtml}
     </div>
   `;
 }
@@ -25933,12 +26015,7 @@ function renderLnoteList() {
 
 function lnoteCardHtml(n) {
   const meta = lnCatMeta(n.category);
-  const usedSet = new Set(n.usedClassIds || []);
-  const usedChips = getClasses().map(c => {
-    const on = usedSet.has(String(c.id));
-    const label = formatClassLabel(c) || classLabelCore(c) || c.id;
-    return `<button type="button" class="ln-used-chip${on ? ' active' : ''}" data-ln-id="${esc(n.id)}" data-ln-cls="${esc(c.id)}" data-ln-label="${esc(label)}" aria-pressed="${on ? 'true' : 'false'}" onclick="toggleLnoteUsed('${esc(n.id)}','${esc(c.id)}',this)">${on ? '✓ ' : ''}${esc(label)}</button>`;
-  }).join('');
+  // ?v=356 '✅ 사용한 반' 행 제거 — usedClassIds 데이터는 DB·수정 저장에 그대로 보존하고 화면에만 그리지 않는다
   const body = String(n.body || '');
   const lines = body.split('\n').filter(l => l.trim());
   const firstLine = (lines[0] || body).trim();
@@ -25964,10 +26041,6 @@ function lnoteCardHtml(n) {
       <button type="button" class="btn btn-soft btn-sm" onclick="copyLnoteCard('${esc(n.id)}')">📋 복사</button>
       <button type="button" class="btn btn-soft btn-sm" onclick="openLnoteForm('${esc(n.id)}')">수정</button>
       <button type="button" class="btn btn-soft btn-sm ln-del" onclick="deleteLnote('${esc(n.id)}')">삭제</button>
-    </div>
-    <div class="ln-used-row">
-      <span class="ln-used-label">✅ 사용한 반</span>
-      ${usedChips || '<span class="ln-used-label">등록된 반이 없어요</span>'}
     </div>
   </div>`;
 }
