@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- v353 · 2027-01-01 · 🐛 학원 휴일·방학(빵일상 휴일)·휴강인 날 '오늘 수업' 카드 수정 — ① 원인: 강사 홈 '📝 오늘 수업 진도 · 영상'·'📅 오늘 수업 반'(todayScheduled)과 학생 홈 '✅ 오늘 출석 체크'(isRegularClassDay)가 시간표(getClassTimeForDate)만 보고 학원 휴일(daily:holidays·KR_HOLIDAYS_BB)을 보지 않아, 2027-01-01 학원 방학(12/31~1/3)에 🚀 수능특강(금 20:20-21:30)이 '빵일상 휴일' 배지를 단 채 오늘 수업으로 떴다 ② 최상위 getHolidayOpenDays·isHolidayOpenDate 추가 — 빵일상 '휴일 오픈'(daily:holidayOpen, SYNC_PREFIXES 에 추가) 날은 휴일로 보지 않는다(getAcademyHolidayForDate 첫머리에서 null → 출결 배너·월간 달력·빵일상 배지·학부모 다음 수업에도 일관 반영) ③ 최상위 getClassNoClassReasonOn(cls, dateStr) — '' 수업 있음 | 'holiday' 학원 휴일·방학·공휴일 | 'skip' 휴강(daily:classOv) · 과외반 등 isSeparateFromAcademyClass 반은 daily:holidays 무시(공휴일 표는 기존 그대로) · dateOverrides 에 그 날 시간이 명시되면 휴일이어도 여는 수업으로 본다 ④ 강사 홈 renderHome — 휴일·휴강 반은 todayScheduled 에서 제외하되 오늘 진도가 기록된 반은 유지, '오늘 수업 진도 · 영상' 카드 숨김, '오늘 수업 없는 반'으로 내려 보내며 휴강 뱃지·'빵일상 휴일' 배지 표시, 오늘 수업 반 빈 문구를 '🏖️ 학원 방학이라 오늘은 정규 수업이 없어요.'로 ⑤ 학생 홈 오늘 출석 체크 카드·studentCheckInAttendance 도 같은 기준(휴일·휴강이면 카드 숨김·출석 거부) ⑥ 학부모 홈 '다음 수업'·새 과제 기본 반도 같은 헬퍼 사용 ⑦ DB 쓰기·스키마 없음, v352 기능 그대로 (?v=353) -->
 <!-- v352 · 2026-12-31 · 🎬 공지 안내 영상 인앱 Vimeo 임베드 + URL 자동 링크 — ① formatNoticeContentHtml 본문의 모든 텍스트(번호 카드 제목·내용·일반 문단·콜아웃)에 noticeLinkifyEsc 로 https?:// URL 자동 링크(target=_blank · rel=noopener noreferrer · color var(--accent-dark,#2563eb) · underline · word-break:break-all) ② getNoticeVideoInfo(notice) — notice.videoUrl 또는 본문 속 vimeo.com/<ID> · player.vimeo.com/video/<ID> 를 parseEmbedVideoInfo 로 Vimeo 임베드 URL(?title=0&byline=0&portrait=0&share=0&badge=0&dnt=1&playsinline=1)로 변환, renderNoticeVideoHtml 이 videoAspect==='9:16' 이면 max-width:270px 세로 프레임(aspect-ratio:9/16 · border-radius:14px · margin:10px auto · 검은 배경 · 그림자), 아니면 16:9 반응형 iframe(referrerpolicy=origin · allow fullscreen/pip/encrypted-media) ③ renderNoticeBodyHtml 이 첫 문단 바로 아래에 영상을 넣고 강사 홈 아코디언(renderHomeNotices)·학생/학부모 홈 아코디언·학생 시작 팝업(openStudentNoticePopup)·공지 미리보기(previewNoticeDraft)가 모두 같은 함수를 쓴다 ④ 아코디언을 닫거나 closeModal 할 때 setNoticeVideoFrames 가 iframe src 를 about:blank 로 비워 소리가 남지 않고, 다시 열면 data-video-src 로 되살린다(강사 아코디언·읽은 공지는 처음부터 about:blank) ⑤ 공지 작성/수정 모달(openNoticeModal)에 `🎬 안내 영상 링크 (선택 · Vimeo)` 입력칸(ntcVideoUrlInp) + `세로형 영상 (9:16)` 체크(ntcVideoAspectChk) 추가, saveNotice 가 videoUrl·videoAspect 를 저장(비어 있으면 기존 공지와 똑같이 필드 자체를 넣지 않음 → 기존 공지 100% 호환) ⑥ 본문이 '📌 제목' + 번호 목록 한 블록이면 제목 콜아웃 + 번호 카드로 나눠 그림(기존 번호 목록·콜아웃·문단 렌더 그대로) ⑦ Supabase 쓰기·스키마 없음 (?v=352) -->
 <!-- v351 · 2026-12-31 · 🗂️ 강사 전용 '내 강의 정리함' (📖 진도/자료 안 · 새 하단 탭 없음) — ① 진입점: 강사 📖 진도/자료 헤더의 📒 오답노트 바로 옆 `🗂️ 내 강의 정리함 [N개]` 버튼(renderLnoteEntry · #progLnoteEntry · .prog-entry-row) — auth.role==='teacher' 일 때만 그리고, 학생·학부모·게스트는 버튼·모달·데이터 전부 없음 ② 저장: academy_kv `lnote:<id>` (SYNC_PREFIXES 에 'lnote:' 추가 · 2분 자동 동기화 그대로) 필드 id·category('ice'🎤 썰·아이스브레이킹 | 'analogy'💡 개념 비유 | 'example'📝 판서·예시 | 'link'🔗 링크)·title·body(멀티라인 평문)·url(선택 · http/https 만 lnSafeLink 통과)·tags(문자열 배열)·usedClassIds(반별 사용 체크)·createdAt·updatedAt. 학생·학부모 세션에서는 lnote:* 를 기기에 저장하지 않음(isLnoteSessionAllowed · 강사 기기 화면 체험 preview 는 허용) ③ 모달: 분류 칩(전체 · 🎤 썰 · 💡 비유 · 📝 예시 · 🔗 링크 · 개수 배지) + 검색(제목·내용·태그 · 입력 중에는 목록만 갱신해 포커스 유지) + `+ 새 정리 추가`(분류 4버튼·제목·내용 textarea·링크·태그 쉼표 입력 · 저장/수정) ④ 카드: 분류 파스텔 pill + 제목 + 내용(길면 `<details>` 로 접어 첫 줄만 미리보기 · 펼치면 전체) + 🔗 링크 열기(새 탭 · noopener) + 📋 복사(제목+내용 복사 · 토스트 '복사됐어요!') + 수정/삭제(confirm) + ✅ 사용한 반: 전체 반 칩(formatClassLabel · 학년 접두사 없음 ?v=347) 탭으로 usedClassIds 즉시 토글·lsSet 저장 ⑤ 첫 카드 1건을 Supabase academy_kv 에 시드: `lnote:ln_20261231_idiom3` — '사자성어 3개 아이스브레이킹 (이지영쌤 썰)' (ice · youtube shorts 링크 · 태그 3개) ⑥ v350 기능 100% 보존 (?v=351) -->
 <!-- v350 · 2026-12-30 · 📒 오답노트 올리기 모달 — 📂 교재·기출(PDF 연동) / 📷 사설·따로 푸는 문제 두 모드 분리 + PDF 연동 시 사진 업로드 UI 완전 숨김 + 기출시험지 선택 — ① 상단 모드 탭 2개(1줄 · .wn-mode-tabs/.wn-mode-tab): 기본 `📂 교재 · 기출 (PDF 연동)`(사진 없음) / 전환 `📷 사설 · 따로 푸는 문제`(사진 첨부) — 아래 1줄 안내(.wn-mode-hint) ② PDF 모드: `<select id="wnFormMaterial">` 안에 `<optgroup>`으로 기존 등록 교재(getWnoteMaterialChoices(auth) · 과목군 🔬 과학 / 📐 수학 · 강사 전용 교재 잠금 그대로 · 학생은 본인 허용 교재만) + 새 `📝 기출시험지 (N종)` optgroup(exampapers:index 중 쪽 이미지가 실제로 연결된 기출 — getWnoteExamChoices · 학생도 exampapers:index 가 기기에 동기화되고 쪽 이미지는 공개 파일이라 배정 제한 필드가 없어 교사·학생 모두 전체 노출, 단 학생이 '시험지 열기' 로 열면 정답·해설 탭·PDF답안은 숨기고 쪽 이미지만) · value 는 `xp:<examId>` ③ PDF 연동 항목(교재 또는 기출)을 고르면 문제 행 📷 숨김(wnoteItemRowHtml) · 하단 `📷 사진 여러 장 한꺼번에` 숨김(#wnMultiPhotoBtn) · ▾ 펼침 패널의 사진 미리보기/사진 없음 줄 숨김(wnoteRowMorePanelHtml) · 안내 `📂 PDF 연동됨 — 사진 없이 페이지·번호만 올려요!` + `교재 열기`(드라이브 링크) / `시험지 열기`(openWnoteExamPaper → openExamPaperViewer back:'wnoteUpload', 학생 hideAnswers) · 미선택 시 `위에서 교재나 기출시험지를 골라 주세요 (사설·기타 문제는 위 탭 전환)` · 저장 시 saveWnoteForm 이 PDF 모드에서 `img` 를 비우고 buildWnoteRecords 로 넘겨 wnoteimg:* 쓰기 0건, 교재·기출 미선택이면 저장 차단 ④ 기출 선택: 과목(wnoteExamSubject)·출처 종류 '기출시험지'·교재명(wnoteExamSourceName: `쌍용고 통합과학1 2026학년도 1학기 제2회 고사`) 자동 채움 · wnote 레코드에 선택 필드 `examId` 추가(기존 wnote:* 스키마 100% 호환 · examId 없으면 필드도 안 씀) · wnoteCardHtml 에 `📝 시험지 열기` 버튼(openWnoteExamFromCard · back:'wnoteList' → 닫으면 오답노트 목록) ⑤ 사설 모드: 과목·출처 종류(새 '사설'·'모의고사' 추가 — WN_SOURCE_TYPES·WN_SRC_EMOJI·WN_SRC_PLACEHOLDER)·교재명 직접 입력 + 📷 행 버튼·📷 사진 여러 장 한꺼번에·▾ 패널 사진 영역 전부 표시 · pdf→사설 전환 시 _wnMaterialId·_wnExamId 해제·교재명 비움 · 사설→pdf 전환 시 미저장 사진이 있으면 confirm 안내 후 초기화 ⑥ 시험지 뷰어(openExamPaperViewer 3번째 인자 opts {back, hideAnswers} · closeExamPaperViewer 가 back 에 따라 업로드 모달(임시 보관 _wnDraft 복원)/오답노트 목록/보관함으로 복귀 · renderExamPaperViewer 학생 hideAnswers 면 정답·해설 탭·탭바 숨김) ⑦ 강사 `📒 오답노트 → 🎒 학생 오답` 학생 명단별 접힘 폴더(renderWnoteStudentFoldersHtml · wnoteStudentFolderHtml · `<details class="wn-stu-folder">` 기본 접힘 · 열림 상태 _wnFolderOpen 메모리 Set · 2분 동기화·재렌더 후에도 유지): 요약 1줄 `📁 김수현 [중3] [반 칩] 8건 ⏳ 정리 대기 N · 🔁 다시 풀기 N · ✅ 완료 N ▾`(studentGradeBadgeHtml 그대로) · 오답 있는 학생 먼저(정리 대기 있는 학생 → 다시 풀기 많은 순 → 이름 가나다순) · 펼치면 기존 오답 카드 그대로(showStudent:false) + `📂 ○○ 드라이브 폴더` 링크(WN_DRIVE_STUDENT_FOLDERS) · 특정 학생 드롭다운 필터 시 해당 폴더 자동 펼침 · `📁 오답 0건 학생 보기 (N명)` 기본 접힘 회색 묶음(과목·상태 필터 땐 숨김 · 퇴원·수강종료 isStudentEnded 제외) · 학생 본인 오답노트·다른 탭은 종전 카드 그대로 · v349 까지 기능 100% 보존 · Supabase 쓰기 없음 (?v=350) -->
@@ -4067,7 +4068,7 @@ function lsGetAll(prefix) {
 
 const SB_URL = "https://adhhvnlgolndcdpsahex.supabase.co/rest/v1/academy_kv";
 const SB_KEY = "sb_publishable_IkfcRUf4AEI0qYI5SgR8Eg_29CuTpxz";
-const SYNC_PREFIXES = ['cls:', 'stu:', 'att:', 'prog:', 'makeup:', 'vquiz:', 'hw:', 'hwsub:', 'stuNote:', 'q:', 'seeded:', 'teacherPin', 'rev:', 'customTextbooks', 'vwatch:', 'loginLog:', 'parentLoginLog:', 'scores:', 'scoresByPhone:', 'joinReq:', 'curr:', 'notice:', 'pushsub:', 'daily:schoolExams', 'daily:classOv:', 'daily:holidays', 'feedback:', 'actlog:', 'exampapers:', 'examan:', 'examanfile:', 'materials:', 'mistake_note:', 'wnote:', 'stuDevice:', 'meta:studentForceLogoutAt', 'omrexam:', 'omrsub:', 'lnote:'];
+const SYNC_PREFIXES = ['cls:', 'stu:', 'att:', 'prog:', 'makeup:', 'vquiz:', 'hw:', 'hwsub:', 'stuNote:', 'q:', 'seeded:', 'teacherPin', 'rev:', 'customTextbooks', 'vwatch:', 'loginLog:', 'parentLoginLog:', 'scores:', 'scoresByPhone:', 'joinReq:', 'curr:', 'notice:', 'pushsub:', 'daily:schoolExams', 'daily:classOv:', 'daily:holidays', 'daily:holidayOpen', 'feedback:', 'actlog:', 'exampapers:', 'examan:', 'examanfile:', 'materials:', 'mistake_note:', 'wnote:', 'stuDevice:', 'meta:studentForceLogoutAt', 'omrexam:', 'omrsub:', 'lnote:'];
 // 교재 PDF 본문(materials:file:<id>)은 몇 MB라서 통째로 동기화하지 않고, 열 때 그때 받아 온다.
 const MAT_FILE_KEY_PREFIX = 'materials:file:';
 // 기출 시험지 사진(exampaper_img:<id>)도 몇 MB라서 v285부터 통째로 동기화하지 않는다.
@@ -7845,10 +7846,10 @@ function studentCheckInAttendance(studentId) {
   // (v321에서는 카드·버튼을 통째로 숨겼는데, 사용자: "위치만 제거하고 출석 버튼은 활성화 하라는거").
   const skipGpsByRule = isGpsCheckSkipped(stu) || isClassSkipGpsCheck(stu.classId);
   // 정규 수업일(수강 기간 안 + 오늘 요일 시간표 있음)에만 위치 출석을 허용한다.
-  // 보강·특강으로 온 날이나 시간표가 없는 반은 눌려도 아무것도 하지 않는다.
+  // 보강·특강으로 온 날이나 시간표가 없는 반, ?v=353 학원 휴일·방학·휴강인 반은 눌려도 아무것도 하지 않는다.
   const checkDate = todayStr();
   const checkCls = getClasses().find(c => c.id === stu.classId);
-  const isRegularClassDay = isStudentActiveOn(stu, checkDate) && !!(checkCls && getClassTimeForDate(checkCls, checkDate));
+  const isRegularClassDay = isStudentActiveOn(stu, checkDate) && !!(checkCls && getClassTimeForDate(checkCls, checkDate)) && !getClassNoClassReasonOn(checkCls, checkDate);
   if (!isRegularClassDay) {
     const btnNow = document.getElementById('stuCheckInBtn');
     if (btnNow) {
@@ -8792,10 +8793,19 @@ function renderHome() {
   const todayClsEl = document.getElementById('homeTodayClasses');
   const activeTodayClasses = classes.filter(c => isClassActiveOn(c, t));
   const hasAnyTimetable = activeTodayClasses.some(c => c.timetable && Object.values(c.timetable).some(v => (v || '').trim()));
+  // ?v=353 학원 휴일·방학(빵일상 휴일)·휴강으로 오늘 쉬는 반은 '오늘 수업'으로 띄우지 않는다 — 오늘 진도가 이미 기록된 반만 예외로 유지
+  const todayNoClassReason = {};
+  activeTodayClasses.forEach(c => {
+    const reason = getClassNoClassReasonOn(c, t);
+    if (reason) todayNoClassReason[c.id] = reason;
+  });
+  const isTodayClassOn = c => !!getClassTimeForDate(c, t) && (!todayNoClassReason[c.id] || todayProgs.some(p => p.classId === c.id));
   const todayScheduled = activeTodayClasses
-    .filter(c => getClassTimeForDate(c, t))
+    .filter(isTodayClassOn)
     .sort((a, b) => getClassTimeForDate(a, t).localeCompare(getClassTimeForDate(b, t), 'ko'));
-  const todayOff = activeTodayClasses.filter(c => !getClassTimeForDate(c, t));
+  const todayOff = activeTodayClasses.filter(c => !todayScheduled.some(x => x.id === c.id));
+  const todayHoliday = getAcademyHolidayForDate(t, false);
+  const todaySkipOnly = !todayHoliday && Object.values(todayNoClassReason).includes('skip');
 
   // ?v=323 PC 2열(>=960px) — 오늘 진도 카드가 있을 때만 왼쪽 '오늘 수업 진도·영상' / 오른쪽 '오늘 수업 반' 2열
   const homeSubTodayEl = document.getElementById('homeSub_today');
@@ -8886,15 +8896,21 @@ function renderHome() {
             </div>
           </div>
         `;
-      }).join('') : '<div class="empty-state" style="padding:14px;">오늘 정규 수업이 있는 반이 없어요.</div>'}
+      }).join('') : `<div class="empty-state" style="padding:14px;">${todayHoliday ? `🏖️ ${esc(todayHoliday.title || '학원 휴일')}이라 오늘은 정규 수업이 없어요.` : (todaySkipOnly ? '오늘은 휴강한 반만 있어요.' : '오늘 정규 수업이 있는 반이 없어요.')}</div>`}
       ${todayOff.length ? `
         <div class="stu-meta" style="margin:10px 0 6px; font-weight:700;">오늘 수업 없는 반</div>
         ${todayOff.map(c => {
           const cnt = students.filter(s => s.classId === c.id && isStudentActiveOn(s, t)).length;
+          const offReason = todayNoClassReason[c.id];
+          // ?v=353 휴강은 🚫 휴강 뱃지, 휴일은 '빵일상 휴일' 배지 — 오늘 수업이 없음이 한눈에 보이게
+          const offSyncBadge = bbangDailySyncBadgeHtml(c, t);
+          const offBadgeHtml = offReason === 'skip'
+            ? ' <span class="badge" style="background:#FFF7ED; color:#9A3412; border:1px solid #FED7AA; font-size:10.5px; padding:2px 6px;">🚫 휴강</span>'
+            : (offSyncBadge ? ` ${offSyncBadge}` : '');
           return `
             <div class="list-row" style="display:flex; align-items:center; justify-content:space-between; gap:10px; opacity:0.82;">
               <div style="min-width:0; flex:1;">
-                <div style="font-weight:700; font-size:14px;">${esc(formatClassLabel(c))}</div>
+                <div style="font-weight:700; font-size:14px;">${esc(formatClassLabel(c))}${offBadgeHtml}</div>
                 <div class="stu-meta">${esc(formatClassSchedule(c, t))} · ${cnt}명</div>
               </div>
               <div style="display:flex; gap:6px; flex-shrink:0;">
@@ -10252,15 +10268,41 @@ function getAcademyHolidays() {
   return Array.isArray(v) ? v : [];
 }
 
+// ?v=353 빵일상 '휴일 오픈'(daily:holidayOpen) — 학원 휴일·방학·공휴일이어도 수업을 여는 날(빵일상 isAcademyClosed 와 같은 규칙)
+function getHolidayOpenDays() {
+  const v = lsGet('daily:holidayOpen', []);
+  return Array.isArray(v) ? v.map(d => String(d || '').trim()).filter(Boolean) : [];
+}
+function isHolidayOpenDate(dateStr) {
+  return !!dateStr && getHolidayOpenDays().includes(dateStr);
+}
+
 // ?v=312: skipCustom=true 면 학원 자체 휴일·방학(daily:holidays)은 건너뛴다 — 학원과 별도로 움직이는 반(과외반)용. 공휴일(KR_HOLIDAYS_BB) 표는 기존 그대로.
+// ?v=353: 빵일상 '휴일 오픈'(daily:holidayOpen) 날은 휴일로 보지 않는다 — 출결·달력·빵일상 배지·다음 수업·홈 오늘 수업이 모두 이 함수 하나를 쓴다.
 function getAcademyHolidayForDate(dateStr, skipCustom = false) {
   if (!dateStr) return null;
+  if (isHolidayOpenDate(dateStr)) return null;
   if (!skipCustom) {
     const custom = getAcademyHolidays().find(h => h && h.startDate && dateStr >= h.startDate && dateStr <= (h.endDate || h.startDate));
     if (custom) return custom;
   }
   if (KR_HOLIDAYS_BB[dateStr]) return { id: 'kr_' + dateStr, title: KR_HOLIDAYS_BB[dateStr], startDate: dateStr, endDate: dateStr, isPublic: true };
   return null;
+}
+
+// ?v=353 그 날 이 반 수업이 없는 이유 — '' 수업 있음 | 'holiday' 학원 휴일·방학·공휴일(빵일상 휴일) | 'skip' 휴강(daily:classOv)
+//   · 학원 휴일·방학에서 분리된 반(isSeparateFromAcademyClass · 과외반 등)은 daily:holidays 를 따르지 않는다(공휴일 표는 기존 그대로)
+//   · dateOverrides(날짜별 예외 시간표)에 그 날 시간이 명시된 반은 휴일이어도 그 날 수업이 열린 것으로 본다
+//   · 빵일상 '휴일 오픈'(daily:holidayOpen)은 getAcademyHolidayForDate 가 휴일로 보지 않는다
+function getClassNoClassReasonOn(cls, dateStr) {
+  if (!cls || !dateStr) return '';
+  const ovAll = (typeof getClassDayOverrides === 'function' ? getClassDayOverrides(dateStr) : {}) || {};
+  if (ovAll[cls.id] && ovAll[cls.id].skipped) return 'skip';
+  const od = (cls.dateOverrides && typeof cls.dateOverrides === 'object' && Object.prototype.hasOwnProperty.call(cls.dateOverrides, dateStr))
+    ? String(cls.dateOverrides[dateStr] || '').trim() : '';
+  if (od) return '';
+  if (getAcademyHolidayForDate(dateStr, isSeparateFromAcademyClass(cls))) return 'holiday';
+  return '';
 }
 
 function shiftAttCalMonth(delta) {
@@ -18191,8 +18233,9 @@ function renderStudentHome(stu) {
       const todayAtt = getAttendance(today, stu.classId, stu.id);
       const todayTime = myClass && myClass.id ? getClassTimeForDate(myClass, today) : '';
       const isDone = todayAtt && todayAtt.status !== 'none';
-      // 정규 수업이 없는 날(시간표 없는 요일·수강 기간 밖)에는 출석 체크 카드를 띄우지 않는다.
-      const isRegularClassDay = isStudentActiveOn(stu, today) && !!todayTime;
+      // 정규 수업이 없는 날(시간표 없는 요일·수강 기간 밖·학원 휴일/방학·휴강)에는 출석 체크 카드를 띄우지 않는다.
+      // ?v=353 학원 휴일·방학(빵일상 휴일)·휴강은 수업이 없는 날로 본다(휴일 오픈·dateOverrides 예외)
+      const isRegularClassDay = isStudentActiveOn(stu, today) && !!todayTime && !getClassNoClassReasonOn(myClass, today);
       if (!isDone && !isRegularClassDay) return '';
       const statusLabel = todayAtt.status === 'present' ? '출석 완료' : (todayAtt.status === 'late' ? '지각' : (todayAtt.status === 'absent' ? '결석' : (todayAtt.status === 'makeup' ? '보강' : '')));
       return `
@@ -18919,10 +18962,8 @@ function renderParentHome(stu) {
       if (!isStudentActiveOn(stu, ds)) continue;
       const tm = getClassTimeForDate(myCls, ds);
       if (!tm) continue;
-      const hol = getAcademyHolidayForDate(ds, isSeparateFromAcademyClass(myCls));
-      if (hol) continue;
-      const ov = (typeof getClassDayOverrides === 'function') ? getClassDayOverrides(ds) : {};
-      if (ov && ov[myCls.id] && ov[myCls.id].skipped) continue;
+      // ?v=353 학원 휴일·방학(빵일상 휴일)·휴강은 다음 수업에서 건너뛴다(휴일 오픈·dateOverrides 예외)
+      if (getClassNoClassReasonOn(myCls, ds)) continue;
       return { date: ds, time: tm, isToday: i === 0 };
     }
     return null;
@@ -20304,7 +20345,7 @@ function getDefaultClassIdForModal(preferredFilterId) {
     return preferredFilterId;
   }
   const today = todayStr();
-  const todayCls = classes.find(c => isClassActiveOn(c, today) && !!getClassTimeForDate(c, today));
+  const todayCls = classes.find(c => isClassActiveOn(c, today) && !!getClassTimeForDate(c, today) && !getClassNoClassReasonOn(c, today));
   return todayCls ? todayCls.id : (classes[0]?.id || '');
 }
 
