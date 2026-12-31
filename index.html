@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- v358 · 2027-01-01 · 📒 오답노트 카드 기본 접힘 (사용자 "이것도 접을수 있도록해줘") — ① 강사·학생 오답 카드(wnoteCardHtml)를 기본 접힌 <details class="wn-card wn-card-fold" data-open-key="wrongNote:<id>">로 감싸 — 접힌 요약 헤더는 기존 배지(출처 유형 📎 기타 · 과목 📐 수학 · [학생 배지] · 상태 🔁 다시 풀기/✅ 완료) + 📚 제목 1줄(접힘은 말줄임, 펼치면 전체 줄바꿈) + ▾ 화살표(펼치면 회전). ② 펼치면 기존 내용 100% 그대로 — ❌ 체크한 답 · 문제 사진(크게 보기) · 📝 헷갈린 점 · 메모 · 💡 핵심 포인트 · ⚠️ 주의 · 👀 정답 보기(wnans_<id> 접힘 유지) · 📂 교재 열기/Drive 보기 · 📝 시험지 열기 · ✅ 완료/🔁 다시 풀기 · ✏️ 수정/메모 · 🗑 삭제 버튼. ③ 열림 상태는 _openDetailsKeys('wrongNote:<id>') 로만 유지 — 2분 자동 동기화·재렌더·필터 후에도 열어 둔 카드는 열림 유지, DB·localStorage 저장 없음. ④ 🎒 학생 오답 폴더 안 카드도 같은 접힘 카드 · v350~v357 기능 100% 보존 · DB 쓰기 0건 (?v=358) -->
 <!-- v357 · 2027-01-01 · 🏷️ 하단 탭 중복 이모지 정리 — 강사 하단 탭바 7개 중 💬 가 '질문/분석'과 '피드백'에 겹쳐 있어 '질문/분석' 아이콘을 💬 → 🔍 로 교체(🏠 홈 · ✅ 출결 · 📖 진도/자료 · 📝 과제 · 🔍 질문/분석 · 👥 학생 · 💬 피드백 — 7개 모두 서로 다른 이모지). 학생 하단 탭(🏠 홈 · 🎬 수업/과제 · 📚 자료/질문 · 👤 내정보)과 학부모 하단 탭(🏠 홈 · 📅 출결·과제 · 📊 성적 · 💬 질문)은 중복 없음 확인 그대로. 탭 동작(switchTab)·뱃지·DB·기능 변경 없음 (?v=357) -->
 <!-- v356 · 2027-01-01 · 🏫 학교별 시험기간 중등·고등 구분 + 🗂️ 내 강의 정리함 '사용한 반' 정리 — ① 강사 학생 → 시험관리 📝 학교별 시험기간(getExamSchools 11개교)을 🏫 중등 (N개교) / 🎓 고등 (N개교) 두 섹션으로 분리 — 섹션 헤더 오른쪽에 입력완료 / 전체 배지, 섹션 안은 가나다순, 상단 0 / 11개교 배지·과목 메모·✏️ 입력 폼 그대로 ② 최상위 getSchoolLevel(schoolName): 이름이 중·중학교로 끝나면 'mid'(중등), 고·고등학교·여고·공고로 끝나면 'high'(고등) — 이름이 우선이라 '쌍용중' 학생 중 학년이 '고1'로 적힌 1건이 있어도 중등 · 이름만으로 모르면 그 학교 학생 학년(중1~3 → 중등, 고1~3·예비고 → 고등) · 그래도 없으면 'other'(기타 — 0개교면 숨김) ③ ?v=354 학교명 차단·?v=355 보강완료 초슬림 접기 등 기존 기능 100% 보존, DB 쓰기 0건 ④ 🗂️ 내 강의 정리함 카드 하단 '✅ 사용한 반' 행과 반 칩 전체를 화면에서 제거(lnoteCardHtml) — usedClassIds 데이터·수정 저장 시 보존·toggleLnoteUsed 함수는 그대로 두어 DB 값 유지, 분류 칩·검색·+ 새 정리 추가·더 보기 ▾·링크 열기·복사·수정·삭제 그대로 ⑤ 💬 질문/분석 > 📊 시험 분석 '분석 완료' 카드 기본 접힘 — <details class="card ea-card-fold" data-open-key="eaCard:<id>"> 1줄 요약 헤더(이름 · 반 배지 · 점수 배지 · 날짜 ▾), 펼치면 기존 카드(요약 스트립·오답 칩·첨부·네 섹션·버튼) 그대로, 분석 대기 카드는 그대로 펼침, 열린 카드는 _openDetailsKeys로 재렌더에도 유지, DB 쓰기 0건 (?v=356) -->
 <!-- v355 · 2027-01-01 · 🪶 강사 학생 상세(학습 리포트) 📅 출결·보강 관리 — 보강완료 카드 초슬림 접기 & 중복 정리 (사용자 "지저분한디,,,, 간단하게 바꿀 수 있자나") — ① 보강완료(m.done) 카드는 기본 접힌 <details class="list-row mkdone-card" data-open-key="stuMkDone:<makeupId>"> 1줄 헤더(날짜 · 보강완료 배지 · '· M/D 완료'(formatMdShort(doneDate||videoWatchedDate)) · ▾)만 노출 — 출석 카드와 비슷한 높이, 여러 건이 한눈에 ② 펼치면 사유·진도(기존 값 그대로) · 과제(항목이 2개 이상이면 첫 항목 + '외 N개 ▾' 접힌 <details class="mkdone-hw" data-open-key="stuMkHw:<makeupId>">, 펼치면 전체 항목 그대로 — 정보 누락 없음) · 📝 보강 확인 문제(기존 renderMakeupQuizTeacherCardHTML · mkquiz_d:<makeupId>) · 📷 제출사진 보기(N장) ▾(기존 v354 접힘 유지, 펼치면 날짜·메모·썸네일 그대로) ③ 완료 카드에서 중복이던 노란 '📝 확인 문제 답변 제출됨' 박스 제거 — 학생 메모(proofMemo)는 제출사진 접힘 안에 없을 때만 '💬 메모: ...' 1줄 작게 표시 ④ 오른쪽 세로 버튼 3개 제거 → 카드 하단 가로 1줄(.mkdone-actions) '되돌리기' · '✏️ 수정'(openMakeupVideoModal) · '삭제' 로 전체 폭 사용 ⑤ 미완료(미보강·확인 대기·반려) 보강 카드와 출석 카드는 기존 그대로(완료 카드만 접힘) · 접힘 상태는 _openDetailsKeys 메모리 Set(DB·localStorage 저장 없음, 2분 동기화 재렌더에도 유지) · DB 쓰기 0건 · v354 기능(학교명 검증·과제 제목·보강완료 영상 숨김·sticky 모달 헤더) 100% 보존 (?v=355) -->
@@ -2502,6 +2503,24 @@ input, select, textarea { font-size: 16px; }
   .wn-actions { display: flex; gap: 5px; margin-top: 8px; flex-wrap: wrap; }
   .wn-actions .btn { padding: 5px 10px; font-size: 11.5px; min-height: 30px; }
   .wn-actions a.btn { text-decoration: none; }
+  /* ==========?v=358 오답 카드 기본 접힘 — 요약 헤더(배지 + 📚 제목 + ▾) · 펼치면 기존 내용 그대로 ========== */
+  details.wn-card-fold { padding: 0; overflow: hidden; }
+  details.wn-card-fold > summary.wn-fold-sum { display: block; padding: 8px 11px 9px; list-style: none; cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent; }
+  details.wn-card-fold > summary.wn-fold-sum::-webkit-details-marker { display: none; }
+  details.wn-card-fold > summary.wn-fold-sum::marker { content: ''; }
+  details.wn-card-fold[open] > summary.wn-fold-sum { border-bottom: 1px dashed var(--border); }
+  .wn-fold-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .wn-fold-head .wn-badges { flex: 1 1 auto; min-width: 0; }
+  .wn-fold-right { display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0; margin-left: auto; }
+  .wn-fold-right .badge { font-size: 10.5px; padding: 2px 6px; white-space: nowrap; }
+  .wn-fold-chev { font-size: 12px; line-height: 1; color: var(--text-muted); transition: transform .15s; }
+  details.wn-card-fold[open] > summary.wn-fold-sum .wn-fold-chev { transform: rotate(180deg); }
+  .wn-fold-title { display: block; margin-top: 4px; font-size: 11.5px; letter-spacing: -0.2px; font-weight: 800; line-height: 1.4; color: var(--text-muted); word-break: break-word; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .wn-fold-title-alt { opacity: .75; }
+  details.wn-card-fold[open] > summary.wn-fold-sum .wn-fold-title { white-space: normal; overflow: visible; text-overflow: clip; }
+  .wn-fold-body { padding: 9px 11px 11px; }
+  .wn-fold-body > :first-child { margin-top: 0; }
+  @media (prefers-reduced-motion: reduce) { .wn-fold-chev { transition: none; } }
   .wn-preview-wrap img { display: block; width: 100%; max-height: 220px; object-fit: contain; border-radius: 10px; border: 1px solid var(--border); background: #fff; }
   .wn-preview-empty { border: 1.5px dashed var(--border); border-radius: 10px; padding: 18px 8px; text-align: center; font-size: 12px; color: var(--text-muted); font-weight: 700; }
   /* ?v=345 오답노트 한 교재에 여러 문제 — 공통 출처 + 문제 1줄 컴팩트 행([번호][p.][번][📷][▾][✕]) */
@@ -25050,17 +25069,30 @@ function wnoteCardHtml(n, opts) {
     : (hasPhoto
       ? `<div class="wn-img-slot" data-wn-img-id="${idAttr}" data-wn-id="${idAttr}" onclick="openWnoteViewer(this.dataset.wnId)" role="button" aria-label="문제 사진 크게 보기"><span class="wn-img-loading">🖼️ 불러오는 중...</span></div>`
       : '');
+  // ?v=358 오답 카드 기본 접힘 — <details data-open-key="wrongNote:<id>"> · 열림 상태는 _openDetailsKeys 로만 유지(DB·localStorage 저장 없음)
+  //   접힌 요약 헤더: 기존 배지(출처 · 과목 · [학생] · 상태) + 📚 제목 1줄 + ▾ — 펼치면 기존 내용·버튼 100% 그대로
+  const openKey = `wrongNote:${n.id}`;
+  const srcLabel = String(n.sourceLabel || '').trim();
+  const memoFirst = String(n.memo || '').trim().split('\n')[0].trim();
+  const foldTitle = srcLabel || (memoFirst ? memoFirst.slice(0, 40) : '오답 문제');
+  const foldTitleAlt = srcLabel ? '' : ' wn-fold-title-alt';
   return `
-    <div class="wn-card" data-wn-card="${idAttr}">
-      <div class="wn-card-head">
-        <div class="wn-badges">
-          <span class="badge wn-badge-src">${WN_SRC_EMOJI[srcType] || '📎'} ${esc(srcType)}</span>
-          <span class="badge badge-purple">${WN_SUBJ_EMOJI[subj]} ${esc(subj)}</span>
-          ${showStudent ? `<span class="badge badge-primary">👤 ${esc(wnoteStudentName(n))}</span>` : ''}
-        </div>
-        <span class="badge ${WN_STATUS_CLASS[status]}">${WN_STATUS_LABEL[status]}</span>
-      </div>
-      ${n.sourceLabel ? `<div class="wn-source-line">📚 ${esc(n.sourceLabel)}</div>` : ''}
+    <details class="wn-card wn-card-fold" data-wn-card="${idAttr}" data-open-key="${esc(openKey)}"${isDetailOpen(openKey) ? ' open' : ''}>
+      <summary class="wn-fold-sum" onclick="toggleDetailKey(event, this.parentElement?.dataset?.openKey)">
+        <span class="wn-fold-head">
+          <span class="wn-badges">
+            <span class="badge wn-badge-src">${WN_SRC_EMOJI[srcType] || '📎'} ${esc(srcType)}</span>
+            <span class="badge badge-purple">${WN_SUBJ_EMOJI[subj]} ${esc(subj)}</span>
+            ${showStudent ? `<span class="badge badge-primary">👤 ${esc(wnoteStudentName(n))}</span>` : ''}
+          </span>
+          <span class="wn-fold-right">
+            <span class="badge ${WN_STATUS_CLASS[status]}">${WN_STATUS_LABEL[status]}</span>
+            <span class="wn-fold-chev" aria-hidden="true">▾</span>
+          </span>
+        </span>
+        <span class="wn-fold-title${foldTitleAlt}">📚 ${esc(foldTitle)}</span>
+      </summary>
+      <div class="wn-fold-body">
       ${n.myAnswer ? `<div class="wn-myanswer">❌ 체크한 답: <strong>${esc(n.myAnswer)}</strong></div>` : ''}
       ${imgHtml}
       ${n.memo ? `<div class="wn-note wn-memo"><span class="wn-note-label">📝 헷갈린 점 · 메모</span>${esc(n.memo)}</div>` : ''}
@@ -25076,7 +25108,8 @@ function wnoteCardHtml(n, opts) {
           : `<button type="button" class="btn btn-soft btn-sm" data-id="${idAttr}" onclick="openWnoteMemoModal(this.dataset.id)">✏️ 메모</button>`}
         <button type="button" class="btn btn-soft btn-sm" style="color:var(--red);" data-id="${idAttr}" onclick="deleteWnote(this.dataset.id)">🗑 삭제</button>
       </div>
-    </div>`;
+      </div>
+    </details>`;
 }
 
 function toggleWnoteStatus(id) {
