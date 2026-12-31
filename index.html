@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- v354 · 2027-01-01 · 🛡️ 학교명 장난 입력 차단·정리 — ① 최상위 pure isValidSchoolName(raw)·SCHOOL_NAME_DENY·SCHOOL_NAME_HINT: 완성형 한글·영문·공백만 허용(기호 ?, ??, -, ., ~, × / 숫자 123 / 자모 ㅇㅇ·ㅋㅋ·ㄱㄱ·ㄴㄴ / 모름·없음·미정·비밀·test·테스트·학교 등 2자 미만·장난 입력 차단), 빈 값은 선택 입력 칸 호출부가 허용 ② 적용: 학생 가입 신청 게이트(gateStudentJoinInner · 기존 학생 학교 자동 채움도 유효한 학교만) · 강사 학생 추가·수정(saveStudent) · 학생 내 정보 수정(saveStudentSelfProfile) · 입장 승인(approveJoinRequest — 옛 장난 학교값 버림) · 시험관리 학교별 시험기간 getExamSchools() 가 isValidSchoolName 통과 학교만 집계 ③ 안내 토스트 "학교명을 정확히 입력해 주세요 (예: 천안고, 복자여중)" ④ DB stu:s22(권연우) school "?" → "" 정리(백업 후 1필드만, 나머지 42명 보존) ⑤ v353 휴일 오늘 수업 카드 숨김 기능 그대로 (?v=354) -->
+<!-- v354 · 2027-01-01 · 🛡️ 학교명 장난 입력 차단·정리 — ① 최상위 pure isValidSchoolName(raw)·SCHOOL_NAME_DENY·SCHOOL_NAME_HINT: 완성형 한글·영문·공백만 허용(기호 ?, ??, -, ., ~, × / 숫자 123 / 자모 ㅇㅇ·ㅋㅋ·ㄱㄱ·ㄴㄴ / 모름·없음·미정·비밀·test·테스트·학교 등 2자 미만·장난 입력 차단), 빈 값은 선택 입력 칸 호출부가 허용 ② 적용: 학생 가입 신청 게이트(gateStudentJoinInner · 기존 학생 학교 자동 채움도 유효한 학교만) · 강사 학생 추가·수정(saveStudent) · 학생 내 정보 수정(saveStudentSelfProfile) · 입장 승인(approveJoinRequest — 옛 장난 학교값 버림) · 시험관리 학교별 시험기간 getExamSchools() 가 isValidSchoolName 통과 학교만 집계 ③ 안내 토스트 "학교명을 정확히 입력해 주세요 (예: 천안고, 복자여중)" ④ DB stu:s22(권연우) school "?" → "" 정리(백업 후 1필드만, 나머지 42명 보존) ⑤ 강사 학생 상세(학습 리포트) 📚 과제 제출 내역 카드 제목을 h.title → hwDisplayHeading(h)로 통일(26.12.26(토) 과제 · v348 헬퍼 재사용) + 1항목 과제도 항목 줄을 표시해 제목·항목 중복 제거(학생 내 과제·학부모 과제 제출 내역과 동일 구조) ⑥ 강사 학생 상세 📅 출결·보강 관리의 보강완료 카드: 보강완료면 🎬 보강 영상 블록 숨김(미완료 보강만 노출) · 제출 사진은 기본 접힘 <details> 요약 "📷 제출사진 보기 (N장) ▾"(펼치면 날짜·메모·썸네일·확대 보기 그대로), 되돌리기·✏️ 사유·진도·문제·삭제 버튼과 보강 완료일·사유·진도 줄 유지 ⑦ v353 휴일 오늘 수업 카드 숨김 기능 그대로 (?v=354) -->
 <!-- v353 · 2027-01-01 · 🐛 학원 휴일·방학(빵일상 휴일)·휴강인 날 '오늘 수업' 카드 수정 — ① 원인: 강사 홈 '📝 오늘 수업 진도 · 영상'·'📅 오늘 수업 반'(todayScheduled)과 학생 홈 '✅ 오늘 출석 체크'(isRegularClassDay)가 시간표(getClassTimeForDate)만 보고 학원 휴일(daily:holidays·KR_HOLIDAYS_BB)을 보지 않아, 2027-01-01 학원 방학(12/31~1/3)에 🚀 수능특강(금 20:20-21:30)이 '빵일상 휴일' 배지를 단 채 오늘 수업으로 떴다 ② 최상위 getHolidayOpenDays·isHolidayOpenDate 추가 — 빵일상 '휴일 오픈'(daily:holidayOpen, SYNC_PREFIXES 에 추가) 날은 휴일로 보지 않는다(getAcademyHolidayForDate 첫머리에서 null → 출결 배너·월간 달력·빵일상 배지·학부모 다음 수업에도 일관 반영) ③ 최상위 getClassNoClassReasonOn(cls, dateStr) — '' 수업 있음 | 'holiday' 학원 휴일·방학·공휴일 | 'skip' 휴강(daily:classOv) · 과외반 등 isSeparateFromAcademyClass 반은 학원 휴일 검사 없이 dateOverrides·timetablePhases 로만 움직인다(?v=312 그대로) · dateOverrides 에 그 날 시간이 명시되면 휴일이어도 여는 수업으로 본다 ④ 강사 홈 renderHome — 휴일·휴강 반은 todayScheduled 에서 제외하되 오늘 진도가 기록된 반은 유지, '오늘 수업 진도 · 영상' 카드 숨김, '오늘 수업 없는 반'으로 내려 보내며 휴강 뱃지·'빵일상 휴일' 배지 표시, 오늘 수업 반 빈 문구를 '🏖️ 학원 방학이라 오늘은 정규 수업이 없어요.'로 ⑤ 학생 홈 오늘 출석 체크 카드·studentCheckInAttendance 도 같은 기준(휴일·휴강이면 카드 숨김·출석 거부) ⑥ 학부모 홈 '다음 수업'·새 과제 기본 반도 같은 헬퍼 사용 ⑦ DB 쓰기·스키마 없음, v352 기능 그대로 (?v=353) -->
 <!-- v352 · 2026-12-31 · 🎬 공지 안내 영상 인앱 Vimeo 임베드 + URL 자동 링크 — ① formatNoticeContentHtml 본문의 모든 텍스트(번호 카드 제목·내용·일반 문단·콜아웃)에 noticeLinkifyEsc 로 https?:// URL 자동 링크(target=_blank · rel=noopener noreferrer · color var(--accent-dark,#2563eb) · underline · word-break:break-all) ② getNoticeVideoInfo(notice) — notice.videoUrl 또는 본문 속 vimeo.com/<ID> · player.vimeo.com/video/<ID> 를 parseEmbedVideoInfo 로 Vimeo 임베드 URL(?title=0&byline=0&portrait=0&share=0&badge=0&dnt=1&playsinline=1)로 변환, renderNoticeVideoHtml 이 videoAspect==='9:16' 이면 max-width:270px 세로 프레임(aspect-ratio:9/16 · border-radius:14px · margin:10px auto · 검은 배경 · 그림자), 아니면 16:9 반응형 iframe(referrerpolicy=origin · allow fullscreen/pip/encrypted-media) ③ renderNoticeBodyHtml 이 첫 문단 바로 아래에 영상을 넣고 강사 홈 아코디언(renderHomeNotices)·학생/학부모 홈 아코디언·학생 시작 팝업(openStudentNoticePopup)·공지 미리보기(previewNoticeDraft)가 모두 같은 함수를 쓴다 ④ 아코디언을 닫거나 closeModal 할 때 setNoticeVideoFrames 가 iframe src 를 about:blank 로 비워 소리가 남지 않고, 다시 열면 data-video-src 로 되살린다(강사 아코디언·읽은 공지는 처음부터 about:blank) ⑤ 공지 작성/수정 모달(openNoticeModal)에 `🎬 안내 영상 링크 (선택 · Vimeo)` 입력칸(ntcVideoUrlInp) + `세로형 영상 (9:16)` 체크(ntcVideoAspectChk) 추가, saveNotice 가 videoUrl·videoAspect 를 저장(비어 있으면 기존 공지와 똑같이 필드 자체를 넣지 않음 → 기존 공지 100% 호환) ⑥ 본문이 '📌 제목' + 번호 목록 한 블록이면 제목 콜아웃 + 번호 카드로 나눠 그림(기존 번호 목록·콜아웃·문단 렌더 그대로) ⑦ Supabase 쓰기·스키마 없음 (?v=352) -->
 <!-- v351 · 2026-12-31 · 🗂️ 강사 전용 '내 강의 정리함' (📖 진도/자료 안 · 새 하단 탭 없음) — ① 진입점: 강사 📖 진도/자료 헤더의 📒 오답노트 바로 옆 `🗂️ 내 강의 정리함 [N개]` 버튼(renderLnoteEntry · #progLnoteEntry · .prog-entry-row) — auth.role==='teacher' 일 때만 그리고, 학생·학부모·게스트는 버튼·모달·데이터 전부 없음 ② 저장: academy_kv `lnote:<id>` (SYNC_PREFIXES 에 'lnote:' 추가 · 2분 자동 동기화 그대로) 필드 id·category('ice'🎤 썰·아이스브레이킹 | 'analogy'💡 개념 비유 | 'example'📝 판서·예시 | 'link'🔗 링크)·title·body(멀티라인 평문)·url(선택 · http/https 만 lnSafeLink 통과)·tags(문자열 배열)·usedClassIds(반별 사용 체크)·createdAt·updatedAt. 학생·학부모 세션에서는 lnote:* 를 기기에 저장하지 않음(isLnoteSessionAllowed · 강사 기기 화면 체험 preview 는 허용) ③ 모달: 분류 칩(전체 · 🎤 썰 · 💡 비유 · 📝 예시 · 🔗 링크 · 개수 배지) + 검색(제목·내용·태그 · 입력 중에는 목록만 갱신해 포커스 유지) + `+ 새 정리 추가`(분류 4버튼·제목·내용 textarea·링크·태그 쉼표 입력 · 저장/수정) ④ 카드: 분류 파스텔 pill + 제목 + 내용(길면 `<details>` 로 접어 첫 줄만 미리보기 · 펼치면 전체) + 🔗 링크 열기(새 탭 · noopener) + 📋 복사(제목+내용 복사 · 토스트 '복사됐어요!') + 수정/삭제(confirm) + ✅ 사용한 반: 전체 반 칩(formatClassLabel · 학년 접두사 없음 ?v=347) 탭으로 usedClassIds 즉시 토글·lsSet 저장 ⑤ 첫 카드 1건을 Supabase academy_kv 에 시드: `lnote:ln_20261231_idiom3` — '사자성어 3개 아이스브레이킹 (이지영쌤 썰)' (ice · youtube shorts 링크 · 태그 3개) ⑥ v350 기능 100% 보존 (?v=351) -->
@@ -16396,9 +16396,16 @@ function openStudentDetail(id) {
         : (sub.status === 'incomplete' ? '<span class="badge badge-amber">미흡</span>' : '<span class="badge badge-red">미제출</span>');
       // ?v=307 다중 항목 과제 — 항목별 상태·제출 시각·지각 배지
       const dItems = hwGetItems(h);
-      const subItemsHtml = dItems.length > 1
+      // ?v=354 1항목 과제도 항목 줄을 보여 주고, 제목은 제공일 제목(hwDisplayHeading — 26.12.26(토) 과제)으로 통일해 제목·항목 중복 제거
+      const subItemsHtml = dItems.length >= 1
         ? `<div style="display:flex; flex-direction:column; gap:3px; margin-top:5px;">
             ${dItems.map(it => {
+              if (dItems.length === 1) {
+                return `<div style="display:flex; align-items:center; gap:4px; font-size:12px; min-width:0;">
+                  <span class="badge ${it.type === '암기' ? 'badge-purple' : 'badge-primary'}" style="font-size:10px; padding:1px 5px; flex-shrink:0;">${esc(it.type)}</span>
+                  <span style="min-width:0; flex:1; overflow-wrap:anywhere;">${esc(it.text)}</span>
+                </div>`;
+              }
               const ist = (sub.itemStatuses && sub.itemStatuses[it.id]) || sub.status || 'pending';
               const ib = ist === 'done' ? '<span class="badge badge-green" style="font-size:10px; padding:1px 5px;">완료</span>'
                 : (ist === 'incomplete' ? '<span class="badge badge-amber" style="font-size:10px; padding:1px 5px;">미흡</span>'
@@ -16420,7 +16427,7 @@ function openStudentDetail(id) {
         <div class="list-row">
           <div class="list-row-top">
             <div style="min-width:0; flex:1;">
-              <div style="font-weight:700; font-size:13px;">${esc(h.title)} ${badge}</div>
+              <div style="font-weight:700; font-size:13px;">${esc(hwDisplayHeading(h))} ${badge}</div>
               <div class="stu-meta">마감: ${formatKorDate(h.dueDate)}</div>
             </div>
             <div style="display:flex; gap:4px; flex-shrink:0;">
@@ -16489,7 +16496,7 @@ function openStudentDetail(id) {
                   ${reasonTxt ? `<div class="stu-meta" style="margin-top:2px;">사유: ${esc(reasonTxt)}</div>` : ''}
                   <div class="stu-meta" style="margin-top:3px;">진도: ${pTxt}</div>
                   ${hTxt ? `<div class="stu-meta" style="margin-top:2px;">과제: ${hTxt}</div>` : ''}
-                  ${detailVids.length ? `
+                  ${(!m.done && detailVids.length) ? `
                     <details style="margin-top:6px; padding:6px 8px; border-radius:8px; background:var(--primary-soft);">
                       <summary style="display:flex; align-items:center; justify-content:space-between; gap:6px; cursor:pointer; list-style:none;">
                         <span style="font-size:11.5px; font-weight:800; color:var(--primary);">🎬 보강 영상 ${detailVids.length}개 ▾</span>
@@ -16507,13 +16514,23 @@ function openStudentDetail(id) {
                     </details>
                   ` : ''}
                   ${renderMakeupQuizTeacherCardHTML(detailQuizItems, detailQuizAnswers, { compact: true, rejected: detailRejected, openKey: `mkquiz_d:${m.id}` })}
-                  ${(m.videoWatched || hasProof) ? `
-                    <div style="margin-top:6px; padding:6px 8px; border-radius:8px; background:${hasProof ? 'var(--green-soft)' : 'var(--amber-soft)'};">
-                      <div style="font-size:11.5px; font-weight:700; color:${hasProof ? 'var(--green)' : 'var(--amber)'};">${hasProof ? `📸 옛 제출 사진 (${proofImgs.length}장)` : (detailQuizItems.length ? '📝 확인 문제 답변 제출됨' : '📝 보강 확인 신청됨')}${m.videoWatched && m.videoWatchedDate ? ` · ${formatKorDate(m.videoWatchedDate)}` : ''}${!m.done && !detailRejected ? ' · 확인 대기' : ''}</div>
+                  ${hasProof ? `
+                    <details style="margin-top:6px; padding:6px 8px; border-radius:8px; background:var(--green-soft);">
+                      <summary style="display:flex; align-items:center; justify-content:space-between; gap:6px; cursor:pointer; list-style:none;">
+                        <span style="font-size:11.5px; font-weight:800; color:var(--green);">📷 제출사진 보기 (${proofImgs.length}장) ▾</span>
+                      </summary>
+                      <div style="margin-top:5px;">
+                        ${(m.videoWatchedDate || (!m.done && !detailRejected)) ? `<div style="font-size:11px; font-weight:700; color:var(--green);">${m.videoWatchedDate ? formatKorDate(m.videoWatchedDate) : ''}${m.videoWatchedDate && !m.done && !detailRejected ? ' · ' : ''}${!m.done && !detailRejected ? '확인 대기' : ''}</div>` : ''}
+                        ${m.proofMemo ? `<div style="font-size:11.5px; color:var(--text); margin-top:2px;">메모: ${esc(m.proofMemo)}</div>` : ''}
+                        <div class="img-thumb-grid" style="margin-top:5px;">${proofImgs.map(src => `<div class="img-thumb-box"><img src="${esc(src)}" alt="제출 사진" onclick="openImageViewer(this.src)"></div>`).join('')}</div>
+                      </div>
+                    </details>
+                  ` : ((m.videoWatched || hasProof) ? `
+                    <div style="margin-top:6px; padding:6px 8px; border-radius:8px; background:var(--amber-soft);">
+                      <div style="font-size:11.5px; font-weight:700; color:var(--amber);">${detailQuizItems.length ? '📝 확인 문제 답변 제출됨' : '📝 보강 확인 신청됨'}${m.videoWatched && m.videoWatchedDate ? ` · ${formatKorDate(m.videoWatchedDate)}` : ''}${!m.done && !detailRejected ? ' · 확인 대기' : ''}</div>
                       ${m.proofMemo ? `<div style="font-size:11.5px; color:var(--text); margin-top:2px;">메모: ${esc(m.proofMemo)}</div>` : ''}
-                      ${hasProof ? `<div class="img-thumb-grid" style="margin-top:5px;">${proofImgs.map(src => `<div class="img-thumb-box"><img src="${esc(src)}" alt="제출 사진" onclick="openImageViewer(this.src)"></div>`).join('')}</div>` : ''}
                     </div>
-                  ` : ''}
+                  ` : '')}
                 </div>
                 <div style="display:flex; flex-direction:column; gap:4px; flex-shrink:0;">
                   <button class="btn btn-sm ${m.done ? 'btn-soft' : 'btn-green'}" onclick="toggleMakeupDone('${esc(m.id)}', '${esc(id)}')">
