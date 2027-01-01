@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- v363 · 2027-01-02 · 🧪 홈 '시뮬레이터' 서브탭·카드를 '📚 자료' 탭으로 이동 (홈 2탭: 오늘 수업 · 공지·변경) (사용자 확정 "✨ 바로 옮겨서 ?v=363 배포 (추천)" · 개념 카드 3종은 내 강의 정리함에 그대로) — ① 🏠 홈(#tab-home) 서브탭 2개(📅 오늘 수업 · 📢 공지·변경) — #homeSubTabChips repeat(2, minmax(0,1fr)), HOME_SUB_TABS=['today','notice'], normalizeHomeSubTab('sim'·'care'·기타 알 수 없는 값) → 'today' 안전 폴백 ② #homeSub_sim 래퍼 제거, #homeSimCard(🧪 과학·수학 시뮬레이터 53편 · 과목 선택 열기 → · 통합과학1 16 · 물리학 20 · 대수 9 · 미적분Ⅰ 8 링크)를 📚 자료(#tab-homework) 2×2 타일(#progEntryRow) 아래로 통째로 이동 ③ renderHomeSubTabs() 는 today·notice 2패널만 전환, renderMaterialsTab() 은 기존 2×2 타일 건수 그대로 ④ 🗂️ 내 강의 정리함의 개념 카드 3종(lnote:ln_20270102_atp_chemistry · lnote:ln_20270102_atp_biology · lnote:ln_20270102_energy_level_per_shell) 그대로 · Supabase DB 쓰기 0건 · localStorage 쓰기 0건 ⑤ ?v=359 학년순→이름순 · ?v=360 OMR 시험 분석 · ?v=361 🎬 수업/📚 자료 구조 · ?v=362 홈 보강 정리 · 학생·학부모 화면 그대로 (?v=363) -->
 <!-- v362 · 2027-01-01 · 🧹 빵돌이 강사 홈 🚨 보강·지정영상 서브탭·바로가기 카드 제거 (사용자 "이건 그럼 빼도 되지않나,," · 확정 "🧹 지금 바로 빼서 ?v=362 배포 (쉬시는 동안 제가 할게요)") — ① 홈 서브탭 2×2 4개 → 한 줄 3개(📅 오늘 수업 · 📢 공지·변경 · 🧪 시뮬레이터), #homeSubTabChips repeat(3, minmax(0,1fr)) + 전용 글자 크기(11.5px·넘치면 chip-tight) ② 히든 #homeSub_care(#homeCareShortcutCard · #homeCareShortcutSummary) DOM 제거, renderHome()의 homeCareShortcutSummary 갱신 블록 제거 ③ HOME_SUB_TABS · normalizeHomeSubTab() — 이전 state.homeSubTab='care' 나 알 수 없는 값은 'today'로 폴백 ④ homeStats '미보강 학생' 카드 클릭 → goLessonSubTab('makeup') 그대로 · 🎬 수업 → 🚨 보강(#lessonSub_makeup)의 미보강 학생(#homeMakeupCard·#homeMakeupList)·지정 시청 영상 현황(#homeVquizCareCard)과 배지(#lsMakeupBadge) 그대로 · navMakeupDot 그대로 ⑤ ?v=359 학년순→이름순 · ?v=360 OMR 시험 분석 · ?v=361 🎬 수업/📚 자료 구조 · 학생·학부모 화면 그대로 · DB·localStorage 쓰기 0건 (?v=362) -->
 <!-- v361 · 2027-01-01 · 🎬 빵돌이 강사 하단 탭 재편 — '진도/자료' → '🎬 수업', '과제' → '📚 자료' (사용자 "진도/자료 탭을 수업탭으로 바꾸고 과제 탭을 자료 탭으로 바꾸면 어때?" · 확정 "그랭 좋아") — ① 하단 탭 7개 그대로: 🏠 홈 · ✅ 출결 · 🎬 수업(data-tab="progress" 유지) · 📚 자료(data-tab="homework" 유지) · 🔍 질문/분석 · 👥 학생 · 💬 피드백 ② 🎬 수업(#tab-progress) 상단 3칸 서브탭 토글 — 🎬 진도·영상(#lsBtnProgress) / 🚨 보강+대기 건수 배지(#lsBtnMakeup · #lsMakeupBadge) / 📝 과제(#lsBtnHomework), setLessonSubTab() · applyLessonSubTabUi() · goLessonSubTab() · state.lessonSubTab ③ 🎬 진도·영상(#lessonSub_progress): 📋 진도표(openCurriculumModal) · + 진도 · 영상(openNewProgressModal) · 반 드롭다운(#progClassSelect) · #progTimeline 그대로 ④ 🚨 보강(#lessonSub_makeup): 홈(#homeSub_care)에 있던 #homeMakeupCard(🚨 미보강 학생 · 모두 펼치기 · 완료 내역 · #homeMakeupList)와 #homeVquizCareCard(📌 지정 시청 영상 현황)를 그대로 이동 — renderHome() · updateMakeupOuterHeader() · toggleCompletedMakeup() · toggleAllMakeupCards() 기존 함수 그대로 연결 ⑤ 📝 과제(#lessonSub_homework): 기존 과제 화면(📝 과제 관리 · + 새 과제 등록 · #hwViewChips · #hwClassSelect · #hwListArea) 통째로 이동 — renderHomeworkTab() · setHwFilter() · setHwViewMode() 그대로, 홈 빠른 검색의 과제 이동(jumpToHomeworkFromSearch)은 state.lessonSubTab='homework' + switchTab('progress')로 연결 ⑥ 📚 자료(#tab-homework): 📚 수업 자료 2×2 타일 — 📚 교재 PDF(openMaterialBankModal · 총 N종 #matTilePdfCount) · 📝 기출 시험지(openExamPaperBankModal · 총 N종 #matTileExamCount) · 📒 오답노트(#progWnoteEntry · openWnoteModal) · 🗂️ 내 강의 정리함(#progLnoteEntry · openLnoteModal) — 둘 다 #progEntryRow(자료 타일 그리드) 안, renderWnoteEntry()/renderLnoteEntry() 배지(#wnEntryMineCnt·#wnEntryStuCnt·#lnEntryBadge) 그대로 ⑦ 홈: 🚨 보강·지정영상 패널(#homeSub_care)은 건수 요약 + '수업 → 보강으로 가기'(goLessonSubTab('makeup')) 바로가기 카드만 남기고 navMakeupDot · homeStats '미보강 학생'(클릭 시 보강 이동) · 빠른 검색 그대로 — 🎬 수업 🚨 보강 배지(#lsMakeupBadge)는 renderHome()이 갱신 ⑧ DB·localStorage 쓰기 0건 · 학생 화면(#studentBottomNav)·학부모 화면(#parentBottomNav) 그대로 · ?v=359 cmpStudentsByGradeThenName · ?v=360 OMR 분석 그대로 (?v=361) -->
 <!-- v360 · 2027-01-01 · 🔍 OMR 채점·분석을 '질문/분석 → 📊 시험 분석' 서브탭 안으로 완전히 통합 (사용자 선택 "📊 ‘질문/분석 → 시험 분석’ 서브탭 안으로 합치기 (추천)" · 조건 "기존 데이터·학생 화면은 그대로 유지") — ① 📖 진도/자료(#tab-progress): <div id="progOmrEntry"> 제거 → 상단 카드는 📋 진도표 · 📝 기출 시험지 · 📚 교재 PDF / + 진도 · 영상 / 📒 오답노트 · 🗂️ 내 강의 정리함만 ② 🔍 질문/분석(#tab-questions): <div id="qOmrGradeSection"> 를 서브탭 토글 밖 → #qSubAnalysis 최상단으로 이동(💬 학생 질문 서브탭에서는 OMR 카드 미표시 · 📊 시험 분석 서브탭에서만 표시) ③ renderOmrGradeSummary(): 시험 0개 empty 상태·시험 1개 이상 상태 모두 카드 상단에 기존 '📝 OMR 채점 [시험 N개 · 제출 M건]' 진입 버튼(openOmrTeacherModal · #omrEntryBadge) 표시, 기존 '📝 OMR 채점 열기' 버튼과 '진도/자료 →' 문구 정리 ④ 기존 #progOmrEntry 전용 renderOmrEntry() 제거 · refreshOmrEntryCounters()/omrAfterChange()는 #qOmrGradeSection 카운터·재렌더에 안전 연결 ⑤ OMR 데이터(omrexam:*·omrsub:*) · DB 스키마 · openOmrTeacherModal() 내부 · 학생 화면 OMR 탭 · cmpStudentsByGradeThenName 정렬 규칙 그대로 · v359 기능 100% 보존 (?v=360) -->
@@ -542,10 +543,10 @@
   /* 두 자리 숫자 등으로 글자가 칸보다 길면 initChipScrollArrows가 자동으로 붙이는 한 단계 작은 글씨 (넘침 0 유지) */
   .chip-strip.chip-grid > .chip.chip-tight { font-size: 10px; letter-spacing: -0.03em; padding: 0 2px; }
   .chip-strip.chip-grid > .chip.chip-tighter { font-size: 9.5px; letter-spacing: -0.03em; padding: 0 1px; }
-  /* ?v=362 강사 홈 3등분 서브탭 — 390px 한 줄 3칸에서도 글자가 좁아지거나 두 줄로 깨지지 않게 */
-  #homeSubTabChips > .chip { font-size: 12px; padding: 0 4px; letter-spacing: -0.02em; }
-  #homeSubTabChips > .chip.chip-tight { font-size: 10px; letter-spacing: -0.03em; padding: 0 2px; }
-  #homeSubTabChips > .chip.chip-tighter { font-size: 9.5px; letter-spacing: -0.03em; padding: 0 1px; }
+  /* ?v=363 강사 홈 2등분 서브탭(오늘 수업 · 공지·변경) — 390px 한 줄 2칸에서도 글자가 좁아지거나 두 줄로 깨지지 않게 */
+  #homeSubTabChips > .chip { font-size: 13px; padding: 0 6px; letter-spacing: -0.02em; }
+  #homeSubTabChips > .chip.chip-tight { font-size: 10.5px; letter-spacing: -0.03em; padding: 0 2px; }
+  #homeSubTabChips > .chip.chip-tighter { font-size: 10px; letter-spacing: -0.03em; padding: 0 1px; }
 
   /* 짧은 동적 칩 목록 — 넘치면 다음 줄로 접어 모두 보이게 (가로 스크롤 제거) */
   .chip-strip.chip-wrap {
@@ -3435,8 +3436,8 @@ input, select, textarea { font-size: 16px; }
       <div class="stats-row" id="homeStats"></div>
 
       <div class="card" style="padding:8px 8px; margin-bottom:10px;">
-        <!-- ?v=362 홈 서브탭 3개(오늘 수업 · 공지·변경 · 시뮬레이터)를 390px에서도 한 줄 3등분으로 -->
-        <div class="chip-strip chip-grid" id="homeSubTabChips" style="margin:0; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:5px;"></div>
+        <!-- ?v=363 홈 서브탭 2개(📅 오늘 수업 · 📢 공지·변경) — 🧪 시뮬레이터는 📚 자료 탭으로 이동 — 390px에서도 한 줄 2등분 -->
+        <div class="chip-strip chip-grid" id="homeSubTabChips" style="margin:0; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:6px;"></div>
       </div>
 
       <!-- ?v=321 강사 홈 상단 🔍 빠른 검색 — 학생 · 진도/영상 · 과제 -->
@@ -3488,20 +3489,6 @@ input, select, textarea { font-size: 16px; }
         </div>
       </div>
 
-      <div id="homeSub_sim" style="display:none;">
-        <div class="card" id="homeSimCard" style="margin-bottom:12px; border:1.5px solid #A7F3D0; background:linear-gradient(135deg,#ECFDF5 0%,#F0F9FF 100%);">
-          <div class="card-head" style="margin-bottom:8px;">
-            <h2 class="card-title">🧪 과학·수학 시뮬레이터 <span class="badge badge-green">53편</span></h2>
-            <a href="https://aallal0524-gif.github.io/bbang_geon_e/sim/" target="_blank" rel="noopener noreferrer" class="btn btn-green btn-sm" style="text-decoration:none;">과목 선택 열기 →</a>
-          </div>
-          <div style="display:flex; flex-wrap:wrap; gap:6px;">
-            <a href="https://aallal0524-gif.github.io/bbang_geon_e/sim/?subject=sci1" target="_blank" rel="noopener noreferrer" class="btn btn-soft btn-sm" style="text-decoration:none; background:#fff;">🧪 통합과학1 (16)</a>
-            <a href="https://aallal0524-gif.github.io/bbang_geon_e/sim/phys/" target="_blank" rel="noopener noreferrer" class="btn btn-soft btn-sm" style="text-decoration:none; background:#fff;">⚡ 물리학 (20)</a>
-            <a href="https://aallal0524-gif.github.io/bbang_geon_e/sim/alg/" target="_blank" rel="noopener noreferrer" class="btn btn-soft btn-sm" style="text-decoration:none; background:#fff;">📐 대수 (9)</a>
-            <a href="https://aallal0524-gif.github.io/bbang_geon_e/sim/calc1/" target="_blank" rel="noopener noreferrer" class="btn btn-soft btn-sm" style="text-decoration:none; background:#fff;">📈 미적분Ⅰ (8)</a>
-          </div>
-        </div>
-      </div>
     </section>
 
     <!-- 2. 출결 -->
@@ -3655,6 +3642,20 @@ input, select, textarea { font-size: 16px; }
           </button>
           <div class="mat-tile-cell" id="progWnoteEntry"></div>
           <div class="mat-tile-cell" id="progLnoteEntry"></div>
+        </div>
+      </div>
+
+      <!-- ?v=363 🏠 홈 🧪 시뮬레이터 서브탭에서 📚 자료 탭으로 통째로 이동 — #homeSimCard(허브 링크 · 과목별 4링크 · 53편 배지) 기능 그대로 · 390px에서 제목·배지 한 줄, 버튼 2줄로 깔끔하게 -->
+      <div class="card" id="homeSimCard" style="margin-bottom:0; border:1.5px solid #A7F3D0; background:linear-gradient(135deg,#ECFDF5 0%,#F0F9FF 100%);">
+        <div class="card-head" style="margin-bottom:8px;">
+          <h2 class="card-title"><span style="white-space:nowrap;">🧪 과학·수학 시뮬레이터</span> <span class="badge badge-green" style="white-space:nowrap;">53편</span></h2>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:6px;">
+          <a href="https://aallal0524-gif.github.io/bbang_geon_e/sim/" target="_blank" rel="noopener noreferrer" class="btn btn-green btn-sm" style="text-decoration:none; white-space:nowrap;">과목 선택 열기 →</a>
+          <a href="https://aallal0524-gif.github.io/bbang_geon_e/sim/?subject=sci1" target="_blank" rel="noopener noreferrer" class="btn btn-soft btn-sm" style="text-decoration:none; background:#fff; white-space:nowrap;">🧪 통합과학1 (16)</a>
+          <a href="https://aallal0524-gif.github.io/bbang_geon_e/sim/phys/" target="_blank" rel="noopener noreferrer" class="btn btn-soft btn-sm" style="text-decoration:none; background:#fff; white-space:nowrap;">⚡ 물리학 (20)</a>
+          <a href="https://aallal0524-gif.github.io/bbang_geon_e/sim/alg/" target="_blank" rel="noopener noreferrer" class="btn btn-soft btn-sm" style="text-decoration:none; background:#fff; white-space:nowrap;">📐 대수 (9)</a>
+          <a href="https://aallal0524-gif.github.io/bbang_geon_e/sim/calc1/" target="_blank" rel="noopener noreferrer" class="btn btn-soft btn-sm" style="text-decoration:none; background:#fff; white-space:nowrap;">📈 미적분Ⅰ (8)</a>
         </div>
       </div>
     </section>
@@ -4984,7 +4985,7 @@ let state = {
   hwFilterClassId: 'all',
   hwViewMode: 'list',
   lessonSubTab: 'progress',    // ?v=361 🎬 수업 3서브탭 — progress(진도·영상) · makeup(보강) · homework(과제) · 메모리 전용
-  homeSubTab: 'today',         // ?v=362 강사 홈 3서브탭 — today(오늘 수업) · notice(공지·변경) · sim(시뮬레이터) · 메모리 전용
+  homeSubTab: 'today',         // ?v=363 강사 홈 2서브탭 — today(오늘 수업) · notice(공지·변경) · 메모리 전용 ('sim' 등 이전 값은 'today' 폴백)
   qFilterStatus: 'pending',
   qFilterClassId: 'all',
   qFilterUnit: 'all',
@@ -8556,10 +8557,11 @@ function saveStudentScores(stuId, list) {
   }
 }
 
-// ---------- ?v=362 강사 홈 서브탭 (📅 오늘 수업 · 📢 공지·변경 · 🧪 시뮬레이터) ----------
+// ---------- ?v=363 강사 홈 서브탭 (📅 오늘 수업 · 📢 공지·변경) ----------
 //   🚨 보강·지정영상 서브탭·바로가기 카드는 ?v=362에서 제거 — 보강·지정영상 관리는 🎬 수업 → 🚨 보강 한 곳에서만.
-//   이전 state.homeSubTab('care' 등)이나 알 수 없는 값은 'today'로 안전 폴백한다. (메모리 전용 · 저장 없음)
-const HOME_SUB_TABS = ['today', 'notice', 'sim'];
+//   🧪 시뮬레이터 서브탭·카드는 ?v=363에서 📚 자료(#tab-homework) 탭으로 이동.
+//   이전 state.homeSubTab('sim' · 'care' 등)이나 알 수 없는 값은 'today'로 안전 폴백한다. (메모리 전용 · 저장 없음)
+const HOME_SUB_TABS = ['today', 'notice'];
 function normalizeHomeSubTab(tab) {
   return HOME_SUB_TABS.includes(tab) ? tab : 'today';
 }
@@ -8575,8 +8577,7 @@ function renderHomeSubTabs() {
   if (el) {
     const tabs = [
       ['today', '📅 오늘 수업'],
-      ['notice', '📢 공지·변경'],
-      ['sim', '🧪 시뮬레이터']
+      ['notice', '📢 공지·변경']
     ];
     el.innerHTML = tabs.map(([k, lbl]) =>
       `<button class="chip chip-mode ${sub === k ? 'active' : ''}" onclick="setHomeSubTab('${k}')">${lbl}</button>`
@@ -26113,6 +26114,7 @@ function purgeLnoteLocal() {
   } catch (e) { return 0; }
 }
 // ?v=361 📚 자료 탭 2×2 타일 — 교재 PDF · 기출 시험지 건수(오답노트·내 강의 정리함 건수는 renderWnoteEntry/renderLnoteEntry 가 그린다)
+// ?v=363 🧪 시뮬레이터 카드(#homeSimCard)는 📚 자료 탭 2×2 타일 아래 정적 마크업 — 별도 렌더 함수 없음(링크·배지 그대로)
 function renderMaterialsTab() {
   const pdfCnt = document.getElementById('matTilePdfCount');
   if (pdfCnt) pdfCnt.textContent = `총 ${getMaterials().length}종`;
