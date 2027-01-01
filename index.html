@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- v361 · 2027-01-01 · 🎬 빵돌이 강사 하단 탭 재편 — '진도/자료' → '🎬 수업', '과제' → '📚 자료' (사용자 "진도/자료 탭을 수업탭으로 바꾸고 과제 탭을 자료 탭으로 바꾸면 어때?" · 확정 "그랭 좋아") — ① 하단 탭 7개 그대로: 🏠 홈 · ✅ 출결 · 🎬 수업(data-tab="progress" 유지) · 📚 자료(data-tab="homework" 유지) · 🔍 질문/분석 · 👥 학생 · 💬 피드백 ② 🎬 수업(#tab-progress) 상단 3칸 서브탭 토글 — 🎬 진도·영상(#lsBtnProgress) / 🚨 보강+대기 건수 배지(#lsBtnMakeup · #lsMakeupBadge) / 📝 과제(#lsBtnHomework), setLessonSubTab() · applyLessonSubTabUi() · goLessonSubTab() · state.lessonSubTab ③ 🎬 진도·영상(#lessonSub_progress): 📋 진도표(openCurriculumModal) · + 진도 · 영상(openNewProgressModal) · 반 드롭다운(#progClassSelect) · #progTimeline 그대로 ④ 🚨 보강(#lessonSub_makeup): 홈(#homeSub_care)에 있던 #homeMakeupCard(🚨 미보강 학생 · 모두 펼치기 · 완료 내역 · #homeMakeupList)와 #homeVquizCareCard(📌 지정 시청 영상 현황)를 그대로 이동 — renderHome() · updateMakeupOuterHeader() · toggleCompletedMakeup() · toggleAllMakeupCards() 기존 함수 그대로 연결 ⑤ 📝 과제(#lessonSub_homework): 기존 과제 화면(📝 과제 관리 · + 새 과제 등록 · #hwViewChips · #hwClassSelect · #hwListArea) 통째로 이동 — renderHomeworkTab() · setHwFilter() · setHwViewMode() 그대로, 홈 빠른 검색의 과제 이동(jumpToHomeworkFromSearch)은 state.lessonSubTab='homework' + switchTab('progress')로 연결 ⑥ 📚 자료(#tab-homework): 📚 수업 자료 2×2 타일 — 📚 교재 PDF(openMaterialBankModal · 총 N종 #matTilePdfCount) · 📝 기출 시험지(openExamPaperBankModal · 총 N종 #matTileExamCount) · 📒 오답노트(#progWnoteEntry · openWnoteModal) · 🗂️ 내 강의 정리함(#progLnoteEntry · openLnoteModal) — 둘 다 #progEntryRow(자료 타일 그리드) 안, renderWnoteEntry()/renderLnoteEntry() 배지(#wnEntryMineCnt·#wnEntryStuCnt·#lnEntryBadge) 그대로 ⑦ 홈: 🚨 보강·지정영상 패널(#homeSub_care)은 건수 요약 + '수업 → 보강으로 가기'(goLessonSubTab('makeup')) 바로가기 카드만 남기고 navMakeupDot · homeStats '미보강 학생'(클릭 시 보강 이동) · 빠른 검색 그대로 — 🎬 수업 🚨 보강 배지(#lsMakeupBadge)는 renderHome()이 갱신 ⑧ DB·localStorage 쓰기 0건 · 학생 화면(#studentBottomNav)·학부모 화면(#parentBottomNav) 그대로 · ?v=359 cmpStudentsByGradeThenName · ?v=360 OMR 분석 그대로 (?v=361) -->
 <!-- v360 · 2027-01-01 · 🔍 OMR 채점·분석을 '질문/분석 → 📊 시험 분석' 서브탭 안으로 완전히 통합 (사용자 선택 "📊 ‘질문/분석 → 시험 분석’ 서브탭 안으로 합치기 (추천)" · 조건 "기존 데이터·학생 화면은 그대로 유지") — ① 📖 진도/자료(#tab-progress): <div id="progOmrEntry"> 제거 → 상단 카드는 📋 진도표 · 📝 기출 시험지 · 📚 교재 PDF / + 진도 · 영상 / 📒 오답노트 · 🗂️ 내 강의 정리함만 ② 🔍 질문/분석(#tab-questions): <div id="qOmrGradeSection"> 를 서브탭 토글 밖 → #qSubAnalysis 최상단으로 이동(💬 학생 질문 서브탭에서는 OMR 카드 미표시 · 📊 시험 분석 서브탭에서만 표시) ③ renderOmrGradeSummary(): 시험 0개 empty 상태·시험 1개 이상 상태 모두 카드 상단에 기존 '📝 OMR 채점 [시험 N개 · 제출 M건]' 진입 버튼(openOmrTeacherModal · #omrEntryBadge) 표시, 기존 '📝 OMR 채점 열기' 버튼과 '진도/자료 →' 문구 정리 ④ 기존 #progOmrEntry 전용 renderOmrEntry() 제거 · refreshOmrEntryCounters()/omrAfterChange()는 #qOmrGradeSection 카운터·재렌더에 안전 연결 ⑤ OMR 데이터(omrexam:*·omrsub:*) · DB 스키마 · openOmrTeacherModal() 내부 · 학생 화면 OMR 탭 · cmpStudentsByGradeThenName 정렬 규칙 그대로 · v359 기능 100% 보존 (?v=360) -->
 <!-- v359 · 2027-01-01 · 📚 학생 정렬 통일 "무조건 모든 아이들 정렬할 때는 학년순 > 이름순" + 📒 오답 0건 학생 보기 학년별 묶기 (사용자 "이것도 학년순서" · "그리구 묶어줘 학년으로도") — ① 최상위 공용 헬퍼: STUDENT_GRADE_SORT_RANK · STUDENT_GRADE_SORT_LABELS · getStudentGradeSortRank(stu) · getStudentGradeSortLabel(stu) · cmpStudentsByGradeThenName(a,b) — 학년 순서 중1→중2→중3→고1→고2→고3(예비고1~3 · 예비중1~3 포함, stu.grade 우선 없으면 반 cls.grade, 알 수 없으면(빈 값 · '중등') 맨 뒤) → 이름 가나다순(localeCompare 'ko') ② getStudents() 기본 정렬을 학년순→이름순으로 바꿔 학생 탭 · 출결 · 출석부 · 과제 · 지정 영상 · 시청 현황 · 질문/분석 · OMR · 교재 · 주간 피드백 · 입장 승인 · 로그인 현황 · 빠른 검색 등 파생 학생 명단 전부 자동 적용 ③ 명시 정렬 사이트 직접 교체(상태 묶음은 유지하고 묶음 안을 학년순→이름순): 공지 읽음 확인 미확인 목록(openNoticeReadModal · copyNoticeUnreadNames) · 홈 🚨 보강 학생 묶음(mkGroups: 급한 상태 순 → 학년순 → 이름순) · 📌 지정 시청 영상 현황(getAssignedVideoStatusList · awStuGroups) · 출석부 모달 학생 열(openAttendanceSheetModal) · 오답노트 학생 필터 드롭다운(renderWnoteFilters) · 오답노트 학생 폴더(groups.sort: 정리 대기 → 다시 풀기 수 → 학년순 → 이름순) · 주간 피드백 대상(fbBuildPeople) · OMR 시험 대상(getOmrExamStudents) ④ 📒 오답 0건 학생 보기: 학년별 카드 묶음(중3/고1/고2/고3 … 학년 미상 맨 뒤) — `중3` 파스텔 학년 라벨 + `N명`, 그 아래 학생 칩을 이름순으로 줄바꿈 배치 (.wn-zero-groups/.wn-zero-grade, 접힘 상태·칩 모양·이름 옆 학년 배지 그대로) ⑤ 시간·접수 순서 기록 목록(질문·피드백·오답 카드·시험지·확인 시각·입장 승인 접수·확인 문제 제출 순서)은 그대로 · DB·localStorage 쓰기 0건 · v358 기능 100% 보존 (?v=359) -->
 <!-- v358 · 2027-01-01 · 📒 오답노트 카드 기본 접힘 (사용자 "이것도 접을수 있도록해줘") — ① 강사·학생 오답 카드(wnoteCardHtml)를 기본 접힌 <details class="wn-card wn-card-fold" data-open-key="wrongNote:<id>">로 감싸 — 접힌 요약 헤더는 기존 배지(출처 유형 📎 기타 · 과목 📐 수학 · [학생 배지] · 상태 🔁 다시 풀기/✅ 완료) + 📚 제목 1줄(접힘은 말줄임, 펼치면 전체 줄바꿈) + ▾ 화살표(펼치면 회전). ② 펼치면 기존 내용 100% 그대로 — ❌ 체크한 답 · 문제 사진(크게 보기) · 📝 헷갈린 점 · 메모 · 💡 핵심 포인트 · ⚠️ 주의 · 👀 정답 보기(wnans_<id> 접힘 유지) · 📂 교재 열기/Drive 보기 · 📝 시험지 열기 · ✅ 완료/🔁 다시 풀기 · ✏️ 수정/메모 · 🗑 삭제 버튼. ③ 열림 상태는 _openDetailsKeys('wrongNote:<id>') 로만 유지 — 2분 자동 동기화·재렌더·필터 후에도 열어 둔 카드는 열림 유지, DB·localStorage 저장 없음. ④ 🎒 학생 오답 폴더 안 카드도 같은 접힘 카드 · v350~v357 기능 100% 보존 · DB 쓰기 0건 (?v=358) -->
@@ -3107,8 +3108,8 @@ input, select, textarea { font-size: 16px; }
     body[data-mode="teacher"] #homeSub_today.two-col > .card { margin-bottom: 0; }
 
     /* 보강·질문 / 공지·변경 서브탭도 2열 (숨김은 인라인 display:none 이 그대로 이김) */
-    body[data-mode="teacher"] #homeSub_care { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
-    body[data-mode="teacher"] #homeSub_care > .card { margin-bottom: 0; }
+    body[data-mode="teacher"] #lessonSub_makeup { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
+    body[data-mode="teacher"] #lessonSub_makeup > .card { margin-bottom: 0; }
     body[data-mode="teacher"] #homeSub_notice { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
     body[data-mode="teacher"] #homeSub_notice > .card { margin-bottom: 0; }
 
@@ -3158,7 +3159,7 @@ input, select, textarea { font-size: 16px; }
   .vqstat-row { background: #fff; border: 1px solid #DBEAFE; border-radius: 12px; padding: 9px 10px; }
   .vqstat-sub { font-size: 12px; font-weight: 800; color: var(--text); margin-top: 10px; display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
   @media (min-width: 960px) {
-    body[data-mode="teacher"] #homeSub_care > #homeVquizCareCard { grid-column: 1 / -1; }
+    body[data-mode="teacher"] #lessonSub_makeup > #homeVquizCareCard { grid-column: 1 / -1; }
   }
   /* ========== ?v=341 📌 지정 시청 영상 기본 접힘 (<details> + 요약 1줄 헤더) ========== */
   #homeVquizCareCard { padding: 0; }
@@ -3329,12 +3330,32 @@ input, select, textarea { font-size: 16px; }
   .omr-gbox:focus { outline: 2px solid var(--primary); outline-offset: 0; border-color: transparent; }
 
   /* ==========?v=351 🗂️ 내 강의 정리함 (강사 전용 · 📖 진도/자료 안) ========== */
-  .prog-entry-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
-  .prog-entry-row > div { flex: 1 1 100%; min-width: 0; }
-  .prog-entry-row .wn-entry-btn { margin-top: 0; }
-  @media (min-width: 720px) { .prog-entry-row > div { flex: 1 1 0; } }
-  .ln-entry-btn { width: 100%; justify-content: center; white-space: nowrap; margin-top: 0; background: #F5F3FF; border: 1px solid #DDD6FE; color: #5B21B6; }
-  .ln-entry-btn .badge { background: #EDE9FE; color: #6D28D9; }
+  /* ?v=361 🎬 수업 서브탭 토글 · 📚 자료 2×2 타일 (기존 .prog-entry-row · .ln-entry-btn 자리) */
+  .lesson-sub-toggle { gap: 5px; }
+  .lesson-sub-btn { padding: 8px 3px; font-size: 12.5px; gap: 3px; }
+  .lesson-sub-btn .badge { font-size: 10.5px; padding: 1px 5px; }
+  .mat-tile-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .mat-tile {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+    min-width: 0; width: 100%; min-height: 98px; padding: 12px 6px; margin: 0;
+    border-radius: 14px; border: 1.5px solid var(--border); background: var(--surface); color: var(--text);
+    font-family: inherit; text-align: center; cursor: pointer; -webkit-tap-highlight-color: transparent;
+  }
+  .mat-tile:active { transform: scale(0.985); }
+  .mat-tile-ico { font-size: 26px; line-height: 1.1; }
+  .mat-tile-name { font-size: 14px; font-weight: 900; letter-spacing: -0.02em; white-space: nowrap; }
+  .mat-tile-sub { font-size: 11.5px; font-weight: 800; color: var(--text-muted); white-space: nowrap; }
+  .mat-tile-sub b { font-weight: 900; }
+  .mat-tile-blue  { border-color: #BFDBFE; background: linear-gradient(135deg, #F8FAFF 0%, #EFF6FF 100%); }
+  .mat-tile-blue  .mat-tile-sub { color: #1D4ED8; }
+  .mat-tile-amber { border-color: #FDE68A; background: linear-gradient(135deg, #FFFDF5 0%, #FFFBEB 100%); }
+  .mat-tile-amber .mat-tile-sub { color: #B45309; }
+  .mat-tile-lilac { border-color: #DDD6FE; background: linear-gradient(135deg, #FCFBFF 0%, #F5F3FF 100%); }
+  .mat-tile-lilac .mat-tile-sub { color: #6D28D9; }
+  .mat-tile-violet { border-color: #E9D5FF; background: linear-gradient(135deg, #FDF8FF 0%, #FAF5FF 100%); }
+  .mat-tile-violet .mat-tile-sub { color: #7E22CE; }
+  .mat-tile-cell { display: flex; min-width: 0; }
+  .mat-tile-cell > .mat-tile { flex: 1 1 100%; height: 100%; }
   .ln-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px; }
   .ln-chip { display: inline-flex; align-items: center; gap: 3px; padding: 5px 10px; border-radius: 999px; border: 1.5px solid var(--border); background: var(--surface); color: var(--text-muted); font-family: inherit; font-size: 11.5px; font-weight: 800; cursor: pointer; white-space: nowrap; line-height: 1.2; }
   .ln-chip b { font-weight: 800; opacity: .7; font-size: 10.5px; }
@@ -3441,31 +3462,16 @@ input, select, textarea { font-size: 16px; }
       </div>
 
       <div id="homeSub_care" style="display:none;">
-        <div class="card" id="homeMakeupCard">
-          <!-- ?v=343 🚨 미보강 학생 — 바깥 전체 기본 접힘(details · _openDetailsKeys 'homeMakeupOuter') + 안쪽은 학생(stuId)별 기본 접힘 목록 -->
-          <details class="aw-collapse mk-outer" id="homeMakeupOuterDetails" data-open-key="homeMakeupOuter">
-            <summary class="aw-summary mk-outer-summary" onclick="toggleDetailKey(event, 'homeMakeupOuter')">
-              <span class="aw-sum-main">
-                <span class="aw-title" id="homeMakeupTitle">🚨 미보강 학생</span>
-                <span class="badge badge-red aw-count" id="homeMakeupCount">0명 · 0건</span>
-              </span>
-              <span class="aw-sum-right">
-                <span id="homeMakeupTopBadge"></span>
-                <span class="mk-chev aw-chev" aria-hidden="true">▾</span>
-              </span>
-            </summary>
-            <div class="aw-body mk-outer-body">
-              <div class="mk-toolbar">
-                <button class="btn btn-soft btn-sm" id="homeMakeupFoldAllBtn" onclick="toggleAllMakeupCards()" style="display:none; padding:4px 7px; font-size:11.5px; min-height:32px; white-space:nowrap;">모두 펼치기</button>
-                <button class="btn btn-soft btn-sm" id="homeMakeupCompletedBtn" onclick="toggleCompletedMakeup()" style="padding:4px 7px; font-size:11.5px; min-height:32px; white-space:nowrap;">완료 내역</button>
-              </div>
-              <div id="homeMakeupList"></div>
-            </div>
-          </details>
+        <!-- ?v=361 🚨 보강·지정영상 관리 화면(미보강 학생 · 지정 시청 영상 현황)은 🎬 수업 → 🚨 보강 서브탭으로 이동 — 홈에는 건수 요약과 바로가기만 남긴다 -->
+        <div class="card" id="homeCareShortcutCard" style="padding:12px 14px;">
+          <div class="card-head" style="margin-bottom:0;">
+            <h2 class="card-title">🚨 보강 · 지정영상</h2>
+            <button type="button" class="btn btn-primary btn-sm" style="white-space:nowrap; flex-shrink:0;" onclick="goLessonSubTab('makeup')">수업 → 보강으로 가기 ›</button>
+          </div>
+          <div id="homeCareShortcutSummary">
+            <div class="stu-meta" style="font-size:12px; margin-top:6px;">불러오는 중…</div>
+          </div>
         </div>
-
-        <!-- ?v=333 📌 지정 시청 영상 현황 — 문제 대기 · 영상 시청 중 · 확인 대기 · 반려 (미답변 질문 카드는 질문/분석 탭에 그대로 있어 여기서는 뺐다) -->
-        <div class="card vquiz-care-card" id="homeVquizCareCard" style="display:none;"></div>
       </div>
 
       <div id="homeSub_notice" style="display:none;">
@@ -3551,58 +3557,114 @@ input, select, textarea { font-size: 16px; }
       <div id="attStudentList"></div>
     </section>
 
-    <!-- 3. 진도 -->
+    <!-- 3. 🎬 수업 (?v=361 기존 📖 진도/자료 → 🎬 수업 · data-tab="progress"·내부 id 유지) -->
     <section id="tab-progress" class="tab-panel">
-      <div class="card" style="padding:14px 16px;">
-        <h2 class="card-title" style="margin-bottom:10px;">📖 수업 진도 · 영상</h2>
-        <div style="display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:6px;">
-          <button class="btn btn-soft btn-sm" style="width:100%; justify-content:center; white-space:nowrap; padding-left:4px; padding-right:4px;" onclick="openCurriculumModal()">📋 진도표</button>
-          <button class="btn btn-soft btn-sm" style="width:100%; justify-content:center; white-space:nowrap; padding-left:4px; padding-right:4px;" onclick="openExamPaperBankModal()">📝 기출 시험지</button>
-          <button class="btn btn-soft btn-sm" style="width:100%; justify-content:center; white-space:nowrap; padding-left:4px; padding-right:4px;" onclick="openMaterialBankModal()">📚 교재 PDF</button>
-        </div>
-        <button class="btn btn-primary btn-sm" style="width:100%; justify-content:center; white-space:nowrap; margin-top:6px;" onclick="openNewProgressModal()">+ 진도 · 영상</button>
-        <div id="progEntryRow" class="prog-entry-row">
-          <div id="progWnoteEntry"></div>
-          <div id="progLnoteEntry"></div>
-        </div>
+      <!-- ?v=361 수업 서브탭 3칸 — 🎬 진도·영상 / 🚨 보강 / 📝 과제 -->
+      <div class="qsub-toggle lesson-sub-toggle" role="tablist" aria-label="수업 서브탭">
+        <button type="button" class="qsub-btn lesson-sub-btn active" id="lsBtnProgress" role="tab" aria-selected="true" onclick="setLessonSubTab('progress')">🎬 진도·영상</button>
+        <button type="button" class="qsub-btn lesson-sub-btn" id="lsBtnMakeup" role="tab" aria-selected="false" onclick="setLessonSubTab('makeup')">🚨 보강 <span class="badge badge-red" id="lsMakeupBadge" style="display:none;">0</span></button>
+        <button type="button" class="qsub-btn lesson-sub-btn" id="lsBtnHomework" role="tab" aria-selected="false" onclick="setLessonSubTab('homework')">📝 과제</button>
       </div>
 
-      <div class="chip-groups">
-        <div class="filter-row">
-          <label class="filter-field" style="flex:1 1 auto;">
+      <div id="lessonSub_progress">
+        <div class="card" style="padding:14px 16px;">
+          <div class="card-head" style="margin-bottom:8px;">
+            <h2 class="card-title">📖 수업 진도 · 영상</h2>
+            <button class="btn btn-soft btn-sm" style="white-space:nowrap; flex-shrink:0;" onclick="openCurriculumModal()">📋 진도표</button>
+          </div>
+          <button class="btn btn-primary btn-sm" style="width:100%; justify-content:center; white-space:nowrap;" onclick="openNewProgressModal()">+ 진도 · 영상</button>
+        </div>
+
+        <div class="chip-groups">
+          <div class="filter-row">
+            <label class="filter-field" style="flex:1 1 auto;">
+              <span class="chip-group-label">반</span>
+              <select id="progClassSelect" class="chip-select" aria-label="진도 반 선택" onchange="setProgFilter(this.value)"></select>
+            </label>
+            <div class="filter-toggle" id="progViewChips"></div>
+          </div>
+          <!-- ?v=325 과목·교재 <select> 드롭다운 제거 — 영상 과목은 아래 과목 폴더 타일로 선택 -->
+          <div class="chip-strip" id="progSubjectFilterChips" style="display:none;"></div>
+        </div>
+
+        <div id="progTimeline"></div>
+      </div>
+
+      <div id="lessonSub_makeup" style="display:none;">
+        <!-- ?v=361 홈에서 옮긴 🚨 보강 · 지정영상 관리 화면 — 기존 id·함수(renderHome · updateMakeupOuterHeader · toggleCompletedMakeup · toggleAllMakeupCards) 그대로 연결 -->
+        <div class="card" id="homeMakeupCard">
+          <!-- ?v=343 🚨 미보강 학생 — 바깥 전체 기본 접힘(details · _openDetailsKeys 'homeMakeupOuter') + 안쪽은 학생(stuId)별 기본 접힘 목록 -->
+          <details class="aw-collapse mk-outer" id="homeMakeupOuterDetails" data-open-key="homeMakeupOuter">
+            <summary class="aw-summary mk-outer-summary" onclick="toggleDetailKey(event, 'homeMakeupOuter')">
+              <span class="aw-sum-main">
+                <span class="aw-title" id="homeMakeupTitle">🚨 미보강 학생</span>
+                <span class="badge badge-red aw-count" id="homeMakeupCount">0명 · 0건</span>
+              </span>
+              <span class="aw-sum-right">
+                <span id="homeMakeupTopBadge"></span>
+                <span class="mk-chev aw-chev" aria-hidden="true">▾</span>
+              </span>
+            </summary>
+            <div class="aw-body mk-outer-body">
+              <div class="mk-toolbar">
+                <button class="btn btn-soft btn-sm" id="homeMakeupFoldAllBtn" onclick="toggleAllMakeupCards()" style="display:none; padding:4px 7px; font-size:11.5px; min-height:32px; white-space:nowrap;">모두 펼치기</button>
+                <button class="btn btn-soft btn-sm" id="homeMakeupCompletedBtn" onclick="toggleCompletedMakeup()" style="padding:4px 7px; font-size:11.5px; min-height:32px; white-space:nowrap;">완료 내역</button>
+              </div>
+              <div id="homeMakeupList"></div>
+            </div>
+          </details>
+        </div>
+
+        <!-- ?v=333 📌 지정 시청 영상 현황 — 문제 대기 · 영상 시청 중 · 확인 대기 · 반려 (미답변 질문 카드는 질문/분석 탭에 그대로 있어 여기서는 뺐다) -->
+        <div class="card vquiz-care-card" id="homeVquizCareCard" style="display:none;"></div>
+      </div>
+
+      <div id="lessonSub_homework" style="display:none;">
+        <!-- ?v=361 기존 과제(#tab-homework) 화면을 통째로 이동 — id·함수(renderHomeworkTab · setHwFilter · setHwViewMode · setHwSubStatus) 그대로 -->
+        <div class="card" style="padding:14px 16px;">
+          <div class="card-head" style="margin-bottom:0;">
+            <h2 class="card-title">📝 과제 관리</h2>
+            <button class="btn btn-primary btn-sm" onclick="openNewHomeworkModal()">+ 새 과제 등록</button>
+          </div>
+        </div>
+
+        <div class="chip-groups">
+          <div class="chip-group">
+            <span class="chip-group-label">보기</span>
+            <div class="chip-strip chip-grid cols-3" id="hwViewChips" style="grid-template-columns:repeat(3, minmax(0, 1fr));"></div>
+          </div>
+          <div class="chip-group">
             <span class="chip-group-label">반</span>
-            <select id="progClassSelect" class="chip-select" aria-label="진도 반 선택" onchange="setProgFilter(this.value)"></select>
-          </label>
-          <div class="filter-toggle" id="progViewChips"></div>
+            <select id="hwClassSelect" class="chip-select" aria-label="과제 반 선택" onchange="setHwFilter(this.value)"></select>
+          </div>
         </div>
-        <!-- ?v=325 과목·교재 <select> 드롭다운 제거 — 영상 과목은 아래 과목 폴더 타일로 선택 -->
-        <div class="chip-strip" id="progSubjectFilterChips" style="display:none;"></div>
-      </div>
 
-      <div id="progTimeline"></div>
+        <div id="hwListArea"></div>
+      </div>
     </section>
 
-    <!-- 4. 과제 (2단계) -->
+    <!-- 4. 📚 자료 (?v=361 기존 📝 과제 → 📚 자료 탭으로 분리 · data-tab="homework" 유지) -->
     <section id="tab-homework" class="tab-panel">
       <div class="card" style="padding:14px 16px;">
-        <div class="card-head" style="margin-bottom:0;">
-          <h2 class="card-title">📝 과제 관리</h2>
-          <button class="btn btn-primary btn-sm" onclick="openNewHomeworkModal()">+ 새 과제 등록</button>
+        <div class="card-head" style="margin-bottom:10px;">
+          <h2 class="card-title">📚 수업 자료</h2>
+        </div>
+        <!-- ?v=361 2×2 자료 타일 — 교재 PDF · 기출 시험지 · 오답노트 · 내 강의 정리함 (#progEntryRow 안 #progWnoteEntry · #progLnoteEntry) -->
+        <div id="progEntryRow" class="mat-tile-grid">
+          <button type="button" class="mat-tile mat-tile-blue" data-mat-tile="pdf" onclick="openMaterialBankModal()">
+            <span class="mat-tile-ico" aria-hidden="true">📚</span>
+            <span class="mat-tile-name">교재 PDF</span>
+            <span class="mat-tile-sub" id="matTilePdfCount">불러오는 중…</span>
+          </button>
+          <button type="button" class="mat-tile mat-tile-amber" data-mat-tile="exam" onclick="openExamPaperBankModal()">
+            <span class="mat-tile-ico" aria-hidden="true">📝</span>
+            <span class="mat-tile-name">기출 시험지</span>
+            <span class="mat-tile-sub" id="matTileExamCount">불러오는 중…</span>
+          </button>
+          <div class="mat-tile-cell" id="progWnoteEntry"></div>
+          <div class="mat-tile-cell" id="progLnoteEntry"></div>
         </div>
       </div>
-
-      <div class="chip-groups">
-        <div class="chip-group">
-          <span class="chip-group-label">보기</span>
-          <div class="chip-strip chip-grid cols-3" id="hwViewChips" style="grid-template-columns:repeat(3, minmax(0, 1fr));"></div>
-        </div>
-        <div class="chip-group">
-          <span class="chip-group-label">반</span>
-          <select id="hwClassSelect" class="chip-select" aria-label="과제 반 선택" onchange="setHwFilter(this.value)"></select>
-        </div>
-      </div>
-
-      <div id="hwListArea"></div>
     </section>
 
     <!-- 5. 질문/분석 (3단계) -->
@@ -3717,12 +3779,12 @@ input, select, textarea { font-size: 16px; }
       <span>출결</span>
     </button>
     <button class="nav-btn" data-tab="progress" onclick="switchTab('progress')">
-      <span class="nav-icon">📖</span>
-      <span style="font-size:9px; white-space:nowrap; letter-spacing:-0.04em;">진도/자료</span>
+      <span class="nav-icon">🎬</span>
+      <span>수업</span>
     </button>
     <button class="nav-btn" data-tab="homework" onclick="switchTab('homework')">
-      <span class="nav-icon">📝</span>
-      <span>과제</span>
+      <span class="nav-icon">📚</span>
+      <span>자료</span>
     </button>
     <button class="nav-btn" data-tab="questions" onclick="switchTab('questions')">
       <span class="nav-icon">🔍</span>
@@ -4929,6 +4991,7 @@ let state = {
   revSearch: '',
   hwFilterClassId: 'all',
   hwViewMode: 'list',
+  lessonSubTab: 'progress',    // ?v=361 🎬 수업 3서브탭 — progress(진도·영상) · makeup(보강) · homework(과제) · 메모리 전용
   qFilterStatus: 'pending',
   qFilterClassId: 'all',
   qFilterUnit: 'all',
@@ -7664,6 +7727,41 @@ function switchTab(tab) {
   try { initChipScrollArrows(); } catch (e) {}
 }
 
+// ---------- ?v=361 🎬 수업 서브탭 (진도·영상 / 보강 / 과제) ----------
+//   탭 섹션 id(#tab-progress)와 하단 탭 data-tab("progress")은 그대로 — switchTab('progress') 하나로 수업 탭 전체가 열리고,
+//   안쪽 서브탭은 state.lessonSubTab(메모리 전용)으로만 전환한다. 보강·과제 관리 DOM 도 같은 문서 안에 있어 기존 함수가 그대로 동작한다.
+const LESSON_SUB_TABS = ['progress', 'makeup', 'homework'];
+function normalizeLessonSubTab(sub) {
+  return LESSON_SUB_TABS.includes(sub) ? sub : 'progress';
+}
+function applyLessonSubTabUi() {
+  const sub = normalizeLessonSubTab(state.lessonSubTab);
+  state.lessonSubTab = sub;
+  const btnMap = { progress: 'lsBtnProgress', makeup: 'lsBtnMakeup', homework: 'lsBtnHomework' };
+  Object.keys(btnMap).forEach(k => {
+    const b = document.getElementById(btnMap[k]);
+    if (!b) return;
+    b.classList.toggle('active', k === sub);
+    b.setAttribute('aria-selected', k === sub ? 'true' : 'false');
+  });
+  const panelMap = { progress: 'lessonSub_progress', makeup: 'lessonSub_makeup', homework: 'lessonSub_homework' };
+  Object.keys(panelMap).forEach(k => {
+    const p = document.getElementById(panelMap[k]);
+    if (p) p.style.display = (k === sub) ? '' : 'none';
+  });
+}
+function setLessonSubTab(sub) {
+  state.lessonSubTab = normalizeLessonSubTab(sub);
+  renderAll();
+  try { initChipScrollArrows(); } catch (e) {}
+}
+// 홈의 보강 배지·바로가기에서 🎬 수업 → 지정 서브탭으로 이동
+function goLessonSubTab(sub) {
+  state.lessonSubTab = normalizeLessonSubTab(sub);
+  switchTab('progress');
+  try { window.scrollTo(0, 0); } catch (e) {}
+}
+
 // ---------- Render All ----------
 function applyTabTheme(auth) {
   let theme = 'bread';
@@ -7839,6 +7937,8 @@ function renderAll() {
   renderAttendance();
   renderProgressTab();
   renderHomeworkTab();
+  renderMaterialsTab();   // ?v=361 📚 자료 탭 2×2 타일 건수(교재 PDF · 기출 시험지)
+  applyLessonSubTabUi();  // ?v=361 🎬 수업 서브탭(진도·영상 / 보강 / 과제) 표시 전환
   renderQuestionsTab();
   renderStudents();
   if (fbReady) renderFeedback();
@@ -8609,6 +8709,7 @@ function pickHomeQuickSearchResult(idx) {
     state.progBookDrop = 'all';
     // 해당 단원 폴더를 펴서 카드가 바로 보이게 한다 (?v=326 교재 폴더 포함 키)
     try { _openDetailsKeys.add(`prog:${state.progFilterSubject || 'all'}:${state.progFilterTextbook || 'all'}:${getProgUnitGroup(p)}`); } catch (e) {}
+    state.lessonSubTab = 'progress'; // ?v=361 🎬 수업 → 진도·영상 서브탭으로 열기
     switchTab('progress');
   } else if (r.type === 'homework') {
     jumpToHomeworkFromSearch(r.id);
@@ -8620,7 +8721,8 @@ function jumpToHomeworkFromSearch(hwId) {
   if (!hw) return;
   state.hwFilterClassId = 'all';
   state.hwViewMode = 'list';
-  switchTab('homework');
+  state.lessonSubTab = 'homework'; // ?v=361 과제는 🎬 수업 → 📝 과제 서브탭에 있다
+  switchTab('progress');
   let card = document.querySelector(`#hwListArea [data-hw-id="${hwId}"]`);
   if (!card) {
     state.hwViewMode = 'history';
@@ -8744,6 +8846,22 @@ function renderHome() {
     else { vquizCardEl.style.display = 'none'; vquizCardEl.innerHTML = ''; }
   }
 
+  // ?v=361 🎬 수업 → 🚨 보강 서브탭 배지(미보강 대기 건수) + 홈 🚨 보강·지정영상 요약(관리 화면은 수업 탭으로 이동)
+  const lsMakeupBadgeEl = document.getElementById('lsMakeupBadge');
+  if (lsMakeupBadgeEl) {
+    lsMakeupBadgeEl.textContent = String(pending.length);
+    lsMakeupBadgeEl.style.display = pending.length ? '' : 'none';
+  }
+  const homeCareSumEl = document.getElementById('homeCareShortcutSummary');
+  if (homeCareSumEl) {
+    homeCareSumEl.innerHTML = `
+      <div style="display:flex; flex-wrap:wrap; gap:5px; margin-top:8px;">
+        <span class="badge ${pending.length ? 'badge-red' : 'badge-green'}">${pending.length ? `🚨 미보강 ${pending.length}건` : '🚨 미보강 없음'}</span>
+        <span class="badge ${assignedStatusList.length ? 'badge-primary' : 'badge-muted'}">${assignedStatusList.length ? `📌 지정 시청 영상 대기 ${assignedStatusList.length}건` : '📌 지정 시청 영상 없음'}</span>
+      </div>
+      <div class="stu-meta" style="margin-top:6px; font-size:11px;">보강 확인·반려·재촉과 지정 영상 확인은 <b>🎬 수업 → 🚨 보강</b>에서 해요</div>`;
+  }
+
   // ?v=321 상태 점검 배지 — 보강 완료·시청 기록과 실제 시청 판정(getEffectiveVideoWatch)이 어긋난 건 (0건이면 배너 숨김)
   const stateChecks = getStateCheckList();
   const stateBannerEl = document.getElementById('homeStateCheckBanner');
@@ -8772,7 +8890,7 @@ function renderHome() {
       <div class="stat-label">수강 중 학생</div>
       <div class="stat-val">${students.filter(s => !isStudentEnded(s, t)).length}<span style="font-size:14px; font-weight:600; color:var(--text-muted)">명</span></div>
     </div>
-    <div class="stat-box">
+    <div class="stat-box" style="cursor:pointer;" onclick="goLessonSubTab('makeup')" title="🎬 수업 → 🚨 보강으로 이동">
       <div class="stat-label">미보강 학생</div>
       <div class="stat-val" style="color:${pending.length ? 'var(--red)' : 'var(--green)'}">${pending.length}<span style="font-size:14px; font-weight:600; color:var(--text-muted)">건</span></div>
     </div>
@@ -8833,7 +8951,7 @@ function renderHome() {
   const listToRender = state.showCompletedMakeup ? completed : pending;
   const makeupEl = document.getElementById('homeMakeupList');
 
-  if (!listToRender.length) {
+  if (!makeupEl) { /* ?v=361 보강 목록(#homeMakeupList)이 없으면 건너뛴다 */ } else if (!listToRender.length) {
     makeupEl.innerHTML = `<div class="empty-state">${state.showCompletedMakeup ? '완료된 보강 내역이 아직 없어요.' : '미보강 학생이 없어요. 모두 잘 따라오고 있어요!'}</div>`;
   } else {
     const stuMap = Object.fromEntries(students.map(s => [s.id, s]));
@@ -17380,7 +17498,7 @@ function openExamAnalysisForm(id) {
             ${eaExamPaperOptionsHtml(rec?.examPaperId || '')}
           </select>
           <div class="stu-meta" id="eaExamPaperHint" style="margin-top:4px;">${esc(paperHint)}</div>
-        ` : `<div class="empty-state" style="padding:12px;">기출 시험지 보관함에 올린 학교 시험지가 아직 없어요.<br>진도/자료 → <strong>📝 기출 시험지</strong>에서 먼저 올려 주세요</div>`}
+        ` : `<div class="empty-state" style="padding:12px;">기출 시험지 보관함에 올린 학교 시험지가 아직 없어요.<br>📚 자료 → <strong>📝 기출 시험지</strong>에서 먼저 올려 주세요</div>`}
       </div>
     </div>
     <div class="field">
@@ -24745,7 +24863,8 @@ function renderWnoteEntry(auth) {
   const all = getWnoteList();
   const mine = all.filter(n => n.ownerType === 'teacher').length;
   const stu = all.filter(n => n.ownerType === 'student').length;
-  box.innerHTML = `<button type="button" class="btn btn-soft btn-sm wn-entry-btn" onclick="openWnoteModal()">📒 오답노트 <span class="badge badge-purple" style="font-size:10px;">내 오답 <span id="wnEntryMineCnt">${mine}</span> · 학생 <span id="wnEntryStuCnt">${stu}</span></span></button>`;
+  // ?v=361 📚 자료 탭 2×2 타일 카드 — 배지(#wnEntryMineCnt · #wnEntryStuCnt)와 openWnoteModal() 그대로
+  box.innerHTML = `<button type="button" class="mat-tile mat-tile-lilac wn-tile-btn" data-mat-tile="wnote" onclick="openWnoteModal()"><span class="mat-tile-ico" aria-hidden="true">📒</span><span class="mat-tile-name">오답노트</span><span class="mat-tile-sub">내 오답 <b id="wnEntryMineCnt">${mine}</b> · 학생 <b id="wnEntryStuCnt">${stu}</b></span></button>`;
 }
 
 function refreshWnoteEntryCounters() {
@@ -26005,6 +26124,13 @@ function purgeLnoteLocal() {
     return stale.length;
   } catch (e) { return 0; }
 }
+// ?v=361 📚 자료 탭 2×2 타일 — 교재 PDF · 기출 시험지 건수(오답노트·내 강의 정리함 건수는 renderWnoteEntry/renderLnoteEntry 가 그린다)
+function renderMaterialsTab() {
+  const pdfCnt = document.getElementById('matTilePdfCount');
+  if (pdfCnt) pdfCnt.textContent = `총 ${getMaterials().length}종`;
+  const examCnt = document.getElementById('matTileExamCount');
+  if (examCnt) examCnt.textContent = `총 ${getExamPapers().length}종`;
+}
 function renderLnoteEntry(auth) {
   const box = document.getElementById('progLnoteEntry');
   if (!box) return;
@@ -26015,7 +26141,8 @@ function renderLnoteEntry(auth) {
     return;
   }
   const n = getLnoteList().length;
-  box.innerHTML = `<button type="button" class="btn btn-soft btn-sm wn-entry-btn ln-entry-btn" onclick="openLnoteModal()">🗂️ 내 강의 정리함 <span class="badge" id="lnEntryBadge">${n}개</span></button>`;
+  // ?v=361 📚 자료 탭 2×2 타일 카드 — 배지(#lnEntryBadge)와 openLnoteModal() 그대로
+  box.innerHTML = `<button type="button" class="mat-tile mat-tile-violet ln-tile-btn" data-mat-tile="lnote" onclick="openLnoteModal()"><span class="mat-tile-ico" aria-hidden="true">🗂️</span><span class="mat-tile-name">내 강의 정리함</span><span class="mat-tile-sub"><b id="lnEntryBadge">${n}개</b></span></button>`;
 }
 function refreshLnoteEntryCounter() {
   const el = document.getElementById('lnEntryBadge');
