@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- v362 · 2027-01-01 · 🧹 빵돌이 강사 홈 🚨 보강·지정영상 서브탭·바로가기 카드 제거 (사용자 "이건 그럼 빼도 되지않나,," · 확정 "🧹 지금 바로 빼서 ?v=362 배포 (쉬시는 동안 제가 할게요)") — ① 홈 서브탭 2×2 4개 → 한 줄 3개(📅 오늘 수업 · 📢 공지·변경 · 🧪 시뮬레이터), #homeSubTabChips repeat(3, minmax(0,1fr)) + 전용 글자 크기(11.5px·넘치면 chip-tight) ② 히든 #homeSub_care(#homeCareShortcutCard · #homeCareShortcutSummary) DOM 제거, renderHome()의 homeCareShortcutSummary 갱신 블록 제거 ③ HOME_SUB_TABS · normalizeHomeSubTab() — 이전 state.homeSubTab='care' 나 알 수 없는 값은 'today'로 폴백 ④ homeStats '미보강 학생' 카드 클릭 → goLessonSubTab('makeup') 그대로 · 🎬 수업 → 🚨 보강(#lessonSub_makeup)의 미보강 학생(#homeMakeupCard·#homeMakeupList)·지정 시청 영상 현황(#homeVquizCareCard)과 배지(#lsMakeupBadge) 그대로 · navMakeupDot 그대로 ⑤ ?v=359 학년순→이름순 · ?v=360 OMR 시험 분석 · ?v=361 🎬 수업/📚 자료 구조 · 학생·학부모 화면 그대로 · DB·localStorage 쓰기 0건 (?v=362) -->
 <!-- v361 · 2027-01-01 · 🎬 빵돌이 강사 하단 탭 재편 — '진도/자료' → '🎬 수업', '과제' → '📚 자료' (사용자 "진도/자료 탭을 수업탭으로 바꾸고 과제 탭을 자료 탭으로 바꾸면 어때?" · 확정 "그랭 좋아") — ① 하단 탭 7개 그대로: 🏠 홈 · ✅ 출결 · 🎬 수업(data-tab="progress" 유지) · 📚 자료(data-tab="homework" 유지) · 🔍 질문/분석 · 👥 학생 · 💬 피드백 ② 🎬 수업(#tab-progress) 상단 3칸 서브탭 토글 — 🎬 진도·영상(#lsBtnProgress) / 🚨 보강+대기 건수 배지(#lsBtnMakeup · #lsMakeupBadge) / 📝 과제(#lsBtnHomework), setLessonSubTab() · applyLessonSubTabUi() · goLessonSubTab() · state.lessonSubTab ③ 🎬 진도·영상(#lessonSub_progress): 📋 진도표(openCurriculumModal) · + 진도 · 영상(openNewProgressModal) · 반 드롭다운(#progClassSelect) · #progTimeline 그대로 ④ 🚨 보강(#lessonSub_makeup): 홈(#homeSub_care)에 있던 #homeMakeupCard(🚨 미보강 학생 · 모두 펼치기 · 완료 내역 · #homeMakeupList)와 #homeVquizCareCard(📌 지정 시청 영상 현황)를 그대로 이동 — renderHome() · updateMakeupOuterHeader() · toggleCompletedMakeup() · toggleAllMakeupCards() 기존 함수 그대로 연결 ⑤ 📝 과제(#lessonSub_homework): 기존 과제 화면(📝 과제 관리 · + 새 과제 등록 · #hwViewChips · #hwClassSelect · #hwListArea) 통째로 이동 — renderHomeworkTab() · setHwFilter() · setHwViewMode() 그대로, 홈 빠른 검색의 과제 이동(jumpToHomeworkFromSearch)은 state.lessonSubTab='homework' + switchTab('progress')로 연결 ⑥ 📚 자료(#tab-homework): 📚 수업 자료 2×2 타일 — 📚 교재 PDF(openMaterialBankModal · 총 N종 #matTilePdfCount) · 📝 기출 시험지(openExamPaperBankModal · 총 N종 #matTileExamCount) · 📒 오답노트(#progWnoteEntry · openWnoteModal) · 🗂️ 내 강의 정리함(#progLnoteEntry · openLnoteModal) — 둘 다 #progEntryRow(자료 타일 그리드) 안, renderWnoteEntry()/renderLnoteEntry() 배지(#wnEntryMineCnt·#wnEntryStuCnt·#lnEntryBadge) 그대로 ⑦ 홈: 🚨 보강·지정영상 패널(#homeSub_care)은 건수 요약 + '수업 → 보강으로 가기'(goLessonSubTab('makeup')) 바로가기 카드만 남기고 navMakeupDot · homeStats '미보강 학생'(클릭 시 보강 이동) · 빠른 검색 그대로 — 🎬 수업 🚨 보강 배지(#lsMakeupBadge)는 renderHome()이 갱신 ⑧ DB·localStorage 쓰기 0건 · 학생 화면(#studentBottomNav)·학부모 화면(#parentBottomNav) 그대로 · ?v=359 cmpStudentsByGradeThenName · ?v=360 OMR 분석 그대로 (?v=361) -->
 <!-- v360 · 2027-01-01 · 🔍 OMR 채점·분석을 '질문/분석 → 📊 시험 분석' 서브탭 안으로 완전히 통합 (사용자 선택 "📊 ‘질문/분석 → 시험 분석’ 서브탭 안으로 합치기 (추천)" · 조건 "기존 데이터·학생 화면은 그대로 유지") — ① 📖 진도/자료(#tab-progress): <div id="progOmrEntry"> 제거 → 상단 카드는 📋 진도표 · 📝 기출 시험지 · 📚 교재 PDF / + 진도 · 영상 / 📒 오답노트 · 🗂️ 내 강의 정리함만 ② 🔍 질문/분석(#tab-questions): <div id="qOmrGradeSection"> 를 서브탭 토글 밖 → #qSubAnalysis 최상단으로 이동(💬 학생 질문 서브탭에서는 OMR 카드 미표시 · 📊 시험 분석 서브탭에서만 표시) ③ renderOmrGradeSummary(): 시험 0개 empty 상태·시험 1개 이상 상태 모두 카드 상단에 기존 '📝 OMR 채점 [시험 N개 · 제출 M건]' 진입 버튼(openOmrTeacherModal · #omrEntryBadge) 표시, 기존 '📝 OMR 채점 열기' 버튼과 '진도/자료 →' 문구 정리 ④ 기존 #progOmrEntry 전용 renderOmrEntry() 제거 · refreshOmrEntryCounters()/omrAfterChange()는 #qOmrGradeSection 카운터·재렌더에 안전 연결 ⑤ OMR 데이터(omrexam:*·omrsub:*) · DB 스키마 · openOmrTeacherModal() 내부 · 학생 화면 OMR 탭 · cmpStudentsByGradeThenName 정렬 규칙 그대로 · v359 기능 100% 보존 (?v=360) -->
 <!-- v359 · 2027-01-01 · 📚 학생 정렬 통일 "무조건 모든 아이들 정렬할 때는 학년순 > 이름순" + 📒 오답 0건 학생 보기 학년별 묶기 (사용자 "이것도 학년순서" · "그리구 묶어줘 학년으로도") — ① 최상위 공용 헬퍼: STUDENT_GRADE_SORT_RANK · STUDENT_GRADE_SORT_LABELS · getStudentGradeSortRank(stu) · getStudentGradeSortLabel(stu) · cmpStudentsByGradeThenName(a,b) — 학년 순서 중1→중2→중3→고1→고2→고3(예비고1~3 · 예비중1~3 포함, stu.grade 우선 없으면 반 cls.grade, 알 수 없으면(빈 값 · '중등') 맨 뒤) → 이름 가나다순(localeCompare 'ko') ② getStudents() 기본 정렬을 학년순→이름순으로 바꿔 학생 탭 · 출결 · 출석부 · 과제 · 지정 영상 · 시청 현황 · 질문/분석 · OMR · 교재 · 주간 피드백 · 입장 승인 · 로그인 현황 · 빠른 검색 등 파생 학생 명단 전부 자동 적용 ③ 명시 정렬 사이트 직접 교체(상태 묶음은 유지하고 묶음 안을 학년순→이름순): 공지 읽음 확인 미확인 목록(openNoticeReadModal · copyNoticeUnreadNames) · 홈 🚨 보강 학생 묶음(mkGroups: 급한 상태 순 → 학년순 → 이름순) · 📌 지정 시청 영상 현황(getAssignedVideoStatusList · awStuGroups) · 출석부 모달 학생 열(openAttendanceSheetModal) · 오답노트 학생 필터 드롭다운(renderWnoteFilters) · 오답노트 학생 폴더(groups.sort: 정리 대기 → 다시 풀기 수 → 학년순 → 이름순) · 주간 피드백 대상(fbBuildPeople) · OMR 시험 대상(getOmrExamStudents) ④ 📒 오답 0건 학생 보기: 학년별 카드 묶음(중3/고1/고2/고3 … 학년 미상 맨 뒤) — `중3` 파스텔 학년 라벨 + `N명`, 그 아래 학생 칩을 이름순으로 줄바꿈 배치 (.wn-zero-groups/.wn-zero-grade, 접힘 상태·칩 모양·이름 옆 학년 배지 그대로) ⑤ 시간·접수 순서 기록 목록(질문·피드백·오답 카드·시험지·확인 시각·입장 승인 접수·확인 문제 제출 순서)은 그대로 · DB·localStorage 쓰기 0건 · v358 기능 100% 보존 (?v=359) -->
@@ -541,6 +542,10 @@
   /* 두 자리 숫자 등으로 글자가 칸보다 길면 initChipScrollArrows가 자동으로 붙이는 한 단계 작은 글씨 (넘침 0 유지) */
   .chip-strip.chip-grid > .chip.chip-tight { font-size: 10px; letter-spacing: -0.03em; padding: 0 2px; }
   .chip-strip.chip-grid > .chip.chip-tighter { font-size: 9.5px; letter-spacing: -0.03em; padding: 0 1px; }
+  /* ?v=362 강사 홈 3등분 서브탭 — 390px 한 줄 3칸에서도 글자가 좁아지거나 두 줄로 깨지지 않게 */
+  #homeSubTabChips > .chip { font-size: 12px; padding: 0 4px; letter-spacing: -0.02em; }
+  #homeSubTabChips > .chip.chip-tight { font-size: 10px; letter-spacing: -0.03em; padding: 0 2px; }
+  #homeSubTabChips > .chip.chip-tighter { font-size: 9.5px; letter-spacing: -0.03em; padding: 0 1px; }
 
   /* 짧은 동적 칩 목록 — 넘치면 다음 줄로 접어 모두 보이게 (가로 스크롤 제거) */
   .chip-strip.chip-wrap {
@@ -3430,8 +3435,8 @@ input, select, textarea { font-size: 16px; }
       <div class="stats-row" id="homeStats"></div>
 
       <div class="card" style="padding:8px 8px; margin-bottom:10px;">
-        <!-- ?v=333 '🚨 보강 · 지정영상 (N)'처럼 긴 이름도 잘리지 않게 2×2 그리드 -->
-        <div class="chip-strip chip-grid" id="homeSubTabChips" style="margin:0; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:5px;"></div>
+        <!-- ?v=362 홈 서브탭 3개(오늘 수업 · 공지·변경 · 시뮬레이터)를 390px에서도 한 줄 3등분으로 -->
+        <div class="chip-strip chip-grid" id="homeSubTabChips" style="margin:0; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:5px;"></div>
       </div>
 
       <!-- ?v=321 강사 홈 상단 🔍 빠른 검색 — 학생 · 진도/영상 · 과제 -->
@@ -3458,19 +3463,6 @@ input, select, textarea { font-size: 16px; }
             <button class="btn btn-primary btn-sm" onclick="switchTab('attendance')">출결 바로가기</button>
           </div>
           <div id="homeTodayClasses"></div>
-        </div>
-      </div>
-
-      <div id="homeSub_care" style="display:none;">
-        <!-- ?v=361 🚨 보강·지정영상 관리 화면(미보강 학생 · 지정 시청 영상 현황)은 🎬 수업 → 🚨 보강 서브탭으로 이동 — 홈에는 건수 요약과 바로가기만 남긴다 -->
-        <div class="card" id="homeCareShortcutCard" style="padding:12px 14px;">
-          <div class="card-head" style="margin-bottom:0;">
-            <h2 class="card-title">🚨 보강 · 지정영상</h2>
-            <button type="button" class="btn btn-primary btn-sm" style="white-space:nowrap; flex-shrink:0;" onclick="goLessonSubTab('makeup')">수업 → 보강으로 가기 ›</button>
-          </div>
-          <div id="homeCareShortcutSummary">
-            <div class="stu-meta" style="font-size:12px; margin-top:6px;">불러오는 중…</div>
-          </div>
         </div>
       </div>
 
@@ -4992,6 +4984,7 @@ let state = {
   hwFilterClassId: 'all',
   hwViewMode: 'list',
   lessonSubTab: 'progress',    // ?v=361 🎬 수업 3서브탭 — progress(진도·영상) · makeup(보강) · homework(과제) · 메모리 전용
+  homeSubTab: 'today',         // ?v=362 강사 홈 3서브탭 — today(오늘 수업) · notice(공지·변경) · sim(시뮬레이터) · 메모리 전용
   qFilterStatus: 'pending',
   qFilterClassId: 'all',
   qFilterUnit: 'all',
@@ -8563,21 +8556,25 @@ function saveStudentScores(stuId, list) {
   }
 }
 
+// ---------- ?v=362 강사 홈 서브탭 (📅 오늘 수업 · 📢 공지·변경 · 🧪 시뮬레이터) ----------
+//   🚨 보강·지정영상 서브탭·바로가기 카드는 ?v=362에서 제거 — 보강·지정영상 관리는 🎬 수업 → 🚨 보강 한 곳에서만.
+//   이전 state.homeSubTab('care' 등)이나 알 수 없는 값은 'today'로 안전 폴백한다. (메모리 전용 · 저장 없음)
+const HOME_SUB_TABS = ['today', 'notice', 'sim'];
+function normalizeHomeSubTab(tab) {
+  return HOME_SUB_TABS.includes(tab) ? tab : 'today';
+}
 function setHomeSubTab(tab) {
-  state.homeSubTab = tab;
+  state.homeSubTab = normalizeHomeSubTab(tab);
   renderHome();
 }
 
-function renderHomeSubTabs(pendingMkCnt, pendingAssignedCnt = 0) {
-  const sub = state.homeSubTab || 'today';
+function renderHomeSubTabs() {
+  const sub = normalizeHomeSubTab(state.homeSubTab);
   state.homeSubTab = sub;
   const el = document.getElementById('homeSubTabChips');
   if (el) {
-    // ?v=333 🚨 보강·질문 → 🚨 보강 · 지정영상 (질문은 💬 질문/분석 탭에서 받는다 · 미보강 + 지정 시청 영상 진행 중)
-    const careCnt = (pendingMkCnt || 0) + (pendingAssignedCnt || 0);
     const tabs = [
       ['today', '📅 오늘 수업'],
-      ['care', `🚨 보강 · 지정영상${careCnt ? ` (${careCnt})` : ''}`],
       ['notice', '📢 공지·변경'],
       ['sim', '🧪 시뮬레이터']
     ];
@@ -8586,7 +8583,7 @@ function renderHomeSubTabs(pendingMkCnt, pendingAssignedCnt = 0) {
     ).join('');
     try { initChipScrollArrows(); } catch (e) {}
   }
-  ['today', 'care', 'notice', 'sim'].forEach(k => {
+  HOME_SUB_TABS.forEach(k => {
     const box = document.getElementById(`homeSub_${k}`);
     if (box) box.style.display = (sub === k) ? '' : 'none';
   });
@@ -8839,27 +8836,18 @@ function renderHome() {
 
   // ?v=333 강사 홈 🚨 보강 · 지정영상 — ② 📌 지정 시청 영상 현황(문제 대기 · 영상 시청 중 · 확인 대기 · 반려)
   const assignedStatusList = getAssignedVideoStatusList();
-  renderHomeSubTabs(pending.length, assignedStatusList.length);
+  renderHomeSubTabs();
   const vquizCardEl = document.getElementById('homeVquizCareCard');
   if (vquizCardEl) {
     if (assignedStatusList.length) { vquizCardEl.style.display = ''; vquizCardEl.innerHTML = renderAssignedVideoStatusCardInnerHtml(assignedStatusList); }
     else { vquizCardEl.style.display = 'none'; vquizCardEl.innerHTML = ''; }
   }
 
-  // ?v=361 🎬 수업 → 🚨 보강 서브탭 배지(미보강 대기 건수) + 홈 🚨 보강·지정영상 요약(관리 화면은 수업 탭으로 이동)
+  // ?v=362 🎬 수업 → 🚨 보강 서브탭 배지(미보강 대기 건수) — 홈의 🚨 보강·지정영상 서브탭·바로가기 카드는 제거됨(보강 관리는 🎬 수업 → 🚨 보강 한 곳)
   const lsMakeupBadgeEl = document.getElementById('lsMakeupBadge');
   if (lsMakeupBadgeEl) {
     lsMakeupBadgeEl.textContent = String(pending.length);
     lsMakeupBadgeEl.style.display = pending.length ? '' : 'none';
-  }
-  const homeCareSumEl = document.getElementById('homeCareShortcutSummary');
-  if (homeCareSumEl) {
-    homeCareSumEl.innerHTML = `
-      <div style="display:flex; flex-wrap:wrap; gap:5px; margin-top:8px;">
-        <span class="badge ${pending.length ? 'badge-red' : 'badge-green'}">${pending.length ? `🚨 미보강 ${pending.length}건` : '🚨 미보강 없음'}</span>
-        <span class="badge ${assignedStatusList.length ? 'badge-primary' : 'badge-muted'}">${assignedStatusList.length ? `📌 지정 시청 영상 대기 ${assignedStatusList.length}건` : '📌 지정 시청 영상 없음'}</span>
-      </div>
-      <div class="stu-meta" style="margin-top:6px; font-size:11px;">보강 확인·반려·재촉과 지정 영상 확인은 <b>🎬 수업 → 🚨 보강</b>에서 해요</div>`;
   }
 
   // ?v=321 상태 점검 배지 — 보강 완료·시청 기록과 실제 시청 판정(getEffectiveVideoWatch)이 어긋난 건 (0건이면 배너 숨김)
