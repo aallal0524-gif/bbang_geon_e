@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- v359 · 2027-01-01 · 📚 학생 정렬 통일 "무조건 모든 아이들 정렬할 때는 학년순 > 이름순" + 📒 오답 0건 학생 보기 학년별 묶기 (사용자 "이것도 학년순서" · "그리구 묶어줘 학년으로도") — ① 최상위 공용 헬퍼: STUDENT_GRADE_SORT_RANK · STUDENT_GRADE_SORT_LABELS · getStudentGradeSortRank(stu) · getStudentGradeSortLabel(stu) · cmpStudentsByGradeThenName(a,b) — 학년 순서 중1→중2→중3→고1→고2→고3(예비고1~3 · 예비중1~3 포함, stu.grade 우선 없으면 반 cls.grade, 알 수 없으면(빈 값 · '중등') 맨 뒤) → 이름 가나다순(localeCompare 'ko') ② getStudents() 기본 정렬을 학년순→이름순으로 바꿔 학생 탭 · 출결 · 출석부 · 과제 · 지정 영상 · 시청 현황 · 질문/분석 · OMR · 교재 · 주간 피드백 · 입장 승인 · 로그인 현황 · 빠른 검색 등 파생 학생 명단 전부 자동 적용 ③ 명시 정렬 사이트 직접 교체(상태 묶음은 유지하고 묶음 안을 학년순→이름순): 공지 읽음 확인 미확인 목록(openNoticeReadModal · copyNoticeUnreadNames) · 홈 🚨 보강 학생 묶음(mkGroups: 급한 상태 순 → 학년순 → 이름순) · 📌 지정 시청 영상 현황(getAssignedVideoStatusList · awStuGroups) · 출석부 모달 학생 열(openAttendanceSheetModal) · 오답노트 학생 필터 드롭다운(renderWnoteFilters) · 오답노트 학생 폴더(groups.sort: 정리 대기 → 다시 풀기 수 → 학년순 → 이름순) · 주간 피드백 대상(fbBuildPeople) · OMR 시험 대상(getOmrExamStudents) ④ 📒 오답 0건 학생 보기: 학년별 카드 묶음(중3/고1/고2/고3 … 학년 미상 맨 뒤) — `중3` 파스텔 학년 라벨 + `N명`, 그 아래 학생 칩을 이름순으로 줄바꿈 배치 (.wn-zero-groups/.wn-zero-grade, 접힘 상태·칩 모양·이름 옆 학년 배지 그대로) ⑤ 시간·접수 순서 기록 목록(질문·피드백·오답 카드·시험지·확인 시각·입장 승인 접수·확인 문제 제출 순서)은 그대로 · DB·localStorage 쓰기 0건 · v358 기능 100% 보존 (?v=359) -->
 <!-- v358 · 2027-01-01 · 📒 오답노트 카드 기본 접힘 (사용자 "이것도 접을수 있도록해줘") — ① 강사·학생 오답 카드(wnoteCardHtml)를 기본 접힌 <details class="wn-card wn-card-fold" data-open-key="wrongNote:<id>">로 감싸 — 접힌 요약 헤더는 기존 배지(출처 유형 📎 기타 · 과목 📐 수학 · [학생 배지] · 상태 🔁 다시 풀기/✅ 완료) + 📚 제목 1줄(접힘은 말줄임, 펼치면 전체 줄바꿈) + ▾ 화살표(펼치면 회전). ② 펼치면 기존 내용 100% 그대로 — ❌ 체크한 답 · 문제 사진(크게 보기) · 📝 헷갈린 점 · 메모 · 💡 핵심 포인트 · ⚠️ 주의 · 👀 정답 보기(wnans_<id> 접힘 유지) · 📂 교재 열기/Drive 보기 · 📝 시험지 열기 · ✅ 완료/🔁 다시 풀기 · ✏️ 수정/메모 · 🗑 삭제 버튼. ③ 열림 상태는 _openDetailsKeys('wrongNote:<id>') 로만 유지 — 2분 자동 동기화·재렌더·필터 후에도 열어 둔 카드는 열림 유지, DB·localStorage 저장 없음. ④ 🎒 학생 오답 폴더 안 카드도 같은 접힘 카드 · v350~v357 기능 100% 보존 · DB 쓰기 0건 (?v=358) -->
 <!-- v357 · 2027-01-01 · 🏷️ 하단 탭 중복 이모지 정리 — 강사 하단 탭바 7개 중 💬 가 '질문/분석'과 '피드백'에 겹쳐 있어 '질문/분석' 아이콘을 💬 → 🔍 로 교체(🏠 홈 · ✅ 출결 · 📖 진도/자료 · 📝 과제 · 🔍 질문/분석 · 👥 학생 · 💬 피드백 — 7개 모두 서로 다른 이모지). 학생 하단 탭(🏠 홈 · 🎬 수업/과제 · 📚 자료/질문 · 👤 내정보)과 학부모 하단 탭(🏠 홈 · 📅 출결·과제 · 📊 성적 · 💬 질문)은 중복 없음 확인 그대로. 탭 동작(switchTab)·뱃지·DB·기능 변경 없음 (?v=357) -->
 <!-- v356 · 2027-01-01 · 🏫 학교별 시험기간 중등·고등 구분 + 🗂️ 내 강의 정리함 '사용한 반' 정리 — ① 강사 학생 → 시험관리 📝 학교별 시험기간(getExamSchools 11개교)을 🏫 중등 (N개교) / 🎓 고등 (N개교) 두 섹션으로 분리 — 섹션 헤더 오른쪽에 입력완료 / 전체 배지, 섹션 안은 가나다순, 상단 0 / 11개교 배지·과목 메모·✏️ 입력 폼 그대로 ② 최상위 getSchoolLevel(schoolName): 이름이 중·중학교로 끝나면 'mid'(중등), 고·고등학교·여고·공고로 끝나면 'high'(고등) — 이름이 우선이라 '쌍용중' 학생 중 학년이 '고1'로 적힌 1건이 있어도 중등 · 이름만으로 모르면 그 학교 학생 학년(중1~3 → 중등, 고1~3·예비고 → 고등) · 그래도 없으면 'other'(기타 — 0개교면 숨김) ③ ?v=354 학교명 차단·?v=355 보강완료 초슬림 접기 등 기존 기능 100% 보존, DB 쓰기 0건 ④ 🗂️ 내 강의 정리함 카드 하단 '✅ 사용한 반' 행과 반 칩 전체를 화면에서 제거(lnoteCardHtml) — usedClassIds 데이터·수정 저장 시 보존·toggleLnoteUsed 함수는 그대로 두어 DB 값 유지, 분류 칩·검색·+ 새 정리 추가·더 보기 ▾·링크 열기·복사·수정·삭제 그대로 ⑤ 💬 질문/분석 > 📊 시험 분석 '분석 완료' 카드 기본 접힘 — <details class="card ea-card-fold" data-open-key="eaCard:<id>"> 1줄 요약 헤더(이름 · 반 배지 · 점수 배지 · 날짜 ▾), 펼치면 기존 카드(요약 스트립·오답 칩·첨부·네 섹션·버튼) 그대로, 분석 대기 카드는 그대로 펼침, 열린 카드는 _openDetailsKeys로 재렌더에도 유지, DB 쓰기 0건 (?v=356) -->
@@ -2577,6 +2578,19 @@ input, select, textarea { font-size: 16px; }
   .wn-stu-folder.wn-zero-folder > summary { color: var(--text-muted); font-size: 12px; }
   .wn-zero-list { display: flex; flex-wrap: wrap; gap: 4px 5px; padding: 2px 10px 10px; }
   .wn-zero-chip { display: inline-flex; align-items: center; gap: 3px; font-size: 11.5px; font-weight: 800; color: var(--text-muted); background: #fff; border: 1px solid var(--border); border-radius: 999px; padding: 3px 8px; }
+  /* ?v=359 오답 0건 학생 보기 — 학년별 묶음(중3/고1/고2/고3 · 안은 이름 가나다순) */
+  .wn-zero-groups { display: flex; flex-direction: column; gap: 7px; padding: 2px 10px 10px; }
+  .wn-zero-grade { border: 1px solid var(--border); border-radius: 11px; background: #fff; padding: 6px 8px 7px; }
+  .wn-zero-grade-head { display: flex; align-items: center; gap: 5px; margin-bottom: 5px; }
+  .wn-zero-grade-label { display: inline-flex; align-items: center; font-size: 11px; font-weight: 900; letter-spacing: 0.2px; color: #475569; background: #EEF2F7; border: 1px solid #E2E8F0; border-radius: 999px; padding: 2px 8px; white-space: nowrap; }
+  .wn-zero-grade-cnt { font-size: 10.5px; font-weight: 800; color: var(--text-muted); white-space: nowrap; }
+  .wn-zero-grade .wn-zero-list { padding: 0; gap: 4px 5px; }
+  .wn-zero-grade[data-wn-zero-grade="중1"] .wn-zero-grade-label,
+  .wn-zero-grade[data-wn-zero-grade="중2"] .wn-zero-grade-label,
+  .wn-zero-grade[data-wn-zero-grade="중3"] .wn-zero-grade-label { background: #ECFDF5; color: #047857; border-color: #A7F3D0; }
+  .wn-zero-grade[data-wn-zero-grade="고1"] .wn-zero-grade-label { background: #EFF6FF; color: #1D4ED8; border-color: #BFDBFE; }
+  .wn-zero-grade[data-wn-zero-grade="고2"] .wn-zero-grade-label { background: #F5F3FF; color: #6D28D9; border-color: #DDD6FE; }
+  .wn-zero-grade[data-wn-zero-grade="고3"] .wn-zero-grade-label { background: #FFF7ED; color: #C2410C; border-color: #FED7AA; }
 
   /* ---------- 보강 확인 문제 카드 (강사용 · v285, 접기·펼치기 v286) ---------- */
   .mkquiz-card {
@@ -5279,6 +5293,41 @@ function studentGradeBadgeHtml(stu, cls) {
   return `<span class="stu-grade-badge" data-stu-grade="${esc(g)}">${esc(g)}</span>`;
 }
 
+// ---------- ?v=359 학생 정렬 공통 규칙 — "무조건 모든 아이들 정렬할 때는 학년순 > 이름순" ----------
+// 학년 순서: 중1 → 중2 → 중3 → 고1 → 고2 → 고3 (예비고1~3 · 예비중1~3 포함) · 학년을 알 수 없으면(빈 값 · '중등' 등) 맨 뒤
+const STUDENT_GRADE_SORT_RANK = { '중1': 10, '중2': 11, '중3': 12, '고1': 20, '고2': 21, '고3': 22 };
+const STUDENT_GRADE_SORT_LABELS = { 10: '중1', 11: '중2', 12: '중3', 20: '고1', 21: '고2', 22: '고3' };
+
+// 학생(또는 { name, grade } 요약 객체 · 학년 문자열)의 정렬용 학년 순위 — stu.grade 우선, 없으면 소속 반 cls.grade
+function getStudentGradeSortRank(stuOrGrade) {
+  let g = '';
+  if (typeof stuOrGrade === 'string') g = stuOrGrade.trim();
+  else if (stuOrGrade) {
+    g = getStudentGradeLabel(stuOrGrade);
+    if (!g && stuOrGrade.classId) {
+      const c = getClasses().find(x => x.id === stuOrGrade.classId);
+      if (c) g = getStudentGradeLabel(stuOrGrade, c);
+    }
+  }
+  const m = String(g || '').match(/^(?:예비)?(중|고)([123])$/);
+  if (!m) return 99;
+  return STUDENT_GRADE_SORT_RANK[m[1] + m[2]] || 99;
+}
+// ?v=359 오답 0건 학생 보기 학년 묶음 제목용 — '중1'~'고3', 알 수 없으면 ''
+function getStudentGradeSortLabel(stu) {
+  return STUDENT_GRADE_SORT_LABELS[getStudentGradeSortRank(stu)] || '';
+}
+// ?v=359 학생 정렬의 단일 기준 — 학년순(중1→중2→중3→고1→고2→고3, 미상 마지막) → 이름 가나다순(ko)
+function cmpStudentsByGradeThenName(a, b) {
+  const ra = getStudentGradeSortRank(a), rb = getStudentGradeSortRank(b);
+  if (ra !== rb) return ra - rb;
+  const na = (a && typeof a === 'object') ? String(a.name || '') : '';
+  const nb = (b && typeof b === 'object') ? String(b.name || '') : '';
+  if (!na && nb) return 1;
+  if (na && !nb) return -1;
+  return na.localeCompare(nb, 'ko');
+}
+
 function getStudents() {
   return lsGetAll('stu:').map(x => {
     const s = x.val;
@@ -5286,7 +5335,7 @@ function getStudents() {
       s.grade = normalizeStudentGrade(s.grade);
     }
     return s;
-  }).sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+  }).sort(cmpStudentsByGradeThenName);
 }
 
 function getProgressList() {
@@ -6646,7 +6695,7 @@ function openNoticeReadModal(noticeId) {
   const pct = total ? Math.round(read / total * 100) : 0;
   const readList = stats.audience.filter(a => a.effAt).sort((a, b) => b.effAt - a.effAt);
   const unreadList = stats.audience.filter(a => !a.effAt)
-    .sort((a, b) => a.sortCls - b.sortCls || a.name.localeCompare(b.name, 'ko'));
+    .sort(cmpStudentsByGradeThenName); // ?v=359 학년순 → 이름순
 
   // ?v=347 학년은 이름 옆 배지(studentGradeBadgeHtml)로 보여 주고, 여기서는 반 · 학교만
   const whoLine = (a) => {
@@ -6723,7 +6772,7 @@ function copyNoticeUnreadNames(noticeId) {
   const stats = getNoticeReadStats(n);
   const names = stats.audience
     .filter(a => !a.effAt)
-    .sort((a, b) => a.sortCls - b.sortCls || a.name.localeCompare(b.name, 'ko'))
+    .sort(cmpStudentsByGradeThenName) // ?v=359 학년순 → 이름순
     .map(a => a.name)
     .join(', ');
   if (!names) { showToast('미확인 대상이 없어요'); return; }
@@ -8910,7 +8959,7 @@ function renderHome() {
       `;
     };
     // ?v=343 학생(stuId)별로 묶어 각각 기본 접힘 <details data-open-key="homeMakeupStu:<stuId>">
-    //   학생 정렬: 급한 상태(인증 제출 → ↩️ 반려 → 🔔 재촉 → 미제출 → 보강 완료) → 이름 가나다순 · 안쪽 건들은 날짜 최신순(getMakeups 순서 그대로)
+    //   학생 정렬: 급한 상태(인증 제출 → ↩️ 반려 → 🔔 재촉 → 미제출 → 보강 완료) → 학년순 → 이름 가나다순 (?v=359) · 안쪽 건들은 날짜 최신순(getMakeups 순서 그대로)
     const mkGroupMap = new Map();
     listToRender.forEach(m => {
       const sid = String(m.studentId || '');
@@ -8921,7 +8970,7 @@ function renderHome() {
       if (r < g.rank) g.rank = r;
       if (m.classId !== g.clsId) g.multiClass = true;
     });
-    const mkGroups = [...mkGroupMap.values()].sort((a, b) => (a.rank - b.rank) || String(a.stu.name).localeCompare(String(b.stu.name), 'ko'));
+    const mkGroups = [...mkGroupMap.values()].sort((a, b) => (a.rank - b.rank) || cmpStudentsByGradeThenName(a.stu, b.stu)); // ?v=359 급한 상태 묶음 안은 학년순 → 이름순
     makeupEl.innerHTML = `<div class="aw-stu-list mk-stu-list">${mkGroups.map(g => makeupStuCardHtml(g, clsMap, makeupItemHtml)).join('')}</div>`;
   }
   updateMakeupFoldAllBtn();
@@ -9509,7 +9558,7 @@ function getAssignedVideoStatusList() {
     });
   });
   const order = { submitted: 0, rejected: 1, quiz_pending: 2, opening: 3, none: 4 };
-  return out.sort((a, b) => ((order[a.st.state] ?? 9) - (order[b.st.state] ?? 9)) || String(a.stu.name).localeCompare(String(b.stu.name), 'ko'));
+  return out.sort((a, b) => ((order[a.st.state] ?? 9) - (order[b.st.state] ?? 9)) || cmpStudentsByGradeThenName(a.stu, b.stu)); // ?v=359 상태 묶음 안은 학년순 → 이름순
 }
 // ?v=334 강사 📌 지정 시청 영상 현황 상태 배지 — 학생 화면과 같은 단계별 1개 배지 (assignedWatchBadgeHtml)
 function vqstatStatusPillHtml(st) {
@@ -9572,7 +9621,7 @@ function renderAssignedVideoStatusCardInnerHtml(list) {
   const counts = { none: 0, opening: 0, quiz_pending: 0, submitted: 0, rejected: 0 };
   items.forEach(it => { if (counts[it.st.state] != null) counts[it.st.state]++; });
   const viewCount = counts.none + counts.opening;
-  // ?v=342 학생(stuId)별 묶음 — 학생 카드는 기본 접힘, 정렬: 급한 상태(선생님 확인중 우선) → 이름 가나다순
+  // ?v=342 학생(stuId)별 묶음 — 학생 카드는 기본 접힘, 정렬: 급한 상태(선생님 확인중 우선) → 학년순 → 이름 가나다순 (?v=359)
   const awOrder = { submitted: 0, rejected: 1, quiz_pending: 2, opening: 3, none: 4 };
   const awGroupMap = new Map();
   items.forEach(it => {
@@ -9583,7 +9632,7 @@ function renderAssignedVideoStatusCardInnerHtml(list) {
     g.items.push(it);
     g.rank = Math.min(g.rank, awOrder[it.st.state] ?? 9);
   });
-  const awStuGroups = [...awGroupMap.values()].sort((a, b) => (a.rank - b.rank) || String(a.stu.name).localeCompare(String(b.stu.name), 'ko'));
+  const awStuGroups = [...awGroupMap.values()].sort((a, b) => (a.rank - b.rank) || cmpStudentsByGradeThenName(a.stu, b.stu)); // ?v=359 급한 상태 묶음 안은 학년순 → 이름순
   // ?v=341 기본 접힘 — 요약 1줄 헤더: 제목 · 대기 N명 · 가장 급한 상태 배지 1개 (탭하면 아래 내용 그대로 펼침)
   // ?v=346 바깥 요약 헤더 우측 상태 배지(assignedWatchBadgeHtml · '확인문제 풀기' 등) 제거 → 제목 · '대기 N건' · ▾ 만
   const awOpen = isDetailOpen('homeAssignedWatch');
@@ -10621,7 +10670,7 @@ function openAttendanceSheetModal(targetClassId) {
   const students = getStudents()
     .filter(s => s.classId === clsId)
     .slice()
-    .sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'ko'));
+    .sort(cmpStudentsByGradeThenName); // ?v=359 출석부 학생 열 — 학년순 → 이름순
   const allAtt = lsGetAll('att:')
     .map(x => x.val)
     .filter(a => a && a.classId === clsId && a.date && a.status && a.status !== 'none' && a.status !== 'unmarked');
@@ -24878,7 +24927,7 @@ function renderWnoteFilters() {
       const clsOpts = `<option value="all"${_wnClassId === 'all' ? ' selected' : ''}>전체 반</option>` +
         classes.map(c => `<option value="${esc(c.id)}"${c.id === _wnClassId ? ' selected' : ''}>${esc(formatClassLabel(c))}</option>`).join('');
       const stuOpts = `<option value="all"${_wnStudentId === 'all' ? ' selected' : ''}>전체 학생</option>` +
-        stuInClass.slice().sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'ko')).map(s => {
+        stuInClass.slice().sort(cmpStudentsByGradeThenName).map(s => { // ?v=359 학년순 → 이름순
           const c = classes.find(x => x.id === s.classId);
           const cnt = cntByStu[s.id] || 0;
           const label = `${s.name || '이름 없음'}${_wnClassId === 'all' && c ? ' · ' + (c.className || c.name || '') : ''}${cnt ? ` (${cnt})` : ''}`;
@@ -25022,30 +25071,44 @@ function renderWnoteStudentFoldersHtml(list) {
   });
   const pendingOf = g => g.notes.filter(n => n.status === 'pending').length;
   const todoOf = g => g.notes.filter(n => n.status !== 'done').length;
-  // 오답 있는 학생: 정리 대기 있는 학생 우선 → 다시 풀기 많은 순 → 이름 가나다순
+  // 오답 있는 학생: 정리 대기 있는 학생 우선 → 다시 풀기 많은 순 → 학년순 → 이름 가나다순 (?v=359)
   groups.sort((a, b) => {
     const pa = pendingOf(a) ? 0 : 1, pb = pendingOf(b) ? 0 : 1;
     if (pa !== pb) return pa - pb;
     const ta = todoOf(a), tb = todoOf(b);
     if (ta !== tb) return tb - ta;
-    return String(a.name || '').localeCompare(String(b.name || ''), 'ko');
+    return cmpStudentsByGradeThenName(a.stu || { name: a.name }, b.stu || { name: b.name }); // ?v=359 같은 묶음 안은 학년순 → 이름순
   });
   const oneStu = _wnStudentId !== 'all';
   const folderHtml = groups.map(g => wnoteStudentFolderHtml(g.stu, g.cls, g.notes, oneStu ? true : _wnFolderOpen.has(g.id), { stuId: g.id, name: g.name })).join('');
-  // 오답 0건 재원 학생 — 기본 접힘 회색 묶음(과목·상태 필터가 걸려 있을 때는 숫자가 헷갈려서 숨김)
+  // 오답 0건 재원 학생 — 기본 접힘 회색 묶음(과목·상태 필터가 걸려 있을 때는 숫자가 헷갈려서 숨김) · ?v=359 학년별 묶음(중3/고1/고2/고3 → 그 안은 이름순)
   let zeroHtml = '';
   if (!oneStu && _wnSubject === '전체' && _wnStatus === '전체') {
     const withNotes = new Set([...map.keys()]);
     const zeros = stuInClass.filter(s => !withNotes.has(s.id));
     if (zeros.length) {
       const zOpen = _wnFolderOpen.has('__zero__');
-      const chips = zeros.map(s => {
-        const cls = clsById[s.classId] || null;
-        return `<span class="wn-zero-chip">${esc(s.name || '이름 없음')}${studentGradeBadgeHtml(s, cls)}</span>`;
+      // ?v=359 학년순 → 이름순 정렬 후 학년별로 묶는다 — 중3 (N명) · 고1 (N명) · 고2 (N명) · 고3 (N명) … 학년 미상은 맨 뒤
+      const zerosSorted = zeros.slice().sort(cmpStudentsByGradeThenName);
+      const zGradeMap = new Map();
+      zerosSorted.forEach(s => {
+        const gl = getStudentGradeSortLabel(s) || '학년 미상';
+        if (!zGradeMap.has(gl)) zGradeMap.set(gl, []);
+        zGradeMap.get(gl).push(s);
+      });
+      const zGroupsHtml = [...zGradeMap.entries()].map(([gl, arr]) => {
+        const chips = arr.map(s => {
+          const cls = clsById[s.classId] || null;
+          return `<span class="wn-zero-chip">${esc(s.name || '이름 없음')}${studentGradeBadgeHtml(s, cls)}</span>`;
+        }).join('');
+        return `<div class="wn-zero-grade" data-wn-zero-grade="${esc(gl)}">
+          <div class="wn-zero-grade-head"><span class="wn-zero-grade-label">${esc(gl)}</span><span class="wn-zero-grade-cnt">${arr.length}명</span></div>
+          <div class="wn-zero-list">${chips}</div>
+        </div>`;
       }).join('');
       zeroHtml = `<details class="wn-stu-folder wn-zero-folder" data-wn-folder="__zero__"${zOpen ? ' open' : ''} ontoggle="onWnoteFolderToggle(this)">
         <summary><span class="wn-folder-name">📁 오답 0건 학생 보기 (${zeros.length}명)</span><span class="wn-folder-caret">▾</span></summary>
-        <div class="wn-zero-list">${chips}</div>
+        <div class="wn-zero-groups">${zGroupsHtml}</div>
       </details>`;
     }
   }
@@ -26417,7 +26480,7 @@ function fbBuildPeople(model) {
       parentPhone: g.parentPhone
     };
   });
-  people.sort((a, b) => ((order.get(a.classId) ?? 99) - (order.get(b.classId) ?? 99)) || String(a.name).localeCompare(String(b.name), 'ko'));
+  people.sort(cmpStudentsByGradeThenName); // ?v=359 주간 피드백 대상 — 학년순 → 이름순
   return people;
 }
 
@@ -27985,7 +28048,7 @@ function getOmrExamStudents(exam) {
   const classSet = new Set(Array.isArray(exam.assignedClassIds) ? exam.assignedClassIds : []);
   const stuSet = new Set(Array.isArray(exam.assignedStudentIds) ? exam.assignedStudentIds : []);
   return getStudents().filter(s => stuSet.has(s.id) || classSet.has(s.classId))
-    .sort((a, b) => String(a.classId || '').localeCompare(String(b.classId || '')) || String(a.name || '').localeCompare(String(b.name || ''), 'ko'));
+    .sort(cmpStudentsByGradeThenName); // ?v=359 OMR 시험 대상 — 학년순 → 이름순
 }
 function isOmrExamAssignedToStudent(exam, stu) {
   if (!exam || !stu) return false;
