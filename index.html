@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- v365 · 2027-01-02 · 🔐 빵돌이 강사 🔐 로그인 현황 — '전체 반' 보기를 반별 묶음 + 반 안은 이름 가나다순 (사용자 선택 "🏫 반별로 묶고 반 안은 가나다순 (추천)") — ① 전체 반(selCid='all'): getClasses() 순서(학년 순 → 반 이름순)대로 반별 섹션 (.v365-cls-section · data-v365-stu-cls / data-v365-par-cls — 학생·학부모 각각), 수강 중 학생 0명인 반은 생략 · cls 목록에 없는 반 학생은 맨 뒤 '반 미배정' 묶음 ② 반 헤더: formatClassLabel(c) + 반별 접속 완료 수 / 반 인원 배지(`X / Y명` · 0명이면 badge-muted · 전원 접속이면 data-v365-full) ③ 반 안 3열 타일은 순수 이름 가나다순(localeCompare 'ko' · 학년순 아님) ④ 다중 수강생(2개 반 이상 — 2027-01-02 기준 김수현·김정현·이다경·최지향·김도현·권연우·이소의)은 각 반 섹션에 모두 표시, 타일 둘째 줄엔 '다른 반' 이름만 표시(같은 반 이름 반복 생략 · 다른 반이 2개 이상이면 '첫 반 외 N') ⑤ 상단 전체 배지(🎓 학생 로그인 현황 X / Y명 · 👨‍👩‍👧 학부모 로그인 현황 X / Y명)는 기존 중복 제거 기준(학생 unique 이름+학부모 연락처 · 학부모 연락처 unique) 유지 ⑥ 특정 반 선택(selCid !== 'all'): 해당 반 학생/학부모 타일 이름 가나다순 · 상단 배지 · 빈 상태 기존 그대로 ⑦ 🔔 푸시 표시 · ✓ N회 (MM/DD) · 미접속 상태 유지 · Supabase DB / localStorage 쓰기 0건 · ?v=358~364 기능 · ?v=359 cmpStudentsByGradeThenName 그대로 (?v=365) -->
 <!-- v364 · 2027-01-02 · 📒 강사 🎒 학생 오답 — "교재 묶음 + 쪽·번호 정렬" 개선안 4가지 (BBang(@bbang3)·몽이 제안 · 사용자 승인 "✨ 바로 반영해서 ?v=364 배포 (추천)") — ① 학생 폴더 안 교재별 접이식 폴더(wn-book-folder · `📘 통합과학1 완자 8건 🔁 다시 풀기 8 ▾`) — 묶음 키 materialId → mat:<id> · examId → exam:<id> · 아니면 name:<sourceType>:<교재명>, 제목은 sourceName+sourceType(composeWnoteSourceLabel 규칙 — 완자·교과서 중복 "완자 완자" 방지 · 없으면 sourceLabel 꼬리·교재 제목·출처 유형) · 📂 {이름} 드라이브 폴더 버튼은 학생 폴더 바로 아래 그대로 ② 교재 폴더 안 카드(wnoteCardHtml compactBook:true) — 반복 출처(완자)·과목(과학) 배지 생략, 제목은 p.67 2번 · 2번 · p.67 · (둘 다 없으면 sourceLabel에서 교재명 접두사를 뗀 나머지/오답 문제) 한 줄(왼쪽 제목 + 오른쪽 상태 배지·▾), 펼친 상세(체크한 답·사진·메모·핵심 포인트·주의·정답·버튼) 100% 그대로 ③ 교재 폴더 안 카드 정렬 — sourcePage 오름차순(없으면 sourceLabel /p\.?\s*(\d+)/i, 없으면 맨 뒤) → sourceNumber 오름차순(없으면 /(\d+)\s*번/, 없으면 맨 뒤) → createdAt → id (김수현 완자 8건: p.67 2→3→4→5번 → p.73 6번 → p.74 12번 → p.75 2→3번) · 교재 폴더끼리는 정리 대기(pending) 교재 우선 → 다시 풀기 많은 순 → 교재명 가나다순(localeCompare ko) ④ 교재 1개 학생은 기본 펼침, 2개 이상은 기본 접힘 — 열림 상태는 _wnFolderOpen("book:<stuId>:<bookKey>"), 1개 교재에서 사용자가 직접 접은 상태는 _wnBookClosed(메모리 Set)로만 유지 · DB·Supabase·localStorage 쓰기 0건 · 기존 비-폴더 보기(강사 내 오답·학생 오답노트) 카드 표시 그대로 · ?v=359 학생 정렬·오답 0건 학년별 묶음 그대로 · ?v=363 홈 2탭·📚 자료 탭 그대로 (?v=364) -->
 <!-- v363 · 2027-01-02 · 🧪 홈 '시뮬레이터' 서브탭·카드를 '📚 자료' 탭으로 이동 (홈 2탭: 오늘 수업 · 공지·변경) (사용자 확정 "✨ 바로 옮겨서 ?v=363 배포 (추천)" · 개념 카드 3종은 내 강의 정리함에 그대로) — ① 🏠 홈(#tab-home) 서브탭 2개(📅 오늘 수업 · 📢 공지·변경) — #homeSubTabChips repeat(2, minmax(0,1fr)), HOME_SUB_TABS=['today','notice'], normalizeHomeSubTab('sim'·'care'·기타 알 수 없는 값) → 'today' 안전 폴백 ② #homeSub_sim 래퍼 제거, #homeSimCard(🧪 과학·수학 시뮬레이터 53편 · 과목 선택 열기 → · 통합과학1 16 · 물리학 20 · 대수 9 · 미적분Ⅰ 8 링크)를 📚 자료(#tab-homework) 2×2 타일(#progEntryRow) 아래로 통째로 이동 ③ renderHomeSubTabs() 는 today·notice 2패널만 전환, renderMaterialsTab() 은 기존 2×2 타일 건수 그대로 ④ 🗂️ 내 강의 정리함의 개념 카드 3종(lnote:ln_20270102_atp_chemistry · lnote:ln_20270102_atp_biology · lnote:ln_20270102_energy_level_per_shell) 그대로 · Supabase DB 쓰기 0건 · localStorage 쓰기 0건 ⑤ ?v=359 학년순→이름순 · ?v=360 OMR 시험 분석 · ?v=361 🎬 수업/📚 자료 구조 · ?v=362 홈 보강 정리 · 학생·학부모 화면 그대로 (?v=363) -->
 <!-- v362 · 2027-01-01 · 🧹 빵돌이 강사 홈 🚨 보강·지정영상 서브탭·바로가기 카드 제거 (사용자 "이건 그럼 빼도 되지않나,," · 확정 "🧹 지금 바로 빼서 ?v=362 배포 (쉬시는 동안 제가 할게요)") — ① 홈 서브탭 2×2 4개 → 한 줄 3개(📅 오늘 수업 · 📢 공지·변경 · 🧪 시뮬레이터), #homeSubTabChips repeat(3, minmax(0,1fr)) + 전용 글자 크기(11.5px·넘치면 chip-tight) ② 히든 #homeSub_care(#homeCareShortcutCard · #homeCareShortcutSummary) DOM 제거, renderHome()의 homeCareShortcutSummary 갱신 블록 제거 ③ HOME_SUB_TABS · normalizeHomeSubTab() — 이전 state.homeSubTab='care' 나 알 수 없는 값은 'today'로 폴백 ④ homeStats '미보강 학생' 카드 클릭 → goLessonSubTab('makeup') 그대로 · 🎬 수업 → 🚨 보강(#lessonSub_makeup)의 미보강 학생(#homeMakeupCard·#homeMakeupList)·지정 시청 영상 현황(#homeVquizCareCard)과 배지(#lsMakeupBadge) 그대로 · navMakeupDot 그대로 ⑤ ?v=359 학년순→이름순 · ?v=360 OMR 시험 분석 · ?v=361 🎬 수업/📚 자료 구조 · 학생·학부모 화면 그대로 · DB·localStorage 쓰기 0건 (?v=362) -->
@@ -2600,6 +2601,12 @@ input, select, textarea { font-size: 16px; }
   .wn-zero-grade[data-wn-zero-grade="고1"] .wn-zero-grade-label { background: #EFF6FF; color: #1D4ED8; border-color: #BFDBFE; }
   .wn-zero-grade[data-wn-zero-grade="고2"] .wn-zero-grade-label { background: #F5F3FF; color: #6D28D9; border-color: #DDD6FE; }
   .wn-zero-grade[data-wn-zero-grade="고3"] .wn-zero-grade-label { background: #FFF7ED; color: #C2410C; border-color: #FED7AA; }
+  /* ==========?v=365 로그인 현황 — 반별 묶음 섹션(반 헤더 + 반 안 가나다순 3열 타일) ========== */
+  .v365-cls-section + .v365-cls-section { margin-top: 10px; }
+  .v365-cls-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; padding: 6px 10px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--border); }
+  .v365-cls-name { flex: 1; min-width: 0; font-size: 12.5px; font-weight: 800; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .v365-cls-count { flex-shrink: 0; white-space: nowrap; }
+  .v365-tile-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
   /* ==========?v=364 학생 폴더 안 교재별 접이식 폴더 + 쪽·번호 정렬 + 간결 카드 ========== */
   details.wn-book-folder { border: 1px solid #E3DDF8; border-radius: 11px; background: #FAF8FF; margin-top: 7px; overflow: hidden; }
   details.wn-book-folder > summary { list-style: none; display: flex; align-items: center; gap: 5px; flex-wrap: wrap; padding: 8px 10px; cursor: pointer; font-size: 12.5px; font-weight: 900; color: #3B2F6B; user-select: none; -webkit-tap-highlight-color: transparent; }
@@ -15453,8 +15460,9 @@ function renderStuLoginManageCard(allStudents, clsMap) {
   if (!card) return;
   const classes = getClasses();
   const selCid = state.stuLoginClassId && clsMap[state.stuLoginClassId] ? state.stuLoginClassId : 'all';
+  const isAllView = selCid === 'all';
   const allActive = allStudents.filter(s => !isStudentEnded(s));
-  const active = selCid === 'all' ? allActive : allActive.filter(s => s.classId === selCid);
+  const active = isAllView ? allActive : allActive.filter(s => s.classId === selCid);
   const pushSubs = lsGetAll('pushsub:').map(x => x.val).filter(Boolean);
   const stuPushSet = new Set(pushSubs.filter(p => p.role !== 'parent' && p.studentId).map(p => p.studentId));
   const parPushSet = new Set(pushSubs.filter(p => p.role === 'parent' && p.studentId).map(p => p.studentId));
@@ -15476,65 +15484,156 @@ function renderStuLoginManageCard(allStudents, clsMap) {
     </div>
   `;
 
-  let stuLogged = 0, parLogged = 0;
-  const stuGroupMap = new Map();
-  active.forEach(s => {
+  // ---------- ?v=365 반별 묶음 + 반 안은 순수 이름 가나다순(ko) ----------
+  // 그룹 키는 기존과 동일 — 학생: 이름+학부모 연락처(sp) / 학부모: 학부모 연락처(p). 반별 섹션 안에서만 묶는다.
+  const stuKeyOf = s => {
     const pDigits = String(s.parentPhone || '').replace(/\D/g, '');
     const nm = String(s.name || '').trim();
-    const key = (pDigits.length >= 8 && nm) ? `sp:${nm}|${pDigits}` : `id:${s.id}`;
-    if (!stuGroupMap.has(key)) stuGroupMap.set(key, []);
-    stuGroupMap.get(key).push(s);
-  });
-  const stuGroups = Array.from(stuGroupMap.values());
+    return (pDigits.length >= 8 && nm) ? `sp:${nm}|${pDigits}` : `id:${s.id}`;
+  };
+  const parKeyOf = s => {
+    const pDigits = String(s.parentPhone || '').replace(/\D/g, '');
+    return pDigits.length >= 8 ? `p:${pDigits}` : `id:${s.id}`;
+  };
+  const groupByKey = (list, keyFn) => {
+    const m = new Map();
+    list.forEach(s => {
+      const k = keyFn(s);
+      if (!m.has(k)) m.set(k, []);
+      m.get(k).push(s);
+    });
+    return Array.from(m.entries()).map(([key, members]) => ({ key, members }));
+  };
+  const classShortName = cid => {
+    const c = clsMap[cid];
+    if (!c) return '';
+    return String(getClassGradeName(c).className || classLabelCore(c) || '').slice(0, 7);
+  };
+  // 수강 중인 전체 학생 기준 — 학생/학부모가 함께 다니는 '다른 반' 이름(타일 둘째 줄). 반별 섹션 안에서는 같은 반 이름을 반복하지 않는다.
+  const stuClassIdsByKey = new Map(groupByKey(allActive, stuKeyOf).map(g => [g.key, [...new Set(g.members.map(m => m.classId))]]));
+  const parClassIdsByKey = new Map(groupByKey(allActive, parKeyOf).map(g => [g.key, [...new Set(g.members.map(m => m.classId))]]));
+  // 다른 반이 1개면 그 이름, 2개 이상이면 '첫 반 외 N' — 좁은 타일에서 이름이 잘리지 않게
+  const otherClassNamesOf = (ids, curCid) => {
+    const names = [...new Set((ids || []).filter(id => id && id !== curCid).map(classShortName).filter(Boolean))];
+    if (!names.length) return '';
+    return names.length > 1 ? `${names[0]} 외 ${names.length - 1}` : names[0];
+  };
+  const cmpNameKo = (a, b) => {
+    if (!a && b) return 1;
+    if (a && !b) return -1;
+    return a.localeCompare(b, 'ko');
+  };
 
-  const stuTiles = stuGroups.map(members => {
-    const name = members[0].name;
-    const cNames = [...new Set(members.map(m => (getClassGradeName(clsMap[m.classId]).className || '').slice(0, 7)).filter(Boolean))].join('·');
+  const stuLoginInfoOf = members => {
     const logs = members.map(m => lsGet(`loginLog:${m.id}`, null)).filter(l => l && l.lastLoginAt);
     logs.sort((a, b) => String(b.lastLoginAt).localeCompare(String(a.lastLoginAt)));
     const topLog = logs[0] || null;
     const ok = !!topLog;
-    if (ok) stuLogged++;
-    const hasPush = members.some(m => stuPushSet.has(m.id));
-    const dt = ok ? String(topLog.lastLoginAt).slice(5, 10).replace('-', '/') : '';
-    const cnt = ok ? Math.max(...logs.map(l => l.loginCount || 1)) : 0;
-    return `
-      <div style="border-radius:10px; padding:7px 6px; border:1px solid ${ok ? '#86efac' : '#e2e8f0'}; background:${ok ? '#f0fdf4' : '#f8fafc'}; text-align:center;">
-        <div style="font-weight:800; font-size:12.5px; color:${ok ? '#166534' : 'var(--text)'}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(name)}${hasPush ? ' 🔔' : ''}</div>
-        <div style="font-size:10px; color:var(--text-sub); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(cNames)}</div>
-        <div style="font-size:10px; font-weight:700; margin-top:2px; color:${ok ? '#15803d' : '#94a3b8'};">${ok ? `✓ ${cnt}회 (${dt})` : '미접속'}</div>
-      </div>
-    `;
-  }).join('');
-
-  const parGroupMap = new Map();
-  active.forEach(s => {
-    const pDigits = String(s.parentPhone || '').replace(/\D/g, '');
-    const key = pDigits.length >= 8 ? `p:${pDigits}` : `id:${s.id}`;
-    if (!parGroupMap.has(key)) parGroupMap.set(key, []);
-    parGroupMap.get(key).push(s);
-  });
-  const parGroups = Array.from(parGroupMap.values());
-
-  const parTiles = parGroups.map(members => {
+    return {
+      ok,
+      name: members[0].name,
+      hasPush: members.some(m => stuPushSet.has(m.id)),
+      dt: ok ? String(topLog.lastLoginAt).slice(5, 10).replace('-', '/') : '',
+      cnt: ok ? Math.max(...logs.map(l => l.loginCount || 1)) : 0
+    };
+  };
+  const parLoginInfoOf = members => {
     const names = [...new Set(members.map(m => m.name).filter(Boolean))].join('·');
-    const cNames = [...new Set(members.map(m => (getClassGradeName(clsMap[m.classId]).className || '').slice(0, 7)).filter(Boolean))].join('·');
     const logs = members.map(m => getParentLoginLog(m.id)).filter(l => l && l.lastLoginAt);
     logs.sort((a, b) => String(b.lastLoginAt).localeCompare(String(a.lastLoginAt)));
     const topLog = logs[0] || null;
     const ok = !!topLog;
-    if (ok) parLogged++;
-    const hasPush = members.some(m => parPushSet.has(m.id));
-    const dt = ok ? String(topLog.lastLoginAt).slice(5, 10).replace('-', '/') : '';
-    const cnt = ok ? Math.max(...logs.map(l => l.loginCount || 1)) : 0;
-    return `
-      <div style="border-radius:10px; padding:7px 6px; border:1px solid ${ok ? '#93c5fd' : '#e2e8f0'}; background:${ok ? '#eff6ff' : '#f8fafc'}; text-align:center;">
-        <div style="font-weight:800; font-size:12.5px; color:${ok ? '#1e40af' : 'var(--text)'}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(names)}${hasPush ? ' 🔔' : ''}</div>
-        <div style="font-size:10px; color:var(--text-sub); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(cNames)}</div>
-        <div style="font-size:10px; font-weight:700; margin-top:2px; color:${ok ? '#1d4ed8' : '#94a3b8'};">${ok ? `✓ ${cnt}회 (${dt})` : '미접속'}</div>
+    return {
+      names,
+      ok,
+      hasPush: members.some(m => parPushSet.has(m.id)),
+      dt: ok ? String(topLog.lastLoginAt).slice(5, 10).replace('-', '/') : '',
+      cnt: ok ? Math.max(...logs.map(l => l.loginCount || 1)) : 0
+    };
+  };
+
+  const stuTileHtml = (info, otherTxt) => `
+      <div data-v365-tile="stu" style="border-radius:10px; padding:7px 6px; border:1px solid ${info.ok ? '#86efac' : '#e2e8f0'}; background:${info.ok ? '#f0fdf4' : '#f8fafc'}; text-align:center;">
+        <div data-v365-tile-name="1" style="font-weight:800; font-size:12.5px; color:${info.ok ? '#166534' : 'var(--text)'}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(info.name)}${info.hasPush ? ' 🔔' : ''}</div>
+        ${otherTxt ? `<div style="font-size:10px; color:var(--text-sub); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(otherTxt)}</div>` : ''}
+        <div style="font-size:10px; font-weight:700; margin-top:2px; color:${info.ok ? '#15803d' : '#94a3b8'};">${info.ok ? `✓ ${info.cnt}회 (${info.dt})` : '미접속'}</div>
       </div>
     `;
-  }).join('');
+  const parTileHtml = (info, otherTxt) => `
+      <div data-v365-tile="par" style="border-radius:10px; padding:7px 6px; border:1px solid ${info.ok ? '#93c5fd' : '#e2e8f0'}; background:${info.ok ? '#eff6ff' : '#f8fafc'}; text-align:center;">
+        <div data-v365-tile-name="1" style="font-weight:800; font-size:12.5px; color:${info.ok ? '#1e40af' : 'var(--text)'}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(info.names)}${info.hasPush ? ' 🔔' : ''}</div>
+        ${otherTxt ? `<div style="font-size:10px; color:var(--text-sub); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(otherTxt)}</div>` : ''}
+        <div style="font-size:10px; font-weight:700; margin-top:2px; color:${info.ok ? '#1d4ed8' : '#94a3b8'};">${info.ok ? `✓ ${info.cnt}회 (${info.dt})` : '미접속'}</div>
+      </div>
+    `;
+
+  // 한 범위(전체 반 보기면 한 반 · 특정 반 선택이면 그 반)의 타일 — 이름 가나다순(ko)
+  const buildStuTiles = (list, curCid) => {
+    const groups = groupByKey(list, stuKeyOf)
+      .map(g => ({ g, info: stuLoginInfoOf(g.members) }))
+      .sort((a, b) => cmpNameKo(String(a.info.name || '').trim(), String(b.info.name || '').trim()));
+    let logged = 0;
+    const html = groups.map(({ g, info }) => {
+      if (info.ok) logged++;
+      return stuTileHtml(info, otherClassNamesOf(stuClassIdsByKey.get(g.key), curCid));
+    }).join('');
+    return { html, logged, total: groups.length };
+  };
+  const buildParTiles = (list, curCid) => {
+    const groups = groupByKey(list, parKeyOf)
+      .map(g => ({ g, info: parLoginInfoOf(g.members) }))
+      .sort((a, b) => cmpNameKo(a.info.names, b.info.names));
+    let logged = 0;
+    const html = groups.map(({ g, info }) => {
+      if (info.ok) logged++;
+      return parTileHtml(info, otherClassNamesOf(parClassIdsByKey.get(g.key), curCid));
+    }).join('');
+    return { html, logged, total: groups.length };
+  };
+
+  const clsHeadHtml = (c, kind, logged, total) => {
+    const badgeCls = !logged ? 'badge-muted' : (kind === 'par' ? 'badge-primary' : 'badge-green');
+    return `
+      <div class="v365-cls-head" data-v365-head="${kind}">
+        <span class="v365-cls-name">${esc(formatClassLabel(c))}</span>
+        <span class="badge ${badgeCls} v365-cls-count" data-v365-${kind}-cls-count="${esc(c.id)}"${(total > 0 && logged === total) ? ' data-v365-full="1"' : ''}>${logged} / ${total}명</span>
+      </div>`;
+  };
+
+  // 상단 전체 배지 — 중복 제거 기준(학생 unique · 학부모 연락처 unique) 유지
+  const scopeStu = buildStuTiles(active, isAllView ? null : selCid);
+  const scopePar = buildParTiles(active, isAllView ? null : selCid);
+
+  let stuBodyHtml = '';
+  let parBodyHtml = '';
+  if (!active.length) {
+    const emptyHtml = '<div class="empty-state" style="padding:12px;">수강 중인 학생이 없어요.</div>';
+    stuBodyHtml = emptyHtml;
+    parBodyHtml = emptyHtml;
+  } else if (isAllView) {
+    // classes 순서(getClasses: 학년 순 → 반 이름순)대로 반별 섹션. 수강 중인 학생이 0명인 반은 생략.
+    const sections = [];
+    classes.forEach(c => {
+      const list = allActive.filter(s => s.classId === c.id);
+      if (list.length) sections.push({ c, list });
+    });
+    // 방어: cls 목록에 없는 반에 속한 수강 중 학생이 있으면 맨 뒤 '반 미배정' 묶음으로
+    const listedIds = new Set(classes.map(c => c.id));
+    const orphan = allActive.filter(s => !listedIds.has(s.classId));
+    if (orphan.length) sections.push({ c: { id: 'v365_none', name: '반 미배정' }, list: orphan });
+
+    stuBodyHtml = sections.map(({ c, list }) => {
+      const r = buildStuTiles(list, c.id);
+      return `<div class="v365-cls-section" data-v365-stu-cls="${esc(c.id)}">${clsHeadHtml(c, 'stu', r.logged, r.total)}<div class="v365-tile-grid">${r.html}</div></div>`;
+    }).join('');
+    parBodyHtml = sections.map(({ c, list }) => {
+      const r = buildParTiles(list, c.id);
+      return `<div class="v365-cls-section" data-v365-par-cls="${esc(c.id)}">${clsHeadHtml(c, 'par', r.logged, r.total)}<div class="v365-tile-grid">${r.html}</div></div>`;
+    }).join('');
+  } else {
+    stuBodyHtml = `<div class="v365-tile-grid" data-v365-stu-single="${esc(selCid)}">${scopeStu.html}</div>`;
+    parBodyHtml = `<div class="v365-tile-grid" data-v365-par-single="${esc(selCid)}">${scopePar.html}</div>`;
+  }
 
   card.style.padding = '0';
   card.style.background = 'transparent';
@@ -15542,23 +15641,22 @@ function renderStuLoginManageCard(allStudents, clsMap) {
   card.style.boxShadow = 'none';
   card.innerHTML = `
     ${classChipsHtml}
-    <div class="card" style="padding:12px; margin-bottom:10px;">
+    <div class="card" style="padding:12px; margin-bottom:10px;" data-v365-card="stu">
       <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
         <span style="font-size:13.5px; font-weight:800;">🎓 학생 로그인 현황</span>
-        <span class="badge ${stuLogged ? 'badge-green' : 'badge-muted'}">${stuLogged} / ${stuGroups.length}명</span>
+        <span class="badge ${scopeStu.logged ? 'badge-green' : 'badge-muted'}" data-v365-total-badge="stu">${scopeStu.logged} / ${scopeStu.total}명</span>
       </div>
-      ${stuGroups.length ? `<div style="display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:6px;">${stuTiles}</div>` : '<div class="empty-state" style="padding:12px;">수강 중인 학생이 없어요.</div>'}
+      ${stuBodyHtml}
     </div>
-    <div class="card" style="padding:12px;">
+    <div class="card" style="padding:12px;" data-v365-card="par">
       <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
         <span style="font-size:13.5px; font-weight:800;">👨‍👩‍👧 학부모 로그인 현황</span>
-        <span class="badge ${parLogged ? 'badge-primary' : 'badge-muted'}">${parLogged} / ${parGroups.length}명</span>
+        <span class="badge ${scopePar.logged ? 'badge-primary' : 'badge-muted'}" data-v365-total-badge="par">${scopePar.logged} / ${scopePar.total}명</span>
       </div>
-      ${parGroups.length ? `<div style="display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:6px;">${parTiles}</div>` : '<div class="empty-state" style="padding:12px;">수강 중인 학생이 없어요.</div>'}
+      ${parBodyHtml}
     </div>
   `;
 }
-
 function renderStudents() {
   const classes = getClasses();
   const clsMap = Object.fromEntries(classes.map(c => [c.id, c]));
