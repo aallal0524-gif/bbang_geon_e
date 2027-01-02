@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- v364 · 2027-01-02 · 📒 강사 🎒 학생 오답 — "교재 묶음 + 쪽·번호 정렬" 개선안 4가지 (BBang(@bbang3)·몽이 제안 · 사용자 승인 "✨ 바로 반영해서 ?v=364 배포 (추천)") — ① 학생 폴더 안 교재별 접이식 폴더(wn-book-folder · `📘 통합과학1 완자 8건 🔁 다시 풀기 8 ▾`) — 묶음 키 materialId → mat:<id> · examId → exam:<id> · 아니면 name:<sourceType>:<교재명>, 제목은 sourceName+sourceType(composeWnoteSourceLabel 규칙 — 완자·교과서 중복 "완자 완자" 방지 · 없으면 sourceLabel 꼬리·교재 제목·출처 유형) · 📂 {이름} 드라이브 폴더 버튼은 학생 폴더 바로 아래 그대로 ② 교재 폴더 안 카드(wnoteCardHtml compactBook:true) — 반복 출처(완자)·과목(과학) 배지 생략, 제목은 p.67 2번 · 2번 · p.67 · (둘 다 없으면 sourceLabel에서 교재명 접두사를 뗀 나머지/오답 문제) 한 줄(왼쪽 제목 + 오른쪽 상태 배지·▾), 펼친 상세(체크한 답·사진·메모·핵심 포인트·주의·정답·버튼) 100% 그대로 ③ 교재 폴더 안 카드 정렬 — sourcePage 오름차순(없으면 sourceLabel /p\.?\s*(\d+)/i, 없으면 맨 뒤) → sourceNumber 오름차순(없으면 /(\d+)\s*번/, 없으면 맨 뒤) → createdAt → id (김수현 완자 8건: p.67 2→3→4→5번 → p.73 6번 → p.74 12번 → p.75 2→3번) · 교재 폴더끼리는 정리 대기(pending) 교재 우선 → 다시 풀기 많은 순 → 교재명 가나다순(localeCompare ko) ④ 교재 1개 학생은 기본 펼침, 2개 이상은 기본 접힘 — 열림 상태는 _wnFolderOpen("book:<stuId>:<bookKey>"), 1개 교재에서 사용자가 직접 접은 상태는 _wnBookClosed(메모리 Set)로만 유지 · DB·Supabase·localStorage 쓰기 0건 · 기존 비-폴더 보기(강사 내 오답·학생 오답노트) 카드 표시 그대로 · ?v=359 학생 정렬·오답 0건 학년별 묶음 그대로 · ?v=363 홈 2탭·📚 자료 탭 그대로 (?v=364) -->
 <!-- v363 · 2027-01-02 · 🧪 홈 '시뮬레이터' 서브탭·카드를 '📚 자료' 탭으로 이동 (홈 2탭: 오늘 수업 · 공지·변경) (사용자 확정 "✨ 바로 옮겨서 ?v=363 배포 (추천)" · 개념 카드 3종은 내 강의 정리함에 그대로) — ① 🏠 홈(#tab-home) 서브탭 2개(📅 오늘 수업 · 📢 공지·변경) — #homeSubTabChips repeat(2, minmax(0,1fr)), HOME_SUB_TABS=['today','notice'], normalizeHomeSubTab('sim'·'care'·기타 알 수 없는 값) → 'today' 안전 폴백 ② #homeSub_sim 래퍼 제거, #homeSimCard(🧪 과학·수학 시뮬레이터 53편 · 과목 선택 열기 → · 통합과학1 16 · 물리학 20 · 대수 9 · 미적분Ⅰ 8 링크)를 📚 자료(#tab-homework) 2×2 타일(#progEntryRow) 아래로 통째로 이동 ③ renderHomeSubTabs() 는 today·notice 2패널만 전환, renderMaterialsTab() 은 기존 2×2 타일 건수 그대로 ④ 🗂️ 내 강의 정리함의 개념 카드 3종(lnote:ln_20270102_atp_chemistry · lnote:ln_20270102_atp_biology · lnote:ln_20270102_energy_level_per_shell) 그대로 · Supabase DB 쓰기 0건 · localStorage 쓰기 0건 ⑤ ?v=359 학년순→이름순 · ?v=360 OMR 시험 분석 · ?v=361 🎬 수업/📚 자료 구조 · ?v=362 홈 보강 정리 · 학생·학부모 화면 그대로 (?v=363) -->
 <!-- v362 · 2027-01-01 · 🧹 빵돌이 강사 홈 🚨 보강·지정영상 서브탭·바로가기 카드 제거 (사용자 "이건 그럼 빼도 되지않나,," · 확정 "🧹 지금 바로 빼서 ?v=362 배포 (쉬시는 동안 제가 할게요)") — ① 홈 서브탭 2×2 4개 → 한 줄 3개(📅 오늘 수업 · 📢 공지·변경 · 🧪 시뮬레이터), #homeSubTabChips repeat(3, minmax(0,1fr)) + 전용 글자 크기(11.5px·넘치면 chip-tight) ② 히든 #homeSub_care(#homeCareShortcutCard · #homeCareShortcutSummary) DOM 제거, renderHome()의 homeCareShortcutSummary 갱신 블록 제거 ③ HOME_SUB_TABS · normalizeHomeSubTab() — 이전 state.homeSubTab='care' 나 알 수 없는 값은 'today'로 폴백 ④ homeStats '미보강 학생' 카드 클릭 → goLessonSubTab('makeup') 그대로 · 🎬 수업 → 🚨 보강(#lessonSub_makeup)의 미보강 학생(#homeMakeupCard·#homeMakeupList)·지정 시청 영상 현황(#homeVquizCareCard)과 배지(#lsMakeupBadge) 그대로 · navMakeupDot 그대로 ⑤ ?v=359 학년순→이름순 · ?v=360 OMR 시험 분석 · ?v=361 🎬 수업/📚 자료 구조 · 학생·학부모 화면 그대로 · DB·localStorage 쓰기 0건 (?v=362) -->
 <!-- v361 · 2027-01-01 · 🎬 빵돌이 강사 하단 탭 재편 — '진도/자료' → '🎬 수업', '과제' → '📚 자료' (사용자 "진도/자료 탭을 수업탭으로 바꾸고 과제 탭을 자료 탭으로 바꾸면 어때?" · 확정 "그랭 좋아") — ① 하단 탭 7개 그대로: 🏠 홈 · ✅ 출결 · 🎬 수업(data-tab="progress" 유지) · 📚 자료(data-tab="homework" 유지) · 🔍 질문/분석 · 👥 학생 · 💬 피드백 ② 🎬 수업(#tab-progress) 상단 3칸 서브탭 토글 — 🎬 진도·영상(#lsBtnProgress) / 🚨 보강+대기 건수 배지(#lsBtnMakeup · #lsMakeupBadge) / 📝 과제(#lsBtnHomework), setLessonSubTab() · applyLessonSubTabUi() · goLessonSubTab() · state.lessonSubTab ③ 🎬 진도·영상(#lessonSub_progress): 📋 진도표(openCurriculumModal) · + 진도 · 영상(openNewProgressModal) · 반 드롭다운(#progClassSelect) · #progTimeline 그대로 ④ 🚨 보강(#lessonSub_makeup): 홈(#homeSub_care)에 있던 #homeMakeupCard(🚨 미보강 학생 · 모두 펼치기 · 완료 내역 · #homeMakeupList)와 #homeVquizCareCard(📌 지정 시청 영상 현황)를 그대로 이동 — renderHome() · updateMakeupOuterHeader() · toggleCompletedMakeup() · toggleAllMakeupCards() 기존 함수 그대로 연결 ⑤ 📝 과제(#lessonSub_homework): 기존 과제 화면(📝 과제 관리 · + 새 과제 등록 · #hwViewChips · #hwClassSelect · #hwListArea) 통째로 이동 — renderHomeworkTab() · setHwFilter() · setHwViewMode() 그대로, 홈 빠른 검색의 과제 이동(jumpToHomeworkFromSearch)은 state.lessonSubTab='homework' + switchTab('progress')로 연결 ⑥ 📚 자료(#tab-homework): 📚 수업 자료 2×2 타일 — 📚 교재 PDF(openMaterialBankModal · 총 N종 #matTilePdfCount) · 📝 기출 시험지(openExamPaperBankModal · 총 N종 #matTileExamCount) · 📒 오답노트(#progWnoteEntry · openWnoteModal) · 🗂️ 내 강의 정리함(#progLnoteEntry · openLnoteModal) — 둘 다 #progEntryRow(자료 타일 그리드) 안, renderWnoteEntry()/renderLnoteEntry() 배지(#wnEntryMineCnt·#wnEntryStuCnt·#lnEntryBadge) 그대로 ⑦ 홈: 🚨 보강·지정영상 패널(#homeSub_care)은 건수 요약 + '수업 → 보강으로 가기'(goLessonSubTab('makeup')) 바로가기 카드만 남기고 navMakeupDot · homeStats '미보강 학생'(클릭 시 보강 이동) · 빠른 검색 그대로 — 🎬 수업 🚨 보강 배지(#lsMakeupBadge)는 renderHome()이 갱신 ⑧ DB·localStorage 쓰기 0건 · 학생 화면(#studentBottomNav)·학부모 화면(#parentBottomNav) 그대로 · ?v=359 cmpStudentsByGradeThenName · ?v=360 OMR 분석 그대로 (?v=361) -->
@@ -2599,6 +2600,24 @@ input, select, textarea { font-size: 16px; }
   .wn-zero-grade[data-wn-zero-grade="고1"] .wn-zero-grade-label { background: #EFF6FF; color: #1D4ED8; border-color: #BFDBFE; }
   .wn-zero-grade[data-wn-zero-grade="고2"] .wn-zero-grade-label { background: #F5F3FF; color: #6D28D9; border-color: #DDD6FE; }
   .wn-zero-grade[data-wn-zero-grade="고3"] .wn-zero-grade-label { background: #FFF7ED; color: #C2410C; border-color: #FED7AA; }
+  /* ==========?v=364 학생 폴더 안 교재별 접이식 폴더 + 쪽·번호 정렬 + 간결 카드 ========== */
+  details.wn-book-folder { border: 1px solid #E3DDF8; border-radius: 11px; background: #FAF8FF; margin-top: 7px; overflow: hidden; }
+  details.wn-book-folder > summary { list-style: none; display: flex; align-items: center; gap: 5px; flex-wrap: wrap; padding: 8px 10px; cursor: pointer; font-size: 12.5px; font-weight: 900; color: #3B2F6B; user-select: none; -webkit-tap-highlight-color: transparent; }
+  details.wn-book-folder > summary::-webkit-details-marker { display: none; }
+  details.wn-book-folder > summary::marker { content: ''; }
+  details.wn-book-folder > summary .wn-book-name { display: inline-flex; align-items: center; gap: 2px; min-width: 0; word-break: keep-all; }
+  details.wn-book-folder > summary .wn-book-cnt { font-size: 11px; font-weight: 900; color: #6D28D9; white-space: nowrap; }
+  details.wn-book-folder > summary .wn-folder-mini { font-size: 10.5px; font-weight: 800; color: var(--text-muted); white-space: nowrap; }
+  details.wn-book-folder > summary .wn-folder-caret { margin-left: auto; font-size: 12px; color: var(--text-muted); transition: transform 0.12s; }
+  details.wn-book-folder[open] > summary .wn-folder-caret { transform: rotate(180deg); }
+  .wn-book-body { padding: 2px 6px 7px; border-top: 1px dashed #E3DDF8; }
+  .wn-book-body .wn-card { margin-top: 6px; margin-bottom: 0; }
+  /* ?v=364 교재 폴더 안 간결 카드 — 왼쪽에 쪽·번호(한 줄) + 오른쪽 상태 배지·▾, 펼치면 기존 상세 그대로 */
+  details.wn-card-book { border-color: #E3DDF8; }
+  details.wn-card-book > summary.wn-fold-sum { padding: 7px 10px 8px; }
+  details.wn-card-book > summary.wn-fold-sum .wn-fold-head { gap: 4px; }
+  details.wn-card-book .wn-fold-title.wn-fold-title-book { display: block; margin-top: 0; flex: 1 1 auto; min-width: 0; font-size: 12.5px; font-weight: 900; color: var(--text); letter-spacing: -0.1px; }
+  details.wn-card-book[open] > summary.wn-fold-sum .wn-fold-title.wn-fold-title-book { white-space: normal; overflow: visible; text-overflow: clip; }
 
   /* ---------- 보강 확인 문제 카드 (강사용 · v285, 접기·펼치기 v286) ---------- */
   .mkquiz-card {
@@ -24474,7 +24493,8 @@ let _wnMaterialId = '';         // ?v=338 드라이브 교재(materials:index) �
 let _wnSourceMode = 'pdf';      // ?v=350 출처 방식: 'pdf'(교재·기출 PDF 연동 · 사진 없음) | 'custom'(사설·따로 푸는 문제 · 사진 첨부)
 let _wnExamId = '';             // ?v=350 기출시험지(exampapers:index) 선택 id — wnote.examId 로 저장
 let _wnDraft = null;            // ?v=350 '시험지 열기' 로 뷰어에 잠시 다녀올 때 업로드 폼 임시 보관(메모리만 · 저장 안 함)
-const _wnFolderOpen = new Set(); // ?v=350 강사 🎒 학생 오답 학생별 폴더 펼침 상태(메모리만 · DB·localStorage 저장 없음)
+const _wnFolderOpen = new Set(); // ?v=350 강사 🎒 학생 오답 학생별 폴더 펼침 상태(메모리만 · DB·localStorage 저장 없음) · ?v=364 교재 폴더 'book:<stuId>:<bookKey>'
+const _wnBookClosed = new Set(); // ?v=364 교재가 1개뿐인 학생의 교재 폴더를 사용자가 직접 접은 상태(메모리만 · DB·localStorage 저장 없음)
 const _wnImgMem = new Map();    // id -> dataUrl (이번 실행 동안만)
 const _wnImgBusy = new Set();
 const _wnImgErr = new Set();
@@ -25135,7 +25155,133 @@ function wnoteFolderMiniSummaryHtml(notes) {
 function onWnoteFolderToggle(el) {
   const id = el && el.getAttribute('data-wn-folder');
   if (!id) return;
+  // ?v=364 교재 폴더 — 1개뿐인 학생의 기본 펼침(사용자가 연 게 아님)은 기록하지 않고, 사용자가 직접 접은 상태만 _wnBookClosed 에 남긴다
+  if (String(id).indexOf('book:') === 0) {
+    if (el.open) {
+      if (el.getAttribute('data-wn-book-default') === '1') { el.setAttribute('data-wn-book-default', '0'); return; }
+      _wnFolderOpen.add(id); _wnBookClosed.delete(id);
+      el.setAttribute('data-wn-book-default', '0');
+    } else {
+      _wnFolderOpen.delete(id); _wnBookClosed.add(id);
+      el.setAttribute('data-wn-book-default', '0');
+    }
+    return;
+  }
   if (el.open) _wnFolderOpen.add(id); else _wnFolderOpen.delete(id);
+}
+// ---------- ?v=364 교재 묶음(교재별 접이식 폴더) + 쪽수→번호 오름차순 정렬 (순수 함수) ----------
+// 교재 폴더 표시 제목 — sourceName + sourceType 을 composeWnoteSourceLabel 규칙대로 자연스럽게 합친다 (예: '통합과학1 완자' · '완자 완자' 방지)
+function wnoteBookTitle(n) {
+  const type = normalizeWnoteSourceType(n && n.sourceType);
+  let name = String((n && n.sourceName) || '').trim();
+  if (!name) {
+    // sourceLabel 끝의 'p.XX YY번' 부분을 떼어 교재명만 남긴다
+    name = String((n && n.sourceLabel) || '').trim()
+      .replace(/\s*p\.?\s*\d+\s*(?:\d+\s*번)?\s*$/i, '')
+      .replace(/\s*\d+\s*번\s*$/, '')
+      .trim();
+  }
+  if (!name && n && n.materialId && typeof getMaterials === 'function') {
+    const m = getMaterials().find(x => x && x.id === n.materialId);
+    if (m) name = [m.subject, m.title || m.bookName].filter(Boolean).join(' ').trim();
+  }
+  if (!name && n && n.examId && typeof getExamPaper === 'function') {
+    const ex = getExamPaper(n.examId);
+    if (ex) name = String(ex.title || ex.name || ex.label || '').trim();
+  }
+  if (!name) return type;
+  if ((type === '완자' || type === '교과서') && !name.includes(type)) return `${name} ${type}`;
+  return name;
+}
+// 교재 묶음 키 — materialId → mat:<id> · examId → exam:<id> · 아니면 정규화된 교재명 + sourceType
+function wnoteBookKeyOf(n) {
+  const mat = String((n && n.materialId) || '').trim();
+  if (mat) return 'mat:' + mat;
+  const ex = String((n && n.examId) || '').trim();
+  if (ex) return 'exam:' + ex;
+  return 'name:' + normalizeWnoteSourceType(n && n.sourceType) + ':' + wnoteBookTitle(n);
+}
+function wnotePageNumOf(n) {
+  const p = String((n && n.sourcePage) || '').trim();
+  if (p) { const m = p.match(/\d+/); if (m) return parseInt(m[0], 10); }
+  const lab = String((n && n.sourceLabel) || '').trim();
+  const m2 = lab.match(/p\.?\s*(\d+)/i);
+  return m2 ? parseInt(m2[1], 10) : null;
+}
+function wnoteNumberNumOf(n) {
+  const num = String((n && n.sourceNumber) || '').trim();
+  if (num) { const m = num.match(/\d+/); if (m) return parseInt(m[0], 10); }
+  const lab = String((n && n.sourceLabel) || '').trim();
+  const m2 = lab.match(/(\d+)\s*번/);
+  return m2 ? parseInt(m2[1], 10) : null;
+}
+// 쪽수 오름차순(숫자 없으면 맨 뒤) → 번호 오름차순(숫자 없으면 맨 뒤) → createdAt → id
+function cmpWnoteBookNotes(a, b) {
+  const pa = wnotePageNumOf(a), pb = wnotePageNumOf(b);
+  if (pa !== pb) { if (pa === null) return 1; if (pb === null) return -1; return pa - pb; }
+  const na = wnoteNumberNumOf(a), nb = wnoteNumberNumOf(b);
+  if (na !== nb) { if (na === null) return 1; if (nb === null) return -1; return na - nb; }
+  const ca = Number(a.createdAt) || 0, cb = Number(b.createdAt) || 0;
+  if (ca !== cb) return ca - cb;
+  return String(a.id || '').localeCompare(String(b.id || ''));
+}
+// 학생 오답 목록 → 교재 묶음 배열 (안쪽 카드는 쪽→번호 정렬 · 묶음끼리는 정리 대기 우선 → 다시 풀기 많은 순 → 교재명 가나다순)
+function wnoteBookGroupsOf(notes) {
+  const map = new Map();
+  (Array.isArray(notes) ? notes : []).forEach(n => {
+    const key = wnoteBookKeyOf(n);
+    if (!map.has(key)) map.set(key, { key, title: wnoteBookTitle(n), srcType: normalizeWnoteSourceType(n.sourceType), notes: [] });
+    map.get(key).notes.push(n);
+  });
+  const groups = [...map.values()];
+  groups.forEach(g => {
+    const rep = g.notes.find(x => String((x && x.sourceName) || '').trim()) || g.notes[0];
+    g.title = wnoteBookTitle(rep);
+    g.srcType = normalizeWnoteSourceType(rep && rep.sourceType);
+    g.notes.sort(cmpWnoteBookNotes);
+  });
+  const pendingOf = g => g.notes.some(n => n.status === 'pending') ? 0 : 1;
+  const reviewOf = g => g.notes.filter(n => n.status === 'review').length;
+  groups.sort((a, b) => {
+    const pa = pendingOf(a), pb = pendingOf(b);
+    if (pa !== pb) return pa - pb;
+    const ra = reviewOf(a), rb = reviewOf(b);
+    if (ra !== rb) return rb - ra;
+    const tc = String(a.title).localeCompare(String(b.title), 'ko');
+    if (tc) return tc;
+    return String(a.key).localeCompare(String(b.key), 'ko');
+  });
+  return groups;
+}
+// 교재 폴더 안 간결 카드 제목 — p.67 2번 · 2번 · p.67 · (둘 다 없으면 sourceLabel 에서 교재명 접두사를 뗀 나머지/오답 문제)
+function wnoteCompactCardTitle(n, bookTitle) {
+  const page = String((n && n.sourcePage) || '').trim().replace(/^p\.?\s*/i, '');
+  const num = String((n && n.sourceNumber) || '').trim().replace(/\s*번\s*$/, '');
+  if (page && num) return `p.${page} ${num}번`;
+  if (page) return `p.${page}`;
+  if (num) return `${num}번`;
+  let rest = String((n && n.sourceLabel) || '').trim();
+  const bt = String(bookTitle || '').trim();
+  if (rest && bt && rest.startsWith(bt)) rest = rest.slice(bt.length).trim();
+  return rest || '오답 문제';
+}
+// 교재 폴더 1개 — 1개뿐인 학생은 기본 펼침(사용자가 직접 접기 전까지), 2개 이상이면 기본 접힘
+function wnoteBookFolderHtml(stuId, book, opts) {
+  opts = opts || {};
+  const fid = `book:${stuId}:${book.key}`;
+  const fromMemory = _wnFolderOpen.has(fid);
+  const open = fromMemory || (!!opts.single && !_wnBookClosed.has(fid));
+  const emoji = WN_SRC_EMOJI[book.srcType] || '📎';
+  const cards = book.notes.map(n => wnoteCardHtml(n, { isTeacher: true, showStudent: false, compactBook: true, bookTitle: book.title })).join('');
+  return `<details class="wn-book-folder" data-wn-folder="${esc(fid)}" data-wn-book-key="${esc(book.key)}"${open ? ' open' : ''} data-wn-book-default="${open && !fromMemory ? '1' : '0'}" ontoggle="onWnoteFolderToggle(this)">
+    <summary>
+      <span class="wn-book-name">${emoji} ${esc(book.title)}</span>
+      <span class="wn-book-cnt">${book.notes.length}건</span>
+      ${wnoteFolderMiniSummaryHtml(book.notes)}
+      <span class="wn-folder-caret">▾</span>
+    </summary>
+    <div class="wn-book-body">${cards}</div>
+  </details>`;
 }
 function wnoteStudentFolderHtml(stu, cls, notes, open, opts) {
   opts = opts || {};
@@ -25143,7 +25289,9 @@ function wnoteStudentFolderHtml(stu, cls, notes, open, opts) {
   const name = stu ? (stu.name || '이름 없음') : (opts.name || '알 수 없음');
   const clsLabel = cls ? formatClassLabel(cls) : '';
   const fid = stu && WN_DRIVE_STUDENT_FOLDERS[stu.name];
-  const cards = notes.map(n => wnoteCardHtml(n, { isTeacher: true, showStudent: false })).join('');
+  // ?v=364 학생 폴더 안 — 교재별 접이식 폴더(교재 1개면 기본 펼침 · 2개 이상이면 접힘) + 안쪽은 쪽·번호 순 정렬·간결 카드
+  const books = wnoteBookGroupsOf(notes);
+  const cards = books.map(b => wnoteBookFolderHtml(stuId, b, { single: books.length === 1 })).join('');
   return `<details class="wn-stu-folder" data-wn-folder="${esc(stuId)}"${open ? ' open' : ''} ontoggle="onWnoteFolderToggle(this)">
     <summary>
       <span class="wn-folder-name">📁 ${esc(name)}${studentGradeBadgeHtml(stu, cls)}</span>
@@ -25244,23 +25392,33 @@ function wnoteCardHtml(n, opts) {
   const openKey = `wrongNote:${n.id}`;
   const srcLabel = String(n.sourceLabel || '').trim();
   const memoFirst = String(n.memo || '').trim().split('\n')[0].trim();
-  const foldTitle = srcLabel || (memoFirst ? memoFirst.slice(0, 40) : '오답 문제');
-  const foldTitleAlt = srcLabel ? '' : ' wn-fold-title-alt';
-  return `
-    <details class="wn-card wn-card-fold" data-wn-card="${idAttr}" data-open-key="${esc(openKey)}"${isDetailOpen(openKey) ? ' open' : ''}>
-      <summary class="wn-fold-sum" onclick="toggleDetailKey(event, this.parentElement?.dataset?.openKey)">
-        <span class="wn-fold-head">
+  // ?v=364 교재 폴더 안 간결 카드(compactBook) — 반복 출처·과목 배지는 폴더 제목으로 충분하니 생략하고 쪽·번호만 한 줄에
+  const compactBook = !!opts.compactBook;
+  const foldTitle = compactBook ? wnoteCompactCardTitle(n, opts.bookTitle) : (srcLabel || (memoFirst ? memoFirst.slice(0, 40) : '오답 문제'));
+  const foldTitleAlt = compactBook
+    ? (foldTitle === '오답 문제' ? ' wn-fold-title-alt' : '')
+    : (srcLabel ? '' : ' wn-fold-title-alt');
+  const statusBadgeHtml = `<span class="badge ${WN_STATUS_CLASS[status]}">${WN_STATUS_LABEL[status]}</span>
+            <span class="wn-fold-chev" aria-hidden="true">▾</span>`;
+  const foldSummaryHtml = compactBook
+    ? `<span class="wn-fold-head">
+          ${showStudent ? `<span class="wn-badges"><span class="badge badge-primary">👤 ${esc(wnoteStudentName(n))}</span></span>` : ''}
+          <span class="wn-fold-title wn-fold-title-book${foldTitleAlt}">${esc(foldTitle)}</span>
+          <span class="wn-fold-right">${statusBadgeHtml}</span>
+        </span>`
+    : `<span class="wn-fold-head">
           <span class="wn-badges">
             <span class="badge wn-badge-src">${WN_SRC_EMOJI[srcType] || '📎'} ${esc(srcType)}</span>
             <span class="badge badge-purple">${WN_SUBJ_EMOJI[subj]} ${esc(subj)}</span>
             ${showStudent ? `<span class="badge badge-primary">👤 ${esc(wnoteStudentName(n))}</span>` : ''}
           </span>
-          <span class="wn-fold-right">
-            <span class="badge ${WN_STATUS_CLASS[status]}">${WN_STATUS_LABEL[status]}</span>
-            <span class="wn-fold-chev" aria-hidden="true">▾</span>
-          </span>
+          <span class="wn-fold-right">${statusBadgeHtml}</span>
         </span>
-        <span class="wn-fold-title${foldTitleAlt}">📚 ${esc(foldTitle)}</span>
+        <span class="wn-fold-title${foldTitleAlt}">📚 ${esc(foldTitle)}</span>`;
+  return `
+    <details class="wn-card wn-card-fold${compactBook ? ' wn-card-book' : ''}" data-wn-card="${idAttr}" data-open-key="${esc(openKey)}"${isDetailOpen(openKey) ? ' open' : ''}>
+      <summary class="wn-fold-sum" onclick="toggleDetailKey(event, this.parentElement?.dataset?.openKey)">
+        ${foldSummaryHtml}
       </summary>
       <div class="wn-fold-body">
       ${n.myAnswer ? `<div class="wn-myanswer">❌ 체크한 답: <strong>${esc(n.myAnswer)}</strong></div>` : ''}
